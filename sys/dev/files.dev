@@ -12,6 +12,7 @@ file dev/ns.c		ns
 file dev/vdp.c		vdp
 file dev/wdc.c		wdc
 file dev/wd.c		wd
+file dev/via.c		via
 file dev/ncr.c		ncr
 file dev/scsibus.c	scsibus
 file dev/sd.c		sd
