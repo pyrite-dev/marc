@@ -5,6 +5,8 @@ struct vnode;
 struct vnode_ops;
 union vnode_data;
 struct mount;
+struct vfs_ops;
+struct vfs;
 
 enum vtype {
 	VNODE_NONE = 0,
@@ -41,6 +43,20 @@ struct mount {
 	struct vnode* root;
 	struct vnode* point;
 	struct mount* next;
+	struct vfs*   vfs;
+
+	void*	     data;
+	unsigned int ref;
+};
+
+struct vfs_ops {
+	int (*mount)(struct mount* mount, dev_t dev);
+	int (*unmount)(struct mount* mount);
+};
+
+struct vfs {
+	const char*	      name;
+	const struct vfs_ops* ops;
 };
 
 __BEGIN_EXTERN_C__
@@ -52,6 +68,9 @@ int  vfs_lookup(const char* path, struct vnode** result);
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount);
 void	      vnode_get(struct vnode* vnode);
 void	      vnode_put(struct vnode* vnode);
+
+int vfs_mount(const char* path, const char* type, dev_t dev);
+int vfs_umount(const char* path);
 #endif
 
 __END_EXTERN_C__

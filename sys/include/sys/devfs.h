@@ -7,7 +7,7 @@
 __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
-int devfs_init(struct mount* mount);
+extern struct vfs_ops devfs;
 #endif
 
 __END_EXTERN_C__

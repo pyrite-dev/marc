@@ -17,7 +17,7 @@ static const struct vnode_ops rootfs_ops = {
 static struct vnode* rootfs_root;
 static struct vnode* rootfs_dev;
 
-static struct mount* mounts;
+static struct mount* mounts = NULL;
 
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount) {
 	struct vnode* vnode = malloc(sizeof(*vnode));
@@ -30,14 +30,18 @@ struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* m
 	vnode->mount = mount;
 	vnode->ref   = 1;
 
+	if(mount != NULL) mount->ref++;
+
 	return vnode;
 }
 
 void vnode_get(struct vnode* vnode) {
 	vnode->ref++;
+	if(vnode->mount != NULL) vnode->mount->ref++;
 }
 
 void vnode_put(struct vnode* vnode) {
+	if(vnode->mount != NULL) vnode->mount->ref--;
 	if(--vnode->ref == 0) free(vnode);
 }
 
@@ -85,16 +89,8 @@ static int rootfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, cha
 }
 
 void vfs_init(void) {
-	static struct mount devfs_mount;
-
 	rootfs_root = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
 	rootfs_dev  = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
-
-	devfs_init(&devfs_mount);
-	devfs_mount.point = rootfs_dev;
-	devfs_mount.next  = mounts;
-
-	mounts = &devfs_mount;
 }
 
 static struct vnode* vfs_cross_mount(struct vnode* vnode) {
@@ -183,6 +179,8 @@ int vfs_lookup(const char* path, struct vnode** result) {
 
 	current = vfs_cross_mount(current);
 
+	while(depth > 0) vnode_put(parents[--depth]);
+
 	*result = current;
 
 	return 0;
@@ -193,4 +191,106 @@ out:
 	while(depth > 0) vnode_put(parents[--depth]);
 
 	return error;
+}
+
+static struct vfs vfs_list[] = {
+    {"devfs", &devfs}};
+
+int vfs_mount(const char* path, const char* type, dev_t dev) {
+	struct vnode* vnode;
+	int	      err;
+	int	      i;
+	struct vfs*   vfs = NULL;
+	struct mount* mount;
+	struct mount* last_mount;
+
+	if((err = vfs_lookup(path, &vnode)) != 0) return err;
+
+	for(mount = mounts; mount != NULL; mount = mount->next) {
+		if(mount->root == vnode) {
+			vnode_put(vnode);
+			return EBUSY;
+		}
+	}
+
+	if(vnode->type != VNODE_DIR) {
+		vnode_put(vnode);
+		return ENOTDIR;
+	}
+
+	for(i = 0; i < sizeof(vfs_list) / sizeof(vfs_list[0]); i++) {
+		if(strcmp(vfs_list[i].name, type) == 0) {
+			vfs = &vfs_list[i];
+			break;
+		}
+	}
+
+	if(vfs == NULL) {
+		vnode_put(vnode);
+		return ENODEV;
+	}
+
+	if((mount = malloc(sizeof(*mount))) == NULL) {
+		vnode_put(vnode);
+		return ENOMEM;
+	}
+
+	mount->point = vnode;
+	mount->next  = NULL;
+	mount->vfs   = vfs;
+	mount->ref   = 0;
+
+	if((err = vfs->ops->mount(mount, dev)) != 0) {
+		free(mount);
+		vnode_put(vnode);
+		return err;
+	}
+
+	if(mounts == NULL) {
+		mounts = mount;
+	} else {
+		for(last_mount = mounts; last_mount->next != NULL; last_mount = last_mount->next);
+
+		last_mount->next = mount;
+	}
+
+	return 0;
+}
+
+int vfs_umount(const char* path) {
+	struct vnode*  vnode;
+	struct mount*  mount;
+	struct mount** link;
+	int	       err;
+
+	if((err = vfs_lookup(path, &vnode)) != 0) return err;
+
+	for(mount = mounts; mount != NULL; mount = mount->next) {
+		if(mount->root == vnode) break;
+	}
+
+	if(mount == NULL) {
+		vnode_put(vnode);
+		return EINVAL;
+	}
+
+	vnode_put(vnode);
+
+	if(mount->ref > 1) return EBUSY;
+
+	for(link = &mounts; *link != NULL; link = &(*link)->next) {
+		if(*link == mount) {
+			*link = mount->next;
+			break;
+		}
+	}
+
+	if(mount->vfs->ops->unmount != NULL) mount->vfs->ops->unmount(mount);
+
+	vnode_put(mount->root);
+	vnode_put(mount->point);
+
+	free(mount);
+
+	return 0;
 }

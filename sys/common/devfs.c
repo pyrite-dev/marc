@@ -14,7 +14,7 @@ static const struct vnode_ops devfs_ops = {
     devfs_lookup,
     devfs_readdir};
 
-int devfs_init(struct mount* mount) {
+static int devfs_mount(struct mount* mount, dev_t dev) {
 	struct vnode* vnode = vnode_alloc(VNODE_DIR, &devfs_ops, mount);
 
 	if(vnode == NULL) return ENOMEM;
@@ -23,6 +23,14 @@ int devfs_init(struct mount* mount) {
 
 	return 0;
 }
+
+static int devfs_unmount(struct mount* mount) {
+	return 0;
+}
+
+struct vfs_ops devfs = {
+    devfs_mount,
+    devfs_unmount};
 
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {
 	struct vnode* vnode;

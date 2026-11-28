@@ -79,6 +79,8 @@ void kmain(void) {
 	vfs_init();
 	file_init();
 
+	vfs_mount("/dev", "devfs", 0);
+
 	thread_init(&thread, stack, sizeof(stack), thread_main, NULL);
 	sched_add(&thread);
 
