@@ -9,6 +9,7 @@
 #include <sys/major.h>
 
 #include <stdlib.h>
+#include <stdio.h>
 
 static struct disk* diskdev_lookup2(dev_t dev, int raw) {
 	struct disk*   disk;
