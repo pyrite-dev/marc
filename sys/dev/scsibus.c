@@ -8,17 +8,11 @@
 struct scsibus_softc {
 	struct scsi_transport transport;
 
-	struct device*	     hba;
-	struct scsi_adapter* adapter;
+	struct device*	       hba;
+	struct scsi_transport* adapter;
 };
 
 int scsibus_exec(struct device* bus, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
-	struct scsibus_softc* softc = bus->softc;
-
-	return softc->adapter->exec(softc->hba, target, lun, cdb, cdb_len, data, data_len, data_read);
-}
-
-int scsibus_transport_exec(struct device* bus, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
 	struct scsibus_softc* softc = bus->softc;
 
 	return softc->adapter->exec(softc->hba, target, lun, cdb, cdb_len, data, data_len, data_read);
@@ -36,7 +30,7 @@ static int scsibus_attach(struct device* parent, struct device* self, struct dev
 
 	memset(softc, 0, sizeof(*softc));
 
-	softc->transport.exec = scsibus_transport_exec;
+	softc->transport.exec = scsibus_exec;
 	softc->hba	      = parent;
 	softc->adapter	      = parent->softc;
 

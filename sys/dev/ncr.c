@@ -9,7 +9,7 @@
 #include <string.h>
 
 struct ncr_softc {
-	struct scsi_adapter adapter;
+	struct scsi_transport transport;
 
 	bus_space_t space;
 	spinlock_t  lock;
@@ -148,7 +148,7 @@ static int ncr_attach(struct device* parent, struct device* self, struct device_
 
 	spinlock_init(&softc->lock);
 
-	softc->adapter.exec = ncr_exec;
+	softc->transport.exec = ncr_exec;
 
 	ncr_reset(softc);
 
