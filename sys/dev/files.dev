@@ -20,3 +20,5 @@ file dev/scsibus.c	scsibus
 file dev/sd.c		sd
 file dev/atapi.c	atapi
 file dev/cd.c		cd
+file dev/iwm.c		iwm
+file dev/fd.c		fd
