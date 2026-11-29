@@ -151,10 +151,11 @@ static int cdfs_unmount(struct mount* mount) {
 	int		  st;
 
 	if(data->sw->close != NULL && (st = data->sw->close(data->dev, O_RDONLY, 0)) != 0) {
+		free(data);
 		return st;
 	}
 
-	free(mount);
+	free(data);
 
 	return 0;
 }
@@ -163,12 +164,12 @@ struct vfs_ops cdfs = {
     cdfs_mount,
     cdfs_unmount};
 
-static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char* match_name, int index, off_t* lba, char* name, size_t name_size) {
-	int	      i = 0;
-	int	      st;
-	unsigned char block[2048];
-	int	      loaded = -1;
-	off_t	      off    = 0;
+static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char* match_name, int index, struct cdfs_dir* output, char* name, size_t name_size) {
+	int	       i = 0;
+	int	       st;
+	unsigned char* block  = malloc(2048);
+	int	       loaded = -1;
+	off_t	       off    = 0;
 
 	while(off < dir->size.host) {
 		struct cdfs_dir* cur;
@@ -176,7 +177,10 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 		char		 fname[256];
 
 		if(sector != loaded) {
-			if((st = read_sector(data, sector, block)) != 0) return -st;
+			if((st = read_sector(data, sector, block)) != 0) {
+				free(block);
+				return -st;
+			}
 			loaded = sector;
 		}
 
@@ -192,7 +196,9 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 
 		if(i == index || (match_name != NULL && strcmp(match_name, fname) == 0)) {
 			if(name != NULL) snprintf(name, name_size, "%s", fname);
-			if(lba != NULL) *lba = cur->lba.host;
+			if(output != NULL) *output = *cur;
+
+			free(block);
 
 			return dir->lba.host * 2048 + off;
 		}
@@ -202,14 +208,15 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 		i++;
 	}
 
+	free(block);
+
 	return -ENOENT;
 }
 
 static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {
 	struct cdfs_data* data;
-	struct cdfs_dir	  cddir;
-	off_t		  off, lba;
-	unsigned char	  block[2048];
+	struct cdfs_dir	  cddir, tdir;
+	off_t		  off;
 	int		  st;
 	struct vnode*	  vnode;
 	enum vtype	  type;
@@ -221,18 +228,20 @@ static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** resul
 	if(dir->vfs.off < 0) {
 		cddir = data->root;
 	} else {
-		if((st = read_sector(data, dir->vfs.off, block)) != 0) return st;
+		unsigned char* block = malloc(2048);
+		if((st = read_sector(data, dir->vfs.off, block)) != 0) {
+			free(block);
+			return st;
+		}
 
 		memcpy(&cddir, block, block[0]);
+
+		free(block);
 	}
 
-	if((off = cdfs_find(data, &cddir, name, -1, &lba, NULL, 0)) < 0) return -off;
+	if((off = cdfs_find(data, &cddir, name, -1, &tdir, NULL, 0)) < 0) return -off;
 
-	if((st = read_sector(data, lba, block)) != 0) return st;
-
-	memcpy(&cddir, block, block[0]);
-
-	if(cddir.flags & (1 << 1)) {
+	if(tdir.flags & (1 << 1)) {
 		type = VNODE_DIR;
 	} else {
 		type = VNODE_REG;
@@ -241,7 +250,7 @@ static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** resul
 	vnode = vnode_alloc(type, &cdfs_ops, dir->mount);
 	if(vnode == NULL) return ENOMEM;
 
-	vnode->vfs.off = lba;
+	vnode->vfs.off = tdir.lba.host;
 
 	*result = vnode;
 
@@ -252,7 +261,6 @@ static int cdfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char*
 	struct cdfs_data* data;
 	struct cdfs_dir	  cddir;
 	off_t		  off;
-	unsigned char	  block[2048];
 	int		  st;
 
 	if(dir->type != VNODE_DIR || dir->ops != &cdfs_ops) return ENOENT;
@@ -275,9 +283,15 @@ static int cdfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char*
 	if(dir->vfs.off < 0) {
 		cddir = data->root;
 	} else {
-		if((st = read_sector(data, dir->vfs.off, block)) != 0) return st;
+		unsigned char* block = malloc(2048);
+		if((st = read_sector(data, dir->vfs.off, block)) != 0) {
+			free(block);
+			return st;
+		}
 
 		memcpy(&cddir, block, block[0]);
+
+		free(block);
 	}
 
 	if((off = cdfs_find(data, &cddir, NULL, index, NULL, name, name_size)) < 0) return -off;
