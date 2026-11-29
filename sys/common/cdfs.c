@@ -198,6 +198,130 @@ struct vfs_ops cdfs = {
     cdfs_mount,
     cdfs_unmount};
 
+#define CDFS_NM_CONTINUE 1
+#define CDFS_NM_CURRENT 2
+#define CDFS_NM_PARENT 4
+
+struct cdfs_nm {
+	char*  name;
+	size_t size;
+	int    len;
+	int    found;
+	int    done;
+	int    special; /* 1: ".", 2: ".." */
+	int    ce_lba;
+	int    ce_off;
+	int    ce_len;
+};
+
+static void cdfs_nm_walk(struct cdfs_nm* nm, const unsigned char* area, int len) {
+	int off = 0;
+
+	while(off + 4 <= len) {
+		const unsigned char* entry = area + off;
+		int		     elen  = entry[2];
+
+		if(elen < 4 || off + elen > len) break;
+
+		if(entry[0] == 'S' && entry[1] == 'T') break;
+
+		if(entry[0] == 'N' && entry[1] == 'M' && elen >= 5) {
+			int flags = entry[4];
+			int n	  = elen - 5;
+
+			nm->found = 1;
+
+			if(flags & CDFS_NM_CURRENT) {
+				nm->special = 1;
+				nm->done    = 1;
+			} else if(flags & CDFS_NM_PARENT) {
+				nm->special = 2;
+				nm->done    = 1;
+			} else {
+				if(nm->len + n > (int)nm->size - 1) n = (int)nm->size - 1 - nm->len;
+				if(n > 0) {
+					memcpy(nm->name + nm->len, entry + 5, n);
+					nm->len += n;
+				}
+
+				if(!(flags & CDFS_NM_CONTINUE)) nm->done = 1;
+			}
+		} else if(entry[0] == 'C' && entry[1] == 'E' && elen >= 28 && nm->ce_lba < 0) {
+			nm->ce_lba = ((struct cdfs_int32*)(entry + 4))->host;
+			nm->ce_off = ((struct cdfs_int32*)(entry + 12))->host;
+			nm->ce_len = ((struct cdfs_int32*)(entry + 20))->host;
+		}
+
+		off += elen;
+	}
+}
+
+static int cdfs_nm_name(struct cdfs_data* data, struct cdfs_dir* cur, char* name, size_t size) {
+	struct cdfs_nm nm;
+	unsigned char* block = NULL;
+	const unsigned char* rec = (const unsigned char*)cur;
+	int	       su    = 33 + cur->name_len + ((cur->name_len % 2 == 0) ? 1 : 0);
+	int	       guard;
+
+	memset(&nm, 0, sizeof(nm));
+	nm.name   = name;
+	nm.size   = size;
+	nm.ce_lba = -1;
+
+	if(su < cur->rec_len) cdfs_nm_walk(&nm, rec + su, cur->rec_len - su);
+
+	for(guard = 0; !nm.done && nm.ce_lba >= 0 && guard < 8; guard++) {
+		int lba = nm.ce_lba;
+		int off = nm.ce_off;
+		int len = nm.ce_len;
+
+		nm.ce_lba = -1;
+
+		if(block == NULL) {
+			block = malloc(2048);
+			if(block == NULL) return -1;
+		}
+
+		while(len > 0 && !nm.done) {
+			int n = 2048 - off;
+
+			if(n > len) n = len;
+			if(n <= 0) break;
+
+			if(read_sector(data, lba, block) != 0) {
+				free(block);
+				return -1;
+			}
+
+			cdfs_nm_walk(&nm, block + off, n);
+
+			len -= n;
+			lba++;
+			off = 0;
+		}
+	}
+
+	if(block != NULL) free(block);
+
+	if(!nm.done) return -1;
+
+	if(nm.special == 1) {
+		strcpy(name, ".");
+		return 0;
+	}
+
+	if(nm.special == 2) {
+		strcpy(name, "..");
+		return 0;
+	}
+
+	if(!nm.found || nm.len == 0) return -1;
+
+	name[nm.len] = 0;
+
+	return 0;
+}
+
 static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char* match_name, int index, struct cdfs_dir* output, char* name, size_t name_size) {
 	int	       i = 0, j;
 	int	       st;
@@ -211,6 +335,7 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 		struct cdfs_dir* cur;
 		int		 sector = dir->lba.host + (int)(off / 2048);
 		char		 fname[256];
+		int		 exact;
 
 		if(sector != loaded) {
 			if((st = read_sector(data, sector, block)) != 0) {
@@ -227,14 +352,20 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 
 		cur = (struct cdfs_dir*)(block + (off % 2048));
 
-		memcpy(fname, cur->name, cur->name_len);
-		fname[cur->name_len] = 0;
+		if(cdfs_nm_name(data, cur, fname, sizeof(fname)) == 0) {
+			exact = 1;
+		} else {
+			memcpy(fname, cur->name, cur->name_len);
+			fname[cur->name_len] = 0;
 
-		if(cur->name_len >= 2 && memcmp(fname + cur->name_len - 2, ";1", 2) == 0) fname[cur->name_len - 2] = 0;
+			if(cur->name_len >= 2 && memcmp(fname + cur->name_len - 2, ";1", 2) == 0) fname[cur->name_len - 2] = 0;
 
-		for(j = 0; fname[j] != 0; j++) fname[j] = tolower(fname[j]);
+			for(j = 0; fname[j] != 0; j++) fname[j] = tolower(fname[j]);
 
-		if(i == index || (match_name != NULL && strcasecmp(match_name, fname) == 0)) {
+			exact = 0;
+		}
+
+		if(i == index || (match_name != NULL && (exact ? strcmp(match_name, fname) : strcasecmp(match_name, fname)) == 0)) {
 			if(name != NULL) snprintf(name, name_size, "%s", fname);
 			if(output != NULL) *output = *cur;
 
