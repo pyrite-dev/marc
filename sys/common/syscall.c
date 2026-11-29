@@ -47,6 +47,10 @@ static int syscall_call(struct syscall_args* args) {
 		return sys_close((int)args->arg1);
 	case SYS_getdents:
 		return sys_getdents((int)args->arg1, (void*)args->arg2, (size_t)args->arg3);
+	case SYS_mount:
+		return sys_mount((const char*)args->arg1, (const char*)args->arg2, (const char*)args->arg3);
+	case SYS_umount:
+		return sys_umount((const char*)args->arg1);
 	default:
 		return -ENOSYS;
 	}

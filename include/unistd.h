@@ -16,6 +16,8 @@ int close(int fd);
 ssize_t read(int fd, void* buf, size_t count);
 ssize_t write(int fd, const void* buf, size_t count);
 off_t	lseek(int fd, off_t offset, int whence);
+int	mount(const char* path, const char* type, const char* source);
+int	umount(const char* path);
 
 __END_EXTERN_C__
 

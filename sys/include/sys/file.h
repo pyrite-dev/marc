@@ -22,6 +22,8 @@ int sys_write(int fd, const void* buffer, size_t count);
 int sys_lseek(int fd, off_t offset, int whence);
 int sys_ioctl(int fd, unsigned long cmd, void* data);
 int sys_getdents(int fd, void* buffer, size_t count);
+int sys_mount(const char* path, const char* type, const char* source);
+int sys_umount(const char* path);
 #endif
 
 __END_EXTERN_C__

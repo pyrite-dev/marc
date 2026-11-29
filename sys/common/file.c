@@ -623,3 +623,51 @@ int sys_getdents(int fd, void* buffer, size_t count) {
 
 	return -EINVAL;
 }
+
+int sys_mount(const char* path, const char* type, const char* source) {
+	char	      pathbuf[128];
+	char	      typebuf[32];
+	char	      srcbuf[128];
+	struct vnode* vnode;
+	dev_t	      dev = 0;
+	int	      error;
+
+	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
+	if(error != 0) return -error;
+
+	error = copyinstr(typebuf, type, sizeof(typebuf), NULL);
+	if(error != 0) return -error;
+
+	if(source != NULL) {
+		error = copyinstr(srcbuf, source, sizeof(srcbuf), NULL);
+		if(error != 0) return -error;
+
+		error = vfs_lookup(srcbuf, &vnode);
+		if(error != 0) return -error;
+
+		if(vnode->type != VNODE_BLK) {
+			vnode_put(vnode);
+			return -ENOTBLK;
+		}
+
+		dev = vnode->data.dev;
+
+		vnode_put(vnode);
+	}
+
+	error = vfs_mount(pathbuf, typebuf, dev);
+
+	return -error;
+}
+
+int sys_umount(const char* path) {
+	char pathbuf[128];
+	int  error;
+
+	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_umount(pathbuf);
+
+	return -error;
+}

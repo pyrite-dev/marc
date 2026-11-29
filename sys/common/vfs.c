@@ -1,5 +1,6 @@
 #include <sys/vfs.h>
 #include <sys/devfs.h>
+#include <sys/cdfs.h>
 #include <sys/dirent.h>
 #include <sys/errno.h>
 
@@ -16,6 +17,7 @@ static const struct vnode_ops rootfs_ops = {
 
 static struct vnode* rootfs_root;
 static struct vnode* rootfs_dev;
+static struct vnode* rootfs_mnt;
 
 static struct mount* mounts = NULL;
 
@@ -48,11 +50,17 @@ void vnode_put(struct vnode* vnode) {
 static int rootfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {
 	if(dir != rootfs_root) return ENOENT;
 
-	if(strcmp(name, "dev") != 0) return ENOENT;
+	if(strcmp(name, "dev") == 0) {
+		vnode_get(rootfs_dev);
 
-	vnode_get(rootfs_dev);
+		*result = rootfs_dev;
+	} else if(strcmp(name, "mnt") == 0) {
+		vnode_get(rootfs_mnt);
 
-	*result = rootfs_dev;
+		*result = rootfs_mnt;
+	} else {
+		return ENOENT;
+	}
 
 	return 0;
 }
@@ -76,6 +84,10 @@ static int rootfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, cha
 		entry	  = "dev";
 		entry_ino = 2;
 		break;
+	case 3:
+		entry	  = "mnt";
+		entry_ino = 3;
+		break;
 	default:
 		return ENOENT;
 	}
@@ -91,6 +103,7 @@ static int rootfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, cha
 void vfs_init(void) {
 	rootfs_root = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
 	rootfs_dev  = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
+	rootfs_mnt  = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
 }
 
 static struct vnode* vfs_cross_mount(struct vnode* vnode) {
@@ -194,7 +207,8 @@ out:
 }
 
 static struct vfs vfs_list[] = {
-    {"devfs", &devfs}};
+    {"devfs", &devfs},
+    {"cdfs", &cdfs}};
 
 int vfs_mount(const char* path, const char* type, dev_t dev) {
 	struct vnode* vnode;

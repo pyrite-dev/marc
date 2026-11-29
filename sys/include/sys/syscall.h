@@ -13,6 +13,8 @@ struct syscall_args;
 #define SYS_open 7
 #define SYS_close 8
 #define SYS_getdents 9
+#define SYS_mount 10
+#define SYS_umount 11
 
 #include <sys/cdefs.h>
 #include <machine/regs.h>
