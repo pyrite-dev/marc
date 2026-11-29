@@ -5,7 +5,7 @@
 
 __BEGIN_EXTERN_C__
 
-int    strcasecmp(const char* s1, const char* s2);
+int strcasecmp(const char* s1, const char* s2);
 
 __END_EXTERN_C__
 

@@ -257,15 +257,15 @@ static void cdfs_nm_walk(struct cdfs_nm* nm, const unsigned char* area, int len)
 }
 
 static int cdfs_nm_name(struct cdfs_data* data, struct cdfs_dir* cur, char* name, size_t size) {
-	struct cdfs_nm nm;
-	unsigned char* block = NULL;
-	const unsigned char* rec = (const unsigned char*)cur;
-	int	       su    = 33 + cur->name_len + ((cur->name_len % 2 == 0) ? 1 : 0);
-	int	       guard;
+	struct cdfs_nm	     nm;
+	unsigned char*	     block = NULL;
+	const unsigned char* rec   = (const unsigned char*)cur;
+	int		     su	   = 33 + cur->name_len + ((cur->name_len % 2 == 0) ? 1 : 0);
+	int		     guard;
 
 	memset(&nm, 0, sizeof(nm));
-	nm.name   = name;
-	nm.size   = size;
+	nm.name	  = name;
+	nm.size	  = size;
 	nm.ce_lba = -1;
 
 	if(su < cur->rec_len) cdfs_nm_walk(&nm, rec + su, cur->rec_len - su);
