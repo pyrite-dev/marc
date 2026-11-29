@@ -110,6 +110,11 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 	opened = 1;
 
 	block = malloc(2048);
+	if(block == NULL){
+		st = ENOMEM;
+		goto out;
+	}
+
 	do {
 		if((st = read_sector(data, s, block)) != 0) {
 			goto out;
