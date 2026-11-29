@@ -15,4 +15,5 @@ struct device_driver mainbus_driver = {
     mainbus_match,
     mainbus_attach,
     NULL,
+    NULL,
     NULL};

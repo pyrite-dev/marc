@@ -140,7 +140,7 @@ static void scc_reset_ext_int(struct scc_softc* softc, int channel) {
 }
 
 static void scc_start(struct tty* tty) {
-	struct scc_softc* softc = tty->device->softc;
+	struct scc_softc* softc	  = tty->device->softc;
 	int		  channel = scc_channel(softc, tty);
 	unsigned char	  data;
 
@@ -149,9 +149,9 @@ static void scc_start(struct tty* tty) {
 }
 
 static int scc_param(struct tty* tty, const struct termios* termios) {
-	struct scc_softc* softc = tty->device->softc;
+	struct scc_softc* softc	  = tty->device->softc;
 	int		  channel = scc_channel(softc, tty);
-	unsigned int	  baud = termios->c_ospeed;
+	unsigned int	  baud	  = termios->c_ospeed;
 	intr_flags_t	  flags;
 
 	if(baud == B0) return 0;
@@ -169,7 +169,7 @@ static int scc_param(struct tty* tty, const struct termios* termios) {
 }
 
 static void scc_putc(struct tty* tty, int c) {
-	struct scc_softc* softc = tty->device->softc;
+	struct scc_softc* softc	  = tty->device->softc;
 	int		  channel = scc_channel(softc, tty);
 
 	while(!scc_tx_empty(softc, channel));
@@ -192,7 +192,7 @@ static void scc_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 		int did = 0;
 
 		for(channel = SCC_CHANNEL_B; channel <= SCC_CHANNEL_A; channel++) {
-			uint8_t data;
+			uint8_t	    data;
 			struct tty* tty;
 
 			tty = scc_tty(softc, channel);
@@ -239,7 +239,7 @@ static void scc_init_channel(struct scc_softc* softc, int channel, unsigned int 
 static int scc_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct scc_softc* softc;
 	unsigned int	  clock = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_CLOCK], 3672000);
-	unsigned int	  baud  = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_BAUD], 9600);
+	unsigned int	  baud	= DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_BAUD], 9600);
 	intr_flags_t	  flags;
 
 	self->softc = softc = malloc(sizeof(*softc));
@@ -252,11 +252,15 @@ static int scc_attach(struct device* parent, struct device* self, struct device_
 	bus_space_init(&softc->rspace, args->locators);
 	bus_space_init(&softc->wspace, args->locators);
 
+	/* memory-mapped device: the port locator names the write window */
+	softc->rspace.port = DEVICE_LOCATOR_UNSET;
+	softc->wspace.port = DEVICE_LOCATOR_UNSET;
+
 	softc->wspace.addr = args->locators[DEVICE_LOCATOR_PORT] == DEVICE_LOCATOR_UNSET
 				 ? 0xbffff9
 				 : args->locators[DEVICE_LOCATOR_PORT];
-	softc->clock  = clock;
-	softc->vector = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
+	softc->clock	   = clock;
+	softc->vector	   = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
 
 	if(softc->vector < 0) {
 		free(softc);
@@ -333,4 +337,5 @@ struct device_driver scc_driver = {
     scc_match,
     scc_attach,
     scc_enable_ints,
-    scc_detach};
+    scc_detach,
+    NULL};

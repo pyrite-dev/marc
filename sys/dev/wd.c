@@ -11,6 +11,7 @@
 
 #include <stdlib.h>
 #include <stddef.h>
+#include <string.h>
 
 struct wd_softc {
 	struct disk disk;

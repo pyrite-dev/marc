@@ -60,8 +60,8 @@ static int via_match(struct device* parent, struct device_attach_args* args) {
 
 static int via_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct via_softc* softc;
-	unsigned int	  clock	 = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_CLOCK], 392000);
-	unsigned int	  speed	 = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_SPEED], 200);
+	unsigned int	  clock = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_CLOCK], 392000);
+	unsigned int	  speed = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_SPEED], 200);
 	unsigned int	  count;
 	int		  vector = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
 
@@ -114,4 +114,5 @@ struct device_driver via_driver = {
     via_match,
     via_attach,
     via_enable_ints,
-    via_detach};
+    via_detach,
+    NULL};

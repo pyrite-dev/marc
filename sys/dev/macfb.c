@@ -192,4 +192,5 @@ struct device_driver macfb_driver = {
     macfb_match,
     macfb_attach,
     NULL,
-    macfb_detach};
+    macfb_detach,
+    NULL};

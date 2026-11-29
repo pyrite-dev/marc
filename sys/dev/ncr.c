@@ -7,6 +7,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 
 struct ncr_softc {
 	struct scsi_transport transport;
@@ -128,7 +129,15 @@ error:
 }
 
 static int ncr_match(struct device* parent, struct device_attach_args* args) {
+#ifdef __m68k__
+	volatile uint32_t* rombase = (volatile uint32_t*)0x02ae;
+	volatile uint8_t*  rom	   = (volatile uint8_t*)(uintptr_t)*rombase;
+
+	/* SCSI is only present on the Mac Plus and later (ROM version > 0x69) */
+	return rom[9] > 0x69;
+#else
 	return 1;
+#endif
 }
 
 static int ncr_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
