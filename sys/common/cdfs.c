@@ -45,11 +45,18 @@ struct cdfs_dir {
 	char		  name[255];
 } __packed;
 
+#define CDFS_CACHE_SECTORS 4
+
 struct cdfs_data {
 	dev_t	       dev;
 	struct bdevsw* sw;
 
 	struct cdfs_dir root;
+
+	/* Since sectors are immutable, cache can be used... */
+	int	      cache_sector[CDFS_CACHE_SECTORS];
+	unsigned char cache_block[CDFS_CACHE_SECTORS][2048];
+	int	      cache_next;
 };
 
 static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** result);
@@ -61,6 +68,14 @@ static const struct vnode_ops cdfs_ops = {
 
 static int read_sector(struct cdfs_data* data, int sector, void* block) {
 	struct buf b;
+	int	   i;
+
+	for(i = 0; i < CDFS_CACHE_SECTORS; i++) {
+		if(data->cache_sector[i] == sector) {
+			memcpy(block, data->cache_block[i], 2048);
+			return 0;
+		}
+	}
 
 	memset(&b, 0, sizeof(b));
 	b.dev	 = data->dev;
@@ -75,6 +90,11 @@ static int read_sector(struct cdfs_data* data, int sector, void* block) {
 		return b.error != 0 ? b.error : EIO;
 	}
 
+	i		      = data->cache_next;
+	data->cache_next      = (data->cache_next + 1) % CDFS_CACHE_SECTORS;
+	data->cache_sector[i] = sector;
+	memcpy(data->cache_block[i], block, 2048);
+
 	return 0;
 }
 
@@ -86,6 +106,7 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 	int		  s	 = 16;
 	int		  opened = 0;
 	int		  found	 = 0;
+	int		  i;
 
 	if(vnode == NULL) return ENOMEM;
 
@@ -96,6 +117,9 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 
 		return ENOMEM;
 	}
+
+	for(i = 0; i < CDFS_CACHE_SECTORS; i++) data->cache_sector[i] = -1;
+	data->cache_next = 0;
 
 	data->dev = dev;
 	if((data->sw = bdev_lookup(DEVICE_MAJOR(dev))) == NULL) {
@@ -110,7 +134,7 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 	opened = 1;
 
 	block = malloc(2048);
-	if(block == NULL){
+	if(block == NULL) {
 		st = ENOMEM;
 		goto out;
 	}
