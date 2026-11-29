@@ -234,7 +234,7 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 
 		for(j = 0; fname[j] != 0; j++) fname[j] = tolower(fname[j]);
 
-		if(i == index || (match_name != NULL && strcmp(match_name, fname) == 0)) {
+		if(i == index || (match_name != NULL && strcasecmp(match_name, fname) == 0)) {
 			if(name != NULL) snprintf(name, name_size, "%s", fname);
 			if(output != NULL) *output = *cur;
 
