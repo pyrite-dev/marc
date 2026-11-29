@@ -24,23 +24,11 @@ static void thread_main(void* arg) {
 	int	    fd	 = open("/dev/tty0", O_RDWR);
 	int	    infd = open("/dev/tty1", O_RDWR);
 	DIR*	    dir	 = opendir("/mnt");
-	int	    d	 = open("/dev/cd0", O_RDONLY);
 	int	    i;
 
 	if(infd < 0) infd = fd;
 
 	write(fd, text, strlen(text));
-
-	if(d >= 0) {
-		lseek(d, 32768, SEEK_SET);
-		read(d, buf, 512);
-		for(i = 0; i < 8; i += 4) {
-			if(i > 0 && (i % 16) == 0) write(fd, "\n", 1);
-			dprintf(fd, "%02x %02x %02x %02x ", (unsigned int)buf[i + 0], (unsigned int)buf[i + 1], (unsigned int)buf[i + 2], (unsigned int)buf[i + 3]);
-		}
-		write(fd, "\n", 1);
-		close(d);
-	}
 
 	if(dir != NULL) {
 		struct dirent* d;

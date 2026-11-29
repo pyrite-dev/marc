@@ -12,6 +12,7 @@ struct bus_space;
 struct bus_space {
 	paddr_t port;
 	paddr_t addr;
+	paddr_t waddr;
 	paddr_t stride;
 };
 

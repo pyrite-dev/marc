@@ -6,7 +6,12 @@
 void bus_space_init(bus_space_t* space, paddr_t locators[DEVICE_LOCATOR_COUNT]) {
 	space->port   = locators[DEVICE_LOCATOR_PORT];
 	space->addr   = locators[DEVICE_LOCATOR_ADDR];
+	space->waddr  = locators[DEVICE_LOCATOR_WADDR];
 	space->stride = locators[DEVICE_LOCATOR_STRIDE];
+}
+
+static paddr_t bus_space_waddr(bus_space_t* space) {
+	return space->waddr == DEVICE_LOCATOR_UNSET ? space->addr : space->waddr;
 }
 
 static int bus_space_stride(bus_space_t* space, int def) {
@@ -51,7 +56,7 @@ static int bus_space_index(bus_space_t* space, int def) {
 			return; \
 		} \
 \
-		ptr = (volatile type*)(space->addr + offset * stride); \
+		ptr = (volatile type*)(bus_space_waddr(space) + offset * stride); \
 \
 		ptr[bus_space_index(space, sizeof(type))] = value; \
 	}

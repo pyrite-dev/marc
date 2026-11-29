@@ -7,6 +7,7 @@ struct device_driver;
 
 enum DEVICE_LOCATOR {
 	DEVICE_LOCATOR_ADDR = 0,
+	DEVICE_LOCATOR_WADDR,
 	DEVICE_LOCATOR_PORT,
 	DEVICE_LOCATOR_IRQ,
 	DEVICE_LOCATOR_STRIDE,
@@ -21,6 +22,7 @@ enum DEVICE_LOCATOR {
 
 #define DEVICE_LOCATORS { \
     "addr", "0x%llx", \
+    "waddr", "0x%llx", \
     "port", "0x%llx", \
     "irq", "%lld", \
     "stride", "%lld", \
