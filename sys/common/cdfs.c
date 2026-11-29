@@ -81,7 +81,7 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 	struct vnode*	  vnode = vnode_alloc(VNODE_DIR, &cdfs_ops, mount);
 	struct cdfs_data* data;
 	int		  st;
-	unsigned char	  block[2048];
+	unsigned char*	  block = NULL;
 	int		  s	 = 16;
 	int		  opened = 0;
 	int		  found	 = 0;
@@ -108,6 +108,7 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 
 	opened = 1;
 
+	block = malloc(2048);
 	do {
 		if((st = read_sector(data, s, block)) != 0) {
 			goto out;
@@ -136,8 +137,11 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 		goto out;
 	}
 
+	free(block);
+
 	return 0;
 out:
+	if(block != NULL) free(block);
 	if(opened && data->sw->close != NULL) data->sw->close(dev, O_RDONLY, 0);
 
 	free(data);
@@ -170,6 +174,8 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 	unsigned char* block  = malloc(2048);
 	int	       loaded = -1;
 	off_t	       off    = 0;
+
+	if(block == NULL) return -ENOMEM;
 
 	while(off < dir->size.host) {
 		struct cdfs_dir* cur;
@@ -229,6 +235,9 @@ static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** resul
 		cddir = data->root;
 	} else {
 		unsigned char* block = malloc(2048);
+
+		if(block == NULL) return ENOMEM;
+
 		if((st = read_sector(data, dir->vfs.off, block)) != 0) {
 			free(block);
 			return st;
@@ -284,6 +293,9 @@ static int cdfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char*
 		cddir = data->root;
 	} else {
 		unsigned char* block = malloc(2048);
+
+		if(block == NULL) return ENOMEM;
+
 		if((st = read_sector(data, dir->vfs.off, block)) != 0) {
 			free(block);
 			return st;
