@@ -4,6 +4,7 @@
 struct vnode;
 struct vnode_ops;
 union vnode_data;
+union vnode_vfs;
 struct mount;
 struct vfs_ops;
 struct vfs;
@@ -26,11 +27,17 @@ union vnode_data {
 	void* ptr;
 };
 
+union vnode_vfs {
+	off_t off;
+	void* ptr;
+};
+
 struct vnode {
 	int			type;
 	const struct vnode_ops* ops;
 	struct mount*		mount;
 	union vnode_data	data;
+	union vnode_vfs		vfs; /* VFS data */
 	unsigned int		ref;
 };
 

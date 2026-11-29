@@ -9,6 +9,8 @@
 #include <sys/syscall.h>
 #include <sys/vfs.h>
 
+#include <sys/major.h>
+
 #include <fcntl.h>
 #include <unistd.h>
 #include <dirent.h>
@@ -79,7 +81,7 @@ void kmain(void) {
 	vfs_init();
 	file_init();
 
-	vfs_mount("/mnt", "cdfs", bdev_lookup_device("cd0"));
+	vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
 	vfs_mount("/dev", "devfs", 0);
 
 	thread_init(&thread, stack, sizeof(stack), thread_main, NULL);
