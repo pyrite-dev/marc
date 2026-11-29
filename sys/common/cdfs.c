@@ -5,6 +5,7 @@
 #include <sys/vfs.h>
 #include <sys/fcntl.h>
 
+#include <ctype.h>
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
@@ -81,7 +82,7 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 	struct vnode*	  vnode = vnode_alloc(VNODE_DIR, &cdfs_ops, mount);
 	struct cdfs_data* data;
 	int		  st;
-	unsigned char*	  block = NULL;
+	unsigned char*	  block	 = NULL;
 	int		  s	 = 16;
 	int		  opened = 0;
 	int		  found	 = 0;
@@ -169,7 +170,7 @@ struct vfs_ops cdfs = {
     cdfs_unmount};
 
 static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char* match_name, int index, struct cdfs_dir* output, char* name, size_t name_size) {
-	int	       i = 0;
+	int	       i = 0, j;
 	int	       st;
 	unsigned char* block  = malloc(2048);
 	int	       loaded = -1;
@@ -199,6 +200,10 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 
 		memcpy(fname, cur->name, cur->name_len);
 		fname[cur->name_len] = 0;
+
+		if(cur->name_len >= 2 && memcmp(fname + cur->name_len - 2, ";1", 2) == 0) fname[cur->name_len - 2] = 0;
+
+		for(j = 0; fname[j] != 0; j++) fname[j] = tolower(fname[j]);
 
 		if(i == index || (match_name != NULL && strcmp(match_name, fname) == 0)) {
 			if(name != NULL) snprintf(name, name_size, "%s", fname);
