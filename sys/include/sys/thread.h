@@ -39,6 +39,7 @@ struct thread {
 	unsigned int quantum;
 
 	thread_context_t context;
+	unsigned int	 usp;
 
 	struct file* files[NFILE];
 	int	     files_inited;

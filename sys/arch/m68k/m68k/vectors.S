@@ -73,6 +73,12 @@ m68k_vector_stubs:
 
 	.text
 
+	.globl	_thread_user_exit
+_thread_user_exit:
+	moveq	#1,%d0
+	trap	#0
+1:	bra	1b
+
 	.globl	_sched_intr
 _sched_intr:
 	tstl	sched_started
@@ -90,11 +96,19 @@ _sched_intr:
 _intr_save:
 	clrl	%d0
 	movew	%sr,%d0
+	btst	#13,%d0
+	bne	1f
+	rts
+1:
 	oriw	#0x0700,%sr
 	rts
 
 	.globl	_intr_restore
 _intr_restore:
 	movel	4(%sp),%d0
+	btst	#13,%d0
+	bne	1f
+	rts
+1:
 	movew	%d0,%sr
 	rts

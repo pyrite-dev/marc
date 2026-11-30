@@ -25,7 +25,6 @@ static int part_read(struct bdevsw* sw, dev_t dev, unsigned int blkno, void* dat
 	return (b.flags & BUF_ERROR) ? -1 : 0;
 }
 
-
 static int part_try_apm(struct bdevsw* sw, dev_t dev, part_register_t fn, void* cookie) {
 	struct apm_driver_desc ddr;
 	struct apm_partition   part;
@@ -55,7 +54,7 @@ static int part_try_apm(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 	if(map_count == 0 || map_count > 64) return -1;
 
 	for(slot = 1; slot <= map_count; slot++) {
-		unsigned long long pos = (unsigned long long)slot * block_size;
+		unsigned long long pos	  = (unsigned long long)slot * block_size;
 		unsigned int	   sector = (unsigned int)(pos / 512);
 		unsigned long long start;
 		unsigned long long length;

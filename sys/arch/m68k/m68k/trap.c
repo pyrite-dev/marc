@@ -47,6 +47,7 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 	if(vector == VECTOR_SPURIOUS) return;
 
 	if(vector == VECTOR_TRAP_0) {
+		__asm__ __volatile__("movew #0x2000,%%sr" ::: "cc");
 		syscall_dispatch(frame);
 		return;
 	}
