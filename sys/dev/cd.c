@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/cdev.h>
 #include <sys/bdev.h>
+#include <sys/part.h>
 #include <sys/buf.h>
 #include <sys/major.h>
 #include <sys/uio.h>
@@ -16,8 +17,19 @@
 #define CD_BLOCK_SIZE 2048
 #define CD_UNITS_PER_BLOCK (CD_BLOCK_SIZE / 512)
 
+struct cd_view {
+	struct cd_view* next;
+
+	dev_t bdev;
+	dev_t cdev;
+
+	unsigned int start;  /* 512-byte units */
+	unsigned int nunits; /* 512-byte units */
+};
+
 struct cd_softc {
 	struct device*	       bus;
+	struct device*	       device;
 	struct scsi_transport* transport;
 
 	unsigned int target;
@@ -26,6 +38,8 @@ struct cd_softc {
 	unsigned int nblocks;
 	dev_t	     cdev;
 	dev_t	     bdev;
+
+	struct cd_view* views;
 
 	unsigned char buffer[CD_BLOCK_SIZE];
 	unsigned int  cached;
@@ -59,6 +73,28 @@ static int cd_read_block(struct cd_softc* softc, unsigned int block) {
 	return 0;
 }
 
+static int cd_range(struct cd_softc* softc, dev_t dev, int raw, unsigned int* start, unsigned int* nunits) {
+	struct cd_view* view;
+
+	if(dev == (raw ? softc->cdev : softc->bdev)) {
+		*start	= 0;
+		*nunits = softc->nblocks * CD_UNITS_PER_BLOCK;
+
+		return 0;
+	}
+
+	for(view = softc->views; view != NULL; view = view->next) {
+		if(dev == (raw ? view->cdev : view->bdev)) {
+			*start	= view->start;
+			*nunits = view->nunits;
+
+			return 0;
+		}
+	}
+
+	return -1;
+}
+
 static char* cd_copy_field(char* dst, const unsigned char* src, int len) {
 	char* start = dst;
 	int   i;
@@ -85,6 +121,9 @@ static int cd_close(dev_t dev, int flags, int mode) {
 static int cd_read(dev_t dev, struct uio* uio, int flags) {
 	struct device*	 device;
 	struct cd_softc* softc;
+	unsigned int	 start;
+	unsigned int	 nunits;
+	off_t		 size;
 	int		 error = 0;
 
 	device = cdev_lookup_device(dev);
@@ -92,14 +131,19 @@ static int cd_read(dev_t dev, struct uio* uio, int flags) {
 
 	softc = device->softc;
 
+	if(cd_range(softc, dev, 1, &start, &nunits) != 0) return ENXIO;
+
+	size = (off_t)nunits * 512;
+
 	mutex_lock(&softc->lock);
 
 	while(uio->uio_resid > 0) {
-		unsigned int block = (unsigned int)(uio->uio_offset / CD_BLOCK_SIZE);
-		unsigned int off   = (unsigned int)(uio->uio_offset % CD_BLOCK_SIZE);
+		unsigned int pos   = start * 512 + (unsigned int)uio->uio_offset;
+		unsigned int block = pos / CD_BLOCK_SIZE;
+		unsigned int off   = pos % CD_BLOCK_SIZE;
 		size_t	     n;
 
-		if(block >= softc->nblocks) break;
+		if(uio->uio_offset >= size) break;
 
 		if(cd_read_block(softc, block) != 0) {
 			error = EIO;
@@ -107,6 +151,7 @@ static int cd_read(dev_t dev, struct uio* uio, int flags) {
 		}
 
 		n = CD_BLOCK_SIZE - off;
+		if(n > (size_t)(size - uio->uio_offset)) n = (size_t)(size - uio->uio_offset);
 		if(n > uio->uio_resid) n = uio->uio_resid;
 
 		error = uiomove(softc->buffer + off, n, uio);
@@ -122,8 +167,10 @@ static int cd_write(dev_t dev, struct uio* uio, int flags) {
 	return EROFS;
 }
 
-static int cd_ioctl_impl(struct device* device, unsigned long cmd, void* data) {
+static int cd_ioctl_impl(dev_t dev, struct device* device, int raw, unsigned long cmd, void* data) {
 	struct cd_softc* softc;
+	unsigned int	 start;
+	unsigned int	 nunits;
 
 	if(device == NULL) return ENXIO;
 
@@ -131,7 +178,9 @@ static int cd_ioctl_impl(struct device* device, unsigned long cmd, void* data) {
 
 	switch(cmd) {
 	case DIOCGSIZE:
-		*(off_t*)data = (off_t)softc->nblocks * CD_BLOCK_SIZE;
+		if(cd_range(softc, dev, raw, &start, &nunits) != 0) return ENXIO;
+
+		*(off_t*)data = (off_t)nunits * 512;
 		return 0;
 	}
 
@@ -139,7 +188,7 @@ static int cd_ioctl_impl(struct device* device, unsigned long cmd, void* data) {
 }
 
 static int cd_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
-	return cd_ioctl_impl(cdev_lookup_device(dev), cmd, data);
+	return cd_ioctl_impl(dev, cdev_lookup_device(dev), 1, cmd, data);
 }
 
 struct cdevsw cd_cdevsw = {
@@ -163,6 +212,7 @@ static int cd_bdev_close(dev_t dev, int flags, int mode) {
 static void cd_bdev_strategy(struct buf* buf) {
 	struct device*	 device;
 	struct cd_softc* softc;
+	unsigned int	 start;
 	unsigned int	 nunits;
 	unsigned int	 i;
 
@@ -179,6 +229,12 @@ static void cd_bdev_strategy(struct buf* buf) {
 
 	softc = device->softc;
 
+	if(cd_range(softc, buf->dev, 0, &start, &nunits) != 0) {
+		buf->error = ENXIO;
+		buf->flags |= BUF_ERROR | BUF_DONE;
+		return;
+	}
+
 	mutex_lock(&softc->lock);
 
 	if(buf->bcount == 0) {
@@ -194,8 +250,6 @@ static void cd_bdev_strategy(struct buf* buf) {
 		return;
 	}
 
-	nunits = softc->nblocks * CD_UNITS_PER_BLOCK;
-
 	if(buf->bcount % 512 != 0 || buf->blkno >= nunits || buf->bcount / 512 > nunits - buf->blkno) {
 		buf->error = EINVAL;
 		buf->flags |= BUF_ERROR | BUF_DONE;
@@ -204,7 +258,7 @@ static void cd_bdev_strategy(struct buf* buf) {
 	}
 
 	for(i = 0; i < buf->bcount / 512; i++) {
-		unsigned int unit  = buf->blkno + i;
+		unsigned int unit  = start + buf->blkno + i;
 		unsigned int block = unit / CD_UNITS_PER_BLOCK;
 		unsigned int off   = (unit % CD_UNITS_PER_BLOCK) * 512;
 
@@ -225,7 +279,7 @@ static void cd_bdev_strategy(struct buf* buf) {
 }
 
 static int cd_bdev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
-	return cd_ioctl_impl(bdev_lookup_device(dev), cmd, data);
+	return cd_ioctl_impl(dev, bdev_lookup_device(dev), 0, cmd, data);
 }
 
 static struct bdevsw cd_bdevsw = {
@@ -234,6 +288,57 @@ static struct bdevsw cd_bdevsw = {
     cd_bdev_strategy,
     cd_bdev_ioctl};
 static int cd_bdevs = 0;
+
+static int cd_part_register(void* cookie, unsigned int start, unsigned int nunits) {
+	struct cd_softc* softc = (struct cd_softc*)cookie;
+	struct cd_view*	 view;
+	char		 name[33];
+	char		 rname[34];
+	char*		 base;
+	char		 alpha;
+	dev_t		 d;
+
+	if(nunits == 0 || start > softc->nblocks * CD_UNITS_PER_BLOCK || nunits > softc->nblocks * CD_UNITS_PER_BLOCK - start) return -1;
+
+	view = malloc(sizeof(*view));
+	if(view == NULL) return -1;
+
+	view->start  = start;
+	view->nunits = nunits;
+
+	base = bdev_device_name(softc->bdev);
+
+	for(alpha = 'a'; alpha <= 'z'; alpha++) {
+		snprintf(name, sizeof(name), "%s%c", base, alpha);
+
+		if(bdev_find_device(name, &d) == 0) continue;
+
+		break;
+	}
+
+	if(alpha > 'z') {
+		free(view);
+		return -1;
+	}
+
+	if((view->bdev = bdev_register_device(DEVICE_MAKE(BDEV_MAJOR_CDROM, DEVICE_MINOR_ANY), softc->device, name)) == DEVICE_ERROR) {
+		free(view);
+		return -1;
+	}
+
+	snprintf(rname, sizeof(rname), "r%s", name);
+
+	if((view->cdev = cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_CDROM, DEVICE_MINOR_ANY), softc->device, rname)) == DEVICE_ERROR) {
+		bdev_unregister_device(view->bdev);
+		free(view);
+		return -1;
+	}
+
+	view->next   = softc->views;
+	softc->views = view;
+
+	return 0;
+}
 
 static int cd_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
@@ -254,6 +359,7 @@ static int cd_attach(struct device* parent, struct device* self, struct device_a
 	memset(softc, 0, sizeof(*softc));
 
 	softc->bus	 = parent;
+	softc->device	 = self;
 	softc->transport = (struct scsi_transport*)parent->softc;
 	softc->target	 = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_TARGET], 0);
 	softc->lun	 = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_LUN], 0);
@@ -333,11 +439,24 @@ static int cd_attach(struct device* parent, struct device* self, struct device_a
 		return -1;
 	}
 
+	part_scan(softc->bdev, cd_part_register, softc);
+
 	return 0;
 }
 
 static void cd_detach(struct device* self) {
 	struct cd_softc* softc = self->softc;
+
+	while(softc->views != NULL) {
+		struct cd_view* view = softc->views;
+
+		softc->views = view->next;
+
+		cdev_unregister_device(view->cdev);
+		bdev_unregister_device(view->bdev);
+
+		free(view);
+	}
 
 	bdev_unregister_device(softc->bdev);
 	cdev_unregister_device(softc->cdev);

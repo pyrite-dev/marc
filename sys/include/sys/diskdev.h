@@ -17,8 +17,6 @@ dev_t diskdev_partition_init(struct disk* disk, const char* name, unsigned int s
 void  diskdev_partition_detach(dev_t dev);
 void  diskdev_partition_reset(struct disk* disk);
 void  diskdev_detach(struct disk* disk);
-
-int diskdev_try_mbr(dev_t dev);
 #endif
 
 __END_EXTERN_C__

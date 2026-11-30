@@ -1,5 +1,6 @@
 #include <sys/diskdev.h>
 #include <sys/disk.h>
+#include <sys/part.h>
 #include <sys/bdev.h>
 #include <sys/cdev.h>
 #include <sys/buf.h>
@@ -181,6 +182,12 @@ static dev_t diskdev_register_raw(struct device* device, struct disk* disk) {
 	return cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_DISK, DEVICE_MINOR_ANY), device, rdevname);
 }
 
+static int diskdev_part_register(void* cookie, unsigned int start, unsigned int nsectors) {
+	struct disk* disk = (struct disk*)cookie;
+
+	return diskdev_partition_init(disk, NULL, start, nsectors) == DEVICE_ERROR ? -1 : 0;
+}
+
 dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors) {
 	struct disk* disk = device->softc;
 
@@ -198,7 +205,7 @@ dev_t diskdev_init(struct device* device, const char* name, const struct disk_op
 		return DEVICE_ERROR;
 	}
 
-	diskdev_try_mbr(disk->dev);
+	part_scan(disk->dev, diskdev_part_register, disk);
 
 	return disk->dev;
 }
