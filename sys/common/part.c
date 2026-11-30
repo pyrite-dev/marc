@@ -1,5 +1,4 @@
 #include <sys/part.h>
-#include <sys/apm.h>
 #include <sys/bootblock.h>
 #include <sys/bdev.h>
 #include <sys/buf.h>
