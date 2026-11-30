@@ -1,0 +1,3 @@
+file mach/mac68k/dev/mainbus.c	mainbus
+file mach/mac68k/dev/iwm.c		iwm
+file mach/mac68k/dev/macfb.c	macfb

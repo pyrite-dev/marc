@@ -1,6 +1,7 @@
 #include <sys/disk.h>
 #include <sys/buf.h>
 #include <sys/errno.h>
+#include <sys/fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/mutex.h>
 
@@ -13,6 +14,8 @@ void disk_init(struct disk* disk, const struct disk_ops* ops) {
 }
 
 int disk_open(struct disk* disk, int flags, int mode) {
+	if(disk->readonly && (flags & 3) != O_RDONLY) return EROFS;
+
 	return 0;
 }
 
