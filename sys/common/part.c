@@ -80,9 +80,9 @@ static int part_try_mbr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 	int		  count = 0;
 	int		  i;
 
-	if(part_read(sw, dev, 0, &sector) != 0) return 0;
+	if(part_read(sw, dev, 0, &sector) != 0) return -1;
 
-	if(ltohs(sector.sig) != MBR_SIGNATURE) return 0;
+	if(ltohs(sector.sig) != MBR_SIGNATURE) return -1;
 
 	for(i = 0; i < 4; i++) {
 		struct mbr_partition* part = &sector.table[i];
