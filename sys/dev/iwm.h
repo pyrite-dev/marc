@@ -4,11 +4,15 @@
 #include <sys/bus.h>
 #include <sys/mutex.h>
 
+#include "fd.h"
+
 /* Macintosh IWM register window */
 #define IWM_BASE 0xdfe1ff
 #define IWM_STRIDE 0x200
 
 #define IWM_TRACKS 80
+#define IWM_TRACK_BYTES 12288
+#define IWM_SECTOR_SIZE 512
 
 /* IWM control-register numbers (register << 9 from the base) */
 #define IWM_PH0L 0
@@ -58,21 +62,26 @@
 struct iwm_drive {
 	int track;
 	int motor;
+	int sides;
 };
 
 struct iwm_softc {
+	struct fd_transport transport;
+
 	bus_space_t space;
 
 	int		 drive;
 	int		 side;
 	mutex_t		 lock;
 	struct iwm_drive drives[2];
-};
 
-int  iwm_disk_present(struct iwm_softc* softc, int drive);
-int  iwm_motor_on(struct iwm_softc* softc, int drive);
-void iwm_motor_off(struct iwm_softc* softc, int drive);
-int  iwm_seek(struct iwm_softc* softc, int drive, int track);
-int  iwm_read_track(struct iwm_softc* softc, int drive, int track, int side, unsigned char* data, unsigned int len);
+	/* last raw track read, shared by both drives */
+	int	      cache_drive;
+	int	      cache_track;
+	int	      cache_side;
+	int	      cache_valid;
+	unsigned int  cache_len;
+	unsigned char cache[IWM_TRACK_BYTES];
+};
 
 #endif
