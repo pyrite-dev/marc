@@ -12,7 +12,10 @@ static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char
 
 static const struct vnode_ops devfs_ops = {
     devfs_lookup,
-    devfs_readdir};
+    devfs_readdir,
+    NULL,
+    NULL,
+    NULL};
 
 static int devfs_mount(struct mount* mount, dev_t dev) {
 	struct vnode* vnode = vnode_alloc(VNODE_DIR, &devfs_ops, mount);
@@ -26,9 +29,6 @@ static int devfs_mount(struct mount* mount, dev_t dev) {
 
 struct vfs_ops devfs = {
     devfs_mount,
-    NULL,
-    NULL,
-    NULL,
     NULL};
 
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {
