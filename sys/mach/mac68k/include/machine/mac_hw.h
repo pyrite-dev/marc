@@ -14,7 +14,5 @@
 /* SCC (Z8530) */
 #define MAC_SCC_RD_BASE 0x9ffff8
 #define MAC_SCC_WR_BASE 0xbffff9
-#define MAC_SCC_B_CTL_RD (*(volatile unsigned char*)(MAC_SCC_RD_BASE + 0x0))
-#define MAC_SCC_B_CTL_WR (*(volatile unsigned char*)(MAC_SCC_WR_BASE + 0x0))
 
 #endif

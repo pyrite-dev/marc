@@ -31,7 +31,8 @@ static int scc_channel(struct scc_softc* softc, struct tty* tty) {
 }
 
 static void scc_delay(void) {
-	__asm__ __volatile__("nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop");
+	volatile unsigned int poll;
+	for(poll = 0; poll < 8; poll++);
 }
 
 static unsigned char scc_read_ctrl(struct scc_softc* softc, int channel) {
