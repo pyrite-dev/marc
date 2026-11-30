@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/disk.h>
 #include <sys/diskdev.h>
+#include <sys/major.h>
 
 #include "scsi.h"
 
@@ -121,7 +122,7 @@ static int sd_attach(struct device* parent, struct device* self, struct device_a
 	*p++ = '>';
 	*p   = 0;
 
-	if(diskdev_init(self, NULL, &sd_disk_ops, softc->nsectors) == DEVICE_ERROR) {
+	if(diskdev_init(self, NULL, &sd_disk_ops, softc->nsectors, BDEV_MAJOR_DISK, CDEV_MAJOR_DISK, 0) == DEVICE_ERROR) {
 		free(softc);
 		return -1;
 	}

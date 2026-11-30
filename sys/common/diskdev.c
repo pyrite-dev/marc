@@ -113,6 +113,8 @@ static int diskdev_raw_rw(dev_t dev, struct uio* uio, int read) {
 	disk = diskdev_lookup_raw(dev);
 	if(disk == NULL) return ENXIO;
 
+	if(!read && disk->readonly) return EROFS;
+
 	phys = disk->parent != NULL ? disk->parent : disk;
 
 	mutex_lock(&phys->lock);
@@ -179,7 +181,7 @@ static dev_t diskdev_register_raw(struct device* device, struct disk* disk) {
 
 	snprintf(rdevname, sizeof(rdevname), "r%s", bdev_device_name(disk->dev));
 
-	return cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_DISK, DEVICE_MINOR_ANY), device, rdevname);
+	return cdev_register_device(DEVICE_MAKE(disk->cdev_major, DEVICE_MINOR_ANY), device, rdevname);
 }
 
 static int diskdev_part_register(void* cookie, unsigned int start, unsigned int nsectors) {
@@ -188,17 +190,20 @@ static int diskdev_part_register(void* cookie, unsigned int start, unsigned int 
 	return diskdev_partition_init(disk, NULL, start, nsectors) == DEVICE_ERROR ? -1 : 0;
 }
 
-dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors) {
+dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors, int bdev_major, int cdev_major, int readonly) {
 	struct disk* disk = device->softc;
 
 	disk_init(disk, ops);
 
-	disk->device   = device;
-	disk->nsectors = nsectors;
+	disk->device	 = device;
+	disk->nsectors	 = nsectors;
+	disk->bdev_major = bdev_major;
+	disk->cdev_major = cdev_major;
+	disk->readonly	 = readonly;
 
 	mutex_init(&disk->lock);
 
-	if((disk->dev = bdev_register_device(DEVICE_MAKE(BDEV_MAJOR_DISK, DEVICE_MINOR_ANY), device, name)) == DEVICE_ERROR) return DEVICE_ERROR;
+	if((disk->dev = bdev_register_device(DEVICE_MAKE(bdev_major, DEVICE_MINOR_ANY), device, name)) == DEVICE_ERROR) return DEVICE_ERROR;
 
 	if((disk->rdev = diskdev_register_raw(device, disk)) == DEVICE_ERROR) {
 		bdev_unregister_device(disk->dev);
@@ -223,10 +228,13 @@ dev_t diskdev_partition_init(struct disk* disk, const char* name, unsigned int s
 
 	disk_init(view, disk->ops);
 
-	view->device   = disk->device;
-	view->parent   = disk;
-	view->start    = start;
-	view->nsectors = nsectors;
+	view->device	 = disk->device;
+	view->parent	 = disk;
+	view->start	 = start;
+	view->nsectors	 = nsectors;
+	view->bdev_major = disk->bdev_major;
+	view->cdev_major = disk->cdev_major;
+	view->readonly	 = disk->readonly;
 
 	mutex_init(&view->lock);
 
@@ -251,7 +259,7 @@ dev_t diskdev_partition_init(struct disk* disk, const char* name, unsigned int s
 		snprintf(devname, sizeof(devname), "%s", name);
 	}
 
-	if((dev = bdev_register_device(DEVICE_MAKE(BDEV_MAJOR_DISK, DEVICE_MINOR_ANY), disk->device, devname)) == DEVICE_ERROR) {
+	if((dev = bdev_register_device(DEVICE_MAKE(view->bdev_major, DEVICE_MINOR_ANY), disk->device, devname)) == DEVICE_ERROR) {
 		free(view);
 		return DEVICE_ERROR;
 	}

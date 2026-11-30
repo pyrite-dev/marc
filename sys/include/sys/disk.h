@@ -19,6 +19,10 @@ struct disk {
 	dev_t	       dev;
 	dev_t	       rdev;
 
+	int bdev_major;
+	int cdev_major;
+	int readonly;
+
 	const struct disk_ops* ops;
 
 	struct disk* parent;

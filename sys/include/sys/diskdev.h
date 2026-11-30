@@ -12,7 +12,7 @@ __BEGIN_EXTERN_C__
 extern struct bdevsw disk_bdevsw;
 extern struct cdevsw disk_cdevsw;
 
-dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors);
+dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors, int bdev_major, int cdev_major, int readonly);
 dev_t diskdev_partition_init(struct disk* disk, const char* name, unsigned int start, unsigned int nsectors);
 void  diskdev_partition_detach(dev_t dev);
 void  diskdev_partition_reset(struct disk* disk);

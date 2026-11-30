@@ -38,6 +38,7 @@ void cdev_init(void) {
 
 	cdev_register(CDEV_MAJOR_TTY, &tty_cdevsw);
 	cdev_register(CDEV_MAJOR_DISK, &disk_cdevsw);
+	cdev_register(CDEV_MAJOR_CDROM, &disk_cdevsw);
 }
 
 int cdev_register(unsigned int major, struct cdevsw* sw) {

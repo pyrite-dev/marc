@@ -36,6 +36,7 @@ void bdev_init(void) {
 	hmdefault(device_map, NULL);
 
 	bdev_register(BDEV_MAJOR_DISK, &disk_bdevsw);
+	bdev_register(BDEV_MAJOR_CDROM, &disk_bdevsw);
 }
 
 int bdev_register(unsigned int major, struct bdevsw* sw) {

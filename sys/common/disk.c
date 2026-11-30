@@ -38,6 +38,13 @@ void disk_strategy(struct disk* disk, struct buf* buf) {
 		return;
 	}
 
+	if(!(buf->flags & BUF_READ) && disk->readonly) {
+		buf->error = EROFS;
+		buf->flags |= BUF_ERROR | BUF_DONE;
+		mutex_unlock(&phys->lock);
+		return;
+	}
+
 	if(buf->bcount % 512 != 0 || buf->blkno >= disk->nsectors || buf->bcount / 512 > disk->nsectors - buf->blkno) {
 		buf->error = EINVAL;
 		buf->flags |= BUF_ERROR | BUF_DONE;
