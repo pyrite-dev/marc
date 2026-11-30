@@ -248,7 +248,6 @@ static int iwm_attach(struct device* parent, struct device* self, struct device_
 	memset(softc, 0, sizeof(*softc));
 
 	bus_space_init(&softc->space, args->locators);
-	softc->space.port = DEVICE_LOCATOR_UNSET;
 
 	MAC_VIA(VIA_DDRA) |= 0x20;
 

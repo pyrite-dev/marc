@@ -11,6 +11,18 @@ void bus_space_init(bus_space_t* space, paddr_t locators[DEVICE_LOCATOR_COUNT]) 
 	space->stride = locators[DEVICE_LOCATOR_STRIDE];
 }
 
+static int bus_space_stride(bus_space_t* space, int def) {
+	return space->stride == DEVICE_LOCATOR_UNSET ? def : space->stride;
+}
+
+static int bus_space_index(bus_space_t* space, int def) {
+	int stride = bus_space_stride(space, def);
+
+	if(space->stride == DEVICE_LOCATOR_UNSET) return 0;
+
+	return (space->addr % stride) / def;
+}
+
 static paddr_t bus_space_addr(bus_space_t* space, paddr_t offset, int def) {
 	int	stride = bus_space_stride(space, def);
 	paddr_t addr   = space->addr;
@@ -28,18 +40,6 @@ static paddr_t bus_space_waddr(bus_space_t* space, paddr_t offset, int def) {
 	if(space->stride != DEVICE_LOCATOR_UNSET) addr -= addr % stride;
 
 	return addr + offset * stride;
-}
-
-static int bus_space_stride(bus_space_t* space, int def) {
-	return space->stride == DEVICE_LOCATOR_UNSET ? def : space->stride;
-}
-
-static int bus_space_index(bus_space_t* space, int def) {
-	int stride = bus_space_stride(space, def);
-
-	if(space->stride == DEVICE_LOCATOR_UNSET) return 0;
-
-	return (space->addr % stride) / def;
 }
 
 #ifdef HAS_IO

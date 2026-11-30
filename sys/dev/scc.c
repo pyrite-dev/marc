@@ -15,8 +15,7 @@
 struct scc_softc {
 	struct tty tty[2]; /* A, B: tty1 and tty2 */
 
-	bus_space_t rspace;
-	bus_space_t wspace;
+	bus_space_t space;
 
 	spinlock_t lock;
 
@@ -37,19 +36,19 @@ static void scc_delay(void) {
 }
 
 static uint8_t scc_read_ctrl(struct scc_softc* softc, int channel) {
-	return bus_space_read8(&softc->rspace, SCC_CTL(channel));
+	return bus_space_read8(&softc->space, SCC_CTL(channel));
 }
 
 static void scc_write_ctrl(struct scc_softc* softc, int channel, uint8_t value) {
-	bus_space_write8(&softc->wspace, SCC_CTL(channel), value);
+	bus_space_write8(&softc->space, SCC_CTL(channel), value);
 }
 
 static uint8_t scc_read_data(struct scc_softc* softc, int channel) {
-	return bus_space_read8(&softc->rspace, SCC_DATA(channel));
+	return bus_space_read8(&softc->space, SCC_DATA(channel));
 }
 
 static void scc_write_data(struct scc_softc* softc, int channel, uint8_t value) {
-	bus_space_write8(&softc->wspace, SCC_DATA(channel), value);
+	bus_space_write8(&softc->space, SCC_DATA(channel), value);
 }
 
 static uint8_t scc_read_reg_locked(struct scc_softc* softc, int channel, int reg) {
@@ -249,16 +248,8 @@ static int scc_attach(struct device* parent, struct device* self, struct device_
 
 	spinlock_init(&softc->lock);
 
-	bus_space_init(&softc->rspace, args->locators);
-	bus_space_init(&softc->wspace, args->locators);
+	bus_space_init(&softc->space, args->locators);
 
-	/* memory-mapped device: the port locator names the write window */
-	softc->rspace.port = DEVICE_LOCATOR_UNSET;
-	softc->wspace.port = DEVICE_LOCATOR_UNSET;
-
-	softc->wspace.addr = args->locators[DEVICE_LOCATOR_PORT] == DEVICE_LOCATOR_UNSET
-				 ? 0xbffff9
-				 : args->locators[DEVICE_LOCATOR_PORT];
 	softc->clock	   = clock;
 	softc->vector	   = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
 
