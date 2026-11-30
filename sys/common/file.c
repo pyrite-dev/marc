@@ -212,7 +212,12 @@ void file_init(void) {
 static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) {
 	struct file* file;
 
-	if(vnode->type == VNODE_DIR) {
+	if(vnode->type == VNODE_DIR || vnode->type == VNODE_REG) {
+		if(vnode->type == VNODE_REG && (flags & 3) != O_RDONLY && (vnode->ops == NULL || vnode->ops->write == NULL)) {
+			*error = EROFS;
+			return NULL;
+		}
+
 		file = malloc(sizeof(*file));
 		if(file == NULL) {
 			*error = ENOMEM;
@@ -305,6 +310,37 @@ int sys_read(int fd, void* buffer, size_t count) {
 		return -EBADF;
 	}
 
+	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
+		struct iovec iov;
+		struct uio   uio;
+		int	     error;
+
+		if(file->vnode->ops == NULL || file->vnode->ops->read == NULL) {
+			file_put(file);
+			return -ENXIO;
+		}
+
+		iov.iov_base = buffer;
+		iov.iov_len  = count;
+
+		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		error = file->vnode->ops->read(file->vnode, &uio);
+
+		file->offset = uio.uio_offset;
+		result	     = (int)(count - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		file_put(file);
+
+		return result;
+	}
+
 	if(file->is_block) {
 		struct iovec iov;
 		struct uio   uio;
@@ -388,6 +424,37 @@ int sys_write(int fd, const void* buffer, size_t count) {
 		return -EBADF;
 	}
 
+	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
+		struct iovec iov;
+		struct uio   uio;
+		int	     error;
+
+		if(file->vnode->ops == NULL || file->vnode->ops->write == NULL) {
+			file_put(file);
+			return -EROFS;
+		}
+
+		iov.iov_base = (void*)buffer;
+		iov.iov_len  = count;
+
+		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		error = file->vnode->ops->write(file->vnode, &uio);
+
+		file->offset = uio.uio_offset;
+		result	     = (int)(count - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		file_put(file);
+
+		return result;
+	}
+
 	if(file->is_block) {
 		struct iovec iov;
 		struct uio   uio;
@@ -462,6 +529,12 @@ int sys_write(int fd, const void* buffer, size_t count) {
 }
 
 static int file_device_size(struct file* file, off_t* size) {
+	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
+		if(file->vnode->ops == NULL || file->vnode->ops->size == NULL) return ENOTTY;
+
+		return file->vnode->ops->size(file->vnode, size);
+	}
+
 	if(file->is_block) {
 		struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(file->dev));
 

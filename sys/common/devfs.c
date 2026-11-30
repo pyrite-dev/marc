@@ -26,6 +26,9 @@ static int devfs_mount(struct mount* mount, dev_t dev) {
 
 struct vfs_ops devfs = {
     devfs_mount,
+    NULL,
+    NULL,
+    NULL,
     NULL};
 
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {

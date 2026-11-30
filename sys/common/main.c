@@ -24,7 +24,6 @@ static void thread_main(void* arg) {
 	int	    fd	 = open("/dev/tty0", O_RDWR);
 	int	    infd = open("/dev/tty1", O_RDWR);
 	DIR*	    dir	 = opendir("/mnt");
-	int	    i;
 
 	if(infd < 0) infd = fd;
 

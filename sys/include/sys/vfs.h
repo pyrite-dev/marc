@@ -3,6 +3,7 @@
 
 struct vnode;
 struct vnode_ops;
+struct uio;
 union vnode_data;
 union vnode_vfs;
 struct mount;
@@ -44,6 +45,9 @@ struct vnode {
 struct vnode_ops {
 	int (*lookup)(struct vnode* dir, const char* name, struct vnode** result);
 	int (*readdir)(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
+	int (*read)(struct vnode* vnode, struct uio* uio);
+	int (*write)(struct vnode* vnode, struct uio* uio);
+	int (*size)(struct vnode* vnode, off_t* size);
 };
 
 struct mount {
