@@ -75,6 +75,10 @@ int disk_ioctl(struct disk* disk, unsigned long cmd, void* data, int flags) {
 	case DIOCGSIZE:
 		*(off_t*)data = (off_t)disk->nsectors * 512;
 		return 0;
+
+	case DIOCGRO:
+		*(int*)data = disk->readonly;
+		return 0;
 	}
 
 	return ENOTTY;
