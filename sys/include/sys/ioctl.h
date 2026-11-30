@@ -33,6 +33,7 @@
 #define TIOCGETA _IOR('t', 1, struct termios)
 
 #define DIOCGSIZE _IOR('d', 1, off_t)
+#define DIOCGRO _IOR('d', 2, int)
 #define TIOCSETA _IOW('t', 2, struct termios)
 #define TIOCSETAW _IOW('t', 3, struct termios)
 #define TIOCSETAF _IOW('t', 4, struct termios)

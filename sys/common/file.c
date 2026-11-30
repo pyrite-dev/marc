@@ -36,6 +36,7 @@ struct file {
 
 static struct file* file_open_device(dev_t dev, int is_block, int flags, int* error);
 static int	    file_device_size(struct file* file, off_t* size);
+static int	    file_device_readonly(struct file* file);
 
 static dev_t file_std_dev;
 static int   file_std_valid;
@@ -476,6 +477,11 @@ int sys_write(int fd, const void* buffer, size_t count) {
 			return -error;
 		}
 
+		if(file_device_readonly(file)) {
+			file_put(file);
+			return -EROFS;
+		}
+
 		while(uio.uio_resid > 0) {
 			off_t  blkno = uio.uio_offset / FILE_BLOCK_SIZE;
 			size_t off   = (size_t)(uio.uio_offset % FILE_BLOCK_SIZE);
@@ -555,6 +561,17 @@ static int file_device_size(struct file* file, off_t* size) {
 
 		return sw->ioctl(file->dev, DIOCGSIZE, size, file->flags);
 	}
+}
+
+static int file_device_readonly(struct file* file) {
+	struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(file->dev));
+	int	       ro = 0;
+
+	if(sw == NULL || sw->ioctl == NULL) return 0;
+
+	if(sw->ioctl(file->dev, DIOCGRO, &ro, file->flags) != 0) return 0;
+
+	return ro;
 }
 
 int sys_lseek(int fd, off_t offset, int whence) {
