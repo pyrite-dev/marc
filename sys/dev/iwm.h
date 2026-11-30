@@ -5,7 +5,7 @@
 #include <sys/mutex.h>
 
 /* Macintosh IWM register window */
-#define IWM_BASE   0xdfe1ff
+#define IWM_BASE 0xdfe1ff
 #define IWM_STRIDE 0x200
 
 #define IWM_TRACKS 80
@@ -63,9 +63,9 @@ struct iwm_drive {
 struct iwm_softc {
 	bus_space_t space;
 
-	int	    drive;
-	int	    side;
-	mutex_t     lock;
+	int		 drive;
+	int		 side;
+	mutex_t		 lock;
 	struct iwm_drive drives[2];
 };
 

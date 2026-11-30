@@ -20,15 +20,15 @@ struct fd_softc {
 	struct disk disk;
 
 	struct iwm_softc* iwm;
-	int		     drive;
+	int		  drive;
 
 	int	     sides;
 	unsigned int nsectors;
 
-	int	     raw_track;
-	int	     raw_side;
-	int	     raw_valid;
-	unsigned int raw_len;
+	int	      raw_track;
+	int	      raw_side;
+	int	      raw_valid;
+	unsigned int  raw_len;
 	unsigned char raw[FD_TRACK_BYTES];
 };
 
@@ -62,10 +62,10 @@ static int fd_decode_sector(const unsigned char* enc, unsigned char* out) {
 	int	     j;
 
 	for(j = 0; j <= 174; j++) {
-		int w4 = fd_decode(enc[o++]);
-		int w1 = fd_decode(enc[o++]);
-		int w2 = fd_decode(enc[o++]);
-		int w3 = 0;
+		int	      w4 = fd_decode(enc[o++]);
+		int	      w1 = fd_decode(enc[o++]);
+		int	      w2 = fd_decode(enc[o++]);
+		int	      w3 = 0;
 		unsigned char b1, b2, b3;
 		unsigned char v1, v2;
 
@@ -82,7 +82,7 @@ static int fd_decode_sector(const unsigned char* enc, unsigned char* out) {
 
 		c1 = (c1 & 0xff) << 1;
 		if(c1 & 0x100) c1++;
-		v1 = b1 ^ (unsigned char)c1;
+		v1	  = b1 ^ (unsigned char)c1;
 		out[in++] = v1;
 		c3 += v1;
 		if(c1 & 0x100) {
@@ -90,7 +90,7 @@ static int fd_decode_sector(const unsigned char* enc, unsigned char* out) {
 			c1 &= 0xff;
 		}
 
-		v2 = b2 ^ (unsigned char)c3;
+		v2	  = b2 ^ (unsigned char)c3;
 		out[in++] = v2;
 		c2 += v2;
 		if(c3 > 0xffu) {
@@ -115,7 +115,7 @@ static int fd_decode_sector(const unsigned char* enc, unsigned char* out) {
 	if(in != FD_SECTOR_RAW) return -1;
 
 	{
-		int c4  = fd_decode(enc[o++]);
+		int c4	= fd_decode(enc[o++]);
 		int cc3 = fd_decode(enc[o++]);
 		int cc2 = fd_decode(enc[o++]);
 		int cc1 = fd_decode(enc[o++]);
@@ -205,9 +205,9 @@ static int fd_read_track(struct fd_softc* softc, int track, int side) {
 
 	if(iwm_read_track(softc->iwm, softc->drive, track, side, softc->raw, sizeof(softc->raw)) != 0) return -1;
 
-	softc->raw_len   = sizeof(softc->raw);
+	softc->raw_len	 = sizeof(softc->raw);
 	softc->raw_track = track;
-	softc->raw_side  = side;
+	softc->raw_side	 = side;
 	softc->raw_valid = 1;
 
 	return 0;
@@ -215,8 +215,8 @@ static int fd_read_track(struct fd_softc* softc, int track, int side) {
 
 static int fd_map_sector(struct fd_softc* softc, unsigned int block, int* track, int* side, int* sector) {
 	static const unsigned char sectors_per_track[5] = {12, 11, 10, 9, 8};
-	unsigned int		  base = 0;
-	int			  t;
+	unsigned int		   base			= 0;
+	int			   t;
 
 	for(t = 0; t < IWM_TRACKS; t++) {
 		unsigned int count = sectors_per_track[t / 16] * softc->sides;
@@ -262,7 +262,7 @@ static int fd_match(struct device* parent, struct device_attach_args* args) {
 }
 
 static int fd_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
-	struct fd_softc* softc;
+	struct fd_softc*  softc;
 	struct iwm_softc* iwm = parent->softc;
 	unsigned char	  probe[FD_SECTOR_SIZE];
 	int		  drive;

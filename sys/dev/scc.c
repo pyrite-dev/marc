@@ -250,8 +250,8 @@ static int scc_attach(struct device* parent, struct device* self, struct device_
 
 	bus_space_init(&softc->space, args->locators);
 
-	softc->clock	   = clock;
-	softc->vector	   = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
+	softc->clock  = clock;
+	softc->vector = _intr_vector(args->locators[DEVICE_LOCATOR_IRQ]);
 
 	if(softc->vector < 0) {
 		free(softc);

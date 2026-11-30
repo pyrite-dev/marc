@@ -1,4 +1,5 @@
 #include <sys/part.h>
+#include <sys/apm.h>
 #include <sys/bootblock.h>
 #include <sys/bdev.h>
 #include <sys/buf.h>
@@ -22,6 +23,58 @@ static int part_read(struct bdevsw* sw, dev_t dev, unsigned int blkno, void* dat
 	sw->strategy(&b);
 
 	return (b.flags & BUF_ERROR) ? -1 : 0;
+}
+
+
+static int part_try_apm(struct bdevsw* sw, dev_t dev, part_register_t fn, void* cookie) {
+	struct apm_driver_desc ddr;
+	struct apm_partition   part;
+	unsigned char	       block[512];
+	unsigned int	       block_size;
+	unsigned int	       units;
+	unsigned int	       map_count;
+	unsigned int	       slot;
+	int		       count = 0;
+
+	if(part_read(sw, dev, 0, block) != 0) return -1;
+
+	memcpy(&ddr, block, sizeof(ddr));
+	if(btohs(ddr.signature) != APM_DRIVER_MAGIC) return -1;
+
+	block_size = btohs(ddr.block_size);
+	if(block_size < 512 || (block_size % 512) != 0) return -1;
+
+	units = block_size / 512;
+
+	if(part_read(sw, dev, units, block) != 0) return -1;
+
+	memcpy(&part, block, sizeof(part));
+	if(btohs(part.signature) != APM_PARTITION_MAGIC) return -1;
+
+	map_count = btohl(part.map_count);
+	if(map_count == 0 || map_count > 64) return -1;
+
+	for(slot = 1; slot <= map_count; slot++) {
+		unsigned long long pos = (unsigned long long)slot * block_size;
+		unsigned int	   sector = (unsigned int)(pos / 512);
+		unsigned long long start;
+		unsigned long long length;
+
+		if(part_read(sw, dev, sector, block) != 0) break;
+
+		memcpy(&part, block, sizeof(part));
+		if(btohs(part.signature) != APM_PARTITION_MAGIC) break;
+
+		start  = (unsigned long long)btohl(part.start_block) * units;
+		length = (unsigned long long)btohl(part.block_count) * units;
+
+		if(length == 0) continue;
+		if(start > 0xffffffffULL || length > 0xffffffffULL) continue;
+
+		if(fn(cookie, (unsigned int)start, (unsigned int)length) == 0) count++;
+	}
+
+	return count;
 }
 
 static int part_try_mbr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* cookie) {
@@ -52,7 +105,8 @@ int part_scan(dev_t dev, part_register_t fn, void* cookie) {
 
 	if(sw->open == NULL || sw->open(dev, O_RDONLY, 0) != 0) return -1;
 
-	count = part_try_mbr(sw, dev, fn, cookie);
+	count = part_try_apm(sw, dev, fn, cookie);
+	if(count < 0) count = part_try_mbr(sw, dev, fn, cookie);
 
 	if(sw->close != NULL) sw->close(dev, O_RDONLY, 0);
 
