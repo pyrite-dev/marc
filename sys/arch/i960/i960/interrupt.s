@@ -58,6 +58,19 @@ __intr_\n:
 	subo r5, sp, r6
 	ld (r6), g0
 	ld 4(r6), g1
+	ld 8(r6), g2
+	ld 12(r6), g3
+	ld 16(r6), g4
+	ld 20(r6), g5
+	ld 24(r6), g6
+	ld 28(r6), g7
+	ld 32(r6), g8
+	ld 36(r6), g9
+	ld 40(r6), g10
+	ld 44(r6), g11
+	ld 48(r6), g12
+	ld 52(r6), g13
+	ld 56(r6), g14
 	mov r6, sp
 
 	ret
