@@ -2,7 +2,6 @@
 #include <sys/kmem.h>
 
 #include <stddef.h>
-#include <stdint.h>
 
 #include <machine/bootinfo.h>
 #include <machine/mac_hw.h>
@@ -12,10 +11,10 @@
 extern char _end;
 
 /* set by _start from the arguments that the boot block passes in */
-uint32_t    boot_screen_width;
-uint32_t    boot_screen_height;
-const char* boot_cmdline;
-char	    boot_args[BOOT_ARGS_MAX];
+unsigned int boot_screen_width;
+unsigned int boot_screen_height;
+const char*  boot_cmdline;
+char	     boot_args[BOOT_ARGS_MAX];
 
 static void scc_delay(void) {
 	__asm__ __volatile__("nop\n\tnop\n\tnop\n\tnop");
@@ -44,5 +43,5 @@ void machdep_init(void) {
 
 	scc_reset();
 
-	kmem_init(&_end, (void*)(uintptr_t)(MAC_MEMTOP - MAC_VIDEO_RESERVE));
+	kmem_init(&_end, (void*)(MAC_MEMTOP - MAC_VIDEO_RESERVE));
 }

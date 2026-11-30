@@ -6,7 +6,6 @@
 #include "iwm.h"
 #include "via.h"
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,17 +15,17 @@ static void iwm_delay(void) {
 	for(i = 0; i < 16; i++);
 }
 
-static uint8_t iwm_read_reg(struct iwm_softc* softc, int reg) {
+static unsigned char iwm_read_reg(struct iwm_softc* softc, int reg) {
 	return bus_space_read8(&softc->space, reg);
 }
 
-static void iwm_write_reg(struct iwm_softc* softc, int reg, uint8_t value) {
+static void iwm_write_reg(struct iwm_softc* softc, int reg, unsigned char value) {
 	bus_space_write8(&softc->space, reg, value);
 	iwm_delay();
 }
 
 static void iwm_set_side(struct iwm_softc* softc, int side) {
-	uint8_t ora;
+	unsigned char ora;
 
 	if(softc->side == side) return;
 
@@ -62,10 +61,10 @@ static void iwm_write_drive_reg(struct iwm_softc* softc, int reg) {
 }
 
 static int iwm_read_status(struct iwm_softc* softc, int reg) {
-	int	ca0 = (reg >> 1) & 1;
-	int	ca1 = (reg >> 2) & 1;
-	int	ca2 = (reg >> 3) & 1;
-	uint8_t value;
+	int	      ca0 = (reg >> 1) & 1;
+	int	      ca1 = (reg >> 2) & 1;
+	int	      ca2 = (reg >> 3) & 1;
+	unsigned char value;
 
 	iwm_set_q(softc, 0, 0);
 	iwm_set_side(softc, reg & 1);

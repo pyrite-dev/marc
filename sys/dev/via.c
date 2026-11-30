@@ -4,7 +4,6 @@
 #include <sys/sched.h>
 #include <sys/time.h>
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,7 +20,7 @@ struct via_softc {
 
 static void via_interrupt(unsigned int vector, struct iregs* iregs, void* arg) {
 	struct via_softc* softc = ((struct device*)arg)->softc;
-	uint8_t		  ifr	= bus_space_read8(&softc->space, VIA_IFR);
+	unsigned char	  ifr	= bus_space_read8(&softc->space, VIA_IFR);
 
 	/* writing a one to a flag bit clears it; bit 7 is read-only */
 	bus_space_write8(&softc->space, VIA_IFR, 0xff);

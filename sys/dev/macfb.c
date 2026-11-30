@@ -6,22 +6,21 @@
 
 #include <machine/mac_hw.h>
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MACFB_COLS(width) ((width) / 8)
 #define MACFB_ROWS(height) ((height) / 8)
 
-extern uint32_t boot_screen_width;
-extern uint32_t boot_screen_height;
+extern unsigned int boot_screen_width;
+extern unsigned int boot_screen_height;
 
 struct macfb_softc {
 	struct tty tty;
 
 	spinlock_t lock;
 
-	volatile uint8_t* screen;
+	volatile unsigned char* screen;
 
 	unsigned int width;
 	unsigned int height;
@@ -33,14 +32,14 @@ struct macfb_softc {
 	int y;
 };
 
-static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const uint8_t* glyph, int row) {
-	volatile uint8_t* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
-	uint8_t		  ink  = glyph[row];
-	int		  i;
+static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const unsigned char* glyph, int row) {
+	volatile unsigned char* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
+	unsigned char		ink  = glyph[row];
+	int			i;
 
 	for(i = 0; i < 8; i++) {
-		int	px   = cx * 8 + i;
-		uint8_t mask = 0x80 >> (px % 8);
+		int	      px   = cx * 8 + i;
+		unsigned char mask = 0x80 >> (px % 8);
 
 		if(ink & (1 << i)) {
 			dest[px / 8] &= ~mask;
@@ -51,8 +50,8 @@ static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const uin
 }
 
 static void macfb_draw_glyph(struct macfb_softc* softc, int c) {
-	const uint8_t* glyph = font[c];
-	int	       row;
+	const unsigned char* glyph = font[c];
+	int		     row;
 
 	for(row = 0; row < 8; row++) {
 		macfb_glyph_row(softc, softc->x, softc->y, glyph, row);
@@ -63,12 +62,12 @@ static void macfb_clear_glyph(struct macfb_softc* softc, int cx, int cy) {
 	int row;
 
 	for(row = 0; row < 8; row++) {
-		volatile uint8_t* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
-		int		  i;
+		volatile unsigned char* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
+		int			i;
 
 		for(i = 0; i < 8; i++) {
-			int	px   = cx * 8 + i;
-			uint8_t mask = 0x80 >> (px % 8);
+			int	      px   = cx * 8 + i;
+			unsigned char mask = 0x80 >> (px % 8);
 
 			dest[px / 8] |= mask;
 		}
@@ -163,7 +162,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	softc->row_bytes = softc->width / 8;
 	softc->cols	 = MACFB_COLS(softc->width);
 	softc->rows	 = MACFB_ROWS(softc->height);
-	softc->screen	 = (volatile uint8_t*)(uintptr_t)MAC_SCRNBASE;
+	softc->screen	 = (volatile unsigned char*)MAC_SCRNBASE;
 
 	memset((void*)softc->screen, 0xff, softc->height * softc->row_bytes);
 

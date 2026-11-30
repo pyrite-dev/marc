@@ -4,8 +4,6 @@
 #include <sys/sched.h>
 #include <sys/syscall.h>
 
-#include <stdint.h>
-
 #define VECTOR_BUS_ERROR 2
 #define VECTOR_ADDRESS_ERROR 3
 #define VECTOR_SPURIOUS 24
@@ -37,12 +35,12 @@ static const char* exception_names[] = {
 };
 
 void m68k_trap(unsigned int vector, struct iregs* frame) {
-	uint8_t*    ef = (uint8_t*)frame + sizeof(struct iregs);
-	uint16_t    sr;
-	uint32_t    pc;
-	uint32_t    address;
-	const char* name;
-	int	    i;
+	unsigned char* ef = (unsigned char*)frame + sizeof(struct iregs);
+	unsigned short sr;
+	unsigned int   pc;
+	unsigned int   address;
+	const char*    name;
+	int	       i;
 
 	if(vector == VECTOR_SPURIOUS) return;
 
@@ -72,13 +70,13 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 
 	if(vector == VECTOR_BUS_ERROR || vector == VECTOR_ADDRESS_ERROR) {
 		/* group 0 frame: special status word, access address, instruction register, SR, PC */
-		address = *(volatile uint32_t*)(ef + 2);
-		sr	= *(volatile uint16_t*)(ef + 8);
-		pc	= *(volatile uint32_t*)(ef + 10);
+		address = *(volatile unsigned int*)(ef + 2);
+		sr	= *(volatile unsigned short*)(ef + 8);
+		pc	= *(volatile unsigned int*)(ef + 10);
 		kprintf("\r\n%s at pc 0x%x, accessing 0x%x\r\n", name, pc, address);
 	} else {
-		sr = *(volatile uint16_t*)ef;
-		pc = *(volatile uint32_t*)(ef + 2);
+		sr = *(volatile unsigned short*)ef;
+		pc = *(volatile unsigned int*)(ef + 2);
 		kprintf("\r\n%s (vector %d) at pc 0x%x\r\n", name, vector, pc);
 	}
 

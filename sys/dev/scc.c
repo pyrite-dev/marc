@@ -8,7 +8,6 @@
 
 #include "scc.h"
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -35,30 +34,30 @@ static void scc_delay(void) {
 	__asm__ __volatile__("nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop");
 }
 
-static uint8_t scc_read_ctrl(struct scc_softc* softc, int channel) {
+static unsigned char scc_read_ctrl(struct scc_softc* softc, int channel) {
 	return bus_space_read8(&softc->space, SCC_CTL(channel));
 }
 
-static void scc_write_ctrl(struct scc_softc* softc, int channel, uint8_t value) {
+static void scc_write_ctrl(struct scc_softc* softc, int channel, unsigned char value) {
 	bus_space_write8(&softc->space, SCC_CTL(channel), value);
 }
 
-static uint8_t scc_read_data(struct scc_softc* softc, int channel) {
+static unsigned char scc_read_data(struct scc_softc* softc, int channel) {
 	return bus_space_read8(&softc->space, SCC_DATA(channel));
 }
 
-static void scc_write_data(struct scc_softc* softc, int channel, uint8_t value) {
+static void scc_write_data(struct scc_softc* softc, int channel, unsigned char value) {
 	bus_space_write8(&softc->space, SCC_DATA(channel), value);
 }
 
-static uint8_t scc_read_reg_locked(struct scc_softc* softc, int channel, int reg) {
+static unsigned char scc_read_reg_locked(struct scc_softc* softc, int channel, int reg) {
 	scc_write_ctrl(softc, channel, reg);
 	scc_delay();
 
 	return scc_read_ctrl(softc, channel);
 }
 
-static void scc_write_reg_locked(struct scc_softc* softc, int channel, int reg, uint8_t value) {
+static void scc_write_reg_locked(struct scc_softc* softc, int channel, int reg, unsigned char value) {
 	scc_write_ctrl(softc, channel, reg);
 	scc_delay();
 	scc_write_ctrl(softc, channel, value);
@@ -86,8 +85,8 @@ static void scc_set_baud_locked(struct scc_softc* softc, int channel, unsigned i
 }
 
 static int scc_tx_empty(struct scc_softc* softc, int channel) {
-	intr_flags_t flags;
-	uint8_t	     rr0;
+	intr_flags_t  flags;
+	unsigned char rr0;
 
 	flags = spinlock_lock_irqsave(&softc->lock);
 	rr0   = scc_read_reg_locked(softc, channel, SCC_RR0);
@@ -96,9 +95,9 @@ static int scc_tx_empty(struct scc_softc* softc, int channel) {
 	return (rr0 & SCC_RR0_TX_EMPTY) != 0;
 }
 
-static int scc_rx_char(struct scc_softc* softc, int channel, uint8_t* data) {
-	intr_flags_t flags;
-	uint8_t	     rr0;
+static int scc_rx_char(struct scc_softc* softc, int channel, unsigned char* data) {
+	intr_flags_t  flags;
+	unsigned char rr0;
 
 	flags = spinlock_lock_irqsave(&softc->lock);
 	rr0   = scc_read_reg_locked(softc, channel, SCC_RR0);
@@ -114,7 +113,7 @@ static int scc_rx_char(struct scc_softc* softc, int channel, uint8_t* data) {
 	return 0;
 }
 
-static void scc_write_byte(struct scc_softc* softc, int channel, uint8_t data) {
+static void scc_write_byte(struct scc_softc* softc, int channel, unsigned char data) {
 	intr_flags_t flags = spinlock_lock_irqsave(&softc->lock);
 
 	scc_write_data(softc, channel, data);
@@ -173,7 +172,7 @@ static void scc_putc(struct tty* tty, int c) {
 
 	while(!scc_tx_empty(softc, channel));
 
-	scc_write_byte(softc, channel, (uint8_t)c);
+	scc_write_byte(softc, channel, (unsigned char)c);
 }
 
 static const struct tty_ops scc_tty_ops = {
@@ -191,8 +190,8 @@ static void scc_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 		int did = 0;
 
 		for(channel = SCC_CHANNEL_B; channel <= SCC_CHANNEL_A; channel++) {
-			uint8_t	    data;
-			struct tty* tty;
+			unsigned char data;
+			struct tty*   tty;
 
 			tty = scc_tty(softc, channel);
 
