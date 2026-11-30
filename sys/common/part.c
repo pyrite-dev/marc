@@ -104,8 +104,8 @@ int part_scan(dev_t dev, part_register_t fn, void* cookie) {
 
 	if(sw->open == NULL || sw->open(dev, O_RDONLY, 0) != 0) return -1;
 
-	count = part_try_apm(sw, dev, fn, cookie);
-	if(count < 0) count = part_try_mbr(sw, dev, fn, cookie);
+	count = part_try_mbr(sw, dev, fn, cookie);
+	if(count < 0) count = part_try_apm(sw, dev, fn, cookie);
 
 	if(sw->close != NULL) sw->close(dev, O_RDONLY, 0);
 
