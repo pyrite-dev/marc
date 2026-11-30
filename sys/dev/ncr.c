@@ -128,15 +128,7 @@ error:
 }
 
 static int ncr_match(struct device* parent, struct device_attach_args* args) {
-#ifdef __m68k__
-	volatile unsigned int*	rombase = (volatile unsigned int*)0x02ae;
-	volatile unsigned char* rom	= (volatile unsigned char*)*rombase;
-
-	/* SCSI is only present on the Mac Plus and later (ROM version > 0x69) */
-	return rom[9] > 0x69;
-#else
 	return 1;
-#endif
 }
 
 static int ncr_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
