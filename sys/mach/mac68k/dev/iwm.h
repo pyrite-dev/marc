@@ -4,7 +4,7 @@
 #include <sys/bus.h>
 #include <sys/mutex.h>
 
-#include "fd.h"
+#include "../../../dev/fd.h"
 
 /* Macintosh IWM register window */
 #define IWM_BASE 0xdfe1ff

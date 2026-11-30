@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* TODO: separate fb console from macfb */
+
 #define MACFB_COLS(width) ((width) / 8)
 #define MACFB_ROWS(height) ((height) / 8)
 

@@ -4,7 +4,7 @@
 #include <machine/mac_hw.h>
 
 #include "iwm.h"
-#include "via.h"
+#include "../../../dev/via.h"
 
 #include <stdlib.h>
 #include <string.h>
