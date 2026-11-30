@@ -35,6 +35,7 @@ struct file {
 };
 
 static struct file* file_open_device(dev_t dev, int is_block, int flags, int* error);
+static int	    file_device_size(struct file* file, off_t* size);
 
 static dev_t file_std_dev;
 static int   file_std_valid;
@@ -344,6 +345,7 @@ int sys_read(int fd, void* buffer, size_t count) {
 	if(file->is_block) {
 		struct iovec iov;
 		struct uio   uio;
+		off_t	     size;
 		int	     error;
 
 		iov.iov_base = buffer;
@@ -353,6 +355,11 @@ int sys_read(int fd, void* buffer, size_t count) {
 		if(error != 0) {
 			file_put(file);
 			return -error;
+		}
+
+		if(file_device_size(file, &size) == 0 && uio.uio_offset >= size) {
+			file_put(file);
+			return 0;
 		}
 
 		while(uio.uio_resid > 0) {
