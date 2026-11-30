@@ -1,10 +1,11 @@
 	.altmacro
 
 	/* thread_context_t / struct iregs layout */
-	.set	CTX_SIZE, 72
+	.set	CTX_SIZE, 76
 	.set	CTX_SP, 60
 	.set	CTX_SR, 64
 	.set	CTX_PC, 68
+	.set	CTX_USP, 72
 
 	.macro SAVE_CONTEXT
 	oriw	#0x0700,%sr
@@ -18,10 +19,14 @@
 	movel	%d0,CTX_PC(%sp)
 	lea	6(%a0),%a1
 	movel	%a1,CTX_SP(%sp)
+	movel	%usp,%a0
+	movel	%a0,CTX_USP(%sp)
 	.endm
 
 	.macro RESTORE_CONTEXT
 	movel	CTX_SP(%sp),%a0
+	movel	CTX_USP(%sp),%a1
+	movel	%a1,%usp
 	moveml	4(%sp),%d1-%d7
 	moveml	36(%sp),%a1-%a6
 	movel	CTX_PC(%sp),%d0

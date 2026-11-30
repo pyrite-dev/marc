@@ -37,10 +37,10 @@ int _thread_init(thread_t* thread) {
 
 	memset(&thread->context, 0, sizeof(thread->context));
 
-	thread->usp	   = sp;
-	thread->context.sp = ktop;
-	thread->context.sr = 0x0000; /* user mode, interrupt priority mask 0 */
-	thread->context.pc = (unsigned int)thread->entry;
+	thread->context.usp = sp;
+	thread->context.sp  = ktop;
+	thread->context.sr  = 0x0000; /* user mode, interrupt priority mask 0 */
+	thread->context.pc  = (unsigned int)thread->entry;
 
 	return 0;
 }

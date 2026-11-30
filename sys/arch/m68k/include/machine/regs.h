@@ -9,6 +9,7 @@ struct iregs {
 	unsigned int sp;
 	unsigned int sr;
 	unsigned int pc;
+	unsigned int usp;
 };
 
 #endif

@@ -29,11 +29,6 @@ void sched_preempt_enable(void);
 void _sched_intr(void);
 void _sched_save(thread_context_t* dest, thread_context_t* src);
 void _sched_restore(thread_context_t* dest, thread_context_t* src);
-
-#ifdef __m68k__
-unsigned int _sched_get_usp(void);
-void	     _sched_set_usp(unsigned int usp);
-#endif
 #endif
 
 __END_EXTERN_C__

@@ -215,10 +215,6 @@ void sched_preempt(thread_context_t* context) {
 		current_thread	= next;
 		resched_pending = 0;
 
-#ifdef __m68k__
-		_sched_set_usp(next->usp);
-#endif
-
 		*context = next->context;
 		return;
 	}
@@ -226,10 +222,6 @@ void sched_preempt(thread_context_t* context) {
 	if(old->preempt != 0) return;
 
 	if(!resched_pending) return;
-
-#ifdef __m68k__
-	old->usp = _sched_get_usp();
-#endif
 
 	_sched_save(&old->context, context);
 
@@ -253,10 +245,6 @@ void sched_preempt(thread_context_t* context) {
 	next->quantum	= SCHED_QUANTUM;
 	current_thread	= next;
 	resched_pending = 0;
-
-#ifdef __m68k__
-	_sched_set_usp(next->usp);
-#endif
 
 	_sched_restore(context, &next->context);
 }
