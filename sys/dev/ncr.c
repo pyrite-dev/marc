@@ -88,9 +88,8 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 			if(!data_read) goto error;
 
 			for(i = 0; i < data_len; i++) {
-				bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_ACK);
 				data[i] = bus_space_read8(&softc->space, NCR_IDATA);
-				bus_space_write8(&softc->space, NCR_ICR, 0);
+				ncr_ack(softc);
 			}
 		} else if(NCR_PHASE(csr) == NCR_PHASE_DATA_OUT) {
 			if(data_read) goto error;
@@ -129,8 +128,6 @@ error:
 }
 
 static int ncr_exec(struct device* hba, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
-#ifndef __i960__
-	/* Required on Macintosh II but broken on micro960 */
 	unsigned char sense[18];
 	unsigned char rcdb[6];
 	int	      status;
@@ -148,7 +145,6 @@ static int ncr_exec(struct device* hba, unsigned int target, unsigned int lun, c
 	if(ncr_exec_command(hba, target, lun, rcdb, sizeof(rcdb), sense, sizeof(sense), 1) != SCSI_STATUS_GOOD) return status;
 
 	if((sense[2] & 0x0f) != 0x06) return status;
-#endif
 	return ncr_exec_command(hba, target, lun, cdb, cdb_len, data, data_len, data_read);
 }
 
