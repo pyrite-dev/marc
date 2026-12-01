@@ -1,11 +1,17 @@
+!ifdrv wdc
 wd*		at wdc? drive ?
 atapi*		at wdc? drive ?
 cd*		at atapi? target ? lun ?
+!endif
 
+!ifdrv ncr
 scsibus*	at ncr?
+!endif
 
+!ifdrv scsibus
 sd*		at scsibus? target ? lun ?
 cd*		at scsibus? target ? lun ?
+!endif
 
 file dev/pit.c		pit
 file dev/ns.c		ns

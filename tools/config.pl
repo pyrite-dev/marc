@@ -47,6 +47,8 @@ while(my $l = <IN>){
 close(IN);
 
 sub parse_config {
+	my @ifconds = (1);
+
 	open(my $fh, "<", $_[0]) or die;
 	while(my $l = <$fh>){
 		$l =~ s/[\r\n]//g;
@@ -74,7 +76,28 @@ sub parse_config {
 			next;
 		}
 
-		if(($tokens[0] eq "options") or ($tokens[0] eq "makeoptions")){
+		if($tokens[0] eq "!endif"){
+			pop(@ifconds);
+		}elsif($tokens[0] eq "!ifdrv"){
+			my $found = 0;
+			my $check = $tokens[1];
+
+			$check =~ s/^!//;
+
+			foreach my $device (@devices){
+				if($device eq $check){
+					$found = 1;
+					last;
+				}
+			}
+
+			if(!($check eq $tokens[1])){
+				$found = 1 - $found;
+			}
+
+			push(@ifconds, $found);
+		}elsif(!$ifconds[@ifconds - 1]){
+		}elsif(($tokens[0] eq "options") or ($tokens[0] eq "makeoptions")){
 			my $key = $tokens[1];
 			my $value = $tokens[2];
 
