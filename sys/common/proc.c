@@ -3,6 +3,7 @@
 #include <sys/file.h>
 #include <sys/sched.h>
 #include <sys/spinlock.h>
+#include <sys/types.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -12,7 +13,7 @@
 
 static spinlock_t proc_lock;
 static proc_t*	  proc_list;
-static int	  proc_nextpid;
+static pid_t	  proc_nextpid;
 
 void proc_init(void) {
 	spinlock_init(&proc_lock);
@@ -221,7 +222,7 @@ int sys_wait(int* status) {
 	proc_t*	     zombie;
 	proc_t**     link;
 	intr_flags_t flags;
-	int	     pid;
+	pid_t	     pid;
 	int	     children;
 
 	if(proc == NULL) return -ECHILD;
@@ -270,4 +271,12 @@ int sys_wait(int* status) {
 	proc_free(zombie);
 
 	return pid;
+}
+
+int sys_getpid(void) {
+	proc_t* proc;
+
+	if((proc = proc_current()) != NULL) return proc->pid;
+
+	return 0;
 }

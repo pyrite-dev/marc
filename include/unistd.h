@@ -9,8 +9,9 @@
 
 __BEGIN_EXTERN_C__
 
-void _exit(int status);
-int  wait(int* status);
+void  _exit(int status);
+pid_t wait(int* status);
+pid_t getpid(void);
 
 int close(int fd);
 

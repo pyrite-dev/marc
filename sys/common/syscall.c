@@ -35,6 +35,8 @@ static int syscall_call(struct syscall_args* args) {
 		return -ENOSYS;
 	case SYS_vfork:
 		return -ENOSYS;
+	case SYS_getpid:
+		return sys_getpid();
 	case SYS_wait:
 		return sys_wait((int*)args->arg1);
 	case SYS_exec:

@@ -18,9 +18,7 @@
 #include <string.h>
 #include <stdio.h>
 
-static thread_t thread;
-static char	stack[4096];
-unsigned char	buf[512];
+unsigned char buf[512];
 
 static void thread_main(void* arg) {
 	const char* text = "Hello, Console!\n";
@@ -88,8 +86,7 @@ void kmain(void) {
 	vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
 	vfs_mount("/dev", "devfs", 0);
 
-	thread_init(&thread, stack, sizeof(stack), thread_main, NULL);
-	sched_add(&thread);
+	proc_spawn(thread_main, NULL);
 
 	sched_start();
 }

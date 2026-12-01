@@ -8,12 +8,13 @@ struct proc;
 #include <sys/cdefs.h>
 #include <sys/waiter.h>
 #include <sys/thread.h>
+#include <sys/types.h>
 
 #define PROC_ALIVE  0
 #define PROC_ZOMBIE 1
 
 struct proc {
-	int	pid;
+	pid_t	pid;
 	proc_t* parent;
 	int	state;
 	int	status;
@@ -37,6 +38,7 @@ void	proc_exit(int status);
 
 int sys_exit(int status);
 int sys_wait(int* status);
+int sys_getpid(void);
 #endif
 
 __END_EXTERN_C__
