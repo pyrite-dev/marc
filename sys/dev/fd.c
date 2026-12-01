@@ -71,8 +71,6 @@ static int fd_attach(struct device* parent, struct device* self, struct device_a
 
 	if(diskdev_init(self, name, &fd_disk_ops, softc->nsectors, BDEV_MAJOR_DISK, CDEV_MAJOR_DISK, transport->write == NULL) == DEVICE_ERROR) goto fail;
 
-	strcpy(self->desc, "<Floppy>");
-
 	return 0;
 
 fail:
