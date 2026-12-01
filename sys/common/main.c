@@ -30,6 +30,8 @@ static void thread_main(void* arg) {
 
 	if(infd < 0) infd = fd;
 
+	dprintf(fd, "I am PID %d\n", getpid());
+
 	write(fd, text, strlen(text));
 
 	if(d >= 0) {
