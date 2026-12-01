@@ -11,8 +11,12 @@
 #define NCR_IDATA 6 /* R: Input Data, W: Start DMA Target Receive */
 #define NCR_RESET 7 /* R: Reset interrupt, W: Start DMA Initiator Receive */
 
+/* MODE */
+#define NCR_MODE_ARB (1 << 0)
+
 /* ICR */
 #define NCR_ICR_RST  (1 << 7)
+#define NCR_ICR_AIP  (1 << 6)
 #define NCR_ICR_ACK  (1 << 4)
 #define NCR_ICR_BSY  (1 << 3)
 #define NCR_ICR_SEL  (1 << 2)

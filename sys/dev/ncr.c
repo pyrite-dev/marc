@@ -15,8 +15,10 @@ struct ncr_softc {
 	spinlock_t  lock;
 };
 
-#define NCR_SELECT_TIMEOUT 1000
-#define NCR_PHASE_GUARD	   10000
+#define NCR_SELECT_TIMEOUT 10000
+#define NCR_PHASE_GUARD	   1000000
+#define NCR_REQ_GUARD	   100000
+#define NCR_ARB_GUARD	   1000
 
 static void ncr_reset(struct ncr_softc* softc) {
 	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_RST);
@@ -26,6 +28,16 @@ static void ncr_reset(struct ncr_softc* softc) {
 static void ncr_ack(struct ncr_softc* softc) {
 	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_ACK);
 	bus_space_write8(&softc->space, NCR_ICR, 0);
+}
+
+static int ncr_wait_req(struct ncr_softc* softc) {
+	int i;
+
+	for(i = 0; i < NCR_REQ_GUARD; i++) {
+		if(bus_space_read8(&softc->space, NCR_CSR) & NCR_CSR_REQ) return 1;
+	}
+
+	return 0;
 }
 
 static int ncr_probe(struct ncr_softc* softc) {
@@ -54,6 +66,8 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 	struct ncr_softc* softc = hba->softc;
 	unsigned int	  i;
 	int		  guard;
+	int		  in_done;
+	int		  out_done;
 	unsigned char	  csr;
 	unsigned char	  status;
 	unsigned char	  msg;
@@ -61,7 +75,14 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 	spinlock_lock(&softc->lock);
 
 	bus_space_write8(&softc->space, NCR_DATA, (1 << target) | (1 << 7));
+	bus_space_write8(&softc->space, NCR_MODE, NCR_MODE_ARB);
+
+	for(i = 0; i < NCR_ARB_GUARD; i++) {
+		if(!(bus_space_read8(&softc->space, NCR_ICR) & NCR_ICR_AIP)) break;
+	}
+
 	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_SEL | NCR_ICR_DATA);
+	bus_space_write8(&softc->space, NCR_MODE, 0);
 
 	for(i = 0; i < NCR_SELECT_TIMEOUT; i++) {
 		if(bus_space_read8(&softc->space, NCR_CSR) & NCR_CSR_BSY) break;
@@ -75,9 +96,13 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 	bus_space_write8(&softc->space, NCR_ICR, 0);
 
 	for(i = 0; i < cdb_len; i++) {
+		if(!ncr_wait_req(softc)) goto error;
 		bus_space_write8(&softc->space, NCR_DATA, cdb[i]);
 		ncr_ack(softc);
 	}
+
+	in_done	 = 0;
+	out_done = 0;
 
 	for(guard = 0; guard < NCR_PHASE_GUARD; guard++) {
 		csr = bus_space_read8(&softc->space, NCR_CSR);
@@ -85,31 +110,35 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 		if(NCR_PHASE(csr) == NCR_PHASE_STATUS) break;
 
 		if(NCR_PHASE(csr) == NCR_PHASE_DATA_IN) {
-			if(!data_read) goto error;
+			if(!data_read || in_done) goto error;
+			in_done = 1;
 
 			for(i = 0; i < data_len; i++) {
-				data[i] = bus_space_read8(&softc->space, NCR_IDATA);
+				if(!ncr_wait_req(softc)) goto error;
+				data[i] = bus_space_read8(&softc->space, NCR_DATA);
 				ncr_ack(softc);
 			}
 		} else if(NCR_PHASE(csr) == NCR_PHASE_DATA_OUT) {
-			if(data_read) goto error;
+			if(data_read || out_done) goto error;
+			out_done = 1;
 
 			for(i = 0; i < data_len; i++) {
+				if(!ncr_wait_req(softc)) goto error;
 				bus_space_write8(&softc->space, NCR_DATA, data[i]);
 				ncr_ack(softc);
 			}
-		} else {
-			goto error;
 		}
 	}
 	if(guard == NCR_PHASE_GUARD) goto error;
 
+	if(!ncr_wait_req(softc)) goto error;
 	status = bus_space_read8(&softc->space, NCR_DATA);
 	ncr_ack(softc);
 
 	csr = bus_space_read8(&softc->space, NCR_CSR);
 	if(NCR_PHASE(csr) != NCR_PHASE_MESSAGE_IN) goto error;
 
+	if(!ncr_wait_req(softc)) goto error;
 	msg = bus_space_read8(&softc->space, NCR_DATA);
 	if(msg != 0) goto error;
 
