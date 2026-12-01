@@ -41,9 +41,6 @@ struct thread {
 
 	thread_context_t context;
 
-	struct file* files[NFILE];
-	int	     files_inited;
-
 	struct proc* proc;
 };
 

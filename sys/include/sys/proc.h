@@ -24,6 +24,9 @@ struct proc {
 	proc_t* next;
 
 	waiter_t childwait;
+
+	struct file* files[NFILE];
+	int	     files_inited;
 };
 
 __BEGIN_EXTERN_C__

@@ -7,6 +7,7 @@
 #include <sys/fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/major.h>
+#include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/uaccess.h>
 #include <sys/uio.h>
@@ -41,38 +42,38 @@ static int	    file_device_readonly(struct file* file);
 static dev_t file_std_dev;
 static int   file_std_valid;
 
-static void file_bind_std(thread_t* thread) {
+static void file_bind_std(proc_t* proc) {
 	int fd;
 
-	thread->files_inited = 1;
+	proc->files_inited = 1;
 
 	if(!file_std_valid) return;
 
 	for(fd = 0; fd < 3; fd++) {
 		int error;
 
-		thread->files[fd] = file_open_device(file_std_dev, 0, O_RDWR, &error);
+		proc->files[fd] = file_open_device(file_std_dev, 0, O_RDWR, &error);
 	}
 }
 
-static thread_t* file_current(void) {
-	thread_t* thread = thread_current();
+static proc_t* file_current(void) {
+	proc_t* proc = proc_current();
 
-	if(thread == NULL) return NULL;
+	if(proc == NULL) return NULL;
 
-	if(!thread->files_inited) file_bind_std(thread);
+	if(!proc->files_inited) file_bind_std(proc);
 
-	return thread;
+	return proc;
 }
 
 static struct file* file_get(int fd) {
-	thread_t*    thread = file_current();
+	proc_t*	     proc = file_current();
 	struct file* file;
 
-	if(thread == NULL) return NULL;
+	if(proc == NULL) return NULL;
 	if(fd < 0 || fd >= NFILE) return NULL;
 
-	file = thread->files[fd];
+	file = proc->files[fd];
 	if(file == NULL) return NULL;
 
 	file->ref++;
@@ -157,14 +158,14 @@ static void file_release(struct file* file) {
 }
 
 static int file_fdalloc(struct file* file) {
-	thread_t* thread = file_current();
-	int	  fd;
+	proc_t* proc = file_current();
+	int	fd;
 
-	if(thread == NULL) return -EMFILE;
+	if(proc == NULL) return -EMFILE;
 
 	for(fd = 0; fd < NFILE; fd++) {
-		if(thread->files[fd] == NULL) {
-			thread->files[fd] = file;
+		if(proc->files[fd] == NULL) {
+			proc->files[fd] = file;
 			return fd;
 		}
 	}
@@ -279,16 +280,16 @@ int sys_open(const char* path, int flags) {
 }
 
 int sys_close(int fd) {
-	thread_t*    thread = file_current();
+	proc_t*	     proc = file_current();
 	struct file* file;
 
-	if(thread == NULL) return -EBADF;
+	if(proc == NULL) return -EBADF;
 	if(fd < 0 || fd >= NFILE) return -EBADF;
 
-	file = thread->files[fd];
+	file = proc->files[fd];
 	if(file == NULL) return -EBADF;
 
-	thread->files[fd] = NULL;
+	proc->files[fd] = NULL;
 
 	file_put(file);
 	file_release(file);
@@ -296,24 +297,24 @@ int sys_close(int fd) {
 	return 0;
 }
 
-void file_close_thread(thread_t* thread) {
+void file_close_proc(proc_t* proc) {
 	int fd;
 
-	if(thread == NULL) return;
-	if(!thread->files_inited) return;
+	if(proc == NULL) return;
+	if(!proc->files_inited) return;
 
 	for(fd = 0; fd < NFILE; fd++) {
-		struct file* file = thread->files[fd];
+		struct file* file = proc->files[fd];
 
 		if(file == NULL) continue;
 
-		thread->files[fd] = NULL;
+		proc->files[fd] = NULL;
 
 		file_put(file);
 		file_release(file);
 	}
 
-	thread->files_inited = 0;
+	proc->files_inited = 0;
 }
 
 int sys_read(int fd, void* buffer, size_t count) {

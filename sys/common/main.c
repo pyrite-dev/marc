@@ -21,18 +21,15 @@
 unsigned char buf[512];
 
 static void thread_main(void* arg) {
-	const char* text = "Hello, Console!\n";
-	int	    fd	 = open("/dev/tty0", O_RDWR);
-	int	    infd = open("/dev/tty1", O_RDWR);
-	DIR*	    dir	 = opendir("/dev");
-	int	    d	 = open("/dev/sd0b", O_RDONLY);
-	int	    i;
+	int  fd	  = open("/dev/tty0", O_RDWR);
+	int  infd = open("/dev/tty1", O_RDWR);
+	DIR* dir  = opendir("/dev");
+	int  d	  = open("/dev/sd0b", O_RDONLY);
+	int  i;
 
 	if(infd < 0) infd = fd;
 
 	dprintf(fd, "I am PID %d\n", getpid());
-
-	write(fd, text, strlen(text));
 
 	if(d >= 0) {
 		lseek(d, 512, SEEK_SET);

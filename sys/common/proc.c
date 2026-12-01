@@ -169,7 +169,7 @@ void proc_exit(int status) {
 	proc_t**     link;
 	intr_flags_t flags;
 
-	file_close_thread(thread);
+	file_close_proc(proc);
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 
