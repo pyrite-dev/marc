@@ -15,8 +15,8 @@ struct ncr_softc {
 	spinlock_t  lock;
 };
 
-#define NCR_SELECT_TIMEOUT 10000
-#define NCR_PHASE_GUARD	   1000000
+#define NCR_SELECT_TIMEOUT 1000
+#define NCR_PHASE_GUARD	   100000
 #define NCR_REQ_GUARD	   100000
 #define NCR_ARB_GUARD	   1000
 
@@ -77,6 +77,7 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 	bus_space_write8(&softc->space, NCR_DATA, (1 << target) | (1 << 7));
 	bus_space_write8(&softc->space, NCR_MODE, NCR_MODE_ARB);
 
+	kprintf("a\r\n");
 	for(i = 0; i < NCR_ARB_GUARD; i++) {
 		if(!(bus_space_read8(&softc->space, NCR_ICR) & NCR_ICR_AIP)) break;
 	}
