@@ -2,7 +2,7 @@
 
 MACH = micro960
 ARCH = i960
-ifeq ($(CONFIG), mac68k)
+ifeq ($(MACH), mac68k)
 CONFIG = MACPLUS
 else
 CONFIG = GENERIC

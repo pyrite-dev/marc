@@ -1,6 +1,4 @@
 file mach/mac68k/dev/mainbus.c	mainbus
 file mach/mac68k/dev/iwm.c	iwm
 file mach/mac68k/dev/macfb.c	macfb
-
 file mach/mac68k/dev/nubus.c	nubus
-file mach/mac68k/dev/nvfb.c	nvfb

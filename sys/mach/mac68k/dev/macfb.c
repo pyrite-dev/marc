@@ -4,18 +4,12 @@
 #include <sys/ttydev.h>
 #include <sys/font.h>
 
+#include <machine/bootinfo.h>
 #include <machine/mac_hw.h>
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* TODO: separate fb console from macfb */
-
-#define MACFB_COLS(width)  ((width) / 8)
-#define MACFB_ROWS(height) ((height) / 8)
-
-extern unsigned int boot_screen_width;
-extern unsigned int boot_screen_height;
 
 struct macfb_softc {
 	struct tty tty;
@@ -29,50 +23,76 @@ struct macfb_softc {
 	unsigned int row_bytes;
 	unsigned int cols;
 	unsigned int rows;
+	unsigned int bpp;
 
 	int x;
 	int y;
 };
 
+static void macfb_set_pixel(struct macfb_softc* softc, unsigned int x, unsigned int y, int ink) {
+	volatile unsigned char* row = softc->screen + y * softc->row_bytes;
+
+	switch(softc->bpp) {
+	case 1:
+	{
+		unsigned char mask = 0x80 >> (x & 7);
+
+		if(ink)
+			row[x >> 3] &= ~mask;
+		else
+			row[x >> 3] |= mask;
+		break;
+	}
+	case 2:
+	{
+		unsigned int  shift = 6 - (x & 3) * 2;
+		unsigned char value = ink ? 0x0 : 0x3;
+
+		row[x >> 2] = (row[x >> 2] & ~(0x3 << shift)) | (value << shift);
+		break;
+	}
+	case 4:
+	{
+		unsigned int  shift = (x & 1) * 4;
+		unsigned char value = ink ? 0x0 : 0xf;
+
+		row[x >> 1] = (row[x >> 1] & ~(0xf << shift)) | (value << shift);
+		break;
+	}
+	case 8:
+		row[x] = ink ? 0x00 : 0xff;
+		break;
+	case 16:
+		((volatile unsigned short*)row)[x] = ink ? 0x0000 : 0xffff;
+		break;
+	case 32:
+		((volatile unsigned int*)row)[x] = ink ? 0x00000000 : 0xffffffff;
+		break;
+	}
+}
+
 static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const unsigned char* glyph, int row) {
-	volatile unsigned char* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
-	unsigned char		ink  = glyph[row];
-	int			i;
+	unsigned char ink = glyph[row];
+	int	      i;
 
 	for(i = 0; i < 8; i++) {
-		int	      px   = cx * 8 + i;
-		unsigned char mask = 0x80 >> (px % 8);
-
-		if(ink & (1 << i)) {
-			dest[px / 8] &= ~mask;
-		} else {
-			dest[px / 8] |= mask;
-		}
+		macfb_set_pixel(softc, cx * 8 + i, cy * 8 + row, (ink & (1 << i)) != 0);
 	}
 }
 
 static void macfb_draw_glyph(struct macfb_softc* softc, int c) {
-	const unsigned char* glyph = font[c];
+	const unsigned char* glyph = font[c & 0x7f];
 	int		     row;
 
-	for(row = 0; row < 8; row++) {
-		macfb_glyph_row(softc, softc->x, softc->y, glyph, row);
-	}
+	for(row = 0; row < 8; row++) macfb_glyph_row(softc, softc->x, softc->y, glyph, row);
 }
 
 static void macfb_clear_glyph(struct macfb_softc* softc, int cx, int cy) {
 	int row;
+	int i;
 
 	for(row = 0; row < 8; row++) {
-		volatile unsigned char* dest = softc->screen + (cy * 8 + row) * softc->row_bytes;
-		int			i;
-
-		for(i = 0; i < 8; i++) {
-			int	      px   = cx * 8 + i;
-			unsigned char mask = 0x80 >> (px % 8);
-
-			dest[px / 8] |= mask;
-		}
+		for(i = 0; i < 8; i++) macfb_set_pixel(softc, cx * 8 + i, cy * 8 + row, 0);
 	}
 }
 
@@ -161,18 +181,27 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 		softc->height = 342;
 	}
 
-	softc->row_bytes = softc->width / 8;
-	softc->cols	 = MACFB_COLS(softc->width);
-	softc->rows	 = MACFB_ROWS(softc->height);
-	softc->screen	 = (volatile unsigned char*)MAC_SCRNBASE;
+	softc->row_bytes = MAC_SCREENROW;
 
-	memset((void*)softc->screen, 0xff, softc->height * softc->row_bytes);
+	if(softc->row_bytes == 0xffff || softc->row_bytes == 0) {
+		softc->row_bytes = softc->width / 8;
+	}
+
+	softc->bpp = (softc->row_bytes * 8) / softc->width;
+
+	softc->cols   = softc->width / 8;
+	softc->rows   = softc->height / 8;
+	softc->screen = (volatile unsigned char*)MAC_SCRNBASE;
+
+	memset((void*)softc->screen, 0xff, softc->row_bytes * softc->height);
 
 	if(ttydev_init(self, &softc->tty, NULL, &macfb_tty_ops, 9600) == DEVICE_ERROR) {
 		free(softc);
 		self->softc = NULL;
 		return -1;
 	}
+
+	snprintf(self->desc, sizeof(self->desc), "%dx%dx%d", softc->width, softc->height, softc->bpp);
 
 	return 0;
 }
