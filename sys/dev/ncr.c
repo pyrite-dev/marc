@@ -50,7 +50,7 @@ static int ncr_probe(struct ncr_softc* softc) {
 	return ok;
 }
 
-static int ncr_exec(struct device* hba, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
+static int ncr_exec_command(struct device* hba, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
 	struct ncr_softc* softc = hba->softc;
 	unsigned int	  i;
 	int		  guard;
@@ -88,8 +88,9 @@ static int ncr_exec(struct device* hba, unsigned int target, unsigned int lun, c
 			if(!data_read) goto error;
 
 			for(i = 0; i < data_len; i++) {
+				bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_ACK);
 				data[i] = bus_space_read8(&softc->space, NCR_IDATA);
-				ncr_ack(softc);
+				bus_space_write8(&softc->space, NCR_ICR, 0);
 			}
 		} else if(NCR_PHASE(csr) == NCR_PHASE_DATA_OUT) {
 			if(data_read) goto error;
@@ -125,6 +126,28 @@ error:
 	ncr_reset(softc);
 	spinlock_unlock(&softc->lock);
 	return -1;
+}
+
+static int ncr_exec(struct device* hba, unsigned int target, unsigned int lun, const unsigned char* cdb, unsigned int cdb_len, unsigned char* data, unsigned int data_len, int data_read) {
+	unsigned char sense[18];
+	unsigned char rcdb[6];
+	int	      status;
+
+	status = ncr_exec_command(hba, target, lun, cdb, cdb_len, data, data_len, data_read);
+	if(status != SCSI_STATUS_CHECK_CONDITION) return status;
+
+	rcdb[0] = SCSI_OP_REQUEST_SENSE;
+	rcdb[1] = (lun & 7) << 5;
+	rcdb[2] = 0;
+	rcdb[3] = 0;
+	rcdb[4] = sizeof(sense);
+	rcdb[5] = 0;
+
+	if(ncr_exec_command(hba, target, lun, rcdb, sizeof(rcdb), sense, sizeof(sense), 1) != SCSI_STATUS_GOOD) return status;
+
+	if((sense[2] & 0x0f) != 0x06) return status;
+
+	return ncr_exec_command(hba, target, lun, cdb, cdb_len, data, data_len, data_read);
 }
 
 static int ncr_match(struct device* parent, struct device_attach_args* args) {

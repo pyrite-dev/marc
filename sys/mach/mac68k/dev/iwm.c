@@ -6,6 +6,12 @@
 #include "iwm.h"
 #include "../../../dev/via.h"
 
+#ifdef __mc68020__
+#define IWM_VIA(n) MACII_VIA1(n)
+#else
+#define IWM_VIA(n) MAC_VIA(n)
+#endif
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,12 +35,12 @@ static void iwm_set_side(struct iwm_softc* softc, int side) {
 
 	if(softc->side == side) return;
 
-	ora = MAC_VIA(VIA_ORA);
+	ora = IWM_VIA(VIA_ORA);
 	if(side)
 		ora |= 0x20;
 	else
 		ora &= ~0x20;
-	MAC_VIA(VIA_ORA) = ora;
+	IWM_VIA(VIA_ORA) = ora;
 
 	softc->side = side;
 }
@@ -85,6 +91,8 @@ static void iwm_select_drive_locked(struct iwm_softc* softc, int drive) {
 	softc->drive = drive;
 }
 
+static void iwm_leave_ism(struct iwm_softc* softc);
+
 static int iwm_wait_ready(struct iwm_softc* softc) {
 	unsigned int i;
 
@@ -98,6 +106,7 @@ static int iwm_wait_ready(struct iwm_softc* softc) {
 static int iwm_motor_on_locked(struct iwm_softc* softc, int drive) {
 	if(softc->drives[drive].motor) return 0;
 
+	iwm_write_reg(softc, IWM_MTR_ON, 0);
 	iwm_write_drive_reg(softc, IWM_WR_MOTORON);
 	softc->drives[drive].motor = 1;
 
@@ -105,9 +114,11 @@ static int iwm_motor_on_locked(struct iwm_softc* softc, int drive) {
 }
 
 static void iwm_motor_off_locked(struct iwm_softc* softc, int drive) {
+	if(softc->ism) iwm_leave_ism(softc);
 	if(!softc->drives[drive].motor) return;
 
 	iwm_write_drive_reg(softc, IWM_WR_MOTOROFF);
+	iwm_write_reg(softc, IWM_MTR_OFF, 0);
 	softc->drives[drive].motor = 0;
 }
 
@@ -156,6 +167,150 @@ static int iwm_seek_locked(struct iwm_softc* softc, int drive, int track) {
 
 static int iwm_disk_present_locked(struct iwm_softc* softc) {
 	return !iwm_read_status(softc, IWM_DR_CISTN);
+}
+
+/*
+ * SWIM ISM mode for IBM PC (MFM) floppy disks
+ */
+static unsigned char iwm_ism_read(struct iwm_softc* softc, int reg) {
+	return bus_space_read8(&softc->space, reg);
+}
+
+static void iwm_ism_write(struct iwm_softc* softc, int reg, unsigned char value) {
+	bus_space_write8(&softc->space, reg, value);
+	iwm_delay();
+}
+
+/* The IWM latches are cleared whenever the chip changes mode. */
+static void iwm_forget_iwm(struct iwm_softc* softc) {
+	softc->drive = -1;
+	softc->side  = -1;
+
+	softc->drives[0].motor = 0;
+	softc->drives[1].motor = 0;
+}
+
+static void iwm_enter_ism(struct iwm_softc* softc) {
+	/* the switch requires Q6 and Q7 set and the motor latch off */
+	iwm_write_reg(softc, IWM_MTR_OFF, 0);
+	iwm_set_q(softc, 1, 1);
+
+	/* the magic 1,0,1,1 sequence in bit 6 selects ISM mode */
+	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
+	iwm_write_reg(softc, IWM_Q7H, 0);
+	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
+	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
+
+	softc->ism = 1;
+	iwm_forget_iwm(softc);
+}
+
+static void iwm_leave_ism(struct iwm_softc* softc) {
+	if(!softc->ism) return;
+
+	/* clearing the always-one bit returns the SWIM to IWM mode */
+	iwm_ism_write(softc, SWIM_MODE, SWIM_MODE_ALWAYS1);
+
+	softc->ism = 0;
+	iwm_forget_iwm(softc);
+}
+
+static void iwm_force_iwm(struct iwm_softc* softc) {
+	/* this works whether the chip is currently in IWM or ISM mode */
+	iwm_write_reg(softc, IWM_PH3L, SWIM_MODE_ALWAYS1);
+
+	softc->ism = 0;
+	iwm_forget_iwm(softc);
+}
+
+static unsigned short iwm_crc16(const unsigned char* p, unsigned int len) {
+	unsigned short crc = 0xffff;
+	unsigned int   i;
+
+	while(len--) {
+		crc ^= (unsigned short)(*p++) << 8;
+
+		for(i = 0; i < 8; i++) crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+	}
+
+	return crc;
+}
+
+static int iwm_mfm_mark(struct iwm_softc* softc, unsigned int i) {
+	return (softc->mfm_marks[i >> 3] >> (i & 7)) & 1;
+}
+
+static int iwm_mfm_read_track_locked(struct iwm_softc* softc, int drive, int track, int side) {
+	unsigned int i;
+
+	if(softc->mfm_cache_valid && softc->mfm_cache_drive == drive && softc->mfm_cache_track == track && softc->mfm_cache_side == side) return 0;
+
+	iwm_leave_ism(softc);
+	iwm_select_drive_locked(softc, drive);
+
+	if(iwm_motor_on_locked(softc, drive) != 0) return -1;
+	if(iwm_seek_locked(softc, drive, track) != 0) return -1;
+	iwm_set_side(softc, side);
+
+	iwm_enter_ism(softc);
+
+	iwm_ism_write(softc, SWIM_SETUP, SWIM_SETUP_IBM_DATA);
+	iwm_ism_write(softc, SWIM_HANDSHK, SWIM_MODE_MOTORON | (drive ? SWIM_MODE_ENBL2 : SWIM_MODE_ENBL1) | (side ? SWIM_MODE_SIDE : 0));
+
+	/* start a read and let the ISM decode the whole track */
+	iwm_ism_write(softc, SWIM_MODE, SWIM_MODE_ACTION);
+	iwm_ism_write(softc, SWIM_HANDSHK, SWIM_MODE_CLR_FIFO | SWIM_MODE_ACTION);
+
+	memset(softc->mfm_marks, 0, sizeof(softc->mfm_marks));
+
+	for(i = 0; i < sizeof(softc->mfm_cache); i++) {
+		unsigned char hs = iwm_ism_read(softc, SWIM_HANDSHK);
+
+		if(!(hs & 0x80)) break;
+		softc->mfm_cache[i] = iwm_ism_read(softc, SWIM_DATA);
+		if(hs & 0x01) softc->mfm_marks[i >> 3] |= 1 << (i & 7);
+	}
+
+	iwm_ism_write(softc, SWIM_MODE, SWIM_MODE_ACTION);
+	iwm_leave_ism(softc);
+
+	softc->mfm_cache_len   = i;
+	softc->mfm_cache_drive = drive;
+	softc->mfm_cache_track = track;
+	softc->mfm_cache_side  = side;
+	softc->mfm_cache_valid = 1;
+
+	return i == 0 ? -1 : 0;
+}
+
+static int iwm_mfm_find_sector(struct iwm_softc* softc, int track, int side, int sector, void* data) {
+	unsigned int i;
+
+	for(i = 0; i + 10 <= softc->mfm_cache_len; i++) {
+		unsigned int j;
+
+		if(!iwm_mfm_mark(softc, i) || softc->mfm_cache[i] != 0xa1) continue;
+		if(!iwm_mfm_mark(softc, i + 1) || softc->mfm_cache[i + 1] != 0xa1) continue;
+		if(!iwm_mfm_mark(softc, i + 2) || softc->mfm_cache[i + 2] != 0xa1) continue;
+		if(softc->mfm_cache[i + 3] != 0xfe) continue;
+		if(iwm_crc16(&softc->mfm_cache[i], 8) != ((softc->mfm_cache[i + 8] << 8) | softc->mfm_cache[i + 9])) continue;
+		if(softc->mfm_cache[i + 4] != track || softc->mfm_cache[i + 5] != side) continue;
+		if(softc->mfm_cache[i + 6] != sector || softc->mfm_cache[i + 7] != 2) continue;
+
+		for(j = i + 10; j + 4 + IWM_SECTOR_SIZE + 2 <= softc->mfm_cache_len && j < i + 96; j++) {
+			if(!iwm_mfm_mark(softc, j) || softc->mfm_cache[j] != 0xa1) continue;
+			if(!iwm_mfm_mark(softc, j + 1) || softc->mfm_cache[j + 1] != 0xa1) continue;
+			if(!iwm_mfm_mark(softc, j + 2) || softc->mfm_cache[j + 2] != 0xa1) continue;
+			if(softc->mfm_cache[j + 3] != 0xfb) continue;
+			if(iwm_crc16(&softc->mfm_cache[j], 4 + IWM_SECTOR_SIZE) != ((softc->mfm_cache[j + 4 + IWM_SECTOR_SIZE] << 8) | softc->mfm_cache[j + 5 + IWM_SECTOR_SIZE])) continue;
+
+			memcpy(data, &softc->mfm_cache[j + 4], IWM_SECTOR_SIZE);
+
+			return 0;
+		}
+	}
+
+	return -1;
 }
 
 /*
@@ -329,6 +484,20 @@ static int iwm_gcr_detect_format(struct iwm_softc* softc) {
 	return -1;
 }
 
+static int iwm_mfm_map_sector(unsigned int block, int spt, int* track, int* side, int* sector) {
+	unsigned int per_track = spt * 2;
+
+	if(spt <= 0) return -1;
+
+	*track = block / per_track;
+	if(*track >= IWM_TRACKS) return -1;
+
+	*side	= (block % per_track) / spt;
+	*sector = (block % spt) + 1;
+
+	return 0;
+}
+
 static int iwm_gcr_map_sector(struct iwm_softc* softc, int drive, unsigned int block, int* track, int* side, int* sector) {
 	static const unsigned char sectors_per_track[5] = {12, 11, 10, 9, 8};
 	unsigned int		   base			= 0;
@@ -388,26 +557,59 @@ static int iwm_fd_probe(struct device* controller, unsigned int drive, struct fd
 	if(drive > 1) return -1;
 
 	mutex_lock(&softc->lock);
+	iwm_force_iwm(softc);
 	iwm_select_drive_locked(softc, drive);
 
 	if(!iwm_disk_present_locked(softc)) goto out;
 	if(iwm_motor_on_locked(softc, drive) != 0) goto out;
 
+	softc->drives[drive].mfm = 0;
+	softc->drives[drive].spt = 0;
+
+	/* HD (1.44 MB) media is MFM and has to go through ISM mode */
+	if(iwm_read_status(softc, IWM_DR_TWOMEG) == 0) {
+		softc->drives[drive].mfm   = 1;
+		softc->drives[drive].spt   = IWM_MFM_SECTORS;
+		softc->drives[drive].sides = 2;
+
+		if(iwm_mfm_read_track_locked(softc, drive, 0, 0) != 0) goto out;
+		if(iwm_mfm_find_sector(softc, 0, 0, 1, probe) != 0) goto out;
+
+		geometry->sectors = IWM_TRACKS * 2 * IWM_MFM_SECTORS;
+		result		  = 0;
+
+		goto out;
+	}
+
 	softc->cache_valid	   = 0;
 	softc->drives[drive].sides = 0;
 
-	if(iwm_cache_track_locked(softc, drive, 0, 0) != 0) goto out;
+	if(iwm_cache_track_locked(softc, drive, 0, 0) == 0) {
+		format = iwm_gcr_detect_format(softc);
 
-	format = iwm_gcr_detect_format(softc);
-	if(format < 0) goto out;
+		if(format >= 0) {
+			sides = (format & 0x20) ? 2 : 1;
 
-	sides = (format & 0x20) ? 2 : 1;
+			if(iwm_gcr_find_sector(softc, 0, 0, 0, probe) == 0) {
+				softc->drives[drive].sides = sides;
+				geometry->sectors	   = sides == 1 ? 800 : 1600;
+				result			   = 0;
 
-	if(iwm_gcr_find_sector(softc, 0, 0, 0, probe) != 0) goto out;
+				goto out;
+			}
+		}
+	}
 
-	softc->drives[drive].sides = sides;
-	geometry->sectors	   = sides == 1 ? 800 : 1600;
-	result			   = 0;
+	/* DD media without GCR headers is 720K MFM (9 sectors per track) */
+	softc->drives[drive].mfm   = 1;
+	softc->drives[drive].spt   = IWM_MFM_DD_SECTORS;
+	softc->drives[drive].sides = 2;
+
+	if(iwm_mfm_read_track_locked(softc, drive, 0, 0) != 0) goto out;
+	if(iwm_mfm_find_sector(softc, 0, 0, 1, probe) != 0) goto out;
+
+	geometry->sectors = IWM_TRACKS * 2 * IWM_MFM_DD_SECTORS;
+	result		  = 0;
 
 out:
 	if(result != 0) iwm_motor_off_locked(softc, drive);
@@ -425,14 +627,25 @@ static int iwm_fd_read(struct device* controller, unsigned int drive, unsigned i
 	int		  result = -1;
 
 	if(drive > 1 || softc->drives[drive].sides == 0) return -1;
-	if(iwm_gcr_map_sector(softc, drive, sector, &track, &side, &track_sector) != 0) return -1;
+
+	if(softc->drives[drive].mfm) {
+		if(iwm_mfm_map_sector(sector, softc->drives[drive].spt, &track, &side, &track_sector) != 0) return -1;
+	} else {
+		if(iwm_gcr_map_sector(softc, drive, sector, &track, &side, &track_sector) != 0) return -1;
+	}
 
 	mutex_lock(&softc->lock);
-	iwm_select_drive_locked(softc, drive);
 
-	if(iwm_motor_on_locked(softc, drive) != 0) goto out;
-	if(iwm_cache_track_locked(softc, drive, track, side) != 0) goto out;
-	if(iwm_gcr_find_sector(softc, track, side, track_sector, data) != 0) goto out;
+	if(softc->drives[drive].mfm) {
+		if(iwm_mfm_read_track_locked(softc, drive, track, side) != 0) goto out;
+		if(iwm_mfm_find_sector(softc, track, side, track_sector, data) != 0) goto out;
+	} else {
+		iwm_select_drive_locked(softc, drive);
+
+		if(iwm_motor_on_locked(softc, drive) != 0) goto out;
+		if(iwm_cache_track_locked(softc, drive, track, side) != 0) goto out;
+		if(iwm_gcr_find_sector(softc, track, side, track_sector, data) != 0) goto out;
+	}
 
 	result = 0;
 
@@ -473,7 +686,7 @@ static int iwm_attach(struct device* parent, struct device* self, struct device_
 
 	bus_space_init(&softc->space, args->locators);
 
-	MAC_VIA(VIA_DDRA) |= 0x20;
+	IWM_VIA(VIA_DDRA) |= 0x20;
 
 	mutex_init(&softc->lock);
 
@@ -493,6 +706,7 @@ static int iwm_attach(struct device* parent, struct device* self, struct device_
 		iwm_gcr_ready = 1;
 	}
 
+	iwm_force_iwm(softc);
 	iwm_set_q(softc, 0, 0);
 	iwm_write_reg(softc, IWM_MTR_ON, 0);
 	iwm_select_drive_locked(softc, 0);
@@ -507,6 +721,8 @@ static void iwm_detach(struct device* self) {
 	if(softc == NULL) return;
 
 	mutex_lock(&softc->lock);
+
+	iwm_leave_ism(softc);
 
 	for(i = 0; i < 2; i++) {
 		iwm_select_drive_locked(softc, i);

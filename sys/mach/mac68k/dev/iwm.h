@@ -10,9 +10,35 @@
 #define IWM_BASE   0xdfe1ff
 #define IWM_STRIDE 0x200
 
-#define IWM_TRACKS	80
-#define IWM_TRACK_BYTES 12288
-#define IWM_SECTOR_SIZE 512
+#define IWM_TRACKS	    80
+#define IWM_TRACK_BYTES	    12288
+#define IWM_MFM_TRACK_BYTES 13000
+#define IWM_MFM_SECTORS	    18
+#define IWM_MFM_DD_SECTORS  9
+#define IWM_SECTOR_SIZE	    512
+
+/* SWIM ISM registers, overlaid on the IWM window */
+#define SWIM_DATA    0
+#define SWIM_MARK    1
+#define SWIM_ERROR   2
+#define SWIM_PARAM   3
+#define SWIM_PHASE   4
+#define SWIM_SETUP   5
+#define SWIM_MODE    6
+#define SWIM_HANDSHK 7
+
+/* ISM mode register */
+#define SWIM_MODE_CLR_FIFO 0x01
+#define SWIM_MODE_ENBL1	   0x02
+#define SWIM_MODE_ENBL2	   0x04
+#define SWIM_MODE_ACTION   0x08
+#define SWIM_MODE_WRITE	   0x10
+#define SWIM_MODE_SIDE	   0x20
+#define SWIM_MODE_ALWAYS1  0x40
+#define SWIM_MODE_MOTORON  0x80
+
+/* ISM setup register: IBM/MFM data mode */
+#define SWIM_SETUP_IBM_DATA 0x20
 
 /* IWM control-register numbers (register << 9 from the base) */
 #define IWM_PH0L      0
@@ -48,7 +74,7 @@
 #define IWM_DR_SIDES	  0xc
 #define IWM_DR_READY	  0xd
 #define IWM_DR_INSTALLED  0xe
-#define IWM_DR_PRESENTHD  0xf
+#define IWM_DR_TWOMEG	  0xf
 
 #define IWM_WR_TRACKUP	   0x0
 #define IWM_WR_TRACKDN	   0x8
@@ -63,6 +89,8 @@ struct iwm_drive {
 	int track;
 	int motor;
 	int sides;
+	int mfm;
+	int spt;
 };
 
 struct iwm_softc {
@@ -75,13 +103,25 @@ struct iwm_softc {
 	mutex_t		 lock;
 	struct iwm_drive drives[2];
 
-	/* last raw track read, shared by both drives */
+	/* SWIM is currently in ISM mode */
+	int ism;
+
+	/* last raw GCR track read, shared by both drives */
 	int	      cache_drive;
 	int	      cache_track;
 	int	      cache_side;
 	int	      cache_valid;
 	unsigned int  cache_len;
 	unsigned char cache[IWM_TRACK_BYTES];
+
+	/* last decoded MFM track read, shared by both drives */
+	int	      mfm_cache_drive;
+	int	      mfm_cache_track;
+	int	      mfm_cache_side;
+	int	      mfm_cache_valid;
+	unsigned int  mfm_cache_len;
+	unsigned char mfm_marks[(IWM_MFM_TRACK_BYTES + 7) / 8];
+	unsigned char mfm_cache[IWM_MFM_TRACK_BYTES];
 };
 
 #endif

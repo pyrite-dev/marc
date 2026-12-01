@@ -31,7 +31,10 @@ nubus0		at root
 via0		at mainbus0 addr 0x50f00000 stride 512 irq 1 speed 200 clock 783360 # TODO: add second via
 macfb0		at mainbus0
 scc0		at mainbus0 addr 0x50f04000 irq 4 clock 7833600 baud 9600
-ncr0		at mainbus0 addr 0x50f10000 stride 16 # currently not working
+ncr0		at mainbus0 addr 0x50f10000 stride 16
+iwm0		at mainbus0 addr 0x50f16000 stride 512
+fd0		at iwm0 drive 0
+fd1		at iwm0 drive 1
 
 include "mach/mac68k/conf/files.mac68k"
 include "dev/files.dev"
