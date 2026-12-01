@@ -3,7 +3,7 @@
 
 #if defined(__cplusplus)
 #define __BEGIN_EXTERN_C__ extern "C" {
-#define __END_EXTERN_C__ }
+#define __END_EXTERN_C__   }
 #else
 #define __BEGIN_EXTERN_C__
 #define __END_EXTERN_C__

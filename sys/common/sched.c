@@ -38,6 +38,8 @@ int thread_init(thread_t* thread, void* stack, size_t stack_size, void (*entry)(
 	thread->stack_base = stack;
 	thread->stack_size = stack_size;
 
+	thread->proc = NULL;
+
 	thread->entry = entry;
 	thread->arg   = arg;
 

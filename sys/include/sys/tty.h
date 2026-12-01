@@ -12,7 +12,7 @@ struct tty;
 #define TS_ISOPEN (1 << 0)
 #define TS_TTSTOP (1 << 1)
 
-#define TTY_FLUSH_INPUT 0x01
+#define TTY_FLUSH_INPUT	 0x01
 #define TTY_FLUSH_OUTPUT 0x02
 
 #include <sys/cdefs.h>

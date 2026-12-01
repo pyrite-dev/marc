@@ -10,6 +10,7 @@
 __BEGIN_EXTERN_C__
 
 void _exit(int status);
+int  wait(int* status);
 
 int close(int fd);
 

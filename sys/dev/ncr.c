@@ -16,7 +16,7 @@ struct ncr_softc {
 };
 
 #define NCR_SELECT_TIMEOUT 1000
-#define NCR_PHASE_GUARD 10000
+#define NCR_PHASE_GUARD	   10000
 
 static void ncr_reset(struct ncr_softc* softc) {
 	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_RST);

@@ -3,18 +3,21 @@
 
 struct syscall_args;
 
-#define SYS_syscall 0
-#define SYS_exit 1
-#define SYS_fork 2
-#define SYS_read 3
-#define SYS_write 4
-#define SYS_lseek 5
-#define SYS_ioctl 6
-#define SYS_open 7
-#define SYS_close 8
-#define SYS_getdents 9
-#define SYS_mount 10
-#define SYS_umount 11
+#define SYS_syscall  0
+#define SYS_exit     1
+#define SYS_fork     2
+#define SYS_vfork    3
+#define SYS_wait     4
+#define SYS_exec     5
+#define SYS_read     6
+#define SYS_write    7
+#define SYS_seek     8
+#define SYS_ioctl    9
+#define SYS_open     10
+#define SYS_close    11
+#define SYS_getdents 12
+#define SYS_mount    13
+#define SYS_umount   14
 
 #include <sys/cdefs.h>
 #include <machine/regs.h>

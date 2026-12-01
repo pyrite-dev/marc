@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define CD_BLOCK_SIZE 2048
+#define CD_BLOCK_SIZE	   2048
 #define CD_UNITS_PER_BLOCK (CD_BLOCK_SIZE / 512)
 
 struct cd_softc {

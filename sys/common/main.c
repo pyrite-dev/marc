@@ -7,6 +7,7 @@
 #include <sys/sched.h>
 #include <sys/thread.h>
 #include <sys/syscall.h>
+#include <sys/proc.h>
 #include <sys/vfs.h>
 
 #include <sys/major.h>
@@ -82,6 +83,7 @@ void kmain(void) {
 
 	vfs_init();
 	file_init();
+	proc_init();
 
 	vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
 	vfs_mount("/dev", "devfs", 0);

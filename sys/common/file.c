@@ -296,6 +296,26 @@ int sys_close(int fd) {
 	return 0;
 }
 
+void file_close_thread(thread_t* thread) {
+	int fd;
+
+	if(thread == NULL) return;
+	if(!thread->files_inited) return;
+
+	for(fd = 0; fd < NFILE; fd++) {
+		struct file* file = thread->files[fd];
+
+		if(file == NULL) continue;
+
+		thread->files[fd] = NULL;
+
+		file_put(file);
+		file_release(file);
+	}
+
+	thread->files_inited = 0;
+}
+
 int sys_read(int fd, void* buffer, size_t count) {
 	struct file* file = file_get(fd);
 	int	     result;

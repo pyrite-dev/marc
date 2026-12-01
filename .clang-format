@@ -5,6 +5,8 @@ AlignConsecutiveAssignments:
   Enabled: true
 AlignConsecutiveDeclarations:
   Enabled: true
+AlignConsecutiveMacros:
+  Enabled: true
 AccessModifierOffset: -4
 NamespaceIndentation: All
 IndentWidth: 8

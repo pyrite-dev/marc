@@ -1,0 +1,273 @@
+#include <sys/proc.h>
+#include <sys/errno.h>
+#include <sys/file.h>
+#include <sys/sched.h>
+#include <sys/spinlock.h>
+
+#include <stddef.h>
+#include <string.h>
+#include <stdlib.h>
+
+#define PROC_STACK_SIZE 4096
+
+static spinlock_t proc_lock;
+static proc_t*	  proc_list;
+static int	  proc_nextpid;
+
+void proc_init(void) {
+	spinlock_init(&proc_lock);
+
+	proc_list    = NULL;
+	proc_nextpid = 1;
+}
+
+proc_t* proc_current(void) {
+	thread_t* thread = thread_current();
+
+	if(thread == NULL) return NULL;
+
+	return thread->proc;
+}
+
+static proc_t* proc_alloc(void) {
+	proc_t* proc;
+
+	proc = malloc(sizeof(*proc));
+	if(proc == NULL) return NULL;
+
+	memset(proc, 0, sizeof(*proc));
+
+	waiter_init(&proc->childwait);
+
+	proc->state = PROC_ALIVE;
+
+	return proc;
+}
+
+static void proc_insert(proc_t* proc) {
+	intr_flags_t flags;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	proc->pid  = proc_nextpid++;
+	proc->next = proc_list;
+	proc_list  = proc;
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+}
+
+static void proc_free(proc_t* proc) {
+	free(proc->thread->stack_base);
+	free(proc->thread);
+	free(proc);
+}
+
+static void proc_free_list(proc_t* list) {
+	while(list != NULL) {
+		proc_t* next = list->next;
+
+		proc_free(list);
+
+		list = next;
+	}
+}
+
+static void proc_sweep(void) {
+	proc_t*	     dead = NULL;
+	proc_t**     link;
+	intr_flags_t flags;
+	thread_t*    current = thread_current();
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	for(link = &proc_list; *link != NULL;) {
+		proc_t* proc = *link;
+
+		if(proc->parent == NULL && proc->state == PROC_ZOMBIE && proc->thread != current && proc->thread->state == THREAD_DEAD) {
+			*link	   = proc->next;
+			proc->next = dead;
+			dead	   = proc;
+		} else {
+			link = &proc->next;
+		}
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	proc_free_list(dead);
+}
+
+proc_t* proc_adopt(void) {
+	thread_t* thread = thread_current();
+	proc_t*	  proc;
+
+	if(thread == NULL) return NULL;
+	if(thread->proc != NULL) return thread->proc;
+
+	proc = proc_alloc();
+	if(proc == NULL) return NULL;
+
+	proc->parent = NULL;
+	proc->thread = thread;
+
+	thread->proc = proc;
+
+	proc_insert(proc);
+
+	return proc;
+}
+
+proc_t* proc_spawn(void (*entry)(void*), void* arg) {
+	proc_t*	  proc;
+	thread_t* thread;
+	void*	  stack;
+
+	proc_sweep();
+
+	proc = proc_alloc();
+	if(proc == NULL) return NULL;
+
+	thread = malloc(sizeof(*thread));
+	if(thread == NULL) {
+		free(proc);
+		return NULL;
+	}
+	memset(thread, 0, sizeof(*thread));
+
+	stack = malloc(PROC_STACK_SIZE);
+	if(stack == NULL) {
+		free(thread);
+		free(proc);
+		return NULL;
+	}
+
+	if(thread_init(thread, stack, PROC_STACK_SIZE, entry, arg) != 0) {
+		free(stack);
+		free(thread);
+		free(proc);
+		return NULL;
+	}
+
+	proc->parent = proc_current();
+	proc->thread = thread;
+
+	thread->proc = proc;
+
+	proc_insert(proc);
+
+	sched_add(thread);
+
+	return proc;
+}
+
+void proc_exit(int status) {
+	thread_t*    thread = thread_current();
+	proc_t*	     proc   = thread->proc;
+	proc_t*	     parent;
+	proc_t*	     dead = NULL;
+	proc_t**     link;
+	intr_flags_t flags;
+
+	file_close_thread(thread);
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	proc->status = status;
+	proc->state  = PROC_ZOMBIE;
+	parent	     = proc->parent;
+
+	for(link = &proc_list; *link != NULL;) {
+		proc_t* child = *link;
+
+		if(child->parent == proc) {
+			child->parent = NULL;
+
+			if(child->state == PROC_ZOMBIE && child->thread->state == THREAD_DEAD && child->thread != thread) {
+				*link	    = child->next;
+				child->next = dead;
+				dead	    = child;
+				continue;
+			}
+		}
+
+		link = &child->next;
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	proc_free_list(dead);
+
+	flags	      = _intr_save();
+	thread->state = THREAD_DEAD;
+	_intr_restore(flags);
+
+	if(parent != NULL) waiter_wakeup(&parent->childwait);
+
+	thread_exit();
+
+	while(1);
+}
+
+int sys_exit(int status) {
+	if(proc_current() != NULL) proc_exit(status);
+
+	thread_exit();
+
+	return 0;
+}
+
+int sys_wait(int* status) {
+	proc_t*	     proc = proc_current();
+	proc_t*	     zombie;
+	proc_t**     link;
+	intr_flags_t flags;
+	int	     pid;
+	int	     children;
+
+	if(proc == NULL) return -ECHILD;
+
+	proc_sweep();
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	for(;;) {
+		children = 0;
+		zombie	 = NULL;
+
+		for(link = &proc_list; *link != NULL; link = &(*link)->next) {
+			proc_t* child = *link;
+
+			if(child->parent != proc) continue;
+
+			children = 1;
+
+			if(child->state == PROC_ZOMBIE) {
+				zombie = child;
+				break;
+			}
+		}
+
+		if(zombie != NULL) {
+			*link	     = zombie->next;
+			zombie->next = NULL;
+			break;
+		}
+
+		if(!children) {
+			spinlock_unlock_irqrestore(&proc_lock, flags);
+			return -ECHILD;
+		}
+
+		waiter_sleep(&proc->childwait, &proc_lock, flags);
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(status != NULL) *status = zombie->status;
+
+	pid = zombie->pid;
+
+	proc_free(zombie);
+
+	return pid;
+}

@@ -206,8 +206,8 @@ struct vfs_ops cdfs = {
     cdfs_unmount};
 
 #define CDFS_NM_CONTINUE 1
-#define CDFS_NM_CURRENT 2
-#define CDFS_NM_PARENT 4
+#define CDFS_NM_CURRENT	 2
+#define CDFS_NM_PARENT	 4
 
 struct cdfs_nm {
 	char*  name;

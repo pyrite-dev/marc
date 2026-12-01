@@ -2,6 +2,7 @@
 #include <sys/errno.h>
 #include <sys/file.h>
 #include <sys/interrupt.h>
+#include <sys/proc.h>
 #include <sys/thread.h>
 #include <machine/syscall.h>
 
@@ -29,15 +30,20 @@ static int syscall_call(struct syscall_args* args) {
 		return syscall_call(&inner);
 	}
 	case SYS_exit:
-		thread_exit();
-		return 0;
+		return sys_exit((int)args->arg1);
 	case SYS_fork:
+		return -ENOSYS;
+	case SYS_vfork:
+		return -ENOSYS;
+	case SYS_wait:
+		return sys_wait((int*)args->arg1);
+	case SYS_exec:
 		return -ENOSYS;
 	case SYS_read:
 		return sys_read((int)args->arg1, (void*)args->arg2, (size_t)args->arg3);
 	case SYS_write:
 		return sys_write((int)args->arg1, (const void*)args->arg2, (size_t)args->arg3);
-	case SYS_lseek:
+	case SYS_seek:
 		return sys_lseek((int)args->arg1, (off_t)args->arg2, (int)args->arg3);
 	case SYS_ioctl:
 		return sys_ioctl((int)args->arg1, (unsigned long)args->arg2, (void*)args->arg3);

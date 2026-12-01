@@ -15,7 +15,7 @@ static void helper(struct vsnprintf_state* state, char c) {
 
 #define STATIC
 #define FUNCNAME _vsnprintf
-#define ARG1 state
+#define ARG1	 state
 #define ARG1TYPE struct vsnprintf_state*
 #include "_vprintf.h"
 

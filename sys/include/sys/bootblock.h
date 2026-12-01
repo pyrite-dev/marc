@@ -30,7 +30,7 @@ struct mbr_sector {
 	unsigned short	     sig;
 } __packed;
 
-#define APM_DRIVER_MAGIC 0x4552
+#define APM_DRIVER_MAGIC    0x4552
 #define APM_PARTITION_MAGIC 0x504d
 
 struct apm_driver_desc {

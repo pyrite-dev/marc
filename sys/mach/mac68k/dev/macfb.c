@@ -11,7 +11,7 @@
 
 /* TODO: separate fb console from macfb */
 
-#define MACFB_COLS(width) ((width) / 8)
+#define MACFB_COLS(width)  ((width) / 8)
 #define MACFB_ROWS(height) ((height) / 8)
 
 extern unsigned int boot_screen_width;

@@ -163,7 +163,7 @@ static int iwm_disk_present_locked(struct iwm_softc* softc) {
  */
 #define IWM_SECTOR_TAG 12
 #define IWM_SECTOR_RAW (IWM_SECTOR_TAG + IWM_SECTOR_SIZE)
-#define IWM_GCR_BYTES 703
+#define IWM_GCR_BYTES  703
 
 static const unsigned char iwm_gcr_encode[64] = {
     0x96, 0x97, 0x9a, 0x9b, 0x9d, 0x9e, 0x9f, 0xa6,

@@ -82,8 +82,8 @@ void dyntypes_arrfreef(void* a) {
 #define DYNTYPES_BUCKET_LENGTH 8
 #endif
 
-#define DYNTYPES_BUCKET_SHIFT (DYNTYPES_BUCKET_LENGTH == 8 ? 3 : 2)
-#define DYNTYPES_BUCKET_MASK (DYNTYPES_BUCKET_LENGTH - 1)
+#define DYNTYPES_BUCKET_SHIFT	 (DYNTYPES_BUCKET_LENGTH == 8 ? 3 : 2)
+#define DYNTYPES_BUCKET_MASK	 (DYNTYPES_BUCKET_LENGTH - 1)
 #define DYNTYPES_CACHE_LINE_SIZE 64
 
 #define DYNTYPES_ALIGN_FWD(n, a) (((n) + (a) - 1) & ~((a) - 1))
@@ -109,11 +109,11 @@ typedef struct
 	dyntypes_hash_bucket* storage; // not a separate allocation, just 64-byte aligned storage after this struct
 } dyntypes_hash_index;
 
-#define DYNTYPES_INDEX_EMPTY -1
-#define DYNTYPES_INDEX_DELETED -2
+#define DYNTYPES_INDEX_EMPTY	 -1
+#define DYNTYPES_INDEX_DELETED	 -2
 #define DYNTYPES_INDEX_IN_USE(x) ((x) >= 0)
 
-#define DYNTYPES_HASH_EMPTY 0
+#define DYNTYPES_HASH_EMPTY   0
 #define DYNTYPES_HASH_DELETED 1
 
 static size_t dyntypes_hash_seed = 0x31415926;
@@ -275,7 +275,7 @@ static dyntypes_hash_index* dyntypes_make_hash_index(size_t slot_count, dyntypes
 	return t;
 }
 
-#define DYNTYPES_ROTATE_LEFT(val, n) (((val) << (n)) | ((val) >> (DYNTYPES_SIZE_T_BITS - (n))))
+#define DYNTYPES_ROTATE_LEFT(val, n)  (((val) << (n)) | ((val) >> (DYNTYPES_SIZE_T_BITS - (n))))
 #define DYNTYPES_ROTATE_RIGHT(val, n) (((val) >> (n)) | ((val) << (DYNTYPES_SIZE_T_BITS - (n))))
 
 size_t dyntypes_hash_string(char* str, size_t seed) {

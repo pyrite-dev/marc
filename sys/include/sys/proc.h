@@ -1,0 +1,44 @@
+#ifndef __SYS_PROC_H__
+#define __SYS_PROC_H__
+
+typedef struct proc proc_t;
+
+struct proc;
+
+#include <sys/cdefs.h>
+#include <sys/waiter.h>
+#include <sys/thread.h>
+
+#define PROC_ALIVE  0
+#define PROC_ZOMBIE 1
+
+struct proc {
+	int	pid;
+	proc_t* parent;
+	int	state;
+	int	status;
+
+	thread_t* thread;
+
+	proc_t* next;
+
+	waiter_t childwait;
+};
+
+__BEGIN_EXTERN_C__
+
+#ifdef __KERNEL__
+void proc_init(void);
+
+proc_t* proc_current(void);
+proc_t* proc_adopt(void);
+proc_t* proc_spawn(void (*entry)(void*), void* arg);
+void	proc_exit(int status);
+
+int sys_exit(int status);
+int sys_wait(int* status);
+#endif
+
+__END_EXTERN_C__
+
+#endif

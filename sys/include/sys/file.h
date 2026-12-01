@@ -2,6 +2,7 @@
 #define __SYS_FILE_H__
 
 struct file;
+struct thread;
 
 #define NFILE 32
 
@@ -14,6 +15,7 @@ __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
 void file_init(void);
+void file_close_thread(struct thread* thread);
 
 int sys_open(const char* path, int flags);
 int sys_close(int fd);

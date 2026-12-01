@@ -8,11 +8,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ATAPI_C_PACKET 0xa0   /* PACKET */
+#define ATAPI_C_PACKET	 0xa0 /* PACKET */
 #define ATAPI_C_IDENTIFY 0xa1 /* IDENTIFY PACKET DEVICE */
-#define ATAPI_DH_ALWAYS ((1 << 7) | (1 << 5))
-#define ATAPI_SIG_MID 0x14
-#define ATAPI_SIG_HIGH 0xeb
+#define ATAPI_DH_ALWAYS	 ((1 << 7) | (1 << 5))
+#define ATAPI_SIG_MID	 0x14
+#define ATAPI_SIG_HIGH	 0xeb
 #define ATAPI_TYPE_CDROM 5
 
 struct atapi_softc {

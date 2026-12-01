@@ -34,7 +34,7 @@ static void helper(struct vdprintf_state* state, char c) {
 
 #define STATIC
 #define FUNCNAME _vdprintf
-#define ARG1 state
+#define ARG1	 state
 #define ARG1TYPE struct vdprintf_state*
 #include "_vprintf.h"
 

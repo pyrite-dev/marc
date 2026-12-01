@@ -24,7 +24,7 @@ union kmem_block {
 	kmem_align_t align;
 };
 
-#define KMEM_ALIGN (sizeof(kmem_align_t))
+#define KMEM_ALIGN  (sizeof(kmem_align_t))
 #define KMEM_HEADER (sizeof(kmem_block_t))
 
 static kmem_block_t* kmem_free_list = NULL;

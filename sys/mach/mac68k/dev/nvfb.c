@@ -7,18 +7,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define NVFB_REG_MODE 0x00
-#define NVFB_REG_ROWBYTES 0x04
-#define NVFB_REG_BASE 0x08
-#define NVFB_REG_WIDTH 0x0c
-#define NVFB_REG_HEIGHT 0x10
-#define NVFB_REG_VRAMSIZE 0x14
-#define NVFB_REG_NDEPTHS 0x18
-#define NVFB_REG_ID 0x1c
+#define NVFB_REG_MODE	    0x00
+#define NVFB_REG_ROWBYTES   0x04
+#define NVFB_REG_BASE	    0x08
+#define NVFB_REG_WIDTH	    0x0c
+#define NVFB_REG_HEIGHT	    0x10
+#define NVFB_REG_VRAMSIZE   0x14
+#define NVFB_REG_NDEPTHS    0x18
+#define NVFB_REG_ID	    0x1c
 #define NVFB_REG_INT_ENABLE 0x20
 #define NVFB_REG_INT_STATUS 0x24
 #define NVFB_REG_CLUT_INDEX 0x30
-#define NVFB_REG_CLUT_DATA 0x34
+#define NVFB_REG_CLUT_DATA  0x34
 
 #define NVFB_ID 0x51564944 /* 'QVID' */
 

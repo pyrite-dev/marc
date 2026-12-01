@@ -6,59 +6,59 @@
 #include <stdlib.h>
 
 #define DYNTYPES_REALLOC(c, p, s) realloc(p, s)
-#define DYNTYPES_FREE(c, p) free(p)
+#define DYNTYPES_FREE(c, p)	  free(p)
 
-#define arrlen dyntypes_arrlen
-#define arrlenu dyntypes_arrlenu
-#define arrput dyntypes_arrput
-#define arrpush dyntypes_arrput
-#define arrpop dyntypes_arrpop
-#define arrfree dyntypes_arrfree
-#define arraddn dyntypes_arraddn // deprecated, use one of the following instead:
-#define arraddnptr dyntypes_arraddnptr
+#define arrlen	     dyntypes_arrlen
+#define arrlenu	     dyntypes_arrlenu
+#define arrput	     dyntypes_arrput
+#define arrpush	     dyntypes_arrput
+#define arrpop	     dyntypes_arrpop
+#define arrfree	     dyntypes_arrfree
+#define arraddn	     dyntypes_arraddn // deprecated, use one of the following instead:
+#define arraddnptr   dyntypes_arraddnptr
 #define arraddnindex dyntypes_arraddnindex
-#define arrsetlen dyntypes_arrsetlen
-#define arrlast dyntypes_arrlast
-#define arrins dyntypes_arrins
-#define arrinsn dyntypes_arrinsn
-#define arrdel dyntypes_arrdel
-#define arrdeln dyntypes_arrdeln
-#define arrdelswap dyntypes_arrdelswap
-#define arrcap dyntypes_arrcap
-#define arrsetcap dyntypes_arrsetcap
+#define arrsetlen    dyntypes_arrsetlen
+#define arrlast	     dyntypes_arrlast
+#define arrins	     dyntypes_arrins
+#define arrinsn	     dyntypes_arrinsn
+#define arrdel	     dyntypes_arrdel
+#define arrdeln	     dyntypes_arrdeln
+#define arrdelswap   dyntypes_arrdelswap
+#define arrcap	     dyntypes_arrcap
+#define arrsetcap    dyntypes_arrsetcap
 
-#define hmput dyntypes_hmput
-#define hmputs dyntypes_hmputs
-#define hmget dyntypes_hmget
-#define hmget_ts dyntypes_hmget_ts
-#define hmgets dyntypes_hmgets
-#define hmgetp dyntypes_hmgetp
-#define hmgetp_ts dyntypes_hmgetp_ts
+#define hmput	    dyntypes_hmput
+#define hmputs	    dyntypes_hmputs
+#define hmget	    dyntypes_hmget
+#define hmget_ts    dyntypes_hmget_ts
+#define hmgets	    dyntypes_hmgets
+#define hmgetp	    dyntypes_hmgetp
+#define hmgetp_ts   dyntypes_hmgetp_ts
 #define hmgetp_null dyntypes_hmgetp_null
-#define hmgeti dyntypes_hmgeti
-#define hmgeti_ts dyntypes_hmgeti_ts
-#define hmdel dyntypes_hmdel
-#define hmlen dyntypes_hmlen
-#define hmlenu dyntypes_hmlenu
-#define hmfree dyntypes_hmfree
-#define hmdefault dyntypes_hmdefault
-#define hmdefaults dyntypes_hmdefaults
+#define hmgeti	    dyntypes_hmgeti
+#define hmgeti_ts   dyntypes_hmgeti_ts
+#define hmdel	    dyntypes_hmdel
+#define hmlen	    dyntypes_hmlen
+#define hmlenu	    dyntypes_hmlenu
+#define hmfree	    dyntypes_hmfree
+#define hmdefault   dyntypes_hmdefault
+#define hmdefaults  dyntypes_hmdefaults
 
-#define shput dyntypes_shput
-#define shputi dyntypes_shputi
-#define shputs dyntypes_shputs
-#define shget dyntypes_shget
-#define shgeti dyntypes_shgeti
-#define shgets dyntypes_shgets
-#define shgetp dyntypes_shgetp
-#define shgetp_null dyntypes_shgetp_null
-#define shdel dyntypes_shdel
-#define shlen dyntypes_shlen
-#define shlenu dyntypes_shlenu
-#define shfree dyntypes_shfree
-#define shdefault dyntypes_shdefault
-#define shdefaults dyntypes_shdefaults
-#define sh_new_arena dyntypes_sh_new_arena
+#define shput	      dyntypes_shput
+#define shputi	      dyntypes_shputi
+#define shputs	      dyntypes_shputs
+#define shget	      dyntypes_shget
+#define shgeti	      dyntypes_shgeti
+#define shgets	      dyntypes_shgets
+#define shgetp	      dyntypes_shgetp
+#define shgetp_null   dyntypes_shgetp_null
+#define shdel	      dyntypes_shdel
+#define shlen	      dyntypes_shlen
+#define shlenu	      dyntypes_shlenu
+#define shfree	      dyntypes_shfree
+#define shdefault     dyntypes_shdefault
+#define shdefaults    dyntypes_shdefaults
+#define sh_new_arena  dyntypes_sh_new_arena
 #define sh_new_strdup dyntypes_sh_new_strdup
 
 #define stralloc dyntypes_stralloc
@@ -130,29 +130,29 @@ __END_EXTERN_C__
 
 #define DYNTYPES_OFFSETOF(var, field) ((char*)&(var)->field - (char*)(var))
 
-#define dyntypes_header(t) ((dyntypes_array_header*)(t) - 1)
-#define dyntypes_temp(t) dyntypes_header(t)->temp
+#define dyntypes_header(t)   ((dyntypes_array_header*)(t) - 1)
+#define dyntypes_temp(t)     dyntypes_header(t)->temp
 #define dyntypes_temp_key(t) (*(char**)dyntypes_header(t)->hash_table)
 
-#define dyntypes_arrsetcap(a, n) (dyntypes_arrgrow(a, 0, n))
-#define dyntypes_arrsetlen(a, n) ((dyntypes_arrcap(a) < (size_t)(n) ? dyntypes_arrsetcap((a), (size_t)(n)), 0 : 0), (a) ? dyntypes_header(a)->length = (size_t)(n) : 0)
-#define dyntypes_arrcap(a) ((a) ? dyntypes_header(a)->capacity : 0)
-#define dyntypes_arrlen(a) ((a) ? (ptrdiff_t)dyntypes_header(a)->length : 0)
-#define dyntypes_arrlenu(a) ((a) ? dyntypes_header(a)->length : 0)
-#define dyntypes_arrput(a, v) (dyntypes_arrmaybegrow(a, 1), (a)[dyntypes_header(a)->length++] = (v))
-#define dyntypes_arrpush dyntypes_arrput // synonym
-#define dyntypes_arrpop(a) (dyntypes_header(a)->length--, (a)[dyntypes_header(a)->length])
-#define dyntypes_arraddn(a, n) ((void)(dyntypes_arraddnindex(a, n))) // deprecated, use one of the following instead:
-#define dyntypes_arraddnptr(a, n) (dyntypes_arrmaybegrow(a, n), (n) ? (dyntypes_header(a)->length += (n), &(a)[dyntypes_header(a)->length - (n)]) : (a))
+#define dyntypes_arrsetcap(a, n)    (dyntypes_arrgrow(a, 0, n))
+#define dyntypes_arrsetlen(a, n)    ((dyntypes_arrcap(a) < (size_t)(n) ? dyntypes_arrsetcap((a), (size_t)(n)), 0 : 0), (a) ? dyntypes_header(a)->length = (size_t)(n) : 0)
+#define dyntypes_arrcap(a)	    ((a) ? dyntypes_header(a)->capacity : 0)
+#define dyntypes_arrlen(a)	    ((a) ? (ptrdiff_t)dyntypes_header(a)->length : 0)
+#define dyntypes_arrlenu(a)	    ((a) ? dyntypes_header(a)->length : 0)
+#define dyntypes_arrput(a, v)	    (dyntypes_arrmaybegrow(a, 1), (a)[dyntypes_header(a)->length++] = (v))
+#define dyntypes_arrpush	    dyntypes_arrput // synonym
+#define dyntypes_arrpop(a)	    (dyntypes_header(a)->length--, (a)[dyntypes_header(a)->length])
+#define dyntypes_arraddn(a, n)	    ((void)(dyntypes_arraddnindex(a, n))) // deprecated, use one of the following instead:
+#define dyntypes_arraddnptr(a, n)   (dyntypes_arrmaybegrow(a, n), (n) ? (dyntypes_header(a)->length += (n), &(a)[dyntypes_header(a)->length - (n)]) : (a))
 #define dyntypes_arraddnindex(a, n) (dyntypes_arrmaybegrow(a, n), (n) ? (dyntypes_header(a)->length += (n), dyntypes_header(a)->length - (n)) : dyntypes_arrlen(a))
-#define dyntypes_arraddnoff dyntypes_arraddnindex
-#define dyntypes_arrlast(a) ((a)[dyntypes_header(a)->length - 1])
-#define dyntypes_arrfree(a) ((void)((a) ? DYNTYPES_FREE(NULL, dyntypes_header(a)) : (void)0), (a) = NULL)
-#define dyntypes_arrdel(a, i) dyntypes_arrdeln(a, i, 1)
-#define dyntypes_arrdeln(a, i, n) (memmove(&(a)[i], &(a)[(i) + (n)], sizeof *(a) * (dyntypes_header(a)->length - (n) - (i))), dyntypes_header(a)->length -= (n))
-#define dyntypes_arrdelswap(a, i) ((a)[i] = dyntypes_arrlast(a), dyntypes_header(a)->length -= 1)
-#define dyntypes_arrinsn(a, i, n) (dyntypes_arraddn((a), (n)), memmove(&(a)[(i) + (n)], &(a)[i], sizeof *(a) * (dyntypes_header(a)->length - (n) - (i))))
-#define dyntypes_arrins(a, i, v) (dyntypes_arrinsn((a), (i), 1), (a)[i] = (v))
+#define dyntypes_arraddnoff	    dyntypes_arraddnindex
+#define dyntypes_arrlast(a)	    ((a)[dyntypes_header(a)->length - 1])
+#define dyntypes_arrfree(a)	    ((void)((a) ? DYNTYPES_FREE(NULL, dyntypes_header(a)) : (void)0), (a) = NULL)
+#define dyntypes_arrdel(a, i)	    dyntypes_arrdeln(a, i, 1)
+#define dyntypes_arrdeln(a, i, n)   (memmove(&(a)[i], &(a)[(i) + (n)], sizeof *(a) * (dyntypes_header(a)->length - (n) - (i))), dyntypes_header(a)->length -= (n))
+#define dyntypes_arrdelswap(a, i)   ((a)[i] = dyntypes_arrlast(a), dyntypes_header(a)->length -= 1)
+#define dyntypes_arrinsn(a, i, n)   (dyntypes_arraddn((a), (n)), memmove(&(a)[(i) + (n)], &(a)[i], sizeof *(a) * (dyntypes_header(a)->length - (n) - (i))))
+#define dyntypes_arrins(a, i, v)    (dyntypes_arrinsn((a), (i), 1), (a)[i] = (v))
 
 #define dyntypes_arrmaybegrow(a, n) ((!(a) || dyntypes_header(a)->length + (n) > dyntypes_header(a)->capacity) \
 					 ? (dyntypes_arrgrow(a, n, 0), 0) \
@@ -195,12 +195,12 @@ __END_EXTERN_C__
 #define dyntypes_hmfree(p) \
 	((void)((p) != NULL ? dyntypes_hmfree_func((p) - 1, sizeof *(p)), 0 : 0), (p) = NULL)
 
-#define dyntypes_hmgets(t, k) (*dyntypes_hmgetp(t, k))
-#define dyntypes_hmget(t, k) (dyntypes_hmgetp(t, k)->value)
+#define dyntypes_hmgets(t, k)	      (*dyntypes_hmgetp(t, k))
+#define dyntypes_hmget(t, k)	      (dyntypes_hmgetp(t, k)->value)
 #define dyntypes_hmget_ts(t, k, temp) (dyntypes_hmgetp_ts(t, k, temp)->value)
-#define dyntypes_hmlen(t) ((t) ? (ptrdiff_t)dyntypes_header((t) - 1)->length - 1 : 0)
-#define dyntypes_hmlenu(t) ((t) ? dyntypes_header((t) - 1)->length - 1 : 0)
-#define dyntypes_hmgetp_null(t, k) (dyntypes_hmgeti(t, k) == -1 ? NULL : &(t)[dyntypes_temp((t) - 1)])
+#define dyntypes_hmlen(t)	      ((t) ? (ptrdiff_t)dyntypes_header((t) - 1)->length - 1 : 0)
+#define dyntypes_hmlenu(t)	      ((t) ? dyntypes_header((t) - 1)->length - 1 : 0)
+#define dyntypes_hmgetp_null(t, k)    (dyntypes_hmgeti(t, k) == -1 ? NULL : &(t)[dyntypes_temp((t) - 1)])
 
 #define dyntypes_shput(t, k, v) \
 	((t)				   = dyntypes_hmput_key_wrapper((t), sizeof *(t), (void*)(k), sizeof(t)->key, DYNTYPES_HM_STRING), \
@@ -243,16 +243,16 @@ __END_EXTERN_C__
 #define dyntypes_sh_new_strdup(t) \
 	((t) = dyntypes_shmode_func_wrapper(t, sizeof *(t), DYNTYPES_SH_STRDUP))
 
-#define dyntypes_shdefault(t, v) dyntypes_hmdefault(t, v)
+#define dyntypes_shdefault(t, v)  dyntypes_hmdefault(t, v)
 #define dyntypes_shdefaults(t, s) dyntypes_hmdefaults(t, s)
 
 #define dyntypes_shfree dyntypes_hmfree
 #define dyntypes_shlenu dyntypes_hmlenu
 
-#define dyntypes_shgets(t, k) (*dyntypes_shgetp(t, k))
-#define dyntypes_shget(t, k) (dyntypes_shgetp(t, k)->value)
+#define dyntypes_shgets(t, k)	   (*dyntypes_shgetp(t, k))
+#define dyntypes_shget(t, k)	   (dyntypes_shgetp(t, k)->value)
 #define dyntypes_shgetp_null(t, k) (dyntypes_shgeti(t, k) == -1 ? NULL : &(t)[dyntypes_temp((t) - 1)])
-#define dyntypes_shlen dyntypes_hmlen
+#define dyntypes_shlen		   dyntypes_hmlen
 
 typedef struct
 {
@@ -316,12 +316,12 @@ static T* dyntypes_shmode_func_wrapper(T*, size_t elemsize, int mode) {
 	return (T*)dyntypes_shmode_func(elemsize, mode);
 }
 #else
-#define dyntypes_arrgrowf_wrapper dyntypes_arrgrowf
-#define dyntypes_hmget_key_wrapper dyntypes_hmget_key
-#define dyntypes_hmget_key_ts_wrapper dyntypes_hmget_key_ts
-#define dyntypes_hmput_default_wrapper dyntypes_hmput_default
-#define dyntypes_hmput_key_wrapper dyntypes_hmput_key
-#define dyntypes_hmdel_key_wrapper dyntypes_hmdel_key
+#define dyntypes_arrgrowf_wrapper	      dyntypes_arrgrowf
+#define dyntypes_hmget_key_wrapper	      dyntypes_hmget_key
+#define dyntypes_hmget_key_ts_wrapper	      dyntypes_hmget_key_ts
+#define dyntypes_hmput_default_wrapper	      dyntypes_hmput_default
+#define dyntypes_hmput_key_wrapper	      dyntypes_hmput_key
+#define dyntypes_hmdel_key_wrapper	      dyntypes_hmdel_key
 #define dyntypes_shmode_func_wrapper(t, e, m) dyntypes_shmode_func(e, m)
 #endif
 

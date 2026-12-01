@@ -33,17 +33,17 @@ enum DEVICE_LOCATOR {
     "lun", "%lld", \
     "drive", "%lld"}
 
-#define DEVICE_LOCATOR_UNSET ((paddr_t) - 1)
-#define DEVICE_LOCATOR_ANY ((paddr_t) - 2)
+#define DEVICE_LOCATOR_UNSET		 ((paddr_t) - 1)
+#define DEVICE_LOCATOR_ANY		 ((paddr_t) - 2)
 #define DEVICE_LOCATOR_DEFAULT(loc, def) ((loc) == DEVICE_LOCATOR_UNSET ? (def) : (loc))
 
 #define DEVICE_UNIT_ANY (-1)
 
-#define DEVICE_MAJOR(dev) (((dev) >> 16) & 0xffff)
-#define DEVICE_MINOR(dev) (((dev) >> 0) & 0xffff)
+#define DEVICE_MAJOR(dev)	  (((dev) >> 16) & 0xffff)
+#define DEVICE_MINOR(dev)	  (((dev) >> 0) & 0xffff)
 #define DEVICE_MAKE(major, minor) ((((dev_t)(major) & 0xffff) << 16) | ((dev_t)(minor) & 0xffff))
-#define DEVICE_MINOR_ANY (0xffff)
-#define DEVICE_ERROR ((dev_t)(-1))
+#define DEVICE_MINOR_ANY	  (0xffff)
+#define DEVICE_ERROR		  ((dev_t)(-1))
 
 #include <sys/cdefs.h>
 #include <sys/types.h>

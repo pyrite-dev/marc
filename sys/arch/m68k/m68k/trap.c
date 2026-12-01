@@ -4,13 +4,13 @@
 #include <sys/sched.h>
 #include <sys/syscall.h>
 
-#define VECTOR_BUS_ERROR 2
+#define VECTOR_BUS_ERROR     2
 #define VECTOR_ADDRESS_ERROR 3
-#define VECTOR_SPURIOUS 24
-#define VECTOR_AUTOVECTOR_1 25
-#define VECTOR_AUTOVECTOR_7 31
-#define VECTOR_TRAP_0 32
-#define VECTOR_TRAP_15 47
+#define VECTOR_SPURIOUS	     24
+#define VECTOR_AUTOVECTOR_1  25
+#define VECTOR_AUTOVECTOR_7  31
+#define VECTOR_TRAP_0	     32
+#define VECTOR_TRAP_15	     47
 
 /* number of autovector interrupts currently on the kernel stack */
 static volatile unsigned int intr_depth;

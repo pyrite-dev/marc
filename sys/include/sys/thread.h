@@ -4,6 +4,7 @@
 typedef struct thread thread_t;
 
 struct thread;
+struct proc;
 
 enum THREAD_STATE {
 	THREAD_READY = 0,
@@ -42,6 +43,8 @@ struct thread {
 
 	struct file* files[NFILE];
 	int	     files_inited;
+
+	struct proc* proc;
 };
 
 __BEGIN_EXTERN_C__
