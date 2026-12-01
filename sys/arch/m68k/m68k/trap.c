@@ -69,10 +69,17 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 	}
 
 	if(vector == VECTOR_BUS_ERROR || vector == VECTOR_ADDRESS_ERROR) {
+#if defined(__mc68020__) || defined(__mc68030__) || defined(__mc68040__) || defined(__mc68060__)
+		/* 68010+ frames: SR/PC are on top, followed by the format word */
+		address = *(volatile unsigned int*)(ef + 6);
+		sr	= *(volatile unsigned short*)ef;
+		pc	= *(volatile unsigned int*)(ef + 2);
+#else
 		/* group 0 frame: special status word, access address, instruction register, SR, PC */
 		address = *(volatile unsigned int*)(ef + 2);
 		sr	= *(volatile unsigned short*)(ef + 8);
 		pc	= *(volatile unsigned int*)(ef + 10);
+#endif
 		kprintf("\r\n%s at pc 0x%x, accessing 0x%x\r\n", name, pc, address);
 	} else {
 		sr = *(volatile unsigned short*)ef;

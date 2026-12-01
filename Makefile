@@ -2,8 +2,12 @@
 
 MACH = micro960
 ARCH = i960
+ifeq ($(CONFIG), mac68k)
+CONFIG = MACPLUS
+else
 CONFIG = GENERIC
-ifeq ($(MACH), mac68k)
+endif
+ifeq ($(CONFIG), MACPLUS)
 FLOPPY_IMAGE_SIZE = 800K
 else
 FLOPPY_IMAGE_SIZE = 1440K

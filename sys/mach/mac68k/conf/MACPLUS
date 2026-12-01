@@ -1,7 +1,7 @@
-# GENERIC kernel for mac68k (Macintosh 128K, 512K and Plus)
+# MACPLUS kernel for mac68k (Macintosh Plus, 512Ke, and SE)
 
 machine	mac68k
-ident	GENERIC
+ident	MACPLUS
 
 makeoptions CC="m68k-apple-macos-gcc"
 makeoptions CFLAGS="-m68000 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -Wall -Wno-array-bounds"

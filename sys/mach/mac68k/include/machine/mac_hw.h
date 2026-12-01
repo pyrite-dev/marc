@@ -7,12 +7,14 @@
 
 #define MAC_VIDEO_RESERVE 0xd900
 
-/* VIA 6522 (VIA1) */
+/* VIA 6522 (Macintosh Plus) */
 #define MAC_VIA_BASE 0xefe1fe
 #define MAC_VIA(n) (*(volatile unsigned char*)(MAC_VIA_BASE + 512 * (n)))
 
-/* SCC (Z8530) */
-#define MAC_SCC_RD_BASE 0x9ffff8
-#define MAC_SCC_WR_BASE 0xbffff9
+/* VIA 6522 (Macintosh II) */
+#define MACII_VIA1_BASE 0x50f00000
+#define MACII_VIA2_BASE 0x50f02000
+#define MACII_VIA1(n) (*(volatile unsigned char*)(MACII_VIA1_BASE + 512 * (n)))
+#define MACII_VIA2(n) (*(volatile unsigned char*)(MACII_VIA2_BASE + 512 * (n)))
 
 #endif

@@ -1,0 +1,37 @@
+# MACII kernel for mac68k (Macintosh II, LC, and Quadra)
+
+machine	mac68k
+ident	MACII
+
+makeoptions CC="m68k-apple-macos-gcc"
+makeoptions CFLAGS="-m68020 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -Wall -Wno-array-bounds"
+
+makeoptions AS="m68k-apple-macos-as"
+makeoptions ASFLAGS="-m68020"
+
+makeoptions LD="m68k-apple-macos-ld"
+makeoptions LDFLAGS=""
+
+makeoptions AR="m68k-apple-macos-ar"
+makeoptions ARFLAGS="rcs"
+
+makeoptions OBJCOPY="m68k-apple-macos-objcopy"
+makeoptions OCFLAGS=""
+
+makeoptions STRIP="m68k-apple-macos-strip"
+
+makeoptions CPP="m68k-apple-macos-cpp"
+makeoptions CPPFLAGS=""
+
+makeoptions KERNEL="kernel"
+makeoptions FLOPPY="floppy.img"
+
+mainbus0	at root
+nubus0		at root
+via0		at mainbus0 addr 0x50f00000 stride 512 irq 1 speed 200 clock 783360 # TODO: add second via
+nvfb0		at nubus0 addr 0xf9900000 waddr 0xf99fd000 # TODO: fallback to macfb
+scc0		at mainbus0 addr 0x50f04000 irq 4 clock 7833600 baud 9600
+ncr0		at mainbus0 addr 0x50f10000 stride 16 # currently not working
+
+include "mach/mac68k/conf/files.mac68k"
+include "dev/files.dev"
