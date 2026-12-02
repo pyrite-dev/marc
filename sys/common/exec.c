@@ -39,7 +39,7 @@ int exec_region(struct exec_ctx* ctx, size_t span) {
 	ctx->raw      = malloc(ctx->raw_size);
 	if(ctx->raw == NULL) return -ENOMEM;
 
-	ctx->base = (void*)(((unsigned int)ctx->raw + 15) & ~(unsigned int)15);
+	ctx->base = (void*)(((paddr_t)ctx->raw + 15) & ~(paddr_t)15);
 	ctx->span = span;
 
 	memset(ctx->raw, 0, ctx->raw_size);
@@ -135,7 +135,7 @@ int sys_exec(const char* path, char* const* argv) {
 
 	stack_lo = (char*)ctx.base + ctx.span;
 	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes;
-	new_argv = (char**)((unsigned int)(strings - sizeof(char*) * (argc + 1)) & ~(unsigned int)3);
+	new_argv = (char**)((paddr_t)(strings - sizeof(char*) * (argc + 1)) & ~(paddr_t)(sizeof(char*) - 1));
 
 	{
 		char* p = strings;
