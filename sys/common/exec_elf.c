@@ -215,19 +215,30 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 	{
 		struct elf32_shdr* strtab = &shdrs[shdrs[symtab].link];
+		char*		   names;
+
+		names = malloc(strtab->size);
+		if(names == NULL) {
+			error = -ENOMEM;
+			goto out;
+		}
+
+		error = exec_read(ctx, (off_t)strtab->offset, names, strtab->size);
+		if(error != 0) {
+			free(names);
+			goto out;
+		}
 
 		for(i = 0; i < nsyms; i++) {
-			char buf[8];
-
 			if(syms[i].name == 0 || syms[i].shndx == ELF_SHN_UNDEF) continue;
-
-			error = exec_read(ctx, (off_t)(strtab->offset + syms[i].name), buf, 7);
-			if(error != 0) goto out;
-			if(memcmp(buf, "_start", 7) != 0) continue;
+			if(syms[i].name + 7 > strtab->size) continue;
+			if(memcmp(names + syms[i].name, "_start", 7) != 0) continue;
 
 			ctx->entry = (void*)symaddr[i];
 			break;
 		}
+
+		free(names);
 	}
 
 	if(ctx->entry == NULL) {
