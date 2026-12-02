@@ -12,6 +12,7 @@ __BEGIN_EXTERN_C__
 void  _exit(int status);
 pid_t wait(int* status);
 pid_t getpid(void);
+pid_t vfork(void);
 int   execve(const char* path, char* const* argv, char* const* envp);
 
 int close(int fd);

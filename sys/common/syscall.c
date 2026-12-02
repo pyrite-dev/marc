@@ -14,7 +14,7 @@ void syscall_init(void) {
 #endif
 }
 
-static int syscall_call(struct syscall_args* args) {
+static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 	switch(args->number) {
 	case SYS_syscall:
 	{
@@ -27,14 +27,14 @@ static int syscall_call(struct syscall_args* args) {
 		inner.arg4   = args->arg5;
 		inner.arg5   = 0;
 
-		return syscall_call(&inner);
+		return syscall_call(&inner, iregs);
 	}
 	case SYS_exit:
 		return sys_exit((int)args->arg1);
 	case SYS_fork:
 		return -ENOSYS;
 	case SYS_vfork:
-		return -ENOSYS;
+		return sys_vfork(iregs);
 	case SYS_getpid:
 		return sys_getpid();
 	case SYS_wait:
@@ -69,5 +69,5 @@ void syscall_dispatch(struct iregs* iregs) {
 
 	_syscall_args(iregs, &args);
 
-	_syscall_return(iregs, (reg_t)syscall_call(&args));
+	_syscall_return(iregs, (reg_t)syscall_call(&args, iregs));
 }

@@ -39,6 +39,7 @@ static proc_t* proc_alloc(void) {
 	memset(proc, 0, sizeof(*proc));
 
 	waiter_init(&proc->childwait);
+	waiter_init(&proc->vforkwait);
 
 	proc->state = PROC_ALIVE;
 
@@ -169,6 +170,7 @@ void proc_exit(int status) {
 	proc_t*	     proc   = thread->proc;
 	proc_t*	     parent;
 	proc_t*	     dead = NULL;
+	int	     vfork;
 	proc_t**     link;
 	intr_flags_t flags;
 
@@ -179,6 +181,8 @@ void proc_exit(int status) {
 	proc->status = status;
 	proc->state  = PROC_ZOMBIE;
 	parent	     = proc->parent;
+	vfork	     = proc->vfork;
+	proc->vfork  = 0;
 
 	for(link = &proc_list; *link != NULL;) {
 		proc_t* child = *link;
@@ -206,6 +210,13 @@ void proc_exit(int status) {
 	_intr_restore(flags);
 
 	if(parent != NULL) waiter_wakeup(&parent->childwait);
+	if(vfork) {
+		if(parent != NULL) {
+			_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
+			parent->thread->context = proc->vfork_thread_ctx;
+		}
+		waiter_wakeup(&proc->vforkwait);
+	}
 
 	thread_exit();
 
@@ -274,6 +285,68 @@ int sys_wait(int* status) {
 	proc_free(zombie);
 
 	return pid;
+}
+
+void proc_vfork_done(proc_t* proc) {
+	intr_flags_t flags;
+
+	if(!proc->vfork) return;
+
+	flags	    = spinlock_lock_irqsave(&proc_lock);
+	proc->vfork = 0;
+	if(proc->parent != NULL) {
+		_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
+		proc->parent->thread->context = proc->vfork_thread_ctx;
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	waiter_wakeup(&proc->vforkwait);
+}
+
+int sys_vfork(struct iregs* iregs) {
+	proc_t*	     parent = proc_current();
+	proc_t*	     child;
+	thread_t*    cthread;
+	intr_flags_t flags;
+
+	if(parent == NULL) return -ESRCH;
+
+	child = proc_alloc();
+	if(child == NULL) return -ENOMEM;
+
+	cthread = malloc(sizeof(*cthread));
+	if(cthread == NULL) {
+		free(child);
+		return -ENOMEM;
+	}
+	memset(cthread, 0, sizeof(*cthread));
+
+	cthread->state	    = THREAD_WAITING;
+	cthread->stack_base = parent->thread->stack_base;
+	cthread->stack_size = parent->thread->stack_size;
+	cthread->quantum    = SCHED_QUANTUM;
+	cthread->proc	    = child;
+
+	_vfork_context(&cthread->context, iregs, 0);
+
+	child->parent = parent;
+	child->thread = cthread;
+	child->vfork  = 1;
+
+	file_fork_proc(parent, child);
+
+	proc_insert(child);
+
+	_vfork_context(&child->vfork_thread_ctx, iregs, child->pid);
+	_vfork_save(&child->vfork_ctx, iregs);
+
+	sched_add(cthread);
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+	while(child->vfork) waiter_sleep(&child->vforkwait, &proc_lock, flags);
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return child->pid;
 }
 
 int sys_getpid(void) {

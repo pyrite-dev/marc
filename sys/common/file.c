@@ -317,6 +317,22 @@ void file_close_proc(proc_t* proc) {
 	proc->files_inited = 0;
 }
 
+void file_fork_proc(proc_t* parent, proc_t* child) {
+	int fd;
+
+	child->files_inited = parent->files_inited;
+
+	if(!parent->files_inited) return;
+
+	for(fd = 0; fd < NFILE; fd++) {
+		struct file* file = parent->files[fd];
+
+		child->files[fd] = file;
+
+		if(file != NULL) file->ref++;
+	}
+}
+
 int sys_read(int fd, void* buffer, size_t count) {
 	struct file* file = file_get(fd);
 	int	     result;

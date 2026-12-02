@@ -9,6 +9,7 @@ struct proc;
 #include <sys/waiter.h>
 #include <sys/thread.h>
 #include <sys/types.h>
+#include <machine/regs.h>
 
 #define PROC_ALIVE  0
 #define PROC_ZOMBIE 1
@@ -24,6 +25,11 @@ struct proc {
 	proc_t* next;
 
 	waiter_t childwait;
+	waiter_t vforkwait;
+	int	 vfork;
+
+	vfork_ctx_t	 vfork_ctx;
+	thread_context_t vfork_thread_ctx;
 
 	struct file* files[NFILE];
 	int	     files_inited;
@@ -44,10 +50,16 @@ proc_t* proc_adopt(void);
 proc_t* proc_spawn(void (*entry)(void*), void* arg);
 void	proc_exit(int status);
 
-int sys_exit(int status);
-int sys_wait(int* status);
-int sys_getpid(void);
-int sys_exec(const char* path, char* const* argv);
+int  sys_exit(int status);
+int  sys_vfork(struct iregs* iregs);
+void proc_vfork_done(proc_t* proc);
+
+void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);
+void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs);
+void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx);
+int  sys_wait(int* status);
+int  sys_getpid(void);
+int  sys_exec(const char* path, char* const* argv);
 #endif
 
 __END_EXTERN_C__

@@ -15,13 +15,25 @@
 #include <unistd.h>
 #include <errno.h>
 #include <string.h>
+#include <stdio.h>
 
 static void proc_main(void* arg) {
-	char* argv[2] = {"a.out", "test", NULL};
+	pid_t pid;
+	int   st;
 
-	if(execve("/mnt/a.out", argv, NULL) < 0) {
-		dprintf(1, "execve: %s\n", strerror(errno));
+	if((pid = vfork()) == 0) {
+		char* argv[2] = {"a.out", "test", NULL};
+
+		if(execve("/mnt/a.out", argv, NULL) < 0) {
+			dprintf(1, "execve: %s\n", strerror(errno));
+		}
+
+		_exit(0);
 	}
+
+	wait(&st);
+
+	dprintf(1, "Child PID was %d, exit status %d\n", pid, st);
 }
 
 void kmain(void) {

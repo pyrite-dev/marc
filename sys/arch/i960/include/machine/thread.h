@@ -3,6 +3,7 @@
 
 typedef struct thread_context	   thread_context_t;
 typedef struct thread_intr_context thread_intr_context_t;
+typedef struct vfork_context	   vfork_ctx_t;
 
 struct thread_context {
 	unsigned int g0;
@@ -23,6 +24,10 @@ struct thread_context {
 	unsigned int pc;
 	unsigned int ac;
 	unsigned int pfp;
+};
+
+struct vfork_context {
+	unsigned int rip[3];
 };
 
 #endif

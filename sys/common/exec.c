@@ -167,6 +167,8 @@ int sys_exec(const char* path, char* const* argv) {
 
 	free(argbuf);
 
+	proc_vfork_done(proc);
+
 	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv);
 
 	return -ENOEXEC;

@@ -1,4 +1,7 @@
+#include <sys/proc.h>
 #include <sys/thread.h>
+
+#include <machine/regs.h>
 
 #include <string.h>
 
@@ -40,4 +43,51 @@ int _thread_init(thread_t* thread) {
 	thread->context.pfp = fp;
 
 	return 0;
+}
+
+void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval) {
+	ctx->g0	 = retval;
+	ctx->g1	 = iregs->g1;
+	ctx->g2	 = iregs->g2;
+	ctx->g3	 = iregs->g3;
+	ctx->g4	 = iregs->g4;
+	ctx->g5	 = iregs->g5;
+	ctx->g6	 = iregs->g6;
+	ctx->g7	 = iregs->g7;
+	ctx->g8	 = iregs->g8;
+	ctx->g9	 = iregs->g9;
+	ctx->g10 = iregs->g10;
+	ctx->g11 = iregs->g11;
+	ctx->g12 = iregs->g12;
+	ctx->g13 = iregs->g13;
+	ctx->g14 = iregs->g14;
+	ctx->pc	 = iregs->pc | (1 << 13);
+	ctx->ac	 = iregs->ac;
+	ctx->pfp = iregs->pfp;
+}
+
+void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
+	unsigned int f3;
+	unsigned int f2;
+	unsigned int f1;
+
+	__asm__ volatile("flushreg");
+
+	f3 = iregs->pfp;
+	f2 = *(unsigned int*)f3;
+	f1 = *(unsigned int*)f2;
+
+	ctx->rip[0] = *(unsigned int*)(f3 + 8);
+	ctx->rip[1] = *(unsigned int*)(f2 + 8);
+	ctx->rip[2] = *(unsigned int*)(f1 + 8);
+}
+
+void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
+	unsigned int f3 = thread_ctx->pfp;
+	unsigned int f2 = *(unsigned int*)f3;
+	unsigned int f1 = *(unsigned int*)f2;
+
+	*(unsigned int*)(f3 + 8) = ctx->rip[0];
+	*(unsigned int*)(f2 + 8) = ctx->rip[1];
+	*(unsigned int*)(f1 + 8) = ctx->rip[2];
 }

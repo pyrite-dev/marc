@@ -16,6 +16,7 @@ __BEGIN_EXTERN_C__
 #ifdef __KERNEL__
 void file_init(void);
 void file_close_proc(struct proc* proc);
+void file_fork_proc(struct proc* parent, struct proc* child);
 
 int sys_open(const char* path, int flags);
 int sys_close(int fd);
