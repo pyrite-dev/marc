@@ -1,7 +1,37 @@
+#include <sys/exec.h>
 #include <sys/proc.h>
+#include <sys/errno.h>
 
 #include <stddef.h>
 #include <string.h>
+
+const int _exec_elf_machine = 19; /* EM_960 */
+
+#define ELF_R_960_NONE	    0
+#define ELF_R_960_12	    1
+#define ELF_R_960_32	    2
+#define ELF_R_960_IP24	    3
+#define ELF_R_960_SUB	    4
+#define ELF_R_960_OPTCALL   5
+#define ELF_R_960_OPTCALLX  6
+#define ELF_R_960_OPTCALLXA 7
+
+int _exec_elf_reloc(unsigned int type, unsigned int* loc, unsigned int bias, unsigned int P) {
+	(void)P;
+
+	switch(type) {
+	case ELF_R_960_NONE:
+	case ELF_R_960_12:
+	case ELF_R_960_IP24:
+	case ELF_R_960_OPTCALL:
+		return 0;
+	case ELF_R_960_32:
+		*loc += bias;
+		return 0;
+	default:
+		return -ENOEXEC;
+	}
+}
 
 extern char _exec_trampoline[];
 extern char _exec_trampoline_end[];

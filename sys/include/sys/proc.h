@@ -48,10 +48,6 @@ int sys_exit(int status);
 int sys_wait(int* status);
 int sys_getpid(void);
 int sys_exec(const char* path, char* const* argv);
-
-void   _exec_jump(void* frame, void* entry, int argc, char** argv);
-void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv);
-size_t _exec_trampoline_size(void);
 #endif
 
 __END_EXTERN_C__

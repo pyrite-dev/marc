@@ -17,9 +17,9 @@
 #include <string.h>
 
 static void proc_main(void* arg) {
-	char* argv[2] = {"b.out", "test"};
+	char* argv[2] = {"a.out", "test", NULL};
 
-	if(execve("/mnt/b.out", argv, NULL) < 0) {
+	if(execve("/mnt/a.out", argv, NULL) < 0) {
 		dprintf(1, "execve: %s\n", strerror(errno));
 	}
 }

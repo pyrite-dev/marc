@@ -1,3 +1,4 @@
+#include <sys/exec.h>
 #include <sys/proc.h>
 #include <sys/errno.h>
 #include <sys/types.h>
@@ -13,16 +14,41 @@
 #define EXEC_MAX_ARGS	32
 #define EXEC_ARG_BYTES	1024
 
-struct exec_ctx {
-	struct vnode* vnode;
-	void*	      raw;
-	size_t	      raw_size;
-	void*	      base; /* 16-aligned load base inside raw */
-	size_t	      span; /* bytes the sections occupy from base */
-	void*	      entry;
-};
+int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
+	struct iovec iov;
+	struct uio   uio;
+	int	     error;
+
+	if(size == 0) return 0;
+
+	iov.iov_base = buffer;
+	iov.iov_len  = size;
+
+	error = uio_init(&uio, &iov, 1, offset, UIO_READ, UIO_SYSSPACE);
+	if(error != 0) return -error;
+
+	error = ctx->vnode->ops->read(ctx->vnode, &uio);
+	if(error != 0) return -error;
+	if(uio.uio_resid != 0) return -EIO;
+
+	return 0;
+}
+
+int exec_region(struct exec_ctx* ctx, size_t span) {
+	ctx->raw_size = span + EXEC_STACK_SIZE + 15;
+	ctx->raw      = malloc(ctx->raw_size);
+	if(ctx->raw == NULL) return -ENOMEM;
+
+	ctx->base = (void*)(((unsigned int)ctx->raw + 15) & ~(unsigned int)15);
+	ctx->span = span;
+
+	memset(ctx->raw, 0, ctx->raw_size);
+
+	return 0;
+}
 
 static int (*const exec_backends[])(struct exec_ctx*) = {
+    exec_elf_load,
     NULL,
 };
 
