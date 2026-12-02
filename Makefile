@@ -28,11 +28,13 @@ depend:
 	mkdir -p compile
 	mkdir -p compile/sys
 	mkdir -p compile/lib/libc
+	mkdir -p compile/lib/csu
 	mkdir -p compile/floppy
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > compile/Makefile
 	$(INHERIT) ./tools/mkmake.sh kernel > compile/Makefile.kernel
 	$(INHERIT) ./tools/mkmake.sh libc > compile/Makefile.libc
+	$(INHERIT) ./tools/mkmake.sh csu > compile/Makefile.csu
 	$(INHERIT) ./tools/mkmake.sh floppy > compile/Makefile.floppy
 
 format:

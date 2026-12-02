@@ -4,13 +4,16 @@ MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 if [ "$1" = "all" ]; then
 	echo ".PHONY: all kernel clean"
 	echo ""
-	echo "all: kernel libc"
+	echo "all: kernel libc csu"
 	echo ""
 	echo "kernel: libc"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
 	echo "libc:"
 	echo "	\$(MAKE) -f Makefile.libc"
+	echo ""
+	echo "csu:"
+	echo "	\$(MAKE) -f Makefile.csu"
 	echo ""
 	echo "floppy: kernel"
 	echo "	\$(MAKE) -f Makefile.floppy"
@@ -45,6 +48,12 @@ elif [ "$1" = "libc" ]; then
 			$MATCH
 	) | ./tools/makedep.sh lib/libc
 	cat lib/libc/Makefile.in
+elif [ "$1" = "csu" ]; then
+	./tools/prelude.sh lib/csu "lib/crt0.o"
+	(
+		ls -d lib/csu/arch/$ARCH/crt0.*
+	) | ./tools/makedep.sh lib/csu
+	cat lib/csu/Makefile.in
 elif [ "$1" = "floppy" ]; then
     if [ "$MACH" = "mac68k" ]; then
 		./tools/prelude.sh external/macboot "\$(FLOPPY)"

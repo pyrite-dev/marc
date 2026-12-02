@@ -1,0 +1,2 @@
+lib/crt0.o: $(OBJS)
+	cp $(OBJS) $@
