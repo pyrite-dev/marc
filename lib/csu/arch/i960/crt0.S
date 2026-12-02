@@ -1,16 +1,16 @@
 .section .text
 .global _start
 
+#ifdef __KERNEL__
 .extern _data_load
 .extern _data_start
 .extern _data_end
 .extern _bss_start
 .extern _bss_end
-
-#ifdef __KERNEL__
 .extern _kernel_stack
 #endif
 
+#ifdef __KERNEL__
 copy_data:
 	lda _data_load, g0
 	lda _data_start, g1
@@ -40,21 +40,31 @@ clear_bss:
 	b 1b
 1:
 	ret
+#endif
 
 _start:
 #ifdef __KERNEL__
 	mov 0, pfp
 	lda _kernel_stack, fp
 	lda _kernel_stack + 64, sp
-#endif
 
 	call copy_data
 	call clear_bss
 
-#ifdef __KERNEL__
 	call _kmain
 1:
 	b 1b
 #else
 	call _main
+
+	mov 0, g0
+	call __exit
+1:
+	b 1b
+#endif
+
+#ifndef __KERNEL__
+.global ___main
+___main:
+	ret
 #endif

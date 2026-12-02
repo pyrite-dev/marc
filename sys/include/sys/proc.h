@@ -27,6 +27,11 @@ struct proc {
 
 	struct file* files[NFILE];
 	int	     files_inited;
+
+	void*  image;
+	size_t image_size;
+	void*  old_image;
+	void*  stack;
 };
 
 __BEGIN_EXTERN_C__
@@ -42,6 +47,11 @@ void	proc_exit(int status);
 int sys_exit(int status);
 int sys_wait(int* status);
 int sys_getpid(void);
+int sys_exec(const char* path, char* const* argv);
+
+void   _exec_jump(void* frame, void* entry, int argc, char** argv);
+void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv);
+size_t _exec_trampoline_size(void);
 #endif
 
 __END_EXTERN_C__

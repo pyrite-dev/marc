@@ -58,7 +58,9 @@ static void proc_insert(proc_t* proc) {
 }
 
 static void proc_free(proc_t* proc) {
-	free(proc->thread->stack_base);
+	if(proc->old_image != NULL) free(proc->old_image);
+	if(proc->image != NULL) free(proc->image);
+	if(proc->stack != NULL) free(proc->stack);
 	free(proc->thread);
 	free(proc);
 }
@@ -151,6 +153,7 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg) {
 
 	proc->parent = proc_current();
 	proc->thread = thread;
+	proc->stack  = stack;
 
 	thread->proc = proc;
 

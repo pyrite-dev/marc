@@ -1,0 +1,151 @@
+#include <sys/proc.h>
+#include <sys/errno.h>
+#include <sys/types.h>
+#include <sys/uaccess.h>
+#include <sys/uio.h>
+#include <sys/vfs.h>
+
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define EXEC_STACK_SIZE 4096
+#define EXEC_MAX_ARGS	32
+#define EXEC_ARG_BYTES	1024
+
+struct exec_ctx {
+	struct vnode* vnode;
+	void*	      raw;
+	size_t	      raw_size;
+	void*	      base; /* 16-aligned load base inside raw */
+	size_t	      span; /* bytes the sections occupy from base */
+	void*	      entry;
+};
+
+static int (*const exec_backends[])(struct exec_ctx*) = {
+    NULL,
+};
+
+int sys_exec(const char* path, char* const* argv) {
+	struct exec_ctx ctx;
+	struct vnode*	vnode;
+	proc_t*		proc;
+	thread_t*	thread;
+	char		pathbuf[128];
+	char*		kargv[EXEC_MAX_ARGS + 1];
+	char*		argbuf;
+	char*		stack_lo;
+	char*		strings;
+	char**		new_argv;
+	size_t		argbytes;
+	int		argc;
+	int		i;
+	int		error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+	thread = thread_current();
+
+	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
+	if(error != 0) return -error;
+
+	argc	 = 0;
+	argbytes = 0;
+	argbuf	 = NULL;
+	if(argv != NULL) {
+		argbuf = malloc(EXEC_ARG_BYTES);
+		if(argbuf == NULL) return -ENOMEM;
+
+		for(;;) {
+			char*  uptr;
+			size_t len;
+
+			error = copyin(&uptr, &argv[argc], sizeof(char*));
+			if(error != 0) goto out_args;
+			if(uptr == NULL) break;
+			if(argc >= EXEC_MAX_ARGS) {
+				error = E2BIG;
+				goto out_args;
+			}
+
+			error = copyinstr(argbuf + argbytes, uptr, EXEC_ARG_BYTES - argbytes, &len);
+			if(error == ENAMETOOLONG) error = E2BIG;
+			if(error != 0) goto out_args;
+
+			kargv[argc] = argbuf + argbytes;
+			argbytes += len;
+			argc++;
+		}
+	}
+
+	error = vfs_lookup(pathbuf, &vnode);
+	if(error != 0) {
+		free(argbuf);
+		return -error;
+	}
+
+	if(vnode->type != VNODE_REG || vnode->ops == NULL || vnode->ops->read == NULL) {
+		vnode_put(vnode);
+		free(argbuf);
+		return -ENOEXEC;
+	}
+
+	memset(&ctx, 0, sizeof(ctx));
+	ctx.vnode = vnode;
+
+	error = -ENOEXEC;
+	for(i = 0; exec_backends[i] != NULL; i++) {
+		error = exec_backends[i](&ctx);
+		if(error != -ENOEXEC) break;
+	}
+
+	vnode_put(vnode);
+
+	if(error != 0) {
+		if(ctx.raw != NULL) free(ctx.raw);
+		free(argbuf);
+		return error;
+	}
+
+	stack_lo = (char*)ctx.base + ctx.span;
+	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes;
+	new_argv = (char**)((unsigned int)(strings - sizeof(char*) * (argc + 1)) & ~(unsigned int)3);
+
+	{
+		char* p = strings;
+
+		for(i = 0; i < argc; i++) {
+			size_t len = strlen(kargv[i]) + 1;
+
+			memcpy(p, kargv[i], len);
+			new_argv[i] = p;
+			p += len;
+		}
+		new_argv[argc] = NULL;
+	}
+
+	if(proc->old_image != NULL) free(proc->old_image);
+	proc->old_image = NULL;
+	if(proc->image != NULL) {
+		proc->old_image = proc->image;
+	} else if(proc->stack != NULL) {
+		proc->old_image = proc->stack;
+		proc->stack	= NULL;
+	}
+
+	proc->image	 = ctx.raw;
+	proc->image_size = ctx.raw_size;
+
+	thread->stack_base = stack_lo;
+	thread->stack_size = EXEC_STACK_SIZE;
+
+	free(argbuf);
+
+	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv);
+
+	return -ENOEXEC;
+
+out_args:
+	free(argbuf);
+	return -error;
+}

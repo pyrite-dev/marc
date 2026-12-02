@@ -40,7 +40,7 @@ static int syscall_call(struct syscall_args* args) {
 	case SYS_wait:
 		return sys_wait((int*)args->arg1);
 	case SYS_exec:
-		return -ENOSYS;
+		return sys_exec((const char*)args->arg1, (char* const*)args->arg2);
 	case SYS_read:
 		return sys_read((int)args->arg1, (void*)args->arg2, (size_t)args->arg3);
 	case SYS_write:
