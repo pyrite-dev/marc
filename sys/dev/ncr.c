@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* note to self: 5380 only transmits data when data bus is asserted... */
+
 struct ncr_softc {
 	struct scsi_transport transport;
 
@@ -28,6 +30,11 @@ static void ncr_reset(struct ncr_softc* softc) {
 static void ncr_ack(struct ncr_softc* softc) {
 	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_ACK);
 	bus_space_write8(&softc->space, NCR_ICR, 0);
+}
+
+static void ncr_ack_data(struct ncr_softc* softc) {
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_DATA | NCR_ICR_ACK);
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_DATA);
 }
 
 static int ncr_wait_req(struct ncr_softc* softc) {
@@ -93,12 +100,14 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 		return -1;
 	}
 
-	bus_space_write8(&softc->space, NCR_ICR, 0);
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_DATA);
+
+	bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_CD);
 
 	for(i = 0; i < cdb_len; i++) {
 		if(!ncr_wait_req(softc)) goto error;
 		bus_space_write8(&softc->space, NCR_DATA, cdb[i]);
-		ncr_ack(softc);
+		ncr_ack_data(softc);
 	}
 
 	in_done	 = 0;
@@ -113,6 +122,9 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 			if(!data_read || in_done) goto error;
 			in_done = 1;
 
+			bus_space_write8(&softc->space, NCR_ICR, 0);
+			bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_PHASE(csr));
+
 			for(i = 0; i < data_len; i++) {
 				if(!ncr_wait_req(softc)) goto error;
 				data[i] = bus_space_read8(&softc->space, NCR_DATA);
@@ -122,14 +134,18 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 			if(data_read || out_done) goto error;
 			out_done = 1;
 
+			bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_PHASE(csr));
+
 			for(i = 0; i < data_len; i++) {
 				if(!ncr_wait_req(softc)) goto error;
 				bus_space_write8(&softc->space, NCR_DATA, data[i]);
-				ncr_ack(softc);
+				ncr_ack_data(softc);
 			}
 		}
 	}
 	if(guard == NCR_PHASE_GUARD) goto error;
+
+	bus_space_write8(&softc->space, NCR_ICR, 0);
 
 	if(!ncr_wait_req(softc)) goto error;
 	status = bus_space_read8(&softc->space, NCR_DATA);

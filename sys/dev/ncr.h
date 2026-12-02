@@ -14,6 +14,11 @@
 /* MODE */
 #define NCR_MODE_ARB (1 << 0)
 
+/* TCR */
+#define NCR_TCR_IO  (1 << 0)
+#define NCR_TCR_CD  (1 << 1)
+#define NCR_TCR_MSG (1 << 2)
+
 /* ICR */
 #define NCR_ICR_RST  (1 << 7)
 #define NCR_ICR_AIP  (1 << 6)
@@ -39,5 +44,7 @@
 #define NCR_PHASE_COMMAND    NCR_CSR_CD
 #define NCR_PHASE_STATUS     (NCR_CSR_CD | NCR_CSR_IO)
 #define NCR_PHASE_MESSAGE_IN (NCR_CSR_MSG | NCR_CSR_CD | NCR_CSR_IO)
+
+#define NCR_TCR_PHASE(csr) (NCR_PHASE(csr) >> 2)
 
 #endif
