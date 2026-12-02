@@ -40,47 +40,47 @@
 
 /* Non-blocking I/O */
 #define EAGAIN	    35
-#define EWOULDBLOCK EAGAIN
-#define EINPROGRESS 36
-#define EALREADY    37
+#define EWOULDBLOCK 36
+#define EINPROGRESS 37
+#define EALREADY    38
 
 /* IPC/Network: Argument errors */
-#define ENOTSOCK	38
-#define EDESTADDRREQ	39
-#define EMSGSIZE	40
-#define EPROTOTYPE	41
-#define ENOPROTOOPT	42
-#define EPROTONOSUPPORT 43
-#define ESOCKTNOSUPPORT 44
-#define EOPNOTSUPP	45
-#define EPFNOSUPPORT	46
-#define EAFNOSUPPORT	47
-#define EADDRINUSE	48
-#define EADDRNOTAVAIL	49
+#define ENOTSOCK	39
+#define EDESTADDRREQ	40
+#define EMSGSIZE	41
+#define EPROTOTYPE	42
+#define ENOPROTOOPT	43
+#define EPROTONOSUPPORT 44
+#define ESOCKTNOSUPPORT 45
+#define EOPNOTSUPP	46
+#define EPFNOSUPPORT	47
+#define EAFNOSUPPORT	48
+#define EADDRINUSE	49
+#define EADDRNOTAVAIL	50
 
 /* IPC/Network: Operational errors */
-#define ENETDOWN     50
-#define ENETUNREACH  51
-#define ENETRESET    52
-#define ECONNABORTED 53
-#define ECONNRESET   54
-#define ENOBUFS	     55
-#define EISCONN	     56
-#define ENOTCONN     57
-#define ESHUTDOWN    58
-#define ETOOMANYREFS 59
-#define ETIMEDOUT    60
-#define ECONNREFUSED 61
+#define ENETDOWN     51
+#define ENETUNREACH  52
+#define ENETRESET    53
+#define ECONNABORTED 54
+#define ECONNRESET   55
+#define ENOBUFS	     56
+#define EISCONN	     57
+#define ENOTCONN     58
+#define ESHUTDOWN    59
+#define ETOOMANYREFS 60
+#define ETIMEDOUT    61
+#define ECONNREFUSED 62
 
-#define ELOOP	     62
-#define ENAMETOOLONG 63
+#define ELOOP	     63
+#define ENAMETOOLONG 64
 
-#define ENOLCK 64
-#define ENOSYS 65
+#define ENOLCK 65
+#define ENOSYS 66
 
 /* SysV IPC */
-#define EIDRM	  66
-#define ENOMSG	  67
-#define EOVERFLOW 68
+#define EIDRM	  67
+#define ENOMSG	  68
+#define EOVERFLOW 69
 
 #endif

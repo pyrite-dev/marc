@@ -12,50 +12,15 @@
 
 #include <sys/major.h>
 
-#include <fcntl.h>
 #include <unistd.h>
-#include <dirent.h>
+#include <errno.h>
 #include <string.h>
-#include <stdio.h>
 
-unsigned char buf[512];
+static void proc_main(void* arg) {
+	char* argv[2] = {"b.out", "test"};
 
-static void thread_main(void* arg) {
-	int  fd	  = open("/dev/tty0", O_RDWR);
-	int  infd = open("/dev/tty1", O_RDWR);
-	DIR* dir  = opendir("/dev");
-	int  d	  = open("/dev/sd0b", O_RDONLY);
-	int  i;
-
-	if(infd < 0) infd = fd;
-
-	dprintf(fd, "I am PID %d\n", getpid());
-
-	if(d >= 0) {
-		lseek(d, 512, SEEK_SET);
-		read(d, buf, 512);
-		for(i = 0; i < 8; i += 4) {
-			if(i > 0 && (i % 16) == 0) write(fd, "\n", 1);
-			dprintf(fd, "%02x %02x %02x %02x ", (unsigned int)buf[i + 0], (unsigned int)buf[i + 1], (unsigned int)buf[i + 2], (unsigned int)buf[i + 3]);
-		}
-		write(fd, "\n", 1);
-		close(d);
-	}
-
-	if(dir != NULL) {
-		struct dirent* d;
-
-		while((d = readdir(dir)) != NULL) {
-			write(fd, d->d_name, strlen(d->d_name));
-			write(fd, "\n", 1);
-		}
-	}
-
-	while(1) {
-		char c;
-
-		read(infd, &c, 1);
-		write(fd, &c, 1);
+	if(execve("/mnt/b.out", argv, NULL) < 0) {
+		dprintf(1, "execve: %s\n", strerror(errno));
 	}
 }
 
@@ -85,7 +50,7 @@ void kmain(void) {
 	vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
 	vfs_mount("/dev", "devfs", 0);
 
-	proc_spawn(thread_main, NULL);
+	proc_spawn(proc_main, NULL);
 
 	sched_start();
 }
