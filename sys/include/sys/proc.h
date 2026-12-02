@@ -58,6 +58,7 @@ void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int ret
 void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs);
 void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx);
 int  sys_wait(int* status);
+int  sys_waitpid(pid_t pid, int* status);
 int  sys_getpid(void);
 int  sys_exec(const char* path, char* const* argv);
 #endif

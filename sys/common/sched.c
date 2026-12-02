@@ -1,3 +1,4 @@
+#include <sys/proc.h>
 #include <sys/sched.h>
 #include <sys/thread.h>
 #include <sys/interrupt.h>
@@ -68,7 +69,8 @@ void thread_exit(void) {
 
 void thread_start(thread_t* thread) {
 	thread->entry(thread->arg);
-	thread_exit();
+
+	sys_exit(0);
 
 	while(1);
 }

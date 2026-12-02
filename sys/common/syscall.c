@@ -39,6 +39,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_getpid();
 	case SYS_wait:
 		return sys_wait((int*)args->arg1);
+	case SYS_waitpid:
+		return sys_waitpid((pid_t)args->arg1, (int*)args->arg2);
 	case SYS_exec:
 		return sys_exec((const char*)args->arg1, (char* const*)args->arg2);
 	case SYS_read:

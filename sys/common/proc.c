@@ -207,7 +207,6 @@ void proc_exit(int status) {
 
 	flags	      = _intr_save();
 	thread->state = THREAD_DEAD;
-	_intr_restore(flags);
 
 	if(parent != NULL) waiter_wakeup(&parent->childwait);
 	if(vfork) {
@@ -217,6 +216,8 @@ void proc_exit(int status) {
 		}
 		waiter_wakeup(&proc->vforkwait);
 	}
+
+	_intr_restore(flags);
 
 	thread_exit();
 
@@ -231,7 +232,7 @@ int sys_exit(int status) {
 	return 0;
 }
 
-int sys_wait(int* status) {
+static int wait_common(pid_t target, int* status) {
 	proc_t*	     proc = proc_current();
 	proc_t*	     zombie;
 	proc_t**     link;
@@ -253,6 +254,7 @@ int sys_wait(int* status) {
 			proc_t* child = *link;
 
 			if(child->parent != proc) continue;
+			if(target != -1 && child->pid != target) continue;
 
 			children = 1;
 
@@ -285,6 +287,16 @@ int sys_wait(int* status) {
 	proc_free(zombie);
 
 	return pid;
+}
+
+int sys_wait(int* status) {
+	return wait_common(-1, status);
+}
+
+int sys_waitpid(pid_t pid, int* status) {
+	if(pid == 0 || pid < -1) return -EINVAL;
+
+	return wait_common(pid, status);
 }
 
 void proc_vfork_done(proc_t* proc) {

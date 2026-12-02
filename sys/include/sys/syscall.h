@@ -9,16 +9,17 @@ struct syscall_args;
 #define SYS_vfork    3
 #define SYS_getpid   4
 #define SYS_wait     5
-#define SYS_exec     6
-#define SYS_read     7
-#define SYS_write    8
-#define SYS_seek     9
-#define SYS_ioctl    10
-#define SYS_open     11
-#define SYS_close    12
-#define SYS_getdents 13
-#define SYS_mount    14
-#define SYS_umount   15
+#define SYS_waitpid  6
+#define SYS_exec     7
+#define SYS_read     8
+#define SYS_write    9
+#define SYS_seek     10
+#define SYS_ioctl    11
+#define SYS_open     12
+#define SYS_close    13
+#define SYS_getdents 14
+#define SYS_mount    15
+#define SYS_umount   16
 
 #include <sys/cdefs.h>
 #include <machine/regs.h>

@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdio.h>
+#include <sys/wait.h>
 
 static void proc_main(void* arg) {
 	pid_t pid;
