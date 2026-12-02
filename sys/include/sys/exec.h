@@ -30,7 +30,7 @@ void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv);
 size_t _exec_trampoline_size(void);
 
 extern const int _exec_elf_machine;
-int		 _exec_elf_reloc(unsigned int type, unsigned int* loc, unsigned int bias, unsigned int P);
+int		 _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t P);
 
 __END_EXTERN_C__
 

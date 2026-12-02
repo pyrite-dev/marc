@@ -16,7 +16,7 @@ const int _exec_elf_machine = 19; /* EM_960 */
 #define ELF_R_960_OPTCALLX  6
 #define ELF_R_960_OPTCALLXA 7
 
-int _exec_elf_reloc(unsigned int type, unsigned int* loc, unsigned int bias, unsigned int P) {
+int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t P) {
 	(void)P;
 
 	switch(type) {
