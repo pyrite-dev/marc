@@ -22,7 +22,7 @@ static void proc_main(void* arg) {
 	int   st;
 
 	if((pid = vfork()) == 0) {
-		char* argv[2] = {"a.out", "test", NULL};
+		char* argv[] = {"a.out", "test", NULL};
 
 		if(execve("/mnt/a.out", argv, NULL) < 0) {
 			dprintf(1, "execve: %s\n", strerror(errno));
