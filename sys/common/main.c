@@ -32,7 +32,7 @@ static void proc_main(void* arg) {
 		_exit(0);
 	}
 
-	wait(&st);
+	waitpid(pid, &st, 0);
 
 	dprintf(1, "Child PID was %d, exit status %d\n", pid, st);
 }

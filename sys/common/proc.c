@@ -293,7 +293,7 @@ int sys_wait(int* status) {
 	return wait_common(-1, status);
 }
 
-int sys_waitpid(pid_t pid, int* status) {
+int sys_waitpid(pid_t pid, int* status, int options) {
 	if(pid == 0 || pid < -1) return -EINVAL;
 
 	return wait_common(pid, status);
