@@ -1,2 +1,2 @@
-lib/libc.a: $(OBJS)
+$(ROOT)/lib/libc.a: $(OBJS)
 	$(AR) $(ARFLAGS) $@ $(OBJS)

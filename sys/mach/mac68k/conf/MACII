@@ -23,9 +23,6 @@ makeoptions STRIP="m68k-apple-macos-strip"
 makeoptions CPP="m68k-apple-macos-cpp"
 makeoptions CPPFLAGS="-m68020"
 
-makeoptions KERNEL="kernel"
-makeoptions FLOPPY="floppy.img"
-
 mainbus0	at root
 nubus0		at root
 via0		at mainbus0 addr 0x50f00000 stride 512 irq 1 speed 200 clock 783360 # TODO: add second via
