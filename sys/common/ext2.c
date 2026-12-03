@@ -146,7 +146,14 @@ static const struct vnode_ops ext2_ops = {
     ext2_readdir,
     ext2_read,
     NULL,
-    ext2_size};
+    ext2_size,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL};
 
 static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
