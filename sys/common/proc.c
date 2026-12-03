@@ -1,5 +1,6 @@
 #include <sys/proc.h>
 #include <sys/errno.h>
+#include <sys/syscall.h>
 #include <sys/file.h>
 #include <sys/sched.h>
 #include <sys/spinlock.h>
@@ -59,6 +60,7 @@ static void proc_insert(proc_t* proc) {
 }
 
 static void proc_free(proc_t* proc) {
+	proc_hchunk_free_all(proc);
 	if(proc->old_image != NULL) free(proc->old_image);
 	if(proc->image != NULL) free(proc->image);
 	if(proc->stack != NULL) free(proc->stack);
@@ -311,6 +313,39 @@ int sys_brk(void* addr) {
 	proc->brk = addr;
 
 	return (int)proc->brk;
+}
+
+void proc_hchunk_free_all(proc_t* proc) {
+	hchunk_t* chunk;
+
+	while((chunk = proc->hchunks) != NULL) {
+		proc->hchunks = chunk->next;
+		free(chunk->base);
+	}
+}
+
+int sys_halloc(int size) {
+	proc_t*	  proc = proc_current();
+	hchunk_t* chunk;
+	char*	  base;
+	size_t	  granted;
+
+	if(proc == NULL) return -ENOMEM;
+	if(size <= 0) return -EINVAL;
+
+	granted = ((size_t)size + HALLOC_UNIT - 1) & ~(size_t)(HALLOC_UNIT - 1);
+
+	base = malloc(sizeof(hchunk_t) + granted);
+	if(base == NULL) return -ENOMEM;
+
+	memset(base + sizeof(hchunk_t), 0, granted);
+
+	chunk	      = (hchunk_t*)base;
+	chunk->next   = proc->hchunks;
+	chunk->base   = base;
+	proc->hchunks = chunk;
+
+	return (int)(base + sizeof(hchunk_t));
 }
 
 void proc_vfork_done(proc_t* proc) {

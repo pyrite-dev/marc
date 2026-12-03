@@ -10,10 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define EXEC_STACK_SIZE	  4096
-#define EXEC_HEAP_RESERVE (128 * 1024)
-#define EXEC_MAX_ARGS	  32
-#define EXEC_ARG_BYTES	  1024
+#define EXEC_STACK_SIZE 4096
+#define EXEC_MAX_ARGS	32
+#define EXEC_ARG_BYTES	1024
 
 int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 	struct iovec iov;
@@ -36,7 +35,7 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 }
 
 int exec_region(struct exec_ctx* ctx, size_t span) {
-	ctx->raw_size = span + EXEC_HEAP_RESERVE + EXEC_STACK_SIZE + 15;
+	ctx->raw_size = span + EXEC_STACK_SIZE + 15;
 	ctx->raw      = malloc(ctx->raw_size);
 	if(ctx->raw == NULL) return -ENOMEM;
 
@@ -134,7 +133,7 @@ int sys_exec(const char* path, char* const* argv) {
 		return error;
 	}
 
-	stack_lo = (char*)ctx.base + ctx.span + EXEC_HEAP_RESERVE;
+	stack_lo = (char*)ctx.base + ctx.span;
 	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes;
 	new_argv = (char**)((paddr_t)(strings - sizeof(char*) * (argc + 1)) & ~(paddr_t)(sizeof(char*) - 1));
 
@@ -163,8 +162,10 @@ int sys_exec(const char* path, char* const* argv) {
 	proc->image	 = ctx.raw;
 	proc->image_size = ctx.raw_size;
 
-	proc->brk      = (void*)(((paddr_t)ctx.base + ctx.span + 15) & ~(paddr_t)15);
-	proc->brk_base = proc->brk;
+	proc_hchunk_free_all(proc);
+
+	proc->brk      = stack_lo;
+	proc->brk_base = stack_lo;
 	proc->brk_max  = stack_lo;
 
 	thread->stack_base = stack_lo;

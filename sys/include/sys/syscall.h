@@ -21,6 +21,9 @@ struct syscall_args;
 #define SYS_mount    15
 #define SYS_umount   16
 #define SYS_brk	     17
+#define SYS_halloc   18
+
+#define HALLOC_UNIT 4096
 
 #include <sys/cdefs.h>
 #include <machine/regs.h>

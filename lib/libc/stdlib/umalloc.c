@@ -2,7 +2,11 @@
 #include <string.h>
 #include <unistd.h>
 
-/* K&R 8.7, Page 149 - 153 */
+#include <sys/syscall.h>
+
+/* K&R 8.7, Page 149 - 153. except it uses _halloc instead of sbrk */
+
+void* _halloc(long size);
 
 typedef union header Header;
 typedef union align  Align;
@@ -31,15 +35,18 @@ static void ufree(void* ptr);
 static Header* morecore(unsigned nu) {
 	char*	cp;
 	Header* up;
+	long	bytes;
 
 	if(nu < MINCORE / sizeof(Header)) nu = MINCORE / sizeof(Header);
 
-	cp = sbrk((long)(nu * sizeof(Header)));
-	if(cp == (char*)-1) return NULL;
+	bytes = (long)(nu * sizeof(Header));
+
+	cp = _halloc(bytes);
+	if(cp == NULL) return NULL;
 
 	up = (Header*)cp;
 
-	up->s.size = nu;
+	up->s.size = (unsigned)((bytes + HALLOC_UNIT - 1) / HALLOC_UNIT) * (HALLOC_UNIT / sizeof(Header));
 	ufree((void*)(up + 1));
 
 	return freep;

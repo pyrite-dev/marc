@@ -1,9 +1,11 @@
 #ifndef __SYS_PROC_H__
 #define __SYS_PROC_H__
 
-typedef struct proc proc_t;
+typedef struct proc   proc_t;
+typedef struct hchunk hchunk_t;
 
 struct proc;
+struct hchunk;
 
 #include <sys/cdefs.h>
 #include <sys/waiter.h>
@@ -39,8 +41,15 @@ struct proc {
 	void*  brk;
 	void*  brk_base;
 	void*  brk_max;
-	void*  old_image;
-	void*  stack;
+
+	hchunk_t* hchunks;
+	void*	  old_image;
+	void*	  stack;
+};
+
+struct hchunk {
+	hchunk_t* next;
+	void*	  base;
 };
 
 __BEGIN_EXTERN_C__
@@ -61,6 +70,8 @@ void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int ret
 void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs);
 void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx);
 int  sys_brk(void* addr);
+int  sys_halloc(int size);
+void proc_hchunk_free_all(proc_t* proc);
 int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);

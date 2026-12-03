@@ -26,6 +26,8 @@ off_t	lseek(int fd, off_t offset, int whence);
 int	mount(const char* path, const char* type, const char* source);
 int	umount(const char* path);
 
+void* _halloc(long size);
+
 __END_EXTERN_C__
 
 #endif
