@@ -36,14 +36,14 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh libc > compile/Makefile.libc
 	$(INHERIT) ./tools/mkmake.sh csu > compile/Makefile.csu
 	$(INHERIT) ./tools/mkmake.sh floppy > compile/Makefile.floppy
+	$(INHERIT) ./tools/mkmake.sh include > compile/Makefile.include
+	cd compile && $(INHERIT) $(MAKE) include
 
 format:
 	clang-format --verbose -i `find sys lib include -name "*.c" -or -name "*.h"`
 
-ifeq ($(MACH), mac68k)
 floppy: world
 	cd compile && $(INHERIT) $(MAKE) -f Makefile.floppy
-endif
 
 clean:
 	rm -rf compile
