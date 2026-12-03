@@ -24,10 +24,14 @@ extern libc_realloc_t libc_realloc;
 extern libc_free_t    libc_free;
 
 void exit(int status);
+void abort(void);
 
 void* malloc(size_t size);
+void* calloc(size_t nmemb, size_t size);
 void* realloc(void* ptr, size_t size);
 void  free(void* ptr);
+
+void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
 __END_EXTERN_C__
 
