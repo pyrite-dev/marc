@@ -61,3 +61,20 @@ __syscall_entry:
 .align 4
 __syscall_stack:
 	.space 4096
+
+.section .text
+.global __signal_trampoline
+.global __signal_trampoline_end
+
+__signal_trampoline:
+	mov fp, g14
+	andnot 7, g14, g14
+	ld 8(g14), g14
+	ld -8(g14), g13
+	ld -4(g14), g0
+	callx 0(g13)
+	ldconst 36, g0
+	calls 0
+	ret
+
+__signal_trampoline_end:

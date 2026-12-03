@@ -275,6 +275,11 @@ static int wait_common(pid_t target, int* status) {
 			break;
 		}
 
+		if(signal_pending_eintr(proc)) {
+			spinlock_unlock_irqrestore(&proc_lock, flags);
+			return -EINTR;
+		}
+
 		if(!children) {
 			spinlock_unlock_irqrestore(&proc_lock, flags);
 			return -ECHILD;
@@ -286,7 +291,7 @@ static int wait_common(pid_t target, int* status) {
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	if(status != NULL) {
-		int st = zombie->status << 8;
+		int st = zombie->sigdeath != 0 ? zombie->sigdeath : zombie->status << 8;
 
 		copyout(status, &st, sizeof(st));
 	}
@@ -405,6 +410,7 @@ int sys_vfork(struct iregs* iregs) {
 
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
+	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 
 	proc_insert(child);
 
@@ -467,9 +473,135 @@ int sys_kill(pid_t pid, int sig) {
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
+	if(found && sig != 0 && target->thread != NULL) sched_wakeup(target->thread);
+
 	if(!found) return -ESRCH;
 
 	return 0;
+}
+
+void proc_post_signal(proc_t* proc, int sig) {
+	intr_flags_t flags;
+
+	if(proc == NULL || sig <= 0 || sig >= NSIG) return;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	proc->sig_pending |= (1U << sig);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+}
+
+static void proc_exit_signal(int sig) {
+	proc_t* proc;
+
+	proc = proc_current();
+
+	if(proc != NULL) proc->sigdeath = sig;
+
+	proc_exit(0);
+}
+
+static int signal_is_fatal_default(int sig) {
+	switch(sig) {
+	case SIGCHLD:
+	case SIGURG:
+	case SIGWINCH:
+	case SIGCONT:
+	case SIGSTOP:
+	case SIGTSTP:
+	case SIGTTIN:
+	case SIGTTOU:
+		return 0;
+	default:
+		return 1;
+	}
+}
+
+static int signal_actionable(proc_t* proc, int sig) {
+	sig_t handler;
+
+	if(sig == SIGKILL) return 1;
+
+	handler = proc->sighand[sig];
+
+	if(handler == SIG_IGN) return 0;
+
+	if(handler == SIG_DFL) return signal_is_fatal_default(sig);
+
+	return 1;
+}
+
+int signal_pending_eintr(proc_t* proc) {
+	int sig;
+
+	if(proc == NULL || proc->sig_active != 0) return 0;
+
+	for(sig = 1; sig < NSIG; sig++) {
+		if(!(proc->sig_pending & (1U << sig))) continue;
+
+		if(signal_actionable(proc, sig)) return 1;
+	}
+
+	return 0;
+}
+
+void signal_deliver(struct iregs* iregs) {
+	proc_t* proc;
+	sig_t	handler;
+	int	sig;
+
+	proc = proc_current();
+
+	if(proc == NULL || proc->sig_active != 0) return;
+
+	for(sig = 1; sig < NSIG; sig++) {
+		if(!(proc->sig_pending & (1U << sig))) continue;
+
+		if(sig == SIGKILL) {
+			proc->sig_pending &= ~(1U << sig);
+			proc_exit_signal(SIGKILL);
+		}
+
+		handler = proc->sighand[sig];
+
+		if(handler == SIG_IGN) {
+			proc->sig_pending &= ~(1U << sig);
+			continue;
+		}
+
+		if(handler == SIG_DFL) {
+			if(!signal_is_fatal_default(sig)) {
+				proc->sig_pending &= ~(1U << sig);
+				continue;
+			}
+
+			proc->sig_pending &= ~(1U << sig);
+			proc_exit_signal(sig);
+		}
+
+		proc->sig_pending &= ~(1U << sig);
+
+		if(_signal_deliver(iregs, sig, handler) != 0) {
+			proc->sig_pending |= (1U << sig);
+		}
+
+		return;
+	}
+}
+
+int sys_sigreturn(void) {
+	proc_t* proc;
+
+	proc = proc_current();
+
+	if(proc == NULL || proc->sig_active == 0) return -EINVAL;
+
+	*(unsigned int*)(proc->sigsave_pfp + 8) = proc->sigsave_rip;
+
+	proc->sig_active = 0;
+
+	return (int)proc->sigsave_g0;
 }
 
 int sys_umask(mode_t mask) {

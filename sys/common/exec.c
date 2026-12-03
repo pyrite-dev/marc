@@ -226,6 +226,12 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	free(argbuf);
 	free(envbuf);
 
+	for(i = 1; i < NSIG; i++) {
+		if(proc->sighand[i] != SIG_IGN) proc->sighand[i] = SIG_DFL;
+	}
+
+	proc->sig_active = 0;
+
 	proc_vfork_done(proc);
 
 	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv, new_envp);

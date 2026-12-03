@@ -51,6 +51,12 @@ struct proc {
 	char	     cwd[128];
 	sig_t	     sighand[NSIG];
 	unsigned int sig_pending;
+
+	int	     sigdeath;
+	int	     sig_active;
+	unsigned int sigsave_pfp;
+	unsigned int sigsave_rip;
+	unsigned int sigsave_g0;
 };
 
 struct hchunk {
@@ -83,6 +89,11 @@ int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);
 int  sys_exec(const char* path, char* const* argv, char* const* envp);
 int  sys_signal(int sig, sig_t handler);
+int  sys_sigreturn(void);
+void signal_deliver(struct iregs* iregs);
+int  signal_pending_eintr(proc_t* proc);
+void proc_post_signal(proc_t* proc, int sig);
+int  _signal_deliver(struct iregs* iregs, int sig, sig_t handler);
 int  sys_kill(pid_t pid, int sig);
 int  sys_umask(mode_t mask);
 #endif
