@@ -194,7 +194,11 @@ if(!grep /^mainbus$/, @devices){
 	die;
 }
 
-open(MKCFG, ">", "compile/obj/Makefile.config");
+mkdir("compile/usr");
+mkdir("compile/usr/obj");
+mkdir("compile/usr/obj/sys");
+
+open(MKCFG, ">", "compile/usr/obj/Makefile.config");
 foreach my $makeoption (sort { $a cmp $b } keys(%makeoptions)){
 	print(MKCFG "$makeoption = $makeoptions{$makeoption}\n");
 }
@@ -207,13 +211,13 @@ foreach my $option (sort { $a cmp $b } keys(%options)){
 }
 close(MKCFG);
 
-open(FILES, ">", "compile/obj/files.kernel");
+open(FILES, ">", "compile/usr/obj/files.kernel");
 close(FILES);
 foreach my $file (@files){
-	system("echo \"$file\" | ./tools/makedep.sh sys >> compile/obj/files.kernel");
+	system("echo \"$file\" | ./tools/makedep.sh sys >> compile/usr/obj/files.kernel");
 }
 
-open(IOCONF, ">", "compile/obj/sys/ioconf.c");
+open(IOCONF, ">", "compile/usr/obj/sys/ioconf.c");
 print(IOCONF "#include <sys/device.h>\n");
 print(IOCONF "#include <sys/types.h>\n");
 print(IOCONF "\n");
@@ -248,7 +252,7 @@ print(IOCONF "	}\n");
 print(IOCONF "};\n");
 close(IOCONF);
 
-open(OSINFO, ">", "compile/obj/sys/osinfo.c");
+open(OSINFO, ">", "compile/usr/obj/sys/osinfo.c");
 print(OSINFO "#include <sys/osinfo.h>\n");
 print(OSINFO "\n");
 print(OSINFO "const char* os_ident = \"$ident\";\n");
