@@ -45,6 +45,8 @@ struct tty_ops {
 #define TTY_FLUSH_INPUT	 0x01
 #define TTY_FLUSH_OUTPUT 0x02
 
+struct proc;
+
 struct tty {
 	struct device* device;
 	dev_t	       dev;
@@ -70,6 +72,8 @@ struct tty {
 
 	unsigned int state;
 	unsigned int open_count;
+
+	struct proc* sigproc;
 
 	unsigned int out_reserved;
 };

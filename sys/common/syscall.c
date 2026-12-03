@@ -100,6 +100,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_getcwd((char*)args->arg1, (size_t)args->arg2);
 	case SYS_pipe:
 		return sys_pipe((int*)args->arg1);
+	case SYS_sigreturn:
+		return sys_sigreturn();
 	default:
 		return -ENOSYS;
 	}
@@ -111,4 +113,6 @@ void syscall_dispatch(struct iregs* iregs) {
 	_syscall_args(iregs, &args);
 
 	_syscall_return(iregs, (reg_t)syscall_call(&args, iregs));
+
+	if(args.number != SYS_sigreturn) signal_deliver(iregs);
 }

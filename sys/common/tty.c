@@ -1,4 +1,6 @@
 #include <sys/tty.h>
+#include <sys/proc.h>
+#include <signal.h>
 #include <sys/ttydev.h>
 #include <sys/termios.h>
 #include <sys/device.h>
@@ -120,7 +122,7 @@ void tty_init(struct tty* tty, const struct tty_ops* ops) {
 	tty->termios.c_iflag = ICRNL;
 	tty->termios.c_oflag = OPOST | ONLCR;
 	tty->termios.c_cflag = CREAD | CS8;
-	tty->termios.c_lflag = ICANON | ECHO | ECHOE;
+	tty->termios.c_lflag = ICANON | ECHO | ECHOE | ISIG;
 
 	tty->termios.c_cc[VERASE] = 0x7f;
 	tty->termios.c_cc[VKILL]  = 0x15;
@@ -139,6 +141,7 @@ int tty_open(struct tty* tty, int flags, int mode) {
 	if(tty->open_count == 0) tty->state |= TS_ISOPEN;
 
 	tty->open_count++;
+	tty->sigproc = proc_current();
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
 	return 0;
@@ -207,6 +210,12 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 			if((flags & O_NONBLOCK) || (!canonical && minimum == 0)) break;
 
 			waiter_sleep(&tty->rwait, &tty->lock, irq);
+
+			if(signal_pending_eintr(proc_current())) {
+				spinlock_unlock_irqrestore(&tty->lock, irq);
+				st = EINTR;
+				goto done;
+			}
 
 			canonical = (tty->termios.c_lflag & ICANON) != 0;
 			q	  = canonical ? &tty->canq : &tty->rawq;
@@ -438,6 +447,34 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 		if(iflag & ICRNL) c = '\n';
 	} else if(c == '\n' && (iflag & INLCR)) {
 		c = '\r';
+	}
+
+	if(lflag & ISIG) {
+		int sig;
+
+		sig = 0;
+
+		if(c == tty->termios.c_cc[VINTR] && tty->termios.c_cc[VINTR] != _POSIX_VDISABLE)
+			sig = SIGINT;
+		else if(c == tty->termios.c_cc[VQUIT] && tty->termios.c_cc[VQUIT] != _POSIX_VDISABLE)
+			sig = SIGQUIT;
+		else if(c == tty->termios.c_cc[VSUSP] && tty->termios.c_cc[VSUSP] != _POSIX_VDISABLE)
+			sig = SIGTSTP;
+
+		if(sig != 0) {
+			thread_t* reader;
+			proc_t*	  target;
+
+			reader = tty->rwait.head;
+			target = reader != NULL ? reader->proc : tty->sigproc;
+
+			spinlock_unlock_irqrestore(&tty->lock, irq);
+
+			if(target != NULL) proc_post_signal(target, sig);
+
+			tty_flush(tty, TTY_FLUSH_INPUT);
+			return;
+		}
 	}
 
 	if(iflag & IXON) {

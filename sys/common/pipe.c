@@ -1,4 +1,5 @@
 #include <sys/pipe.h>
+#include <sys/proc.h>
 #include <sys/errno.h>
 #include <sys/spinlock.h>
 #include <sys/uio.h>
@@ -90,6 +91,11 @@ int pipe_read(pipe_t* pipe, struct uio* uio) {
 		}
 
 		waiter_sleep(&pipe->rwait, &pipe->lock, flags);
+
+		if(signal_pending_eintr(proc_current())) {
+			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			return -EINTR;
+		}
 	}
 
 	n = pipe->count;

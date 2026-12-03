@@ -40,6 +40,7 @@
 #define SYS_chdir     33
 #define SYS_getcwd    34
 #define SYS_pipe      35
+#define SYS_sigreturn 36
 
 #define HALLOC_UNIT 4096
 
