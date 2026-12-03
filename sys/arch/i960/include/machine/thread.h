@@ -31,7 +31,7 @@ struct thread_context {
 struct vfork_context {
 	unsigned int n;
 	unsigned int frame[VFORK_MAX_FRAMES];
-	unsigned int rip[VFORK_MAX_FRAMES];
+	unsigned int hdr[VFORK_MAX_FRAMES][3];
 };
 
 #endif

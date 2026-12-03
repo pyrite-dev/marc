@@ -77,8 +77,10 @@ void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
 	while(ctx->n < VFORK_MAX_FRAMES) {
 		if(f == 0 || (f & 15) != 0) break;
 
-		ctx->frame[ctx->n] = f;
-		ctx->rip[ctx->n]   = *(unsigned int*)(f + 8);
+		ctx->frame[ctx->n]  = f;
+		ctx->hdr[ctx->n][0] = *(unsigned int*)(f + 0);
+		ctx->hdr[ctx->n][1] = *(unsigned int*)(f + 4);
+		ctx->hdr[ctx->n][2] = *(unsigned int*)(f + 8);
 		ctx->n++;
 
 		next = *(unsigned int*)f;
@@ -94,6 +96,8 @@ void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
 	(void)thread_ctx;
 
 	for(i = 0; i < ctx->n; i++) {
-		*(unsigned int*)(ctx->frame[i] + 8) = ctx->rip[i];
+		*(unsigned int*)(ctx->frame[i] + 0) = ctx->hdr[i][0];
+		*(unsigned int*)(ctx->frame[i] + 4) = ctx->hdr[i][1];
+		*(unsigned int*)(ctx->frame[i] + 8) = ctx->hdr[i][2];
 	}
 }
