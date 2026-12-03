@@ -248,10 +248,13 @@ static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) 
 	return file;
 }
 
-int sys_open(const char* path, int flags) {
+int sys_open(const char* path, int flags, mode_t mode) {
 	char	      name[128];
+	char	      base[DIRENT_NAME_MAX];
 	struct vnode* vnode;
+	struct vnode* dir;
 	struct file*  file;
+	proc_t*	      proc;
 	int	      error;
 	int	      fd;
 
@@ -261,7 +264,39 @@ int sys_open(const char* path, int flags) {
 	if(error != 0) return -error;
 
 	error = vfs_lookup(name, &vnode);
-	if(error != 0) return -error;
+	if(error == ENOENT && (flags & O_CREAT)) {
+		error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+		if(error != 0) return -error;
+
+		if(dir->ops == NULL || dir->ops->create == NULL) {
+			vnode_put(dir);
+			return -EROFS;
+		}
+
+		proc = proc_current();
+		if(proc != NULL) mode &= ~proc->umask;
+
+		error = dir->ops->create(dir, base, mode, &vnode);
+
+		vnode_put(dir);
+
+		if(error != 0) return -error;
+	} else if(error != 0) {
+		return -error;
+	}
+
+	if((flags & O_TRUNC) && vnode->type == VNODE_REG && (flags & 3) != O_RDONLY) {
+		if(vnode->ops == NULL || vnode->ops->truncate == NULL) {
+			vnode_put(vnode);
+			return -EROFS;
+		}
+
+		error = vnode->ops->truncate(vnode, 0);
+		if(error != 0) {
+			vnode_put(vnode);
+			return -error;
+		}
+	}
 
 	file = file_open_vnode(vnode, flags, &error);
 	if(file == NULL) {
@@ -534,6 +569,12 @@ int sys_write(int fd, const void* buffer, size_t count) {
 		if(file->vnode->ops == NULL || file->vnode->ops->write == NULL) {
 			file_put(file);
 			return -EROFS;
+		}
+
+		if(file->flags & O_APPEND) {
+			off_t size;
+
+			if(file->vnode->ops->size != NULL && file->vnode->ops->size(file->vnode, &size) == 0) file->offset = size;
 		}
 
 		iov.iov_base = (void*)buffer;
@@ -859,6 +900,389 @@ int sys_umount(const char* path) {
 	if(error != 0) return -error;
 
 	error = vfs_umount(pathbuf);
+
+	return -error;
+}
+
+static int vnode_stat(struct vnode* vnode, struct stat* stat) {
+	if(vnode->ops != NULL && vnode->ops->getattr != NULL) return vnode->ops->getattr(vnode, stat);
+
+	memset(stat, 0, sizeof(*stat));
+
+	stat->st_nlink = 1;
+
+	switch(vnode->type) {
+	case VNODE_REG:
+		stat->st_mode = S_IFREG | 0644;
+		break;
+	case VNODE_DIR:
+		stat->st_mode = S_IFDIR | 0755;
+		break;
+	case VNODE_CHR:
+		stat->st_mode = S_IFCHR | 0666;
+		stat->st_rdev = vnode->data.dev;
+		stat->st_ino  = vnode->data.dev;
+		break;
+	case VNODE_BLK:
+		stat->st_mode = S_IFBLK | 0666;
+		stat->st_rdev = vnode->data.dev;
+		stat->st_ino  = vnode->data.dev;
+		break;
+	default:
+		stat->st_mode = 0;
+		break;
+	}
+
+	if(vnode->ops != NULL && vnode->ops->size != NULL) vnode->ops->size(vnode, &stat->st_size);
+
+	return 0;
+}
+
+int sys_stat(const char* path, struct stat* buf) {
+	char	      name[128];
+	struct vnode* vnode;
+	struct stat   stat;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	error = vnode_stat(vnode, &stat);
+
+	vnode_put(vnode);
+
+	if(error != 0) return -error;
+
+	error = copyout(buf, &stat, sizeof(stat));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_fstat(int fd, struct stat* buf) {
+	struct file* file = file_get(fd);
+	struct stat  stat;
+	int	     error;
+
+	if(file == NULL) return -EBADF;
+
+	memset(&stat, 0, sizeof(stat));
+
+	if(file->vnode != NULL) {
+		error = vnode_stat(file->vnode, &stat);
+	} else {
+		off_t size;
+
+		stat.st_mode  = (file->is_block ? S_IFBLK : S_IFCHR) | 0666;
+		stat.st_nlink = 1;
+		stat.st_ino   = file->dev;
+		stat.st_rdev  = file->dev;
+
+		if(file_device_size(file, &size) == 0) stat.st_size = size;
+
+		error = 0;
+	}
+
+	file_put(file);
+
+	if(error != 0) return -error;
+
+	error = copyout(buf, &stat, sizeof(stat));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_unlink(const char* path) {
+	char	      name[128];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* dir;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+	if(error != 0) return -error;
+
+	if(dir->ops == NULL || dir->ops->remove == NULL) {
+		vnode_put(dir);
+		return -EROFS;
+	}
+
+	error = dir->ops->remove(dir, base);
+
+	vnode_put(dir);
+
+	return -error;
+}
+
+int sys_mkdir(const char* path, mode_t mode) {
+	char	      name[128];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* dir;
+	struct vnode* vnode;
+	proc_t*	      proc;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+	if(error != 0) return -error;
+
+	if(dir->ops == NULL || dir->ops->mkdir == NULL) {
+		vnode_put(dir);
+		return -EROFS;
+	}
+
+	proc = proc_current();
+	if(proc != NULL) mode &= ~proc->umask;
+
+	error = dir->ops->mkdir(dir, base, mode, &vnode);
+
+	vnode_put(dir);
+
+	if(error != 0) return -error;
+
+	vnode_put(vnode);
+
+	return 0;
+}
+
+int sys_rmdir(const char* path) {
+	char	      name[128];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* dir;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+	if(error != 0) return -error;
+
+	if(dir->ops == NULL || dir->ops->rmdir == NULL) {
+		vnode_put(dir);
+		return -EROFS;
+	}
+
+	error = dir->ops->rmdir(dir, base);
+
+	vnode_put(dir);
+
+	return -error;
+}
+
+int sys_rename(const char* oldpath, const char* newpath) {
+	char	      oldname[128];
+	char	      newname[128];
+	char	      oldbase[DIRENT_NAME_MAX];
+	char	      newbase[DIRENT_NAME_MAX];
+	struct vnode* olddir;
+	struct vnode* newdir;
+	int	      error;
+
+	error = copyinstr(oldname, oldpath, sizeof(oldname), NULL);
+	if(error != 0) return -error;
+
+	error = copyinstr(newname, newpath, sizeof(newname), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(oldname, &olddir, oldbase, sizeof(oldbase));
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(newname, &newdir, newbase, sizeof(newbase));
+	if(error != 0) {
+		vnode_put(olddir);
+		return -error;
+	}
+
+	if(olddir->mount != newdir->mount) {
+		vnode_put(olddir);
+		vnode_put(newdir);
+		return -EXDEV;
+	}
+
+	if(olddir->ops == NULL || olddir->ops->rename == NULL) {
+		vnode_put(olddir);
+		vnode_put(newdir);
+		return -EROFS;
+	}
+
+	error = olddir->ops->rename(olddir, oldbase, newdir, newbase);
+
+	vnode_put(olddir);
+	vnode_put(newdir);
+
+	return -error;
+}
+
+/* TODO: permission bits */
+int sys_access(const char* path, int mode) {
+	char	      name[128];
+	struct vnode* vnode;
+	int	      error;
+
+	if(mode & ~(R_OK | W_OK | X_OK)) return -EINVAL;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	if((mode & W_OK) && vnode->type == VNODE_REG &&
+	   (vnode->ops == NULL || vnode->ops->write == NULL)) {
+		vnode_put(vnode);
+		return -EACCES;
+	}
+
+	vnode_put(vnode);
+
+	return 0;
+}
+
+static int path_canonicalize(const char* path, char* out, size_t out_size) {
+	const char* p;
+	char*	    o;
+
+	if(path[0] != '/') return EINVAL;
+
+	p = path;
+	o = out;
+
+	*o++ = '/';
+
+	while(*p != '\0') {
+		const char* start;
+		size_t	    len;
+
+		while(*p == '/') p++;
+		if(*p == '\0') break;
+
+		start = p;
+		while(*p != '\0' && *p != '/') p++;
+		len = (size_t)(p - start);
+
+		if(len == 1 && start[0] == '.') continue;
+
+		if(len == 2 && start[0] == '.' && start[1] == '.') {
+			if(o > out + 1) {
+				o--;
+				while(o > out + 1 && *(o - 1) != '/') o--;
+			}
+			continue;
+		}
+
+		if((size_t)(o - out) + len + 1 >= out_size) return ENAMETOOLONG;
+
+		memcpy(o, start, len);
+		o += len;
+		*o++ = '/';
+	}
+
+	if(o > out + 1) o--;
+	*o = '\0';
+
+	return 0;
+}
+
+int sys_chdir(const char* path) {
+	char	      name[128];
+	char	      joined[256];
+	char	      canon[256];
+	proc_t*	      proc;
+	struct vnode* vnode;
+	int	      error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	if(name[0] == '\0') return -ENOENT;
+
+	if(name[0] == '/') {
+		if(strlen(name) >= sizeof(joined)) return -ENAMETOOLONG;
+		strcpy(joined, name);
+	} else {
+		if(strlen(proc->cwd) + 1 + strlen(name) >= sizeof(joined)) return -ENAMETOOLONG;
+		strcpy(joined, proc->cwd);
+		if(strcmp(joined, "/") != 0) strcat(joined, "/");
+		strcat(joined, name);
+	}
+
+	error = path_canonicalize(joined, canon, sizeof(canon));
+	if(error != 0) return -error;
+
+	error = vfs_lookup(canon, &vnode);
+	if(error != 0) return -error;
+
+	if(vnode->type != VNODE_DIR) {
+		vnode_put(vnode);
+		return -ENOTDIR;
+	}
+
+	vnode_put(vnode);
+
+	if(strlen(canon) >= sizeof(proc->cwd)) return -ENAMETOOLONG;
+
+	strcpy(proc->cwd, canon);
+
+	return 0;
+}
+
+int sys_getcwd(char* buf, size_t size) {
+	proc_t* proc = proc_current();
+	size_t	len;
+	int	error;
+
+	if(proc == NULL) return -ESRCH;
+
+	len = strlen(proc->cwd) + 1;
+
+	if(size < len) return -ERANGE;
+
+	error = copyout(buf, proc->cwd, len);
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_ftruncate(int fd, off_t length) {
+	struct file* file = file_get(fd);
+	int	     error;
+
+	if(file == NULL) return -EBADF;
+
+	if(length < 0) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if((file->flags & 3) == O_RDONLY) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if(file->vnode == NULL || file->vnode->type != VNODE_REG) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if(file->vnode->ops == NULL || file->vnode->ops->truncate == NULL) {
+		file_put(file);
+		return -EROFS;
+	}
+
+	error = file->vnode->ops->truncate(file->vnode, length);
+
+	file_put(file);
 
 	return -error;
 }

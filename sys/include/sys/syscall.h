@@ -3,31 +3,41 @@
 
 struct syscall_args;
 
-#define SYS_syscall  0
-#define SYS_exit     1
-#define SYS_fork     2
-#define SYS_vfork    3
-#define SYS_getpid   4
-#define SYS_wait     5
-#define SYS_waitpid  6
-#define SYS_exec     7
-#define SYS_read     8
-#define SYS_write    9
-#define SYS_seek     10
-#define SYS_ioctl    11
-#define SYS_open     12
-#define SYS_close    13
-#define SYS_getdents 14
-#define SYS_mount    15
-#define SYS_umount   16
-#define SYS_brk	     17
-#define SYS_halloc   18
-#define SYS_dup2     19
-#define SYS_fcntl    20
-#define SYS_signal   21
-#define SYS_umask    22
-#define SYS_times    23
-#define SYS_kill     24
+#define SYS_syscall   0
+#define SYS_exit      1
+#define SYS_fork      2
+#define SYS_vfork     3
+#define SYS_getpid    4
+#define SYS_wait      5
+#define SYS_waitpid   6
+#define SYS_exec      7
+#define SYS_read      8
+#define SYS_write     9
+#define SYS_seek      10
+#define SYS_ioctl     11
+#define SYS_open      12
+#define SYS_close     13
+#define SYS_getdents  14
+#define SYS_mount     15
+#define SYS_umount    16
+#define SYS_brk	      17
+#define SYS_halloc    18
+#define SYS_dup2      19
+#define SYS_fcntl     20
+#define SYS_signal    21
+#define SYS_umask     22
+#define SYS_times     23
+#define SYS_kill      24
+#define SYS_unlink    25
+#define SYS_mkdir     26
+#define SYS_rmdir     27
+#define SYS_rename    28
+#define SYS_ftruncate 29
+#define SYS_stat      30
+#define SYS_fstat     31
+#define SYS_access    32
+#define SYS_chdir     33
+#define SYS_getcwd    34
 
 #define HALLOC_UNIT 4096
 

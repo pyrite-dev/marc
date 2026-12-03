@@ -20,6 +20,7 @@ enum vtype {
 
 #include <sys/cdefs.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 
 #include <stddef.h>
 
@@ -48,6 +49,13 @@ struct vnode_ops {
 	int (*read)(struct vnode* vnode, struct uio* uio);
 	int (*write)(struct vnode* vnode, struct uio* uio);
 	int (*size)(struct vnode* vnode, off_t* size);
+	int (*create)(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
+	int (*mkdir)(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
+	int (*remove)(struct vnode* dir, const char* name);
+	int (*rmdir)(struct vnode* dir, const char* name);
+	int (*rename)(struct vnode* dir, const char* name, struct vnode* newdir, const char* newname);
+	int (*truncate)(struct vnode* vnode, off_t size);
+	int (*getattr)(struct vnode* vnode, struct stat* stat);
 };
 
 struct mount {
@@ -75,6 +83,7 @@ __BEGIN_EXTERN_C__
 #ifdef __KERNEL__
 void vfs_init(void);
 int  vfs_lookup(const char* path, struct vnode** result);
+int  vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size);
 
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount);
 void	      vnode_get(struct vnode* vnode);

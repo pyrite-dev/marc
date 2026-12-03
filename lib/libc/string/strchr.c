@@ -6,5 +6,7 @@ char* strchr(const char* s1, int c) {
 		s1++;
 	}
 
+	if(c == '\0') return (char*)s1;
+
 	return NULL;
 }

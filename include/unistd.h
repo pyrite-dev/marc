@@ -18,9 +18,16 @@ pid_t vfork(void);
 int   execve(const char* path, char* const* argv, char* const* envp);
 int   execv(const char* path, char* const* argv);
 
-int close(int fd);
-int dup2(int oldfd, int newfd);
-int isatty(int fd);
+int   close(int fd);
+int   dup2(int oldfd, int newfd);
+int   isatty(int fd);
+int   unlink(const char* path);
+int   rmdir(const char* path);
+int   rename(const char* oldpath, const char* newpath);
+int   ftruncate(int fd, off_t length);
+int   chdir(const char* path);
+char* getcwd(char* buf, size_t size);
+int   access(const char* path, int mode);
 
 ssize_t read(int fd, void* buf, size_t count);
 ssize_t write(int fd, const void* buf, size_t count);

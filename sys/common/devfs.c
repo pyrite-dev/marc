@@ -9,13 +9,38 @@
 
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result);
 static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
+static int devfs_getattr(struct vnode* vnode, struct stat* stat);
 
 static const struct vnode_ops devfs_ops = {
     devfs_lookup,
     devfs_readdir,
     NULL,
     NULL,
-    NULL};
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    devfs_getattr};
+
+static int devfs_getattr(struct vnode* vnode, struct stat* stat) {
+	memset(stat, 0, sizeof(*stat));
+
+	stat->st_nlink = 1;
+
+	if(vnode->type == VNODE_DIR) {
+		stat->st_ino  = 2;
+		stat->st_mode = S_IFDIR | 0755;
+	} else {
+		stat->st_ino  = vnode->data.dev;
+		stat->st_rdev = vnode->data.dev;
+		stat->st_mode = (vnode->type == VNODE_BLK ? S_IFBLK : S_IFCHR) | 0666;
+	}
+
+	return 0;
+}
 
 static int devfs_mount(struct mount* mount, dev_t dev) {
 	struct vnode* vnode = vnode_alloc(VNODE_DIR, &devfs_ops, mount);

@@ -45,6 +45,7 @@ static proc_t* proc_alloc(void) {
 
 	proc->state = PROC_ALIVE;
 	proc->umask = 022;
+	strcpy(proc->cwd, "/");
 
 	return proc;
 }
@@ -401,6 +402,7 @@ int sys_vfork(struct iregs* iregs) {
 	child->vfork  = 1;
 
 	file_fork_proc(parent, child);
+	strcpy(child->cwd, parent->cwd);
 
 	proc_insert(child);
 

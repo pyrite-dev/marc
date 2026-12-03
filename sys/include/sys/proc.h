@@ -49,6 +49,7 @@ struct proc {
 	void*	  stack;
 
 	mode_t	     umask;
+	char	     cwd[128];
 	sig_t	     sighand[NSIG];
 	unsigned int sig_pending;
 };

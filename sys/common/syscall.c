@@ -53,7 +53,7 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 	case SYS_ioctl:
 		return sys_ioctl((int)args->arg1, (unsigned long)args->arg2, (void*)args->arg3);
 	case SYS_open:
-		return sys_open((const char*)args->arg1, (int)args->arg2);
+		return sys_open((const char*)args->arg1, (int)args->arg2, (mode_t)args->arg3);
 	case SYS_close:
 		return sys_close((int)args->arg1);
 	case SYS_getdents:
@@ -78,6 +78,26 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_times((struct tms*)args->arg1);
 	case SYS_kill:
 		return sys_kill((pid_t)args->arg1, (int)args->arg2);
+	case SYS_unlink:
+		return sys_unlink((const char*)args->arg1);
+	case SYS_mkdir:
+		return sys_mkdir((const char*)args->arg1, (mode_t)args->arg2);
+	case SYS_rmdir:
+		return sys_rmdir((const char*)args->arg1);
+	case SYS_rename:
+		return sys_rename((const char*)args->arg1, (const char*)args->arg2);
+	case SYS_ftruncate:
+		return sys_ftruncate((int)args->arg1, (off_t)args->arg2);
+	case SYS_stat:
+		return sys_stat((const char*)args->arg1, (struct stat*)args->arg2);
+	case SYS_fstat:
+		return sys_fstat((int)args->arg1, (struct stat*)args->arg2);
+	case SYS_access:
+		return sys_access((const char*)args->arg1, (int)args->arg2);
+	case SYS_chdir:
+		return sys_chdir((const char*)args->arg1);
+	case SYS_getcwd:
+		return sys_getcwd((char*)args->arg1, (size_t)args->arg2);
 	default:
 		return -ENOSYS;
 	}
