@@ -1,8 +1,10 @@
 #ifndef __SYS_UIO_H__
 #define __SYS_UIO_H__
 
-struct iovec;
-struct uio;
+#include <sys/cdefs.h>
+#include <sys/types.h>
+
+#include <stddef.h>
 
 enum uio_seg {
 	UIO_USERSPACE,
@@ -17,11 +19,6 @@ enum uio_rw {
 	UIO_READ = 0,
 	UIO_WRITE
 };
-
-#include <sys/cdefs.h>
-#include <sys/types.h>
-
-#include <stddef.h>
 
 struct iovec {
 	void*  iov_base;

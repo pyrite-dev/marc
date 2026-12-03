@@ -1,14 +1,11 @@
 #ifndef __SYS_VFS_H__
 #define __SYS_VFS_H__
 
-struct vnode;
-struct vnode_ops;
-struct uio;
-union vnode_data;
-union vnode_vfs;
-struct mount;
-struct vfs_ops;
-struct vfs;
+#include <sys/cdefs.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#include <stddef.h>
 
 enum vtype {
 	VNODE_NONE = 0,
@@ -17,12 +14,6 @@ enum vtype {
 	VNODE_BLK,
 	VNODE_REG
 };
-
-#include <sys/cdefs.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-
-#include <stddef.h>
 
 union vnode_data {
 	dev_t dev;
@@ -42,6 +33,8 @@ struct vnode {
 	union vnode_vfs		vfs; /* VFS data */
 	unsigned int		ref;
 };
+
+struct uio;
 
 struct vnode_ops {
 	int (*lookup)(struct vnode* dir, const char* name, struct vnode** result);

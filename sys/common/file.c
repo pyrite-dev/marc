@@ -2,6 +2,7 @@
 #include <sys/bdev.h>
 #include <sys/buf.h>
 #include <sys/cdev.h>
+#include <sys/pipe.h>
 #include <sys/device.h>
 #include <sys/errno.h>
 #include <sys/fcntl.h>
@@ -28,6 +29,8 @@ struct file {
 	off_t	     offset;
 
 	struct vnode* vnode;
+
+	pipe_t* pipe;
 
 	off_t	      cache_blkno;
 	int	      cache_valid;
@@ -137,6 +140,12 @@ static int file_block_fill(struct file* file, off_t blkno) {
 
 static void file_release(struct file* file) {
 	if(file->ref != 0) return;
+
+	if(file->pipe != NULL) {
+		pipe_detach(file->pipe, (file->flags & 3) == O_RDONLY);
+		free(file);
+		return;
+	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		/* nothing to close */
@@ -425,6 +434,83 @@ void file_fork_proc(proc_t* parent, proc_t* child) {
 	}
 }
 
+static struct file* file_alloc_pipe(pipe_t* pipe, int flags) {
+	struct file* file = malloc(sizeof(*file));
+
+	if(file == NULL) return NULL;
+
+	memset(file, 0, sizeof(*file));
+
+	file->flags = flags;
+	file->ref   = 1;
+	file->pipe  = pipe;
+
+	return file;
+}
+
+int sys_pipe(int* fds) {
+	pipe_t*	     pipe;
+	struct file* rfile;
+	struct file* wfile;
+	proc_t*	     proc;
+	int	     fds_k[2];
+	int	     error;
+
+	error = pipe_create(&pipe);
+	if(error != 0) return -error;
+
+	rfile = file_alloc_pipe(pipe, O_RDONLY);
+	if(rfile == NULL) {
+		free(pipe);
+		return -ENOMEM;
+	}
+	pipe_attach(pipe, 1);
+
+	wfile = file_alloc_pipe(pipe, O_WRONLY);
+	if(wfile == NULL) {
+		rfile->ref = 0;
+		file_release(rfile);
+		return -ENOMEM;
+	}
+	pipe_attach(pipe, 0);
+
+	fds_k[0] = file_fdalloc(rfile);
+	if(fds_k[0] < 0) {
+		error	   = fds_k[0];
+		rfile->ref = 0;
+		file_release(rfile);
+		wfile->ref = 0;
+		file_release(wfile);
+		return error;
+	}
+
+	fds_k[1] = file_fdalloc(wfile);
+	if(fds_k[1] < 0) {
+		error		      = fds_k[1];
+		proc		      = file_current();
+		proc->files[fds_k[0]] = NULL;
+		rfile->ref	      = 0;
+		file_release(rfile);
+		wfile->ref = 0;
+		file_release(wfile);
+		return error;
+	}
+
+	error = copyout(fds, fds_k, sizeof(fds_k));
+	if(error != 0) {
+		proc		      = file_current();
+		proc->files[fds_k[0]] = NULL;
+		proc->files[fds_k[1]] = NULL;
+		rfile->ref	      = 0;
+		file_release(rfile);
+		wfile->ref = 0;
+		file_release(wfile);
+		return -error;
+	}
+
+	return 0;
+}
+
 int sys_read(int fd, void* buffer, size_t count) {
 	struct file* file = file_get(fd);
 	int	     result;
@@ -439,6 +525,32 @@ int sys_read(int fd, void* buffer, size_t count) {
 	if((file->flags & 3) == O_WRONLY) {
 		file_put(file);
 		return -EBADF;
+	}
+
+	if(file->pipe != NULL) {
+		struct iovec iov;
+		struct uio   uio;
+		int	     error;
+
+		iov.iov_base = buffer;
+		iov.iov_len  = count;
+
+		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		error = pipe_read(file->pipe, &uio);
+
+		file->offset = uio.uio_offset;
+		result	     = (int)(count - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		file_put(file);
+
+		return result;
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
@@ -559,6 +671,32 @@ int sys_write(int fd, const void* buffer, size_t count) {
 	if((file->flags & 3) == O_RDONLY) {
 		file_put(file);
 		return -EBADF;
+	}
+
+	if(file->pipe != NULL) {
+		struct iovec iov;
+		struct uio   uio;
+		int	     error;
+
+		iov.iov_base = (void*)buffer;
+		iov.iov_len  = count;
+
+		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		error = pipe_write(file->pipe, &uio);
+
+		file->offset = uio.uio_offset;
+		result	     = (int)(count - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		file_put(file);
+
+		return result;
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
@@ -769,6 +907,11 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		return -ENOTTY;
 	}
 
+	if(file->pipe != NULL) {
+		file_put(file);
+		return -ENOTTY;
+	}
+
 	dir  = IOC_DIR(cmd);
 	plen = IOC_PLEN(cmd);
 
@@ -973,6 +1116,12 @@ int sys_fstat(int fd, struct stat* buf) {
 
 	if(file->vnode != NULL) {
 		error = vnode_stat(file->vnode, &stat);
+	} else if(file->pipe != NULL) {
+		stat.st_mode  = S_IFIFO | 0600;
+		stat.st_nlink = 1;
+		stat.st_size  = pipe_size(file->pipe);
+
+		error = 0;
 	} else {
 		off_t size;
 

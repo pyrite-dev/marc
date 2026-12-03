@@ -3,9 +3,6 @@
 
 typedef struct thread thread_t;
 
-struct thread;
-struct proc;
-
 enum THREAD_STATE {
 	THREAD_READY = 0,
 	THREAD_RUNNING,
@@ -19,6 +16,8 @@ enum THREAD_STATE {
 #include <machine/thread.h>
 
 #include <stddef.h>
+
+struct proc;
 
 struct thread {
 	int state;

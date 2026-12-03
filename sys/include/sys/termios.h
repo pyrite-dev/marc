@@ -1,8 +1,6 @@
 #ifndef __SYS_TERMIOS_H__
 #define __SYS_TERMIOS_H__
 
-struct termios;
-
 typedef unsigned int  tcflag_t;
 typedef unsigned int  speed_t;
 typedef unsigned char cc_t;

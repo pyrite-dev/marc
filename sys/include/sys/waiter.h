@@ -3,8 +3,6 @@
 
 typedef struct waiter waiter_t;
 
-struct waiter;
-
 #include <sys/cdefs.h>
 #include <sys/spinlock.h>
 #include <sys/thread.h>

@@ -1,16 +1,15 @@
 #ifndef __SYS_FILE_H__
 #define __SYS_FILE_H__
 
-struct file;
-struct proc;
-
-#define NFILE 32
-
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
 #include <stddef.h>
+
+#define NFILE 32
+
+struct proc;
 
 __BEGIN_EXTERN_C__
 
@@ -28,6 +27,7 @@ int sys_rename(const char* oldpath, const char* newpath);
 int sys_ftruncate(int fd, off_t length);
 int sys_stat(const char* path, struct stat* buf);
 int sys_fstat(int fd, struct stat* buf);
+int sys_pipe(int* fds);
 int sys_chdir(const char* path);
 int sys_getcwd(char* buf, size_t size);
 int sys_access(const char* path, int mode);

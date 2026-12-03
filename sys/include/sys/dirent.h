@@ -1,11 +1,9 @@
 #ifndef __SYS_DIRENT_H__
 #define __SYS_DIRENT_H__
 
-struct dirent;
+#include <sys/types.h>
 
 #define DIRENT_NAME_MAX 256
-
-#include <sys/types.h>
 
 struct dirent {
 	ino_t d_ino;

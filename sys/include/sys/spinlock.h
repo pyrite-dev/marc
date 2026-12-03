@@ -3,8 +3,6 @@
 
 typedef struct spinlock spinlock_t;
 
-struct spinlock;
-
 #include <sys/cdefs.h>
 #include <machine/interrupt.h>
 

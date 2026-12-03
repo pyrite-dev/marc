@@ -3,8 +3,6 @@
 
 typedef struct mutex mutex_t;
 
-struct mutex;
-
 #include <sys/cdefs.h>
 #include <sys/spinlock.h>
 #include <sys/waiter.h>

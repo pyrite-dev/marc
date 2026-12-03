@@ -1,8 +1,6 @@
 #ifndef __SYS_BDEV_H__
 #define __SYS_BDEV_H__
 
-struct bdevsw;
-
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/buf.h>

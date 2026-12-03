@@ -1,9 +1,8 @@
 #ifndef __SYS_DEVICE_H__
 #define __SYS_DEVICE_H__
 
-struct device;
-struct device_attach_args;
-struct device_driver;
+#include <sys/cdefs.h>
+#include <sys/types.h>
 
 enum DEVICE_LOCATOR {
 	DEVICE_LOCATOR_ADDR = 0,
@@ -45,8 +44,9 @@ enum DEVICE_LOCATOR {
 #define DEVICE_MINOR_ANY	  (0xffff)
 #define DEVICE_ERROR		  ((dev_t)(-1))
 
-#include <sys/cdefs.h>
-#include <sys/types.h>
+struct device_attach_args {
+	paddr_t locators[DEVICE_LOCATOR_COUNT];
+};
 
 struct device {
 	char*	     name;
@@ -64,10 +64,6 @@ struct device {
 	paddr_t locators[DEVICE_LOCATOR_COUNT];
 
 	void* softc;
-};
-
-struct device_attach_args {
-	paddr_t locators[DEVICE_LOCATOR_COUNT];
 };
 
 struct device_driver {

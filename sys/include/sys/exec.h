@@ -1,8 +1,6 @@
 #ifndef __SYS_EXEC_H__
 #define __SYS_EXEC_H__
 
-struct exec_ctx;
-
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/vfs.h>
