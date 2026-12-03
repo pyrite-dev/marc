@@ -3,10 +3,12 @@
 
 #include <sys/cdefs.h>
 #include <sys/fcntl.h>
+#include <sys/types.h>
 
 __BEGIN_EXTERN_C__
 
-int open(const char* pathname, int flags);
+int open(const char* pathname, int flags, ...);
+int creat(const char* pathname, mode_t mode);
 int fcntl(int fd, int cmd, int arg);
 
 __END_EXTERN_C__

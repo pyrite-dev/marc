@@ -1,13 +1,14 @@
 #include <string.h>
 
 char* strrchr(const char* s1, int c) {
-	size_t n = strlen(s1);
+	const char* last = NULL;
 
-	s1 += n;
-	while(n--) {
-		if(*s1 == c) return (char*)s1;
-		s1--;
+	while(*s1 != '\0') {
+		if(*s1 == c) last = s1;
+		s1++;
 	}
 
-	return NULL;
+	if(c == '\0') return (char*)s1;
+
+	return (char*)last;
 }

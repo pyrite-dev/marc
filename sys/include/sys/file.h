@@ -8,6 +8,7 @@ struct proc;
 
 #include <sys/cdefs.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 
 #include <stddef.h>
 
@@ -18,8 +19,18 @@ void file_init(void);
 void file_close_proc(struct proc* proc);
 void file_fork_proc(struct proc* parent, struct proc* child);
 
-int sys_open(const char* path, int flags);
+int sys_open(const char* path, int flags, mode_t mode);
 int sys_close(int fd);
+int sys_unlink(const char* path);
+int sys_mkdir(const char* path, mode_t mode);
+int sys_rmdir(const char* path);
+int sys_rename(const char* oldpath, const char* newpath);
+int sys_ftruncate(int fd, off_t length);
+int sys_stat(const char* path, struct stat* buf);
+int sys_fstat(int fd, struct stat* buf);
+int sys_chdir(const char* path);
+int sys_getcwd(char* buf, size_t size);
+int sys_access(const char* path, int mode);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
 int sys_read(int fd, void* buffer, size_t count);

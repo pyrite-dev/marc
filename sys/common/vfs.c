@@ -4,6 +4,7 @@
 #include <sys/ext2.h>
 #include <sys/dirent.h>
 #include <sys/errno.h>
+#include <sys/proc.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -11,10 +12,21 @@
 
 static int rootfs_lookup(struct vnode* dir, const char* name, struct vnode** result);
 static int rootfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
+static int rootfs_getattr(struct vnode* vnode, struct stat* stat);
 
 static const struct vnode_ops rootfs_ops = {
     rootfs_lookup,
-    rootfs_readdir};
+    rootfs_readdir,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    rootfs_getattr};
 
 static struct vnode* rootfs_root;
 static struct vnode* rootfs_dev;
@@ -101,6 +113,21 @@ static int rootfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, cha
 	return 0;
 }
 
+static int rootfs_getattr(struct vnode* vnode, struct stat* stat) {
+	memset(stat, 0, sizeof(*stat));
+
+	stat->st_mode  = S_IFDIR | 0755;
+	stat->st_nlink = 1;
+
+	if(vnode == rootfs_root) stat->st_ino = 1;
+	else if(vnode == rootfs_dev)
+		stat->st_ino = 2;
+	else if(vnode == rootfs_mnt)
+		stat->st_ino = 3;
+
+	return 0;
+}
+
 void vfs_init(void) {
 	rootfs_root = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
 	rootfs_dev  = vnode_alloc(VNODE_DIR, &rootfs_ops, NULL);
@@ -124,14 +151,39 @@ static struct vnode* vfs_cross_mount(struct vnode* vnode) {
 
 #define VFS_LOOKUP_MAX_DEPTH 64
 
+static int vfs_resolve_path(const char* path, char* resolved, size_t resolved_size) {
+	proc_t* proc;
+
+	if(path[0] == '/') {
+		if(strlen(path) >= resolved_size) return ENAMETOOLONG;
+		strcpy(resolved, path);
+		return 0;
+	}
+
+	proc = proc_current();
+	if(proc == NULL) return ENOENT;
+
+	if(strlen(proc->cwd) + 1 + strlen(path) >= resolved_size) return ENAMETOOLONG;
+
+	strcpy(resolved, proc->cwd);
+	if(strcmp(resolved, "/") != 0) strcat(resolved, "/");
+	strcat(resolved, path);
+
+	return 0;
+}
+
 int vfs_lookup(const char* path, struct vnode** result) {
 	struct vnode* parents[VFS_LOOKUP_MAX_DEPTH];
 	struct vnode* current;
 	const char*   p;
+	char	      resolved[256];
 	int	      depth = 0;
 	int	      error;
 
-	if(path[0] != '/') return ENOENT;
+	error = vfs_resolve_path(path, resolved, sizeof(resolved));
+	if(error != 0) return error;
+
+	path = resolved;
 
 	current = rootfs_root;
 	vnode_get(current);
@@ -205,6 +257,46 @@ out:
 	while(depth > 0) vnode_put(parents[--depth]);
 
 	return error;
+}
+
+int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size) {
+	char	    dirbuf[256];
+	const char* slash;
+	size_t	    dirlen;
+	size_t	    namelen;
+	int	    error;
+
+	if(path[0] != '/') return ENOENT;
+
+	slash = strrchr(path, '/');
+	if(slash == NULL) return ENOENT;
+
+	dirlen	= (size_t)(slash - path);
+	namelen = strlen(slash + 1);
+
+	if(namelen == 0) return EINVAL;
+	if(namelen >= name_size || namelen >= DIRENT_NAME_MAX) return ENAMETOOLONG;
+	if(dirlen >= sizeof(dirbuf)) return ENAMETOOLONG;
+
+	if(dirlen == 0) {
+		dirbuf[0] = '/';
+		dirbuf[1] = '\0';
+	} else {
+		memcpy(dirbuf, path, dirlen);
+		dirbuf[dirlen] = '\0';
+	}
+
+	memcpy(name, slash + 1, namelen + 1);
+
+	error = vfs_lookup(dirbuf, parent);
+	if(error != 0) return error;
+
+	if((*parent)->type != VNODE_DIR) {
+		vnode_put(*parent);
+		return ENOTDIR;
+	}
+
+	return 0;
 }
 
 static struct vfs vfs_list[] = {
