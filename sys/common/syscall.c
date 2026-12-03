@@ -4,6 +4,7 @@
 #include <sys/interrupt.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
+#include <sys/times.h>
 #include <machine/syscall.h>
 
 #include <stddef.h>
@@ -65,6 +66,18 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_brk((void*)args->arg1);
 	case SYS_halloc:
 		return sys_halloc((int)args->arg1);
+	case SYS_dup2:
+		return sys_dup2((int)args->arg1, (int)args->arg2);
+	case SYS_fcntl:
+		return sys_fcntl((int)args->arg1, (int)args->arg2, (int)args->arg3);
+	case SYS_signal:
+		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
+	case SYS_umask:
+		return sys_umask((mode_t)args->arg1);
+	case SYS_times:
+		return sys_times((struct tms*)args->arg1);
+	case SYS_kill:
+		return sys_kill((pid_t)args->arg1, (int)args->arg2);
 	default:
 		return -ENOSYS;
 	}

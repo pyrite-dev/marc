@@ -297,6 +297,63 @@ int sys_close(int fd) {
 	return 0;
 }
 
+int sys_dup2(int oldfd, int newfd) {
+	proc_t*	     proc = file_current();
+	struct file* file;
+	struct file* old;
+
+	if(proc == NULL) return -EBADF;
+	if(oldfd < 0 || oldfd >= NFILE) return -EBADF;
+	if(newfd < 0 || newfd >= NFILE) return -EBADF;
+
+	file = proc->files[oldfd];
+	if(file == NULL) return -EBADF;
+
+	if(oldfd == newfd) return newfd;
+
+	old = proc->files[newfd];
+	if(old != NULL) {
+		proc->files[newfd] = NULL;
+
+		file_put(old);
+		file_release(old);
+	}
+
+	proc->files[newfd] = file;
+	file->ref++;
+
+	return newfd;
+}
+
+int sys_fcntl(int fd, int cmd, int arg) {
+	proc_t*	     proc = file_current();
+	struct file* file;
+	int	     newfd;
+
+	if(proc == NULL) return -EBADF;
+
+	switch(cmd) {
+	case F_DUPFD:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+		if(arg < 0 || arg >= NFILE) return -EINVAL;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+
+		for(newfd = arg; newfd < NFILE; newfd++) {
+			if(proc->files[newfd] == NULL) {
+				proc->files[newfd] = file;
+				file->ref++;
+				return newfd;
+			}
+		}
+
+		return -EMFILE;
+	default:
+		return -EINVAL;
+	}
+}
+
 void file_close_proc(proc_t* proc) {
 	int fd;
 

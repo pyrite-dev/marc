@@ -22,6 +22,12 @@ struct syscall_args;
 #define SYS_umount   16
 #define SYS_brk	     17
 #define SYS_halloc   18
+#define SYS_dup2     19
+#define SYS_fcntl    20
+#define SYS_signal   21
+#define SYS_umask    22
+#define SYS_times    23
+#define SYS_kill     24
 
 #define HALLOC_UNIT 4096
 
