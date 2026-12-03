@@ -20,6 +20,8 @@ void file_fork_proc(struct proc* parent, struct proc* child);
 
 int sys_open(const char* path, int flags);
 int sys_close(int fd);
+int sys_dup2(int oldfd, int newfd);
+int sys_fcntl(int fd, int cmd, int arg);
 int sys_read(int fd, void* buffer, size_t count);
 int sys_write(int fd, const void* buffer, size_t count);
 int sys_lseek(int fd, off_t offset, int whence);

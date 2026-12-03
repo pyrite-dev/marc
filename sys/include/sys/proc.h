@@ -13,6 +13,8 @@ struct hchunk;
 #include <sys/types.h>
 #include <machine/regs.h>
 
+#include <signal.h>
+
 #define PROC_ALIVE  0
 #define PROC_ZOMBIE 1
 
@@ -45,6 +47,10 @@ struct proc {
 	hchunk_t* hchunks;
 	void*	  old_image;
 	void*	  stack;
+
+	mode_t	     umask;
+	sig_t	     sighand[NSIG];
+	unsigned int sig_pending;
 };
 
 struct hchunk {
@@ -76,6 +82,9 @@ int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);
 int  sys_exec(const char* path, char* const* argv, char* const* envp);
+int  sys_signal(int sig, sig_t handler);
+int  sys_kill(pid_t pid, int sig);
+int  sys_umask(mode_t mask);
 #endif
 
 __END_EXTERN_C__

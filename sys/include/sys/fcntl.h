@@ -6,4 +6,6 @@
 #define O_RDWR	   0x02
 #define O_NONBLOCK 0x04
 
+#define F_DUPFD 0
+
 #endif

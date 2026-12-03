@@ -43,6 +43,7 @@ static proc_t* proc_alloc(void) {
 	waiter_init(&proc->vforkwait);
 
 	proc->state = PROC_ALIVE;
+	proc->umask = 022;
 
 	return proc;
 }
@@ -420,4 +421,60 @@ int sys_getpid(void) {
 	if((proc = proc_current()) != NULL) return proc->pid;
 
 	return 0;
+}
+
+int sys_signal(int sig, sig_t handler) {
+	proc_t* proc;
+	sig_t	old;
+
+	if(sig <= 0 || sig >= NSIG) return -EINVAL;
+	if(sig == SIGKILL || sig == SIGSTOP) return -EINVAL;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	old		   = proc->sighand[sig];
+	proc->sighand[sig] = handler;
+
+	return (int)old;
+}
+
+int sys_kill(pid_t pid, int sig) {
+	proc_t*	     target;
+	intr_flags_t flags;
+	int	     found;
+
+	if(sig < 0 || sig >= NSIG) return -EINVAL;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	found  = 0;
+	target = NULL;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(target->pid == pid) {
+			found = 1;
+			break;
+		}
+	}
+
+	if(found && sig != 0) target->sig_pending |= (1U << sig);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(!found) return -ESRCH;
+
+	return 0;
+}
+
+int sys_umask(mode_t mask) {
+	proc_t* proc;
+	mode_t	old;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	old	    = proc->umask;
+	proc->umask = mask & 0777;
+
+	return old;
 }

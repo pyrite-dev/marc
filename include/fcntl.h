@@ -7,6 +7,7 @@
 __BEGIN_EXTERN_C__
 
 int open(const char* pathname, int flags);
+int fcntl(int fd, int cmd, int arg);
 
 __END_EXTERN_C__
 
