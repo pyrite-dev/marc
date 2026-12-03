@@ -13,6 +13,8 @@
 #define EXEC_STACK_SIZE 4096
 #define EXEC_MAX_ARGS	32
 #define EXEC_ARG_BYTES	1024
+#define EXEC_MAX_ENV	32
+#define EXEC_ENV_BYTES	1024
 
 int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 	struct iovec iov;
@@ -52,19 +54,24 @@ static int (*const exec_backends[])(struct exec_ctx*) = {
     NULL,
 };
 
-int sys_exec(const char* path, char* const* argv) {
+int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	struct exec_ctx ctx;
 	struct vnode*	vnode;
 	proc_t*		proc;
 	thread_t*	thread;
 	char		pathbuf[128];
 	char*		kargv[EXEC_MAX_ARGS + 1];
+	char*		kenvp[EXEC_MAX_ENV + 1];
 	char*		argbuf;
+	char*		envbuf;
 	char*		stack_lo;
 	char*		strings;
 	char**		new_argv;
+	char**		new_envp;
 	size_t		argbytes;
+	size_t		envbytes;
 	int		argc;
+	int		envc;
 	int		i;
 	int		error;
 
@@ -78,6 +85,9 @@ int sys_exec(const char* path, char* const* argv) {
 	argc	 = 0;
 	argbytes = 0;
 	argbuf	 = NULL;
+	envc	 = 0;
+	envbytes = 0;
+	envbuf	 = NULL;
 	if(argv != NULL) {
 		argbuf = malloc(EXEC_ARG_BYTES);
 		if(argbuf == NULL) return -ENOMEM;
@@ -104,15 +114,46 @@ int sys_exec(const char* path, char* const* argv) {
 		}
 	}
 
+	if(envp != NULL) {
+		envbuf = malloc(EXEC_ENV_BYTES);
+		if(envbuf == NULL) {
+			error = ENOMEM;
+			goto out_args;
+		}
+
+		for(;;) {
+			char*  uptr;
+			size_t len;
+
+			error = copyin(&uptr, &envp[envc], sizeof(char*));
+			if(error != 0) goto out_args;
+			if(uptr == NULL) break;
+			if(envc >= EXEC_MAX_ENV) {
+				error = E2BIG;
+				goto out_args;
+			}
+
+			error = copyinstr(envbuf + envbytes, uptr, EXEC_ENV_BYTES - envbytes, &len);
+			if(error == ENAMETOOLONG) error = E2BIG;
+			if(error != 0) goto out_args;
+
+			kenvp[envc] = envbuf + envbytes;
+			envbytes += len;
+			envc++;
+		}
+	}
+
 	error = vfs_lookup(pathbuf, &vnode);
 	if(error != 0) {
 		free(argbuf);
+		free(envbuf);
 		return -error;
 	}
 
 	if(vnode->type != VNODE_REG || vnode->ops == NULL || vnode->ops->read == NULL) {
 		vnode_put(vnode);
 		free(argbuf);
+		free(envbuf);
 		return -ENOEXEC;
 	}
 
@@ -130,12 +171,14 @@ int sys_exec(const char* path, char* const* argv) {
 	if(error != 0) {
 		if(ctx.raw != NULL) free(ctx.raw);
 		free(argbuf);
+		free(envbuf);
 		return error;
 	}
 
 	stack_lo = (char*)ctx.base + ctx.span;
-	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes;
+	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes - envbytes;
 	new_argv = (char**)((paddr_t)(strings - sizeof(char*) * (argc + 1)) & ~(paddr_t)(sizeof(char*) - 1));
+	new_envp = new_argv - (envc + 1);
 
 	{
 		char* p = strings;
@@ -148,6 +191,15 @@ int sys_exec(const char* path, char* const* argv) {
 			p += len;
 		}
 		new_argv[argc] = NULL;
+
+		for(i = 0; i < envc; i++) {
+			size_t len = strlen(kenvp[i]) + 1;
+
+			memcpy(p, kenvp[i], len);
+			new_envp[i] = p;
+			p += len;
+		}
+		new_envp[envc] = NULL;
 	}
 
 	if(proc->old_image != NULL) free(proc->old_image);
@@ -172,14 +224,16 @@ int sys_exec(const char* path, char* const* argv) {
 	thread->stack_size = EXEC_STACK_SIZE;
 
 	free(argbuf);
+	free(envbuf);
 
 	proc_vfork_done(proc);
 
-	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv);
+	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv, new_envp);
 
 	return -ENOEXEC;
 
 out_args:
 	free(argbuf);
+	free(envbuf);
 	return -error;
 }

@@ -282,7 +282,11 @@ static int wait_common(pid_t target, int* status) {
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
-	if(status != NULL) *status = zombie->status;
+	if(status != NULL) {
+		int st = zombie->status << 8;
+
+		copyout(status, &st, sizeof(st));
+	}
 
 	pid = zombie->pid;
 

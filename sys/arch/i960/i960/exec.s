@@ -15,7 +15,9 @@ __exec_jump:
 	ret
 
 __exec_trampoline:
-	callx	0(g2)
+	mov	g2, r4
+	mov	r3, g2
+	callx	0(r4)
 	mov	g0, g1
 	ldconst	1, g0	/* SYS_exit */
 	calls	0

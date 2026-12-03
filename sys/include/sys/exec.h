@@ -26,7 +26,7 @@ int exec_region(struct exec_ctx* ctx, size_t span);
 int exec_elf_load(struct exec_ctx* ctx);
 
 void   _exec_jump(void* frame, void* entry, int argc, char** argv);
-void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv);
+void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp);
 size_t _exec_trampoline_size(void);
 
 extern const int _exec_elf_machine;

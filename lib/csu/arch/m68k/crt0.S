@@ -52,10 +52,11 @@ _start:
 #else
 	jsr _heap_init
 
-	movel	8(%sp),-(%sp)	/* argv */
-	movel	8(%sp),-(%sp)	/* argc */
+	movel	12(%sp),-(%sp)	/* envp */
+	movel	12(%sp),-(%sp)	/* argv */
+	movel	12(%sp),-(%sp)	/* argc */
 	jsr	main
-	addql	#8,%sp
+	lea	12(%sp),%sp
 
 	movel	%d0,%d1		/* exit status */
 	moveq	#1,%d0		/* SYS_exit */
