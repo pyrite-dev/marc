@@ -26,8 +26,12 @@ struct thread_context {
 	unsigned int pfp;
 };
 
+#define VFORK_MAX_FRAMES 128
+
 struct vfork_context {
-	unsigned int rip[3];
+	unsigned int n;
+	unsigned int frame[VFORK_MAX_FRAMES];
+	unsigned int rip[VFORK_MAX_FRAMES];
 };
 
 #endif

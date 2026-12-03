@@ -67,27 +67,33 @@ void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int ret
 }
 
 void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
-	unsigned int f3;
-	unsigned int f2;
-	unsigned int f1;
+	unsigned int f = iregs->pfp;
+	unsigned int next;
 
 	__asm__ volatile("flushreg");
 
-	f3 = iregs->pfp;
-	f2 = *(unsigned int*)f3;
-	f1 = *(unsigned int*)f2;
+	ctx->n = 0;
 
-	ctx->rip[0] = *(unsigned int*)(f3 + 8);
-	ctx->rip[1] = *(unsigned int*)(f2 + 8);
-	ctx->rip[2] = *(unsigned int*)(f1 + 8);
+	while(ctx->n < VFORK_MAX_FRAMES) {
+		if(f == 0 || (f & 15) != 0) break;
+
+		ctx->frame[ctx->n] = f;
+		ctx->rip[ctx->n]   = *(unsigned int*)(f + 8);
+		ctx->n++;
+
+		next = *(unsigned int*)f;
+		if(next == f || next > f) break;
+
+		f = next;
+	}
 }
 
 void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
-	unsigned int f3 = thread_ctx->pfp;
-	unsigned int f2 = *(unsigned int*)f3;
-	unsigned int f1 = *(unsigned int*)f2;
+	unsigned int i;
 
-	*(unsigned int*)(f3 + 8) = ctx->rip[0];
-	*(unsigned int*)(f2 + 8) = ctx->rip[1];
-	*(unsigned int*)(f1 + 8) = ctx->rip[2];
+	(void)thread_ctx;
+
+	for(i = 0; i < ctx->n; i++) {
+		*(unsigned int*)(ctx->frame[i] + 8) = ctx->rip[i];
+	}
 }

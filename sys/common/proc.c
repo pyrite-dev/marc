@@ -360,6 +360,8 @@ void proc_vfork_done(proc_t* proc) {
 
 	if(!proc->vfork) return;
 
+	sched_preempt_disable();
+
 	flags	    = spinlock_lock_irqsave(&proc_lock);
 	proc->vfork = 0;
 	if(proc->parent != NULL) {
@@ -409,9 +411,10 @@ int sys_vfork(struct iregs* iregs) {
 	_vfork_context(&child->vfork_thread_ctx, iregs, child->pid);
 	_vfork_save(&child->vfork_ctx, iregs);
 
+	flags = spinlock_lock_irqsave(&proc_lock);
+
 	sched_add(cthread);
 
-	flags = spinlock_lock_irqsave(&proc_lock);
 	while(child->vfork) waiter_sleep(&child->vforkwait, &proc_lock, flags);
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
