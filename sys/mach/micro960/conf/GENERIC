@@ -23,7 +23,7 @@ makeoptions STRIP="i960-unknown-coff-strip"
 makeoptions CPP="i960-unknown-coff-cpp"
 makeoptions CPPFLAGS=""
 
-makeoptions KERNEL="kernel.bin"
+makeoptions KERNEL="$(ROOT)/kernel.bin"
 
 mainbus0	at root
 pit0		at mainbus0 addr 0x200000 stride 2 irq 1 speed 1000 clock 10000000

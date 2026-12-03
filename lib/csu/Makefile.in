@@ -1,2 +1,2 @@
-lib/crt0.o: $(OBJS)
+$(ROOT)/lib/crt0.o: $(OBJS)
 	cp $(OBJS) $@

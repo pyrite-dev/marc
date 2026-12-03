@@ -14,30 +14,31 @@ FLOPPY_IMAGE_SIZE = 1440K
 endif
 TOP = .
 
-INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_IMAGE_SIZE) TOP=..
+INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_IMAGE_SIZE) TOP=../.. ROOT=../../compile
 
 all: world
 
 world: compile
-	cd compile && $(INHERIT) $(MAKE)
+	cd compile/obj && $(INHERIT) $(MAKE)
 
 compile:
 	$(INHERIT) $(MAKE) depend
 
 depend:
-	mkdir -p compile
-	mkdir -p compile/sys
-	mkdir -p compile/lib/libc
-	mkdir -p compile/lib/csu
-	mkdir -p compile/floppy
+	mkdir -p compile/usr
+	mkdir -p compile/obj/sys
+	mkdir -p compile/obj/lib/libc
+	mkdir -p compile/obj/lib/csu
+	mkdir -p compile/obj/floppy
+	mkdir -p compile/lib
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
-	$(INHERIT) ./tools/mkmake.sh all > compile/Makefile
-	$(INHERIT) ./tools/mkmake.sh kernel > compile/Makefile.kernel
-	$(INHERIT) ./tools/mkmake.sh libc > compile/Makefile.libc
-	$(INHERIT) ./tools/mkmake.sh csu > compile/Makefile.csu
-	$(INHERIT) ./tools/mkmake.sh floppy > compile/Makefile.floppy
-	$(INHERIT) ./tools/mkmake.sh include > compile/Makefile.include
-	cd compile && $(INHERIT) $(MAKE) include
+	$(INHERIT) ./tools/mkmake.sh all > compile/obj/Makefile
+	$(INHERIT) ./tools/mkmake.sh kernel > compile/obj/Makefile.kernel
+	$(INHERIT) ./tools/mkmake.sh libc > compile/obj/Makefile.libc
+	$(INHERIT) ./tools/mkmake.sh csu > compile/obj/Makefile.csu
+	$(INHERIT) ./tools/mkmake.sh floppy > compile/obj/Makefile.floppy
+	$(INHERIT) ./tools/mkmake.sh include > compile/obj/Makefile.include
+	cd compile/obj && $(INHERIT) $(MAKE) include
 
 format:
 	clang-format --verbose -i `find sys lib include -name "*.c" -or -name "*.h"`

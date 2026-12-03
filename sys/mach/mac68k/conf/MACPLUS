@@ -23,9 +23,6 @@ makeoptions STRIP="m68k-apple-macos-strip"
 makeoptions CPP="m68k-apple-macos-cpp"
 makeoptions CPPFLAGS="-m68000"
 
-makeoptions KERNEL="kernel"
-makeoptions FLOPPY="floppy.img"
-
 mainbus0	at root
 via0		at mainbus0 addr 0xefe1fe stride 512 irq 1 speed 200 clock 392000
 macfb0		at mainbus0

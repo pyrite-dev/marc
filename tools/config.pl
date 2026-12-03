@@ -18,8 +18,8 @@ my %makeoptions = (
 	"STRIP" => "strip",
 	"CPP" => "cpp",
 	"CPPFLAGS" => "",
-	"KERNEL" => "kernel",
-	"FLOPPY" => "floppy.img",
+	"KERNEL" => "\$(ROOT)/kernel",
+	"FLOPPY" => "\$(ROOT)/floppy.img",
 	);
 my %options = ();
 my @files = ();
@@ -194,7 +194,7 @@ if(!grep /^mainbus$/, @devices){
 	die;
 }
 
-open(MKCFG, ">", "compile/Makefile.config");
+open(MKCFG, ">", "compile/obj/Makefile.config");
 foreach my $makeoption (sort { $a cmp $b } keys(%makeoptions)){
 	print(MKCFG "$makeoption = $makeoptions{$makeoption}\n");
 }
@@ -207,13 +207,13 @@ foreach my $option (sort { $a cmp $b } keys(%options)){
 }
 close(MKCFG);
 
-open(FILES, ">", "compile/files.kernel");
+open(FILES, ">", "compile/obj/files.kernel");
 close(FILES);
 foreach my $file (@files){
-	system("echo \"$file\" | ./tools/makedep.sh sys >> compile/files.kernel");
+	system("echo \"$file\" | ./tools/makedep.sh sys >> compile/obj/files.kernel");
 }
 
-open(IOCONF, ">", "compile/sys/ioconf.c");
+open(IOCONF, ">", "compile/obj/sys/ioconf.c");
 print(IOCONF "#include <sys/device.h>\n");
 print(IOCONF "#include <sys/types.h>\n");
 print(IOCONF "\n");
@@ -248,7 +248,7 @@ print(IOCONF "	}\n");
 print(IOCONF "};\n");
 close(IOCONF);
 
-open(OSINFO, ">", "compile/sys/osinfo.c");
+open(OSINFO, ">", "compile/obj/sys/osinfo.c");
 print(OSINFO "#include <sys/osinfo.h>\n");
 print(OSINFO "\n");
 print(OSINFO "const char* os_ident = \"$ident\";\n");
