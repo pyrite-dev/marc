@@ -114,7 +114,7 @@ struct ext2_dirent {
 	unsigned short rec_len;
 	unsigned char  name_len;
 	unsigned char  file_type;
-	char	       name[];
+	char*	       name;
 } __packed;
 
 #define EXT2_FT_UNKNOWN	 0

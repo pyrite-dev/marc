@@ -5,6 +5,7 @@
 #include <sys/sched.h>
 #include <sys/spinlock.h>
 #include <sys/types.h>
+#include <sys/uaccess.h>
 
 #include <stddef.h>
 #include <string.h>
