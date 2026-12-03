@@ -23,6 +23,8 @@ extern libc_malloc_t  libc_malloc;
 extern libc_realloc_t libc_realloc;
 extern libc_free_t    libc_free;
 
+void exit(int status);
+
 void* malloc(size_t size);
 void* realloc(void* ptr, size_t size);
 void  free(void* ptr);

@@ -1,16 +1,30 @@
 #ifndef __STDIO_H__
 #define __STDIO_H__
 
+typedef struct _iobuf FILE;
+
+struct _iobuf;
+
 #include <sys/cdefs.h>
 
 #include <stddef.h>
 #include <stdarg.h>
 
-typedef struct _iobuf FILE;
+#define EOF (-1)
 
 struct _iobuf {
-	int todo;
+	int	      fd; /* -1 indicates that this slot is free */
+	int	      flags;
+	int	      ungot;
+	int	      buf_pos;
+	int	      buf_len;
+	unsigned char buf[128];
 };
+
+#define _IO_READ  0x01
+#define _IO_WRITE 0x02
+#define _IO_EOF	  0x04
+#define _IO_ERR	  0x08
 
 __BEGIN_EXTERN_C__
 
@@ -18,6 +32,26 @@ extern FILE  _iob[];
 extern FILE* stdin;
 extern FILE* stdout;
 extern FILE* stderr;
+
+FILE* fopen(const char* pathname, const char* mode);
+FILE* fdopen(int fd, const char* mode);
+int   fclose(FILE* stream);
+int   fflush(FILE* stream);
+int   fileno(FILE* stream);
+
+char* fgets(char* str, int size, FILE* stream);
+int   fgetc(FILE* stream);
+int   getc(FILE* stream);
+int   getchar(void);
+int   ungetc(int c, FILE* stream);
+
+int fputc(int c, FILE* stream);
+int putc(int c, FILE* stream);
+int putchar(int c);
+
+int  feof(FILE* stream);
+int  ferror(FILE* stream);
+void clearerr(FILE* stream);
 
 int printf(const char* format, ...);
 int fprintf(FILE* stream, const char* format, ...);

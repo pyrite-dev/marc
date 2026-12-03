@@ -1,7 +1,7 @@
-#include <sys/proc.h>
 #include <sys/sched.h>
 #include <sys/thread.h>
 #include <sys/interrupt.h>
+#include <sys/proc.h>
 
 #include <stdlib.h>
 #include <string.h>
