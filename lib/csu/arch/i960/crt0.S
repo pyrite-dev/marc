@@ -56,8 +56,6 @@ _start:
 	b 1b
 #else
 	call _main
-
-	mov 0, g0
 	call __exit
 1:
 	b 1b

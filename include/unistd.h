@@ -10,6 +10,8 @@
 __BEGIN_EXTERN_C__
 
 void  _exit(int status);
+int   brk(void* addr);
+void* sbrk(long incr);
 pid_t fork(void);
 pid_t getpid(void);
 pid_t vfork(void);

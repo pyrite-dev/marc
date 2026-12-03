@@ -61,6 +61,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_mount((const char*)args->arg1, (const char*)args->arg2, (const char*)args->arg3);
 	case SYS_umount:
 		return sys_umount((const char*)args->arg1);
+	case SYS_brk:
+		return sys_brk((void*)args->arg1);
 	default:
 		return -ENOSYS;
 	}

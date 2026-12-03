@@ -20,6 +20,7 @@ struct syscall_args;
 #define SYS_getdents 14
 #define SYS_mount    15
 #define SYS_umount   16
+#define SYS_brk	     17
 
 #include <sys/cdefs.h>
 #include <machine/regs.h>

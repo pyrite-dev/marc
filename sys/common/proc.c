@@ -299,6 +299,20 @@ int sys_waitpid(pid_t pid, int* status, int options) {
 	return wait_common(pid, status);
 }
 
+int sys_brk(void* addr) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL || proc->brk_max == NULL) return -ENOMEM;
+
+	if(addr == NULL) return (int)proc->brk;
+
+	if((char*)addr < (char*)proc->brk_base || (char*)addr > (char*)proc->brk_max) return -ENOMEM;
+
+	proc->brk = addr;
+
+	return (int)proc->brk;
+}
+
 void proc_vfork_done(proc_t* proc) {
 	intr_flags_t flags;
 

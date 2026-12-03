@@ -36,6 +36,9 @@ struct proc {
 
 	void*  image;
 	size_t image_size;
+	void*  brk;
+	void*  brk_base;
+	void*  brk_max;
 	void*  old_image;
 	void*  stack;
 };
@@ -57,6 +60,7 @@ void proc_vfork_done(proc_t* proc);
 void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);
 void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs);
 void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx);
+int  sys_brk(void* addr);
 int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);
