@@ -195,11 +195,11 @@ static void iwm_enter_ism(struct iwm_softc* softc) {
 	iwm_write_reg(softc, IWM_MTR_OFF, 0);
 	iwm_set_q(softc, 1, 1);
 
-	/* the magic 1,0,1,1 sequence in bit 6 selects ISM mode */
-	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
-	iwm_write_reg(softc, IWM_Q7H, 0);
-	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
-	iwm_write_reg(softc, IWM_Q7H, SWIM_MODE_ALWAYS1);
+	/* the SWIM 0x57,0x17,0x57,0x57 sequence selects ISM mode */
+	iwm_write_reg(softc, IWM_Q7H, 0x57);
+	iwm_write_reg(softc, IWM_Q7H, 0x17);
+	iwm_write_reg(softc, IWM_Q7H, 0x57);
+	iwm_write_reg(softc, IWM_Q7H, 0x57);
 
 	softc->ism = 1;
 	iwm_forget_iwm(softc);
@@ -216,6 +216,9 @@ static void iwm_leave_ism(struct iwm_softc* softc) {
 }
 
 static void iwm_force_iwm(struct iwm_softc* softc) {
+	/* don't let this access be taken as a mode-register write */
+	if(!softc->ism) iwm_set_q(softc, 0, 0);
+
 	/* this works whether the chip is currently in IWM or ISM mode */
 	iwm_write_reg(softc, IWM_PH3L, SWIM_MODE_ALWAYS1);
 
@@ -443,10 +446,10 @@ static int iwm_gcr_find_sector(struct iwm_softc* softc, int track, int side, int
 				if(softc->cache[j] != 0xd5 || softc->cache[j + 1] != 0xaa || softc->cache[j + 2] != 0xad) continue;
 
 				stored = iwm_gcr_decode(softc->cache[j + 3]);
-				if(stored < 0 || stored != sector) break;
+				if(stored < 0 || stored != sector) continue;
 
 				if(j + 4 + IWM_GCR_BYTES + 4 > softc->cache_len) break;
-				if(iwm_gcr_decode_sector(&softc->cache[j + 4], decoded) != 0) break;
+				if(iwm_gcr_decode_sector(&softc->cache[j + 4], decoded) != 0) continue;
 
 				memcpy(data, decoded + IWM_SECTOR_TAG, IWM_SECTOR_SIZE);
 
@@ -534,8 +537,15 @@ static int iwm_cache_track_locked(struct iwm_softc* softc, int drive, int track,
 	iwm_set_q(softc, 0, 0);
 
 	for(i = 0; i < sizeof(softc->cache); i++) {
-		softc->cache[i] = iwm_read_reg(softc, IWM_Q6L);
-		iwm_delay();
+		unsigned char value;
+		unsigned int  guard = 0;
+
+		do {
+			value = iwm_read_reg(softc, IWM_Q6L);
+			if(++guard > 100000) return -1;
+		} while(!(value & 0x80));
+
+		softc->cache[i] = value;
 	}
 
 	softc->cache_drive = drive;

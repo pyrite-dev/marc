@@ -112,7 +112,8 @@ struct iwm_softc {
 	int	      cache_side;
 	int	      cache_valid;
 	unsigned int  cache_len;
-	unsigned char cache[IWM_TRACK_BYTES];
+	/* two revolutions, so a sector split by the starting point is complete */
+	unsigned char cache[IWM_TRACK_BYTES * 2];
 
 	/* last decoded MFM track read, shared by both drives */
 	int	      mfm_cache_drive;
