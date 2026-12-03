@@ -2,9 +2,9 @@
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 
 if [ "$1" = "all" ]; then
-	echo ".PHONY: all kernel libc csu floppy include clean"
+	echo ".PHONY: all kernel libc csu floppy bin include clean"
 	echo ""
-	echo "all: kernel libc csu"
+	echo "all: kernel libc csu bin"
 	echo ""
 	echo "kernel: libc"
 	echo "	\$(MAKE) -f Makefile.kernel"
@@ -18,6 +18,11 @@ if [ "$1" = "all" ]; then
 	echo "floppy: kernel"
 	echo "	\$(MAKE) -f Makefile.floppy"
 	echo ""
+	echo "bin: libc csu"
+	echo "	for i in Makefile.bin.*; do \\"
+	echo "		\$(MAKE) -f \$\$i ; \\"
+	echo "	done"
+	echo ""
 	echo "include:"
 	echo "	\$(MAKE) -f Makefile.include"
 	echo ""
@@ -26,8 +31,10 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.libc clean"
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
+	echo "	\$(MAKE) -f Makefile.bin clean"
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
+	mkdir -p compile/usr/obj/sys
 	./tools/prelude.sh sys "\$(KERNEL)"
 	(
 		eval find \
@@ -36,14 +43,15 @@ elif [ "$1" = "kernel" ]; then
 			sys/common \
 			-maxdepth 1 $MATCH
 		ls -d lib/csu/arch/$ARCH/crt0.*
-		ls -d compile/obj/sys/*.c
+		ls -d compile/usr/obj/sys/*.c
 	) | ./tools/makedep.sh sys
-	cat compile/obj/files.kernel
+	cat compile/usr/obj/files.kernel
 	echo "OBJS += \$(ROOT)/lib/libc.a"
 	echo ""
 	cat sys/mach/$MACH/Makefile.in
 	cat sys/Makefile.in
 elif [ "$1" = "libc" ]; then
+	mkdir -p compile/usr/obj/lib/libc
 	./tools/prelude.sh lib/libc "\$(ROOT)/lib/libc.a"
 	(
 		LIBC="`ls -d lib/libc/* | grep -v Makefile | grep -v arch`"
@@ -55,12 +63,14 @@ elif [ "$1" = "libc" ]; then
 	) | ./tools/makedep.sh lib/libc
 	cat lib/libc/Makefile.in
 elif [ "$1" = "csu" ]; then
+	mkdir -p compile/usr/obj/lib/csu
 	./tools/prelude.sh lib/csu "\$(ROOT)/lib/crt0.o"
 	(
 		ls -d lib/csu/arch/$ARCH/crt0.*
 	) | ./tools/makedep.sh lib/csu
 	cat lib/csu/Makefile.in
 elif [ "$1" = "floppy" ]; then
+	mkdir -p compile/usr/obj/floppy
 	if [ "$MACH" = "mac68k" ]; then
 		./tools/prelude.sh external/macboot "\$(FLOPPY)"
 		(
@@ -68,17 +78,17 @@ elif [ "$1" = "floppy" ]; then
 				external/macboot \
 				-maxdepth 1 -name "*.s"
 		) | ./tools/makedep.sh floppy
-		echo "obj/floppy/boot_block.bin: \$(OBJS)"
+		echo "floppy/boot_block.bin: \$(OBJS)"
 		echo "	\$(LD) -T \$(TOP)/external/macboot/boot_block.ld -o \$@ \$<"
 		echo ""
-		echo "\$(FLOPPY): obj/floppy/boot_block.bin"
-		echo "	-rm obj/floppy/fs.img"
-		echo "	mkdir -p obj/floppy/fs"
-		echo "	cp \$(KERNEL) obj/floppy/fs/kernel"
-		echo "	touch obj/floppy/fs/cmdline"
-		echo "	mke2fs -t ext2 -d obj/floppy/fs obj/floppy/fs.img \$(FLOPPY_IMAGE_SIZE)"
+		echo "\$(FLOPPY): floppy/boot_block.bin"
+		echo "	-rm floppy/fs.img"
+		echo "	mkdir -p floppy/fs"
+		echo "	cp \$(KERNEL) floppy/fs/kernel"
+		echo "	touch floppy/fs/cmdline"
+		echo "	mke2fs -t ext2 -d floppy/fs floppy/fs.img \$(FLOPPY_IMAGE_SIZE)"
 		echo "	head -c 1024 \$< > \$@"
-		echo "	tail -c +1025 obj/floppy/fs.img >> \$@"
+		echo "	tail -c +1025 floppy/fs.img >> \$@"
 	else
 		echo "all:"
 		echo "	:"
@@ -102,4 +112,15 @@ elif [ "$1" = "include" ]; then
 	echo ""
 	echo "clean:"
 	echo "	rm -rf \$(TOP)/compile/usr/include"
+elif [ "$1" = "bin" ]; then
+	for i in $1/*; do
+		mkdir -p compile/usr/obj/$i
+		(
+			./tools/prelude.sh $i "\$(ROOT)/$i"
+			cat $i/files | ./tools/makedep.sh $i
+			if [ -f $i/Makefile.in ]; then
+				cat $i/Makefile.in
+			fi
+		) > compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+	done
 fi

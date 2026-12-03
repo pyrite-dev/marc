@@ -25,6 +25,8 @@ makeoptions CPPFLAGS=""
 
 makeoptions KERNEL="$(ROOT)/kernel.bin"
 
+makeoptions CLINK_ADD="&& i960-unknown-elf-objcopy -O elf32-i960 $@ $@.tmp && mv $@.tmp $@"
+
 mainbus0	at root
 pit0		at mainbus0 addr 0x200000 stride 2 irq 1 speed 1000 clock 10000000
 vdp0		at mainbus0 addr 0x260000 stride 2

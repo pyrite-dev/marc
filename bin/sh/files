@@ -1,0 +1,15 @@
+bin/sh/alloc.c
+bin/sh/atoi.c
+bin/sh/eval.c
+bin/sh/exec1.c
+bin/sh/exec2.c
+bin/sh/exec3.c
+bin/sh/extern.c
+bin/sh/func.c
+bin/sh/glob.c
+bin/sh/lex.c
+bin/sh/main.c
+bin/sh/tab.c
+bin/sh/trap.c
+bin/sh/var.c
+compile/usr/obj/bin/sh/y.tab.c

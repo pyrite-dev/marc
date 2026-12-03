@@ -19,22 +19,9 @@
 #include <sys/wait.h>
 
 static void proc_main(void* arg) {
-	pid_t pid;
-	int   st;
+	char* argv[] = {"/mnt/bin/sh", NULL};
 
-	if((pid = vfork()) == 0) {
-		char* argv[] = {"a.out", "test", NULL};
-
-		if(execve("/mnt/a.out", argv, NULL) < 0) {
-			dprintf(1, "execve: %s\n", strerror(errno));
-		}
-
-		_exit(0);
-	}
-
-	waitpid(pid, &st, 0);
-
-	dprintf(1, "Child PID was %d, exit status %d\n", pid, st);
+	execve("/mnt/bin/sh", argv, NULL);
 }
 
 void kmain(void) {
