@@ -1,4 +1,5 @@
 #include <sys/exec.h>
+#include <sys/sched.h>
 #include <sys/proc.h>
 #include <sys/errno.h>
 
@@ -57,6 +58,8 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	frame[1] = (unsigned int)frame + 64;
 	frame[2] = (unsigned int)trampoline;
 	frame[3] = (unsigned int)envp;
+
+	sched_preempt_enable();
 
 	_exec_jump(frame, entry, argc, argv);
 }
