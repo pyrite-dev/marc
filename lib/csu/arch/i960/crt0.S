@@ -8,6 +8,8 @@
 .extern _bss_start
 .extern _bss_end
 .extern _kernel_stack
+#else
+.extern __heap_init
 #endif
 
 #ifdef __KERNEL__
@@ -55,6 +57,8 @@ _start:
 1:
 	b 1b
 #else
+	call __heap_init
+
 	call _main
 	call __exit
 1:
