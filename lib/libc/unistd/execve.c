@@ -7,9 +7,7 @@
 int execve(const char* path, char* const* argv, char* const* envp) {
 	int r;
 
-	(void)envp; /* no environment yet */
-
-	r = _syscall(SYS_exec, (reg_t)path, (reg_t)argv, 0, 0, 0);
+	r = _syscall(SYS_exec, (reg_t)path, (reg_t)argv, (reg_t)envp, 0, 0);
 	if(r < 0) {
 		errno = -r;
 		return -1;

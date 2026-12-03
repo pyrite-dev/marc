@@ -75,7 +75,7 @@ void proc_hchunk_free_all(proc_t* proc);
 int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);
-int  sys_exec(const char* path, char* const* argv);
+int  sys_exec(const char* path, char* const* argv, char* const* envp);
 #endif
 
 __END_EXTERN_C__

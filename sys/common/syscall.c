@@ -42,7 +42,7 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 	case SYS_waitpid:
 		return sys_waitpid((pid_t)args->arg1, (int*)args->arg2, (int)args->arg3);
 	case SYS_exec:
-		return sys_exec((const char*)args->arg1, (char* const*)args->arg2);
+		return sys_exec((const char*)args->arg1, (char* const*)args->arg2, (char* const*)args->arg3);
 	case SYS_read:
 		return sys_read((int)args->arg1, (void*)args->arg2, (size_t)args->arg3);
 	case SYS_write:

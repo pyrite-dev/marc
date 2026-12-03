@@ -57,7 +57,13 @@ _start:
 1:
 	b 1b
 #else
+	mov g0, r3
+	mov g1, r4
+	mov g2, r5
 	call __heap_init
+	mov r3, g0
+	mov r4, g1
+	mov r5, g2
 
 	call _main
 	call __exit

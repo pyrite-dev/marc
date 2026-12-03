@@ -43,7 +43,7 @@ size_t _exec_trampoline_size(void) {
 	return (size_t)(_exec_trampoline_end - _exec_trampoline);
 }
 
-void _exec_start(void* stack, void* top, void* entry, int argc, char** argv) {
+void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp) {
 	unsigned int* frame;
 	void*	      trampoline;
 
@@ -56,6 +56,7 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv) {
 	frame[0] = (unsigned int)frame;
 	frame[1] = (unsigned int)frame + 64;
 	frame[2] = (unsigned int)trampoline;
+	frame[3] = (unsigned int)envp;
 
 	_exec_jump(frame, entry, argc, argv);
 }
