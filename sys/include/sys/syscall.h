@@ -1,7 +1,8 @@
 #ifndef __SYS_SYSCALL_H__
 #define __SYS_SYSCALL_H__
 
-struct syscall_args;
+#include <sys/cdefs.h>
+#include <machine/regs.h>
 
 #define SYS_syscall   0
 #define SYS_exit      1
@@ -38,11 +39,9 @@ struct syscall_args;
 #define SYS_access    32
 #define SYS_chdir     33
 #define SYS_getcwd    34
+#define SYS_pipe      35
 
 #define HALLOC_UNIT 4096
-
-#include <sys/cdefs.h>
-#include <machine/regs.h>
 
 struct syscall_args {
 	reg_t number;

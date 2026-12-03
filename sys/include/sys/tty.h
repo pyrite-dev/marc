@@ -1,20 +1,6 @@
 #ifndef __SYS_TTY_H__
 #define __SYS_TTY_H__
 
-struct tty_queue;
-struct tty_canrec;
-struct tty_canrec_queue;
-struct ttv_ops;
-struct tty;
-
-#define TTYQ_SIZE 1024
-
-#define TS_ISOPEN (1 << 0)
-#define TS_TTSTOP (1 << 1)
-
-#define TTY_FLUSH_INPUT	 0x01
-#define TTY_FLUSH_OUTPUT 0x02
-
 #include <sys/cdefs.h>
 #include <sys/termios.h>
 #include <sys/uio.h>
@@ -22,6 +8,8 @@ struct tty;
 #include <sys/waiter.h>
 #include <sys/mutex.h>
 #include <sys/device.h>
+
+#define TTYQ_SIZE 1024
 
 struct tty_queue {
 	unsigned char data[TTYQ_SIZE];
@@ -38,6 +26,8 @@ struct tty_canrec_queue {
 	unsigned int count;
 };
 
+struct tty;
+
 struct tty_ops {
 	void (*start)(struct tty* tty);
 	int (*param)(struct tty* tty, const struct termios* termios);
@@ -48,6 +38,12 @@ struct tty_ops {
 	   It also MUST NOT call kprintf, and MAY only use spinlocks (only ones that would
 	   not cause deadlock). */
 };
+
+#define TS_ISOPEN (1 << 0)
+#define TS_TTSTOP (1 << 1)
+
+#define TTY_FLUSH_INPUT	 0x01
+#define TTY_FLUSH_OUTPUT 0x02
 
 struct tty {
 	struct device* device;

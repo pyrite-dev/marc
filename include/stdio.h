@@ -3,8 +3,6 @@
 
 typedef struct _iobuf FILE;
 
-struct _iobuf;
-
 #include <sys/cdefs.h>
 
 #include <stddef.h>

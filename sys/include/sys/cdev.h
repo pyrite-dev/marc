@@ -1,8 +1,6 @@
 #ifndef __SYS_CDEV_H__
 #define __SYS_CDEV_H__
 
-struct cdevsw;
-
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/uio.h>

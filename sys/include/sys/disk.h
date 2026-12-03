@@ -1,14 +1,13 @@
 #ifndef __SYS_DISK_H__
 #define __SYS_DISK_H__
 
-struct disk_ops;
-struct disk;
-
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/device.h>
 #include <sys/mutex.h>
 #include <sys/buf.h>
+
+struct disk;
 
 struct disk_ops {
 	int (*transfer)(struct disk* disk, unsigned int sector, void* data, int read);

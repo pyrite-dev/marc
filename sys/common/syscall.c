@@ -98,6 +98,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_chdir((const char*)args->arg1);
 	case SYS_getcwd:
 		return sys_getcwd((char*)args->arg1, (size_t)args->arg2);
+	case SYS_pipe:
+		return sys_pipe((int*)args->arg1);
 	default:
 		return -ENOSYS;
 	}

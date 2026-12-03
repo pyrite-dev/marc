@@ -4,9 +4,6 @@
 typedef struct proc   proc_t;
 typedef struct hchunk hchunk_t;
 
-struct proc;
-struct hchunk;
-
 #include <sys/cdefs.h>
 #include <sys/waiter.h>
 #include <sys/thread.h>
@@ -17,6 +14,8 @@ struct hchunk;
 
 #define PROC_ALIVE  0
 #define PROC_ZOMBIE 1
+
+struct file;
 
 struct proc {
 	pid_t	pid;
