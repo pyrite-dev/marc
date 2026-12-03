@@ -61,7 +61,7 @@ void kmain(void) {
 	proc_init();
 
 	if(vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0)) != 0) {
-		vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_DISK, 0));
+		vfs_mount("/mnt", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0));
 	}
 	vfs_mount("/dev", "devfs", 0);
 

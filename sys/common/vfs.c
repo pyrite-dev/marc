@@ -1,6 +1,7 @@
 #include <sys/vfs.h>
 #include <sys/devfs.h>
 #include <sys/cdfs.h>
+#include <sys/ext2.h>
 #include <sys/dirent.h>
 #include <sys/errno.h>
 
@@ -208,7 +209,8 @@ out:
 
 static struct vfs vfs_list[] = {
     {"devfs", &devfs},
-    {"cdfs", &cdfs}};
+    {"cdfs", &cdfs},
+    {"ext2", &ext2}};
 
 int vfs_mount(const char* path, const char* type, dev_t dev) {
 	struct vnode* vnode;
