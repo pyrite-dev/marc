@@ -1,5 +1,6 @@
 	.text
 
+#ifdef __KERNEL__
 /* copies .data from its load address to the address it was linked at */
 copy_data:
 	lea	_data_load,%a0
@@ -25,6 +26,7 @@ clear_bss:
 	clrl	(%a0)+
 	bra	1b
 2:	rts
+#endif
 
 	.globl	_start
 _start:
@@ -37,12 +39,10 @@ _start:
 	movel	12(%sp),%d2
 
 	lea	_kernel_stack_top,%sp
-#endif
 
 	jsr	copy_data
 	jsr	clear_bss
 
-#ifdef __KERNEL__
 	movel	%d0,boot_screen_width
 	movel	%d1,boot_screen_height
 	movel	%d2,boot_cmdline
@@ -50,5 +50,15 @@ _start:
 	jsr	kmain
 1:	bra	1b
 #else
-	jsr	_main
+	jsr _heap_init
+
+	movel	8(%sp),-(%sp)	/* argv */
+	movel	8(%sp),-(%sp)	/* argc */
+	jsr	main
+	addql	#8,%sp
+
+	movel	%d0,%d1		/* exit status */
+	moveq	#1,%d0		/* SYS_exit */
+	trap	#0
+1:	bra	1b
 #endif

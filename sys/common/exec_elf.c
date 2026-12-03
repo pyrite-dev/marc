@@ -51,9 +51,16 @@ struct elf32_rel {
 	unsigned int info;
 } __packed;
 
+struct elf32_rela {
+	unsigned int offset;
+	unsigned int info;
+	int	     addend;
+} __packed;
+
 #define ELF_ET_REL	 1
 #define ELF_SHT_PROGBITS 1
 #define ELF_SHT_SYMTAB	 2
+#define ELF_SHT_RELA	 4
 #define ELF_SHT_NOBITS	 8
 #define ELF_SHT_REL	 9
 #define ELF_SHF_ALLOC	 0x2
@@ -61,6 +68,11 @@ struct elf32_rel {
 #define ELF_SHN_ABS	 0xfff1
 #define ELF_SHN_COMMON	 0xfff2
 #define ELF_MAX_SECTIONS 32
+#ifdef __LITTLE_ENDIAN__
+#define ELF_ENDIAN 1
+#else
+#define ELF_ENDIAN 2
+#endif
 
 int exec_elf_load(struct exec_ctx* ctx) {
 	struct elf32_ehdr  hdr;
@@ -84,7 +96,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	if(error == -EIO) return -ENOEXEC;
 	if(error != 0) return error;
 	if(hdr.ident[0] != 0x7f || hdr.ident[1] != 'E' || hdr.ident[2] != 'L' || hdr.ident[3] != 'F') return -ENOEXEC;
-	if(hdr.ident[4] != 1 || hdr.ident[5] != 1) return -ENOEXEC;
+	if(hdr.ident[4] != 1 || hdr.ident[5] != ELF_ENDIAN) return -ENOEXEC;
 	if(hdr.type != ELF_ET_REL) return -ENOEXEC;
 	if(hdr.machine != _exec_elf_machine) return -ENOEXEC;
 	if(hdr.shnum == 0 || hdr.shnum > ELF_MAX_SECTIONS) return -ENOEXEC;
@@ -247,29 +259,49 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	}
 
 	for(i = 0; i < hdr.shnum; i++) {
-		struct elf32_rel* rel;
-		unsigned int	  nrel;
-		unsigned int	  r;
+		unsigned char* table;
+		unsigned int   nrel;
+		unsigned int   r;
+		int	       rela;
 
-		if(shdrs[i].type != ELF_SHT_REL) continue;
+		rela = shdrs[i].type == ELF_SHT_RELA;
+		if(!rela && shdrs[i].type != ELF_SHT_REL) continue;
 		if(shdrs[i].link != (unsigned int)symtab) continue;
-		if(shdrs[i].entsize != sizeof(struct elf32_rel)) continue;
+		if(shdrs[i].entsize != (rela ? sizeof(struct elf32_rela) : sizeof(struct elf32_rel))) continue;
 		if((shdrs[shdrs[i].info].flags & ELF_SHF_ALLOC) == 0) continue;
 
-		nrel = shdrs[i].size / sizeof(struct elf32_rel);
-		rel  = malloc(sizeof(*rel) * nrel);
-		if(rel == NULL) {
+		nrel  = shdrs[i].size / shdrs[i].entsize;
+		table = malloc(shdrs[i].size);
+		if(table == NULL) {
 			error = -ENOMEM;
 			goto out;
 		}
 
-		error = exec_read(ctx, (off_t)shdrs[i].offset, rel, sizeof(*rel) * nrel);
+		error = exec_read(ctx, (off_t)shdrs[i].offset, table, shdrs[i].size);
 		if(error == 0) {
 			for(r = 0; r < nrel; r++) {
-				unsigned int sym = rel[r].info >> 8;
+				unsigned int offset;
+				unsigned int info;
+				paddr_t	     addend = 0;
+				unsigned int sym;
 				paddr_t	     linked;
 				paddr_t	     bias;
 				paddr_t	     P;
+
+				if(rela) {
+					struct elf32_rela* rel = &((struct elf32_rela*)table)[r];
+
+					offset = rel->offset;
+					info   = rel->info;
+					addend = rel->addend;
+				} else {
+					struct elf32_rel* rel = &((struct elf32_rel*)table)[r];
+
+					offset = rel->offset;
+					info   = rel->info;
+				}
+
+				sym = info >> 8;
 
 				if(sym >= nsyms || syms[sym].shndx == ELF_SHN_UNDEF) {
 					error = -ENOEXEC;
@@ -286,18 +318,18 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 				bias = symaddr[sym] - linked;
 
-				P = (paddr_t)ctx->base + secofs[shdrs[i].info] + rel[r].offset;
+				P = (paddr_t)ctx->base + secofs[shdrs[i].info] + offset;
 				if(P + 4 > (paddr_t)ctx->base + ctx->span) {
 					error = -ENOEXEC;
 					break;
 				}
 
-				error = _exec_elf_reloc(rel[r].info & 0xff, (unsigned int*)P, bias, P);
+				error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, symaddr[sym], addend, rela);
 				if(error != 0) break;
 			}
 		}
 
-		free(rel);
+		free(table);
 		if(error != 0) goto out;
 	}
 

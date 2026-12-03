@@ -107,11 +107,11 @@ struct iwm_softc {
 	int ism;
 
 	/* last raw GCR track read, shared by both drives */
-	int	      cache_drive;
-	int	      cache_track;
-	int	      cache_side;
-	int	      cache_valid;
-	unsigned int  cache_len;
+	int	     cache_drive;
+	int	     cache_track;
+	int	     cache_side;
+	int	     cache_valid;
+	unsigned int cache_len;
 	/* two revolutions, so a sector split by the starting point is complete */
 	unsigned char cache[IWM_TRACK_BYTES * 2];
 

@@ -1,9 +1,13 @@
+#include <sys/proc.h>
 #include <sys/thread.h>
+
+#include <machine/regs.h>
 
 #include <stdlib.h>
 #include <string.h>
 
 #define KERNEL_STACK_SIZE 4096
+#define VFORK_STACK_WORDS (sizeof(((vfork_ctx_t*)0)->sp) / sizeof(((vfork_ctx_t*)0)->sp[0]))
 
 extern void _thread_user_exit(void);
 
@@ -43,4 +47,24 @@ int _thread_init(thread_t* thread) {
 	thread->context.pc  = (unsigned int)thread->entry;
 
 	return 0;
+}
+
+void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval) {
+	*ctx	  = *iregs;
+	ctx->d[0] = retval;
+}
+
+void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
+	volatile unsigned int* sp = (volatile unsigned int*)iregs->usp;
+	unsigned int	       i;
+
+	for(i = 0; i < VFORK_STACK_WORDS; i++) ctx->sp[i] = sp[i];
+}
+
+void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
+	unsigned int i;
+
+	for(i = 0; i < 4; i++) thread_ctx->d[2 + i] = ctx->sp[i];
+	thread_ctx->usp += VFORK_STACK_WORDS * sizeof(ctx->sp[0]);
+	thread_ctx->pc = ctx->sp[VFORK_STACK_WORDS - 1];
 }

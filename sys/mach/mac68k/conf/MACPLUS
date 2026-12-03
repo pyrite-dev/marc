@@ -21,7 +21,7 @@ makeoptions OCFLAGS=""
 makeoptions STRIP="m68k-apple-macos-strip"
 
 makeoptions CPP="m68k-apple-macos-cpp"
-makeoptions CPPFLAGS=""
+makeoptions CPPFLAGS="-m68000"
 
 makeoptions KERNEL="kernel"
 makeoptions FLOPPY="floppy.img"
