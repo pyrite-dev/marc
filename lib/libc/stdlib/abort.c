@@ -7,6 +7,5 @@ void abort(void) {
 	fflush(NULL);
 	_exit(134);
 
-	while(1)
-		;
+	while(1);
 }

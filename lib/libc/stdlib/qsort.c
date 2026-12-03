@@ -8,8 +8,8 @@ static void qs_swap(char* a, char* b, size_t size) {
 
 	while(size-- > 0) {
 		char t = *a;
-		*a++ = *b;
-		*b++ = t;
+		*a++   = *b;
+		*b++   = t;
 	}
 }
 
@@ -47,8 +47,10 @@ static void qs_rec(char* base, size_t nmemb, size_t size, int (*compar)(const vo
 		i = lo;
 		j = hi - size;
 		for(;;) {
-			do i += size; while(compar(i, hi - size) < 0);
-			do j -= size; while(compar(hi - size, j) < 0);
+			do i += size;
+			while(compar(i, hi - size) < 0);
+			do j -= size;
+			while(compar(hi - size, j) < 0);
 			if(j < i) break;
 			qs_swap(i, j, size);
 		}
