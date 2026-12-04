@@ -81,7 +81,7 @@ int clone(void) {
 	int  f;
 	SES* sp;
 
-	if((f = vfork()) < 0) {
+	if((f = fork()) < 0) {
 		prints("Try again\n");
 		reset(RSYSER);
 		NOTREACHED;
