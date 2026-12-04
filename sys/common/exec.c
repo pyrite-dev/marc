@@ -202,6 +202,10 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		new_envp[envc] = NULL;
 	}
 
+	proc_hchunk_free_all(proc);
+
+	if(proc->group != NULL) proc_group_leave(proc);
+
 	if(proc->old_image != NULL) free(proc->old_image);
 	proc->old_image = NULL;
 	if(proc->image != NULL) {
@@ -213,8 +217,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	proc->image	 = ctx.raw;
 	proc->image_size = ctx.raw_size;
-
-	proc_hchunk_free_all(proc);
 
 	proc->brk      = stack_lo;
 	proc->brk_base = stack_lo;
