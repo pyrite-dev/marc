@@ -97,7 +97,7 @@ static
 					long long	   n;
 					unsigned long long mag;
 					int		   s = 0;
-					int		   b = c == 'x' ? 16 : (c == 'o' ? 8 :10);
+					int		   b = c == 'x' ? 16 : (c == 'o' ? 8 : 10);
 
 					if(c == 'u' || c == 'x' || c == 'o') {
 						if(strcmp(typespec, "l") == 0) {
