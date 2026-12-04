@@ -124,6 +124,9 @@ void tty_init(struct tty* tty, const struct tty_ops* ops) {
 	tty->termios.c_cflag = CREAD | CS8;
 	tty->termios.c_lflag = ICANON | ECHO | ECHOE | ISIG;
 
+	tty->termios.c_cc[VINTR]  = 0x03;
+	tty->termios.c_cc[VQUIT]  = 0x1c;
+	tty->termios.c_cc[VSUSP]  = 0x1a;
 	tty->termios.c_cc[VERASE] = 0x7f;
 	tty->termios.c_cc[VKILL]  = 0x15;
 	tty->termios.c_cc[VEOF]	  = 0x04;

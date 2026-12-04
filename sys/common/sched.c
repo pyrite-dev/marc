@@ -19,6 +19,13 @@ static thread_t* ready_head;
 static thread_t* ready_tail;
 static thread_t* idle_thread;
 
+static char swap_stack[4096];
+
+static thread_t* swap_thread;
+static thread_t* swap_target;
+
+static void swap_entry(void* arg);
+
 static unsigned int resched_pending;
 int		    sched_started = 0;
 
@@ -131,6 +138,10 @@ void sched_init(void) {
 	idle_thread->preempt	= 0;
 	idle_thread->sched_prev = NULL;
 	idle_thread->sched_next = NULL;
+
+	swap_thread = malloc(sizeof(*swap_thread));
+	thread_init(swap_thread, swap_stack, sizeof(swap_stack), swap_entry, NULL);
+	swap_target = NULL;
 }
 
 void sched_start(void) {
@@ -177,6 +188,97 @@ void sched_remove(thread_t* thread) {
 	_intr_restore(flags);
 }
 
+static void ready_insert_head(thread_t* thread) {
+	thread->sched_prev = NULL;
+	thread->sched_next = ready_head;
+
+	if(ready_head == NULL) {
+		ready_tail = thread;
+	} else {
+		ready_head->sched_prev = thread;
+	}
+
+	ready_head = thread;
+}
+
+static void swap_entry(void* arg) {
+	intr_flags_t flags;
+	proc_t*	     need;
+	thread_t*    target;
+
+	(void)arg;
+
+	for(;;) {
+		while(swap_target == NULL) {
+			flags = _intr_save();
+
+			swap_thread->state = THREAD_WAITING;
+
+			sched_block(flags);
+		}
+
+		target	    = swap_target;
+		swap_target = NULL;
+
+		need = target->proc;
+
+		if(need != NULL && need->vfork && need->parent != NULL && need->parent->group != NULL) need = need->parent;
+
+		if(need != NULL) {
+			sched_preempt_disable();
+			proc_swap_to(need);
+			sched_preempt_enable();
+		}
+
+		flags = _intr_save();
+
+		if(target->state == THREAD_WAITING) {
+			target->state	= THREAD_READY;
+			target->quantum = SCHED_QUANTUM;
+
+			target->sched_prev = NULL;
+			target->sched_next = NULL;
+
+			ready_insert_head(target);
+		}
+
+		_intr_restore(flags);
+	}
+}
+
+static proc_t* sched_need(thread_t* thread) {
+	proc_t* need;
+
+	need = thread->proc;
+
+	if(need == NULL) return NULL;
+
+	if(need->vfork && need->parent != NULL && need->parent->group != NULL) need = need->parent;
+
+	return need;
+}
+
+static thread_t* sched_divert(thread_t* old, thread_t* next) {
+	proc_t* need;
+
+	need = sched_need(next);
+
+	if(need == NULL) return next;
+	if(need->group == NULL || need->group->resident == need) return next;
+
+	if(swap_target == NULL) {
+		next->state = THREAD_WAITING;
+		swap_target = next;
+	} else {
+		next->state = THREAD_READY;
+		ready_insert(next);
+	}
+
+	if(old == swap_thread) return NULL;
+
+	return swap_thread;
+}
+
 static thread_t* sched_choose(void) {
 	thread_t* next;
 
@@ -213,6 +315,8 @@ void sched_preempt(thread_context_t* context) {
 	if(old == NULL) {
 		next = sched_choose();
 
+		next = sched_divert(NULL, next);
+
 		next->state   = THREAD_RUNNING;
 		next->quantum = SCHED_QUANTUM;
 
@@ -239,6 +343,15 @@ void sched_preempt(thread_context_t* context) {
 	next = sched_choose();
 
 	if(next == old) {
+		old->state	= THREAD_RUNNING;
+		old->quantum	= SCHED_QUANTUM;
+		resched_pending = 0;
+		return;
+	}
+
+	next = sched_divert(old, next);
+
+	if(next == NULL) {
 		old->state	= THREAD_RUNNING;
 		old->quantum	= SCHED_QUANTUM;
 		resched_pending = 0;

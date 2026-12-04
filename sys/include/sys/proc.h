@@ -1,8 +1,11 @@
 #ifndef __SYS_PROC_H__
 #define __SYS_PROC_H__
 
-typedef struct proc   proc_t;
-typedef struct hchunk hchunk_t;
+typedef struct proc	 proc_t;
+typedef struct hchunk	 hchunk_t;
+typedef struct swapgroup swapgroup_t;
+typedef struct swapblock swapblock_t;
+typedef struct memblock	 memblock_t;
 
 #include <sys/cdefs.h>
 #include <sys/waiter.h>
@@ -47,6 +50,10 @@ struct proc {
 	void*	  old_image;
 	void*	  stack;
 
+	swapgroup_t* group;
+	memblock_t*  memblocks;
+	memblock_t*  image_mb;
+
 	mode_t	     umask;
 	char	     cwd[128];
 	sig_t	     sighand[NSIG];
@@ -62,6 +69,27 @@ struct proc {
 struct hchunk {
 	hchunk_t* next;
 	void*	  base;
+	size_t	  size;
+	size_t	  pad;
+};
+
+struct swapblock {
+	swapblock_t* next;
+	void*	     home;
+	size_t	     size;
+	int	     refs;
+};
+
+struct memblock {
+	memblock_t*  next;
+	swapblock_t* block;
+	void*	     arena;
+};
+
+struct swapgroup {
+	swapblock_t* blocks;
+	int	     members;
+	proc_t*	     resident;
 };
 
 __BEGIN_EXTERN_C__
@@ -75,7 +103,10 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg);
 void	proc_exit(int status);
 
 int  sys_exit(int status);
+int  sys_fork(struct iregs* iregs);
 int  sys_vfork(struct iregs* iregs);
+void proc_swap_to(proc_t* proc);
+void proc_group_leave(proc_t* proc);
 void proc_vfork_done(proc_t* proc);
 
 void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);

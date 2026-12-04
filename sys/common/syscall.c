@@ -33,7 +33,7 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 	case SYS_exit:
 		return sys_exit((int)args->arg1);
 	case SYS_fork:
-		return -ENOSYS;
+		return sys_fork(iregs);
 	case SYS_vfork:
 		return sys_vfork(iregs);
 	case SYS_getpid:

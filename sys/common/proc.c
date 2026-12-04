@@ -64,8 +64,12 @@ static void proc_insert(proc_t* proc) {
 
 static void proc_free(proc_t* proc) {
 	proc_hchunk_free_all(proc);
+	if(proc->group != NULL) {
+		proc_group_leave(proc);
+	} else if(proc->image != NULL) {
+		free(proc->image);
+	}
 	if(proc->old_image != NULL) free(proc->old_image);
-	if(proc->image != NULL) free(proc->image);
 	if(proc->stack != NULL) free(proc->stack);
 	free(proc->thread);
 	free(proc);
@@ -188,6 +192,8 @@ void proc_exit(int status) {
 	parent	     = proc->parent;
 	vfork	     = proc->vfork;
 	proc->vfork  = 0;
+
+	if(proc->group != NULL && proc->group->resident == proc) proc->group->resident = NULL;
 
 	for(link = &proc_list; *link != NULL;) {
 		proc_t* child = *link;
@@ -327,8 +333,160 @@ int sys_brk(void* addr) {
 	return (int)proc->brk;
 }
 
+static swapblock_t* group_block_new(swapgroup_t* group, void* home, size_t size, int refs) {
+	swapblock_t* block;
+
+	block = malloc(sizeof(*block));
+	if(block == NULL) return NULL;
+
+	block->home   = home;
+	block->size   = size;
+	block->refs   = refs;
+	block->next   = group->blocks;
+	group->blocks = block;
+
+	return block;
+}
+
+static void group_block_drop(swapgroup_t* group, swapblock_t* block) {
+	swapblock_t** link;
+
+	for(link = &group->blocks; *link != NULL; link = &(*link)->next) {
+		if(*link == block) {
+			*link = block->next;
+			break;
+		}
+	}
+
+	free(block);
+}
+
+static void group_block_release(swapgroup_t* group, swapblock_t* block) {
+	swapblock_t** link;
+
+	if(--block->refs > 0) return;
+
+	for(link = &group->blocks; *link != NULL; link = &(*link)->next) {
+		if(*link == block) {
+			*link = block->next;
+			break;
+		}
+	}
+
+	free(block->home);
+	free(block);
+}
+
+static memblock_t* memblock_new(swapblock_t* block) {
+	memblock_t* mb;
+
+	mb = malloc(sizeof(*mb));
+	if(mb == NULL) return NULL;
+
+	mb->arena = malloc(block->size);
+	if(mb->arena == NULL) {
+		free(mb);
+		return NULL;
+	}
+
+	mb->block = block;
+	mb->next  = NULL;
+
+	return mb;
+}
+
+static void memblock_free(memblock_t* mb) {
+	if(mb == NULL) return;
+
+	free(mb->arena);
+	free(mb);
+}
+
+static int proc_group_add_chunk(proc_t* proc, hchunk_t* chunk) {
+	swapblock_t* block;
+	memblock_t*  mb;
+
+	block = group_block_new(proc->group, chunk->base, chunk->size, 1);
+	if(block == NULL) return -1;
+
+	mb = memblock_new(block);
+	if(mb == NULL) {
+		group_block_drop(proc->group, block);
+		return -1;
+	}
+
+	mb->next	= proc->memblocks;
+	proc->memblocks = mb;
+
+	return 0;
+}
+
+static void proc_group_free_chunks(proc_t* proc) {
+	memblock_t* mb;
+
+	while((mb = proc->memblocks) != NULL) {
+		proc->memblocks = mb->next;
+
+		group_block_release(proc->group, mb->block);
+		memblock_free(mb);
+	}
+}
+
+void proc_group_leave(proc_t* proc) {
+	swapgroup_t* group = proc->group;
+
+	if(group == NULL) return;
+
+	proc_group_free_chunks(proc);
+
+	if(proc->image_mb != NULL) {
+		group_block_release(group, proc->image_mb->block);
+		memblock_free(proc->image_mb);
+		proc->image_mb = NULL;
+	}
+
+	if(group->resident == proc) group->resident = NULL;
+
+	proc->group	 = NULL;
+	proc->image	 = NULL;
+	proc->image_size = 0;
+
+	if(--group->members == 0) free(group);
+}
+
+void proc_swap_to(proc_t* proc) {
+	swapgroup_t* group;
+	proc_t*	     resident;
+	memblock_t*  mb;
+
+	group = proc->group;
+
+	if(group == NULL) return;
+	if(group->resident == proc) return;
+
+	resident = group->resident;
+
+	if(resident != NULL) {
+		if(resident->image_mb != NULL) memcpy(resident->image_mb->arena, resident->image_mb->block->home, resident->image_mb->block->size);
+
+		for(mb = resident->memblocks; mb != NULL; mb = mb->next) memcpy(mb->arena, mb->block->home, mb->block->size);
+	}
+
+	if(proc->image_mb != NULL) memcpy(proc->image_mb->block->home, proc->image_mb->arena, proc->image_mb->block->size);
+
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) memcpy(mb->block->home, mb->arena, mb->block->size);
+
+	group->resident = proc;
+}
+
 void proc_hchunk_free_all(proc_t* proc) {
 	hchunk_t* chunk;
+
+	if(proc->group != NULL) {
+		proc_group_free_chunks(proc);
+		proc->hchunks = NULL;
+		return;
+	}
 
 	while((chunk = proc->hchunks) != NULL) {
 		proc->hchunks = chunk->next;
@@ -355,7 +513,14 @@ int sys_halloc(int size) {
 	chunk	      = (hchunk_t*)base;
 	chunk->next   = proc->hchunks;
 	chunk->base   = base;
+	chunk->size   = sizeof(hchunk_t) + granted;
 	proc->hchunks = chunk;
+
+	if(proc->group != NULL && proc_group_add_chunk(proc, chunk) != 0) {
+		proc->hchunks = chunk->next;
+		free(base);
+		return -ENOMEM;
+	}
 
 	return (int)(base + sizeof(hchunk_t));
 }
@@ -425,6 +590,147 @@ int sys_vfork(struct iregs* iregs) {
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	return child->pid;
+}
+
+int sys_fork(struct iregs* iregs) {
+	proc_t*	     parent = proc_current();
+	proc_t*	     child;
+	thread_t*    cthread;
+	swapgroup_t* group;
+	memblock_t*  mb;
+	memblock_t** mblink;
+	hchunk_t*    chunk;
+	swapblock_t* block;
+	int	     forming;
+
+	if(parent == NULL) return -ESRCH;
+	if(parent->image == NULL) return -ENOSYS;
+
+	child = proc_alloc();
+	if(child == NULL) return -ENOMEM;
+
+	cthread = malloc(sizeof(*cthread));
+	if(cthread == NULL) {
+		free(child);
+		return -ENOMEM;
+	}
+	memset(cthread, 0, sizeof(*cthread));
+
+	forming = parent->group == NULL;
+
+	if(forming) {
+		group = malloc(sizeof(*group));
+		if(group == NULL) goto fail;
+		memset(group, 0, sizeof(*group));
+
+		group->members	= 1;
+		group->resident = parent;
+		parent->group	= group;
+
+		block = group_block_new(group, parent->image, parent->image_size, 1);
+		if(block == NULL) goto fail_form;
+		parent->image_mb = memblock_new(block);
+		if(parent->image_mb == NULL) goto fail_form;
+
+		for(chunk = parent->hchunks; chunk != NULL; chunk = chunk->next) {
+			block = group_block_new(group, chunk->base, chunk->size, 1);
+			if(block == NULL) goto fail_form;
+
+			mb = memblock_new(block);
+			if(mb == NULL) goto fail_form;
+
+			mb->next	  = parent->memblocks;
+			parent->memblocks = mb;
+		}
+	} else {
+		group = parent->group;
+	}
+
+	child->group	  = group;
+	child->image	  = parent->image;
+	child->image_size = parent->image_size;
+
+	block		= parent->image_mb->block;
+	child->image_mb = memblock_new(block);
+	if(child->image_mb == NULL) goto fail_child;
+	block->refs++;
+	memcpy(child->image_mb->arena, block->home, block->size);
+
+	mblink = &child->memblocks;
+	for(mb = parent->memblocks; mb != NULL; mb = mb->next) {
+		memblock_t* nmb = memblock_new(mb->block);
+
+		if(nmb == NULL) goto fail_child;
+
+		mb->block->refs++;
+		memcpy(nmb->arena, mb->block->home, mb->block->size);
+
+		*mblink = nmb;
+		mblink	= &nmb->next;
+	}
+
+	group->members++;
+
+	cthread->state	    = THREAD_WAITING;
+	cthread->stack_base = parent->thread->stack_base;
+	cthread->stack_size = parent->thread->stack_size;
+	cthread->quantum    = SCHED_QUANTUM;
+	cthread->proc	    = child;
+
+	_vfork_context(&cthread->context, iregs, 0);
+
+	child->parent	= parent;
+	child->thread	= cthread;
+	child->umask	= parent->umask;
+	child->brk	= parent->brk;
+	child->brk_base = parent->brk_base;
+	child->brk_max	= parent->brk_max;
+	child->hchunks	= parent->hchunks;
+
+	file_fork_proc(parent, child);
+	strcpy(child->cwd, parent->cwd);
+	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
+
+	proc_insert(child);
+
+	sched_add(cthread);
+
+	return child->pid;
+
+fail_child:
+	while((mb = child->memblocks) != NULL) {
+		child->memblocks = mb->next;
+		mb->block->refs--;
+		memblock_free(mb);
+	}
+	if(child->image_mb != NULL) {
+		child->image_mb->block->refs--;
+		memblock_free(child->image_mb);
+		child->image_mb = NULL;
+	}
+	child->group = NULL;
+
+	if(!forming) goto fail;
+
+fail_form:
+	while((mb = parent->memblocks) != NULL) {
+		parent->memblocks = mb->next;
+		group_block_drop(group, mb->block);
+		memblock_free(mb);
+	}
+	if(parent->image_mb != NULL) {
+		group_block_drop(group, parent->image_mb->block);
+		memblock_free(parent->image_mb);
+		parent->image_mb = NULL;
+	}
+	while(group->blocks != NULL) group_block_drop(group, group->blocks);
+	parent->group = NULL;
+	free(group);
+
+fail:
+	free(cthread);
+	free(child);
+	return -ENOMEM;
 }
 
 int sys_getpid(void) {
