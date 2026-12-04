@@ -206,8 +206,6 @@ static void swap_entry(void* arg) {
 	proc_t*	     need;
 	thread_t*    target;
 
-	(void)arg;
-
 	for(;;) {
 		while(swap_target == NULL) {
 			flags = _intr_save();

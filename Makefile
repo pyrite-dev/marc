@@ -22,7 +22,7 @@ INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_
 all: world
 
 world: compile
-	cd $(OBJ) && $(INHERIT) $(MAKE)
+	cd $(OBJ) && $(INHERIT) $(MAKE) world
 
 compile:
 	$(INHERIT) $(MAKE) depend
@@ -45,10 +45,10 @@ format:
 	clang-format --verbose -i `find sys lib include bin -name "*.c" -or -name "*.h"`
 
 floppy: world
-	cd $(OBJ) && $(INHERIT) $(MAKE) -f Makefile.floppy
+	cd $(OBJ) && $(INHERIT) $(MAKE) floppy
 
 hdd: world
-	cd $(OBJ) && $(INHERIT) $(MAKE) -f Makefile.hdd
+	cd $(OBJ) && $(INHERIT) $(MAKE) hdd
 
 clean:
 	rm -rf compile
