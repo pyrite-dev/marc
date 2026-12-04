@@ -77,8 +77,6 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	frame[2] = (unsigned int)argv;
 	frame[3] = (unsigned int)envp;
 
-	(void)stack;
-
 	sched_preempt_enable();
 
 	_exec_jump(frame, entry, argc, argv);

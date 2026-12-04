@@ -93,8 +93,6 @@ void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
 void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
 	unsigned int i;
 
-	(void)thread_ctx;
-
 	for(i = 0; i < ctx->n; i++) {
 		*(unsigned int*)(ctx->frame[i] + 0) = ctx->hdr[i][0];
 		*(unsigned int*)(ctx->frame[i] + 4) = ctx->hdr[i][1];

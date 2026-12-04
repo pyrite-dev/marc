@@ -52,7 +52,7 @@ MAP_ENTRY="$IMAGE.map-entry"
 trap 'rm -f "$ROOT_IMAGE" "$HFS_ENTRY" "$MAP_ENTRY"' EXIT
 
 truncate -s "$ROOT_BYTES" "$ROOT_IMAGE"
-mke2fs -t ext2 -b 4096 -O none -I 128 -F -d "$FSDIR" "$ROOT_IMAGE"
+mke2fs -F -t ext2 -b 4096 -O none -I 128 -F -d "$FSDIR" "$ROOT_IMAGE"
 dd if="$BOOT_BLOCK" of="$ROOT_IMAGE" bs="$BLOCK" conv=notrunc status=none
 
 cp "$HEADER" "$IMAGE"

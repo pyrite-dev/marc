@@ -324,7 +324,17 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					break;
 				}
 
-				error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, symaddr[sym], addend, rela);
+				{
+					paddr_t Seff;
+
+					/* for a section symbol, ld -r has already
+					   folded the symbol value into the in-place
+					   addend; do not count it twice */
+					Seff = symaddr[sym];
+					if((syms[sym].info & 0xf) == 3) Seff -= syms[sym].value;
+
+					error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, Seff, addend, rela);
+				}
 				if(error != 0) break;
 			}
 		}
