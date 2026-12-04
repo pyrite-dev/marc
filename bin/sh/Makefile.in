@@ -1,5 +1,2 @@
-$(ROOT)/bin/sh: $(OBJS)
-	$(CLINK)
-
 $(OBJ)/bin/sh/y.tab.c: $(TOP)/bin/sh/sh.y
 	cd $(OBJ)/bin/sh && yacc -d $(TOP)/bin/sh/sh.y

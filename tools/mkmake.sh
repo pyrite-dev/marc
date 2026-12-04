@@ -114,7 +114,17 @@ elif [ "$1" = "bin" ]; then
 		mkdir -p compile/usr/obj/$i
 		(
 			./tools/prelude.sh $i "\$(ROOT)/$i"
-			cat $i/files | ./tools/makedep.sh $i
+			(
+				if [ -f $i/files ]; then
+					cat $i/files
+				else
+					eval find \
+						$i \
+						$MATCH
+				fi
+			) | ./tools/makedep.sh $i
+			echo "\$(ROOT)/$i: \$(OBJS)"
+			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in
 			fi
