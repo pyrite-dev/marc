@@ -47,22 +47,20 @@
 #include "extern.h"
 
 void
-prcopy(src, dest, len)
-	char *src, *dest;
-	int len;
+    prcopy(src, dest, len) char *src,
+    *dest;
+int len;
 {
 	int ch;
 
-	while (len--) {
-		ch = *src++;
+	while(len--) {
+		ch	= *src++;
 		*dest++ = isprint(ch) ? ch : '?';
 	}
 }
 
-void
-usage()
-{
+void usage() {
 	(void)fprintf(stderr,
-	    "usage: ls [-1ACFLRTWacdfikloqrstu] [file ...]\n");
+		      "usage: ls [-1ACFLRTWacdfikloqrstu] [file ...]\n");
 	exit(1);
 }
