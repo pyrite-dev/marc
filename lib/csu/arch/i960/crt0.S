@@ -10,6 +10,8 @@
 .extern _kernel_stack
 #else
 .extern __heap_init
+.extern _environ
+.extern ___progname
 #endif
 
 #ifdef __KERNEL__
@@ -64,6 +66,11 @@ _start:
 	mov r3, g0
 	mov r4, g1
 	mov r5, g2
+	lda _environ, g6
+	st g2, (g6)
+	ld (g1), g6
+	lda ___progname, g7
+	st g6, (g7)
 
 	call _main
 	call __exit

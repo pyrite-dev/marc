@@ -2,6 +2,7 @@
 #define __STRING_H__
 
 #include <sys/cdefs.h>
+#include <sys/types.h>
 
 #include <stddef.h>
 
@@ -29,6 +30,8 @@ char* index(const char* s, int c);
 char* rindex(const char* s, int c);
 
 char* strerror(int errnum);
+
+void strmode(mode_t mode, char* buf);
 
 __END_EXTERN_C__
 

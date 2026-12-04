@@ -89,6 +89,9 @@ FTS* fts_open(char* const* argv, int options, int (*compar)(const FTSENT**, cons
 	if(ISSET(FTS_LOGICAL))
 		SET(FTS_NOCHDIR);
 
+	/* TODO: fchdir */
+	SET(FTS_NOCHDIR);
+
 	/*
 	 * Start out with 1K of path space, and enough, in any case,
 	 * to hold the user's paths.

@@ -33,6 +33,9 @@ void  free(void* ptr);
 
 void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
+char* getenv(const char* name);
+char* getbsize(int* headerlenp, long* blocksizep);
+
 __END_EXTERN_C__
 
 #endif

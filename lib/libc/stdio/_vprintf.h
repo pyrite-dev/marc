@@ -45,8 +45,11 @@ static
 	int	   j;
 	char	   typespec[32];
 	char	   typearg[32];
-	const char num[] = "0123456789abcdef";
-	int	   r	 = 0;
+	const char num[]  = "0123456789abcdef";
+	int	   r	  = 0;
+	int	   minus  = 0;
+	int	   star	  = 0;
+	int	   swidth = 0;
 
 	for(i = 0; format[i] != 0; i++) {
 		if(format[i] == '%') {
@@ -54,11 +57,31 @@ static
 
 			typespec[0] = 0;
 			typearg[0]  = 0;
+			minus	    = 0;
+			star	    = 0;
+			swidth	    = 0;
 
 			while((c = format[++i]) != 0) {
 				int brk = 0;
 
 				switch(c) {
+				case '-':
+				{
+					minus = 1;
+					break;
+				}
+				case '*':
+				{
+					star   = 1;
+					swidth = va_arg(ap, int);
+
+					if(swidth < 0) {
+						minus  = 1;
+						swidth = -swidth;
+					}
+
+					break;
+				}
 				case 'l':
 				{
 					int l = strlen(typespec);
@@ -74,16 +97,30 @@ static
 				{
 					char* v = va_arg(ap, char*);
 					int   l;
+					int   w;
 
 					if(v == NULL) v = "(null)";
 
-					l = atoi(typearg) - strlen(v);
+					w = star ? swidth : atoi(typearg);
+					l = w - strlen(v);
 
-					while(l-- > 0) {
-						HELPER(' ');
+					if(l < 0) l = 0;
+
+					if(!minus) {
+						int k = l;
+
+						while(k-- > 0) {
+							HELPER(' ');
+						}
 					}
 
 					for(j = 0; v[j] != 0; j++) HELPER(v[j]);
+
+					if(minus) {
+						while(l-- > 0) {
+							HELPER(' ');
+						}
+					}
 
 					brk = 1;
 					break;
@@ -137,7 +174,9 @@ static
 
 						for(tmp = mag; tmp >= (unsigned long long)b; tmp /= b) len++;
 
-						if(typearg[0] == '.') {
+						if(star) {
+							pad = swidth - len - s;
+						} else if(typearg[0] == '.') {
 							fill = '0';
 							pad  = atoi(typearg + 1) - len;
 						} else if(typearg[0] != 0) {
@@ -148,7 +187,7 @@ static
 
 						if(pad < 0) pad = 0;
 
-						if(fill == ' ') {
+						if(fill == ' ' && !minus) {
 							while(pad-- > 0) HELPER(' ');
 						}
 
@@ -163,6 +202,10 @@ static
 
 							mag %= div;
 							div /= b;
+						}
+
+						if(minus) {
+							while(pad-- > 0) HELPER(' ');
 						}
 						break;
 					}

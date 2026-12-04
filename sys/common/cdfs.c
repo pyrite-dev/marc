@@ -474,6 +474,27 @@ static int cdfs_size(struct vnode* vnode, off_t* size) {
 	return 0;
 }
 
+static time_t cdfs_date_to_time(const unsigned char* date) {
+	int	     year, month, day, y, era;
+	unsigned int yoe, doy, doe;
+	long	     days;
+
+	if(date[1] < 1 || date[1] > 12 || date[2] < 1 || date[2] > 31) return 0;
+
+	year  = 1900 + date[0];
+	month = date[1];
+	day   = date[2];
+
+	y    = year - (month <= 2);
+	era  = (y >= 0 ? y : y - 399) / 400;
+	yoe  = (unsigned int)(y - era * 400);
+	doy  = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+	doe  = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	days = (long)era * 146097 + (long)doe - 719468;
+
+	return (time_t)(days * 86400 + date[3] * 3600 + date[4] * 60 + date[5]);
+}
+
 static int cdfs_getattr(struct vnode* vnode, struct stat* stat) {
 	struct cdfs_data* data = (struct cdfs_data*)vnode->mount->data;
 	struct cdfs_dir*  rec;
@@ -488,6 +509,8 @@ static int cdfs_getattr(struct vnode* vnode, struct stat* stat) {
 		stat->st_mode = S_IFDIR | 0555;
 		stat->st_ino  = vnode->vfs.off < 0 ? 2 : (ino_t)vnode->vfs.off * 2048;
 
+		if(vnode->vfs.off < 0) stat->st_mtime = cdfs_date_to_time(data->root.date);
+
 		return 0;
 	}
 
@@ -499,9 +522,11 @@ static int cdfs_getattr(struct vnode* vnode, struct stat* stat) {
 		return st;
 	}
 
-	stat->st_mode = S_IFREG | 0555;
-	stat->st_ino  = (ino_t)vnode->vfs.off;
-	stat->st_size = rec->size.host;
+	stat->st_mode	= S_IFREG | 0555;
+	stat->st_ino	= (ino_t)vnode->vfs.off;
+	stat->st_size	= rec->size.host;
+	stat->st_mtime	= cdfs_date_to_time(rec->date);
+	stat->st_blocks = (stat->st_size + 511) / 512;
 
 	free(block);
 
