@@ -20,6 +20,7 @@ my %makeoptions = (
 	"CPPFLAGS" => "",
 	"KERNEL" => "\$(ROOT)/kernel",
 	"FLOPPY" => "\$(ROOT)/floppy.img",
+	"HDD" => "\$(ROOT)/hdd.img",
 	);
 my %options = ();
 my @files = ();

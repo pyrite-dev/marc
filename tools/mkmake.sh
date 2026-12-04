@@ -81,14 +81,60 @@ elif [ "$1" = "floppy" ]; then
 		echo "floppy/boot_block.bin: \$(OBJS)"
 		echo "	\$(LD) -T \$(TOP)/external/macboot/boot_block.ld -o \$@ \$<"
 		echo ""
-		echo "\$(FLOPPY): floppy/boot_block.bin"
+		echo "\$(FLOPPY): floppy/boot_block.bin \$(KERNEL) \$(ROOT)/bin/sh"
 		echo "	-rm floppy/fs.img"
 		echo "	mkdir -p floppy/fs"
+		echo "	mkdir -p floppy/fs/usr"
+		echo "	mkdir -p floppy/fs/bin"
+		echo "	cp \$(ROOT)/bin/sh floppy/fs/bin/sh"
 		echo "	cp \$(KERNEL) floppy/fs/kernel"
 		echo "	touch floppy/fs/cmdline"
 		echo "	mke2fs -t ext2 -d floppy/fs floppy/fs.img \$(FLOPPY_IMAGE_SIZE)"
 		echo "	head -c 1024 \$< > \$@"
 		echo "	tail -c +1025 floppy/fs.img >> \$@"
+	else
+		echo "all:"
+		echo "	:"
+		echo ""
+		echo "clean:"
+		echo "	:"
+	fi
+elif [ "$1" = "hdd" ]; then
+	mkdir -p compile/usr/obj/hdd
+	if [ "$MACH" = "mac68k" ]; then
+		./tools/prelude.sh external/macboot "\$(HDD)"
+		(
+			eval find \
+				external/macboot \
+				-maxdepth 1 -name "*.s"
+		) | ./tools/makedep.sh hdd
+		echo "hdd/boot_block.bin: \$(OBJS)"
+		echo "	\$(LD) -T \$(TOP)/external/macboot/boot_block.ld -o \$@ \$<"
+		echo ""
+		echo "\$(HDD): hdd/boot_block.bin \$(KERNEL) \$(ROOT)/bin/sh"
+		echo "	mkdir -p hdd/fs"
+		echo "	mkdir -p hdd/fs/usr"
+		echo "	mkdir -p hdd/fs/bin"
+		echo "	cp \$(ROOT)/bin/sh hdd/fs/bin/sh"
+		echo "	cp \$(KERNEL) hdd/fs/kernel"
+		echo "	touch hdd/fs/cmdline"
+		echo "	\$(TOP)/tools/mkhdd.sh \$(HDD) \$(HDD_IMAGE_SIZE) \\"
+		echo "		\$(TOP)/tools/mac_disk_header.bin hdd/boot_block.bin hdd/fs"
+	elif [ "$MACH" = "micro960" ]; then
+		echo ".PHONY: all clean"
+		echo ""
+		echo "all: \$(HDD)"
+		echo ""
+		echo "\$(HDD): \$(KERNEL) \$(ROOT)/bin/sh"
+		echo "	mkdir -p hdd/fs"
+		echo "	mkdir -p hdd/fs/usr"
+		echo "	mkdir -p hdd/fs/bin"
+		echo "	cp \$(ROOT)/bin/sh hdd/fs/bin/sh"
+		echo "	cp \$(KERNEL) hdd/fs/kernel"
+		echo "	mke2fs -t ext2 -d hdd/fs \$(HDD) \$(HDD_IMAGE_SIZE)"
+		echo ""
+		echo "clean:"
+		echo "	rm -f \$(HDD)"
 	else
 		echo "all:"
 		echo "	:"
