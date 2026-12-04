@@ -65,6 +65,7 @@ static int cdfs_lookup(struct vnode* dir, const char* name, struct vnode** resul
 static int cdfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
 static int cdfs_read(struct vnode* vnode, struct uio* uio);
 static int cdfs_size(struct vnode* vnode, off_t* size);
+static int cdfs_getattr(struct vnode* vnode, struct stat* stat);
 
 static const struct vnode_ops cdfs_ops = {
     cdfs_lookup,
@@ -78,7 +79,7 @@ static const struct vnode_ops cdfs_ops = {
     NULL,
     NULL,
     NULL,
-    NULL};
+    cdfs_getattr};
 
 static int read_sector(struct cdfs_data* data, int sector, void* block) {
 	struct buf b;
@@ -466,6 +467,40 @@ static int cdfs_size(struct vnode* vnode, off_t* size) {
 	}
 
 	*size = rec->size.host;
+
+	free(block);
+
+	return 0;
+}
+
+static int cdfs_getattr(struct vnode* vnode, struct stat* stat) {
+	struct cdfs_data* data = (struct cdfs_data*)vnode->mount->data;
+	struct cdfs_dir*  rec;
+	unsigned char*	  block;
+	int		  st;
+
+	memset(stat, 0, sizeof(*stat));
+
+	stat->st_nlink = 1;
+
+	if(vnode->type == VNODE_DIR) {
+		stat->st_mode = S_IFDIR | 0555;
+		stat->st_ino  = vnode->vfs.off < 0 ? 2 : (ino_t)vnode->vfs.off * 2048;
+
+		return 0;
+	}
+
+	block = malloc(2048);
+	if(block == NULL) return ENOMEM;
+
+	if((st = cdfs_file_record(data, vnode, block, &rec)) != 0) {
+		free(block);
+		return st;
+	}
+
+	stat->st_mode = S_IFREG | 0555;
+	stat->st_ino  = (ino_t)vnode->vfs.off;
+	stat->st_size = rec->size.host;
 
 	free(block);
 

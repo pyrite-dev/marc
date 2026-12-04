@@ -10,6 +10,7 @@
 #define NFILE 32
 
 struct proc;
+struct vnode;
 
 __BEGIN_EXTERN_C__
 
@@ -17,6 +18,8 @@ __BEGIN_EXTERN_C__
 void file_init(void);
 void file_close_proc(struct proc* proc);
 void file_fork_proc(struct proc* parent, struct proc* child);
+
+int vnode_stat(struct vnode* vnode, struct stat* stat);
 
 int sys_open(const char* path, int flags, mode_t mode);
 int sys_close(int fd);
