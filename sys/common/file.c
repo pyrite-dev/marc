@@ -225,6 +225,27 @@ static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) 
 	struct file* file;
 
 	if(vnode->type == VNODE_DIR || vnode->type == VNODE_REG) {
+		if(vnode->type == VNODE_REG) {
+			struct stat stat;
+			int	    err;
+
+			err = vnode_stat(vnode, &stat);
+			if(err != 0) {
+				*error = err;
+				return NULL;
+			}
+
+			if((flags & 3) != O_WRONLY && (stat.st_mode & 0444) == 0) {
+				*error = EACCES;
+				return NULL;
+			}
+
+			if((flags & 3) != O_RDONLY && (stat.st_mode & 0222) == 0) {
+				*error = EACCES;
+				return NULL;
+			}
+		}
+
 		if(vnode->type == VNODE_REG && (flags & 3) != O_RDONLY && (vnode->ops == NULL || vnode->ops->write == NULL)) {
 			*error = EROFS;
 			return NULL;
@@ -1047,7 +1068,7 @@ int sys_umount(const char* path) {
 	return -error;
 }
 
-static int vnode_stat(struct vnode* vnode, struct stat* stat) {
+int vnode_stat(struct vnode* vnode, struct stat* stat) {
 	if(vnode->ops != NULL && vnode->ops->getattr != NULL) return vnode->ops->getattr(vnode, stat);
 
 	memset(stat, 0, sizeof(*stat));
@@ -1270,10 +1291,10 @@ int sys_rename(const char* oldpath, const char* newpath) {
 	return -error;
 }
 
-/* TODO: permission bits */
 int sys_access(const char* path, int mode) {
 	char	      name[128];
 	struct vnode* vnode;
+	struct stat   stat;
 	int	      error;
 
 	if(mode & ~(R_OK | W_OK | X_OK)) return -EINVAL;
@@ -1284,10 +1305,29 @@ int sys_access(const char* path, int mode) {
 	error = vfs_lookup(name, &vnode);
 	if(error != 0) return -error;
 
-	if((mode & W_OK) && vnode->type == VNODE_REG &&
-	   (vnode->ops == NULL || vnode->ops->write == NULL)) {
-		vnode_put(vnode);
-		return -EACCES;
+	if(mode != F_OK) {
+		error = vnode_stat(vnode, &stat);
+		if(error != 0) {
+			vnode_put(vnode);
+			return -error;
+		}
+
+		if((mode & R_OK) && (stat.st_mode & 0444) == 0) {
+			vnode_put(vnode);
+			return -EACCES;
+		}
+
+		if((mode & W_OK) && ((stat.st_mode & 0222) == 0 ||
+				     (vnode->type == VNODE_REG &&
+				      (vnode->ops == NULL || vnode->ops->write == NULL)))) {
+			vnode_put(vnode);
+			return -EACCES;
+		}
+
+		if((mode & X_OK) && (stat.st_mode & 0111) == 0) {
+			vnode_put(vnode);
+			return -EACCES;
+		}
 	}
 
 	vnode_put(vnode);

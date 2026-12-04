@@ -1,6 +1,7 @@
 #include <sys/exec.h>
 #include <sys/proc.h>
 #include <sys/errno.h>
+#include <sys/file.h>
 #include <sys/types.h>
 #include <sys/uaccess.h>
 #include <sys/uio.h>
@@ -155,6 +156,25 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		free(argbuf);
 		free(envbuf);
 		return -ENOEXEC;
+	}
+
+	{
+		struct stat stat;
+
+		error = vnode_stat(vnode, &stat);
+		if(error != 0) {
+			vnode_put(vnode);
+			free(argbuf);
+			free(envbuf);
+			return -error;
+		}
+
+		if((stat.st_mode & 0111) == 0) {
+			vnode_put(vnode);
+			free(argbuf);
+			free(envbuf);
+			return -EACCES;
+		}
 	}
 
 	memset(&ctx, 0, sizeof(ctx));

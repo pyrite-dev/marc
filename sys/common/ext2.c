@@ -140,6 +140,7 @@ static int ext2_lookup(struct vnode* dir, const char* name, struct vnode** resul
 static int ext2_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
 static int ext2_read(struct vnode* vnode, struct uio* uio);
 static int ext2_size(struct vnode* vnode, off_t* size);
+static int ext2_getattr(struct vnode* vnode, struct stat* stat);
 
 static const struct vnode_ops ext2_ops = {
     ext2_lookup,
@@ -153,7 +154,7 @@ static const struct vnode_ops ext2_ops = {
     NULL,
     NULL,
     NULL,
-    NULL};
+    ext2_getattr};
 
 static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
@@ -455,6 +456,24 @@ static int ext2_size(struct vnode* vnode, off_t* size) {
 	if(error != 0) return error;
 
 	*size = ltohl(inode.i_size);
+
+	return 0;
+}
+
+static int ext2_getattr(struct vnode* vnode, struct stat* stat) {
+	struct ext2_data* data = vnode->mount->data;
+	struct ext2_inode inode;
+	int		  error;
+
+	error = ext2_read_inode(data, vnode->data.dev, &inode);
+	if(error != 0) return error;
+
+	memset(stat, 0, sizeof(*stat));
+
+	stat->st_ino   = vnode->data.dev;
+	stat->st_mode  = ltohs(inode.i_mode);
+	stat->st_nlink = ltohs(inode.i_links_count);
+	stat->st_size  = ltohl(inode.i_size);
 
 	return 0;
 }
