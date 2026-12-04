@@ -8,6 +8,7 @@
 struct dirent {
 	ino_t d_ino;
 	char  d_name[DIRENT_NAME_MAX];
+	int   d_namlen;
 };
 
 #endif

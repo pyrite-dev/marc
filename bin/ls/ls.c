@@ -50,12 +50,12 @@
 #include "ls.h"
 #include "extern.h"
 
-static void display  (FTSENT*, FTSENT*);
-static int mastercmp (const FTSENT**, const FTSENT**);
-static void traverse (int, char**, int);
+static void display(FTSENT*, FTSENT*);
+static int  mastercmp(const FTSENT**, const FTSENT**);
+static void traverse(int, char**, int);
 
-static void(*printfcn) (DISPLAY*);
-static int(*sortfcn) (const FTSENT*, const FTSENT*);
+static void (*printfcn)(DISPLAY*);
+static int (*sortfcn)(const FTSENT*, const FTSENT*);
 
 long blocksize;	     /* block size units */
 int  termwidth = 80; /* default terminal width */

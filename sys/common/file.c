@@ -1002,6 +1002,8 @@ int sys_getdents(int fd, void* buffer, size_t count) {
 		error = file->vnode->ops->readdir(file->vnode, file->offset, &entry.d_ino, entry.d_name, sizeof(entry.d_name));
 		if(error != 0) break;
 
+		entry.d_namlen = strlen(entry.d_name);
+
 		error = copyout((char*)buffer + done, &entry, sizeof(entry));
 		if(error != 0) break;
 

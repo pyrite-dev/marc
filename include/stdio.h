@@ -1,14 +1,18 @@
 #ifndef __STDIO_H__
 #define __STDIO_H__
 
-typedef struct _iobuf FILE;
-
 #include <sys/cdefs.h>
 
 #include <stddef.h>
 #include <stdarg.h>
 
 #define EOF (-1)
+
+#define STDIN_FILENO  0
+#define STDOUT_FILENO 1
+#define STDERR_FILENO 2
+
+typedef struct _iobuf FILE;
 
 struct _iobuf {
 	int	      fd; /* -1 indicates that this slot is free */
