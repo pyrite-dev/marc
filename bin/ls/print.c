@@ -53,17 +53,14 @@
 #include "ls.h"
 #include "extern.h"
 
-static int printaname __P((FTSENT*, u_long, u_long));
-static void printlink __P((FTSENT*));
-static void printtime __P((time_t));
-static int printtype  __P((u_int));
+static int printaname (FTSENT*, u_long, u_long);
+static void printlink (FTSENT*);
+static void printtime (time_t);
+static int printtype  (u_int);
 
 #define IS_NOPRINT(p) ((p)->fts_number == NO_PRINT)
 
-void
-    printscol(dp)
-	DISPLAY* dp;
-{
+void printscol(DISPLAY* dp) {
 	FTSENT* p;
 
 	for(p = dp->list; p; p = p->fts_link) {
@@ -74,10 +71,7 @@ void
 	}
 }
 
-void
-    printlong(dp)
-	DISPLAY* dp;
-{
+void printlong(DISPLAY* dp) {
 	struct stat* sp;
 	FTSENT*	     p;
 	NAMES*	     np;
@@ -127,10 +121,7 @@ void
 
 #define TAB 8
 
-void
-    printcol(dp)
-	DISPLAY* dp;
-{
+void printcol(DISPLAY* dp) {
 	extern int	termwidth;
 	static FTSENT** array;
 	static int	lastentries = -1;
@@ -197,10 +188,7 @@ void
  * return # of characters printed, no trailing characters.
  */
 static int
-	printaname(p, inodefield, sizefield)
-FTSENT* p;
-u_long	sizefield, inodefield;
-{
+printaname(FTSENT* p, u_long sizefield, u_long inodefield) {
 	struct stat* sp;
 	int	     chcnt;
 
@@ -218,9 +206,7 @@ u_long	sizefield, inodefield;
 }
 
 static void
-    printtime(ftime)
-	time_t ftime;
-{
+printtime(time_t ftime) {
 	int   i;
 	char* longstring;
 
@@ -244,9 +230,7 @@ static void
 }
 
 static int
-      printtype(mode)
-u_int mode;
-{
+printtype(u_int mode) {
 	switch(mode & S_IFMT) {
 	case S_IFDIR:
 		(void)putchar('/');
@@ -272,9 +256,7 @@ u_int mode;
 }
 
 static void
-    printlink(p)
-	FTSENT* p;
-{
+printlink(FTSENT* p) {
 	int  lnklen;
 	char name[MAXPATHLEN + 1], path[MAXPATHLEN + 1];
 

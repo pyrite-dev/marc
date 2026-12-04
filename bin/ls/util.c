@@ -46,11 +46,7 @@
 #include "ls.h"
 #include "extern.h"
 
-void
-    prcopy(src, dest, len) char *src,
-    *dest;
-int len;
-{
+void prcopy(char* src, char* dest, int len) {
 	int ch;
 
 	while(len--) {
@@ -59,7 +55,7 @@ int len;
 	}
 }
 
-void usage() {
+void usage(void) {
 	(void)fprintf(stderr,
 		      "usage: ls [-1ACFLRTWacdfikloqrstu] [file ...]\n");
 	exit(1);
