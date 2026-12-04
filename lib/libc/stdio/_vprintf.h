@@ -91,14 +91,15 @@ static
 				case 'd':
 				case 'u':
 				case 'x':
+				case 'o':
 				case 'c':
 				{
 					long long	   n;
 					unsigned long long mag;
 					int		   s = 0;
-					int		   b = c == 'x' ? 16 : 10;
+					int		   b = c == 'x' ? 16 : (c == 'o' ? 8 :10);
 
-					if(c == 'u' || c == 'x') {
+					if(c == 'u' || c == 'x' || c == 'o') {
 						if(strcmp(typespec, "l") == 0) {
 							mag = va_arg(ap, unsigned long);
 						} else if(strcmp(typespec, "ll") == 0) {
@@ -124,6 +125,7 @@ static
 					case 'd':
 					case 'u':
 					case 'x':
+					case 'o':
 					{
 						unsigned long long div = 1;
 						unsigned long long tmp;
