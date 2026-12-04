@@ -5,6 +5,7 @@
 
 typedef unsigned int dev_t;
 typedef unsigned int ino_t;
+typedef unsigned int nlink_t;
 
 typedef int ssize_t;
 
@@ -14,5 +15,9 @@ typedef int gid_t;
 typedef int id_t;
 
 typedef unsigned int mode_t;
+
+typedef unsigned char  u_char;
+typedef unsigned short u_short;
+typedef unsigned int   u_int;
 
 #endif

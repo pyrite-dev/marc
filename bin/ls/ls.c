@@ -50,68 +50,66 @@
 #include "ls.h"
 #include "extern.h"
 
-static void	 display __P((FTSENT *, FTSENT *));
-static int	 mastercmp __P((const FTSENT **, const FTSENT **));
-static void	 traverse __P((int, char **, int));
+static void display  __P((FTSENT*, FTSENT*));
+static int mastercmp __P((const FTSENT**, const FTSENT**));
+static void traverse __P((int, char**, int));
 
-static void (*printfcn) __P((DISPLAY *));
-static int (*sortfcn) __P((const FTSENT *, const FTSENT *));
+static void(*printfcn) __P((DISPLAY*));
+static int(*sortfcn) __P((const FTSENT*, const FTSENT*));
 
-long blocksize;			/* block size units */
-int termwidth = 80;		/* default terminal width */
+long blocksize;	     /* block size units */
+int  termwidth = 80; /* default terminal width */
 
 /* flags */
-int f_accesstime;		/* use time of last access */
-int f_column;			/* columnated format */
-int f_flags;			/* show flags associated with a file */
-int f_inode;			/* print inode */
-int f_listdir;			/* list actual directory, not contents */
-int f_listdot;			/* list files beginning with . */
-int f_longform;			/* long listing format */
-int f_newline;			/* if precede with newline */
-int f_nonprint;			/* show unprintables as ? */
-int f_nosort;			/* don't sort output */
-int f_recursive;		/* ls subdirectories also */
-int f_reversesort;		/* reverse whatever sort is used */
-int f_sectime;			/* print the real time for all files */
-int f_singlecol;		/* use single column output */
-int f_size;			/* list size in short listing */
-int f_statustime;		/* use time of last mode change */
-int f_dirname;			/* if precede with directory name */
-int f_timesort;			/* sort by time vice name */
-int f_type;			/* add type character for non-regular files */
-int f_whiteout;			/* show whiteout entries */
+int f_accesstime;  /* use time of last access */
+int f_column;	   /* columnated format */
+int f_flags;	   /* show flags associated with a file */
+int f_inode;	   /* print inode */
+int f_listdir;	   /* list actual directory, not contents */
+int f_listdot;	   /* list files beginning with . */
+int f_longform;	   /* long listing format */
+int f_newline;	   /* if precede with newline */
+int f_nonprint;	   /* show unprintables as ? */
+int f_nosort;	   /* don't sort output */
+int f_recursive;   /* ls subdirectories also */
+int f_reversesort; /* reverse whatever sort is used */
+int f_sectime;	   /* print the real time for all files */
+int f_singlecol;   /* use single column output */
+int f_size;	   /* list size in short listing */
+int f_statustime;  /* use time of last mode change */
+int f_dirname;	   /* if precede with directory name */
+int f_timesort;	   /* sort by time vice name */
+int f_type;	   /* add type character for non-regular files */
+int f_whiteout;	   /* show whiteout entries */
 
-int
-main(argc, argv)
-	int argc;
-	char *argv[];
+int   main(argc, argv)
+int   argc;
+char* argv[];
 {
-	static char dot[] = ".", *dotav[] = { dot, NULL };
+	static char    dot[] = ".", *dotav[] = {dot, NULL};
 	struct winsize win;
-	int ch, fts_options, notused;
-	char *p;
+	int	       ch, fts_options, notused;
+	char*	       p;
 
 	/* Terminal defaults to -Cq, non-terminal defaults to -1. */
-	if (isatty(STDOUT_FILENO)) {
-		if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &win) == -1 ||
-		    !win.ws_col) {
-			if ((p = getenv("COLUMNS")) != NULL)
+	if(isatty(STDOUT_FILENO)) {
+		if(ioctl(STDOUT_FILENO, TIOCGWINSZ, &win) == -1 ||
+		   !win.ws_col) {
+			if((p = getenv("COLUMNS")) != NULL)
 				termwidth = atoi(p);
-		}
-		else
+		} else
 			termwidth = win.ws_col;
 		f_column = f_nonprint = 1;
 	} else
 		f_singlecol = 1;
 
 	/* Root is -A automatically. */
-	if (!getuid())
+	if(!getuid())
 		f_listdot = 1;
 
 	fts_options = FTS_PHYSICAL;
-	while ((ch = getopt(argc, argv, "1ACFLRTWacdfgiloqrstu")) != EOF) {
-		switch (ch) {
+	while((ch = getopt(argc, argv, "1ACFLRTWacdfgiloqrstu")) != EOF) {
+		switch(ch) {
 		/*
 		 * The -1, -C and -l options all override each other so shell
 		 * aliasing works right.
@@ -121,7 +119,7 @@ main(argc, argv)
 			f_column = f_longform = 0;
 			break;
 		case 'C':
-			f_column = 1;
+			f_column   = 1;
 			f_longform = f_singlecol = 0;
 			break;
 		case 'l':
@@ -155,13 +153,13 @@ main(argc, argv)
 			break;
 		/* The -d option turns off the -R option. */
 		case 'd':
-			f_listdir = 1;
+			f_listdir   = 1;
 			f_recursive = 0;
 			break;
 		case 'f':
 			f_nosort = 1;
 			break;
-		case 'g':		/* Compatibility with 4.3BSD. */
+		case 'g': /* Compatibility with 4.3BSD. */
 			break;
 		case 'i':
 			f_inode = 1;
@@ -199,67 +197,67 @@ main(argc, argv)
 	 * If not -F, -i, -l, -s or -t options, don't require stat
 	 * information.
 	 */
-	if (!f_inode && !f_longform && !f_size && !f_timesort && !f_type)
+	if(!f_inode && !f_longform && !f_size && !f_timesort && !f_type)
 		fts_options |= FTS_NOSTAT;
 
 	/*
 	 * If not -F, -d or -l options, follow any symbolic links listed on
 	 * the command line.
 	 */
-	if (!f_longform && !f_listdir && !f_type)
+	if(!f_longform && !f_listdir && !f_type)
 		fts_options |= FTS_COMFOLLOW;
 
 	/*
 	 * If -W, show whiteout entries
 	 */
 #ifdef FTS_WHITEOUT
-	if (f_whiteout)
+	if(f_whiteout)
 		fts_options |= FTS_WHITEOUT;
 #endif
 
 	/* If -l or -s, figure out block size. */
-	if (f_longform || f_size) {
+	if(f_longform || f_size) {
 		(void)getbsize(&notused, &blocksize);
 		blocksize /= 512;
 	}
 
 	/* Select a sort function. */
-	if (f_reversesort) {
-		if (!f_timesort)
+	if(f_reversesort) {
+		if(!f_timesort)
 			sortfcn = revnamecmp;
-		else if (f_accesstime)
+		else if(f_accesstime)
 			sortfcn = revacccmp;
-		else if (f_statustime)
+		else if(f_statustime)
 			sortfcn = revstatcmp;
 		else /* Use modification time. */
 			sortfcn = revmodcmp;
 	} else {
-		if (!f_timesort)
+		if(!f_timesort)
 			sortfcn = namecmp;
-		else if (f_accesstime)
+		else if(f_accesstime)
 			sortfcn = acccmp;
-		else if (f_statustime)
+		else if(f_statustime)
 			sortfcn = statcmp;
 		else /* Use modification time. */
 			sortfcn = modcmp;
 	}
 
 	/* Select a print function. */
-	if (f_singlecol)
+	if(f_singlecol)
 		printfcn = printscol;
-	else if (f_longform)
+	else if(f_longform)
 		printfcn = printlong;
 	else
 		printfcn = printcol;
 
-	if (argc)
+	if(argc)
 		traverse(argc, argv, fts_options);
 	else
 		traverse(1, dotav, fts_options);
 	exit(0);
 }
 
-static int output;			/* If anything output. */
+static int output; /* If anything output. */
 
 /*
  * Traverse() walks the logical directory structure specified by the argv list
@@ -268,20 +266,20 @@ static int output;			/* If anything output. */
  * a superset (may be exact set) of the files to be displayed.
  */
 static void
-traverse(argc, argv, options)
-	int argc, options;
-	char *argv[];
+    traverse(argc, argv, options) int argc,
+    options;
+char* argv[];
 {
-	FTS *ftsp;
+	FTS*	ftsp;
 	FTSENT *p, *chp;
-	int ch_options;
+	int	ch_options;
 
-	if ((ftsp =
-	    fts_open(argv, options, f_nosort ? NULL : mastercmp)) == NULL)
+	if((ftsp =
+		fts_open(argv, options, f_nosort ? NULL : mastercmp)) == NULL)
 		err(1, NULL);
 
 	display(NULL, fts_children(ftsp, 0));
-	if (f_listdir)
+	if(f_listdir)
 		return;
 
 	/*
@@ -290,8 +288,8 @@ traverse(argc, argv, options)
 	 */
 	ch_options = !f_recursive && options & FTS_NOSTAT ? FTS_NAMEONLY : 0;
 
-	while ((p = fts_read(ftsp)) != NULL)
-		switch (p->fts_info) {
+	while((p = fts_read(ftsp)) != NULL)
+		switch(p->fts_info) {
 		case FTS_DC:
 			warnx("%s: directory causes a cycle", p->fts_name);
 			break;
@@ -300,8 +298,8 @@ traverse(argc, argv, options)
 			warnx("%s: %s", p->fts_name, strerror(p->fts_errno));
 			break;
 		case FTS_D:
-			if (p->fts_level != FTS_ROOTLEVEL &&
-			    p->fts_name[0] == '.' && !f_listdot)
+			if(p->fts_level != FTS_ROOTLEVEL &&
+			   p->fts_name[0] == '.' && !f_listdot)
 				break;
 
 			/*
@@ -309,9 +307,9 @@ traverse(argc, argv, options)
 			 * a separator.  If multiple arguments, precede each
 			 * directory with its name.
 			 */
-			if (output)
+			if(output)
 				(void)printf("\n%s:\n", p->fts_path);
-			else if (argc > 1) {
+			else if(argc > 1) {
 				(void)printf("%s:\n", p->fts_path);
 				output = 1;
 			}
@@ -319,11 +317,11 @@ traverse(argc, argv, options)
 			chp = fts_children(ftsp, ch_options);
 			display(p, chp);
 
-			if (!f_recursive && chp != NULL)
+			if(!f_recursive && chp != NULL)
 				(void)fts_set(ftsp, p, FTS_SKIP);
 			break;
 		}
-	if (errno)
+	if(errno)
 		err(1, "fts_read");
 }
 
@@ -333,18 +331,19 @@ traverse(argc, argv, options)
  * points to the parent directory of the display list.
  */
 static void
-display(p, list)
-	FTSENT *p, *list;
+    display(p, list)
+	FTSENT *p,
+    *list;
 {
-	struct stat *sp;
-	DISPLAY d;
-	FTSENT *cur;
-	NAMES *np;
-	u_quad_t maxsize;
-	u_long btotal, maxblock, maxinode, maxlen, maxnlink;
-	int bcfile, flen, glen, ulen, maxflags, maxgroup, maxuser;
-	int entries, needstats;
-	char *user, *group, *flags, buf[20];	/* 32 bits == 10 digits */
+	struct stat* sp;
+	DISPLAY	     d;
+	FTSENT*	     cur;
+	NAMES*	     np;
+	u_quad_t     maxsize;
+	u_long	     btotal, maxblock, maxinode, maxlen, maxnlink;
+	int	     bcfile, flen, glen, ulen, maxflags, maxgroup, maxuser;
+	int	     entries, needstats;
+	char *	     user, *group, *flags, buf[20]; /* 32 bits == 10 digits */
 
 	/*
 	 * If list is NULL there are two possibilities: that the parent
@@ -353,19 +352,19 @@ display(p, list)
 	 * on the next call to fts_read() on the post-order visit to the
 	 * directory p, and will be signalled in traverse().
 	 */
-	if (list == NULL)
+	if(list == NULL)
 		return;
 
 	needstats = f_inode || f_longform || f_size;
-	flen = 0;
+	flen	  = 0;
 	btotal = maxblock = maxinode = maxlen = maxnlink = 0;
-	bcfile = 0;
+	bcfile						 = 0;
 	maxuser = maxgroup = maxflags = 0;
-	maxsize = 0;
-	for (cur = list, entries = 0; cur; cur = cur->fts_link) {
-		if (cur->fts_info == FTS_ERR || cur->fts_info == FTS_NS) {
+	maxsize			      = 0;
+	for(cur = list, entries = 0; cur; cur = cur->fts_link) {
+		if(cur->fts_info == FTS_ERR || cur->fts_info == FTS_NS) {
 			warnx("%s: %s",
-			    cur->fts_name, strerror(cur->fts_errno));
+			      cur->fts_name, strerror(cur->fts_errno));
 			cur->fts_number = NO_PRINT;
 			continue;
 		}
@@ -374,52 +373,52 @@ display(p, list)
 		 * P is NULL if list is the argv list, to which different rules
 		 * apply.
 		 */
-		if (p == NULL) {
+		if(p == NULL) {
 			/* Directories will be displayed later. */
-			if (cur->fts_info == FTS_D && !f_listdir) {
+			if(cur->fts_info == FTS_D && !f_listdir) {
 				cur->fts_number = NO_PRINT;
 				continue;
 			}
 		} else {
 			/* Only display dot file if -a/-A set. */
-			if (cur->fts_name[0] == '.' && !f_listdot) {
+			if(cur->fts_name[0] == '.' && !f_listdot) {
 				cur->fts_number = NO_PRINT;
 				continue;
 			}
 		}
-		if (f_nonprint)
+		if(f_nonprint)
 			prcopy(cur->fts_name, cur->fts_name, cur->fts_namelen);
-		if (cur->fts_namelen > maxlen)
+		if(cur->fts_namelen > maxlen)
 			maxlen = cur->fts_namelen;
-		if (needstats) {
+		if(needstats) {
 			sp = cur->fts_statp;
-			if (sp->st_blocks > maxblock)
+			if(sp->st_blocks > maxblock)
 				maxblock = sp->st_blocks;
-			if (sp->st_ino > maxinode)
+			if(sp->st_ino > maxinode)
 				maxinode = sp->st_ino;
-			if (sp->st_nlink > maxnlink)
+			if(sp->st_nlink > maxnlink)
 				maxnlink = sp->st_nlink;
-			if (sp->st_size > maxsize)
+			if(sp->st_size > maxsize)
 				maxsize = sp->st_size;
 
 			btotal += sp->st_blocks;
-			if (f_longform) {
+			if(f_longform) {
 				user = user_from_uid(sp->st_uid, 0);
-				if ((ulen = strlen(user)) > maxuser)
+				if((ulen = strlen(user)) > maxuser)
 					maxuser = ulen;
 				group = group_from_gid(sp->st_gid, 0);
-				if ((glen = strlen(group)) > maxgroup)
+				if((glen = strlen(group)) > maxgroup)
 					maxgroup = glen;
-				if (f_flags) {
+				if(f_flags) {
 					flags =
 					    flags_to_string(sp->st_flags, "-");
-					if ((flen = strlen(flags)) > maxflags)
+					if((flen = strlen(flags)) > maxflags)
 						maxflags = flen;
 				} else
 					flen = 0;
 
-				if ((np = malloc(sizeof(NAMES) +
-				    ulen + glen + flen + 3)) == NULL)
+				if((np = malloc(sizeof(NAMES) +
+						ulen + glen + flen + 3)) == NULL)
 					err(1, NULL);
 
 				np->user = &np->data[0];
@@ -427,13 +426,13 @@ display(p, list)
 				np->group = &np->data[ulen + 1];
 				(void)strcpy(np->group, group);
 
-				if (S_ISCHR(sp->st_mode) ||
-				    S_ISBLK(sp->st_mode))
+				if(S_ISCHR(sp->st_mode) ||
+				   S_ISBLK(sp->st_mode))
 					bcfile = 1;
 
-				if (f_flags) {
+				if(f_flags) {
 					np->flags = &np->data[ulen + glen + 2];
-				  	(void)strcpy(np->flags, flags);
+					(void)strcpy(np->flags, flags);
 				}
 				cur->fts_pointer = np;
 			}
@@ -441,13 +440,13 @@ display(p, list)
 		++entries;
 	}
 
-	if (!entries)
+	if(!entries)
 		return;
 
-	d.list = list;
+	d.list	  = list;
 	d.entries = entries;
-	d.maxlen = maxlen;
-	if (needstats) {
+	d.maxlen  = maxlen;
+	if(needstats) {
 		d.bcfile = bcfile;
 		d.btotal = btotal;
 		(void)snprintf(buf, sizeof(buf), "%lu", maxblock);
@@ -466,8 +465,8 @@ display(p, list)
 	printfcn(&d);
 	output = 1;
 
-	if (f_longform)
-		for (cur = list; cur; cur = cur->fts_link)
+	if(f_longform)
+		for(cur = list; cur; cur = cur->fts_link)
 			free(cur->fts_pointer);
 }
 
@@ -478,28 +477,29 @@ display(p, list)
  * All other levels use the sort function.  Error entries remain unsorted.
  */
 static int
-mastercmp(a, b)
-	const FTSENT **a, **b;
+    mastercmp(a, b)
+	const FTSENT **a,
+    **b;
 {
 	int a_info, b_info;
 
 	a_info = (*a)->fts_info;
-	if (a_info == FTS_ERR)
+	if(a_info == FTS_ERR)
 		return (0);
 	b_info = (*b)->fts_info;
-	if (b_info == FTS_ERR)
+	if(b_info == FTS_ERR)
 		return (0);
 
-	if (a_info == FTS_NS || b_info == FTS_NS)
+	if(a_info == FTS_NS || b_info == FTS_NS)
 		return (namecmp(*a, *b));
 
-	if (a_info == b_info)
+	if(a_info == b_info)
 		return (sortfcn(*a, *b));
 
-	if ((*a)->fts_level == FTS_ROOTLEVEL)
-		if (a_info == FTS_D)
+	if((*a)->fts_level == FTS_ROOTLEVEL)
+		if(a_info == FTS_D)
 			return (1);
-		else if (b_info == FTS_D)
+		else if(b_info == FTS_D)
 			return (-1);
 		else
 			return (sortfcn(*a, *b));
