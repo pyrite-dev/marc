@@ -75,75 +75,23 @@ elif [ "$1" = "csu" ]; then
 	cat lib/csu/Makefile.in
 elif [ "$1" = "floppy" ]; then
 	mkdir -p compile/usr/obj/floppy
-	if [ "$MACH" = "mac68k" ]; then
-		./tools/prelude.sh external/macboot "\$(FLOPPY)"
-		(
-			eval find \
-				external/macboot \
-				-maxdepth 1 -name "*.s"
-		) | ./tools/makedep.sh floppy
-		echo "floppy/boot_block.bin: \$(OBJS)"
-		echo "	\$(LD) -T \$(TOP)/external/macboot/boot_block.ld -o \$@ \$<"
-		echo ""
-		echo "\$(FLOPPY): floppy/boot_block.bin \$(KERNEL) \$(ROOT)/bin/sh"
-		echo "	-rm floppy/fs.img"
-		echo "	mkdir -p floppy/fs"
-		echo "	mkdir -p floppy/fs/usr"
-		echo "	mkdir -p floppy/fs/bin"
-		echo "	cp \$(ROOT)/bin/sh floppy/fs/bin/sh"
-		echo "	cp \$(KERNEL) floppy/fs/kernel"
-		echo "	touch floppy/fs/cmdline"
-		echo "	mke2fs -t ext2 -d floppy/fs floppy/fs.img \$(FLOPPY_IMAGE_SIZE)"
-		echo "	head -c 1024 \$< > \$@"
-		echo "	tail -c +1025 floppy/fs.img >> \$@"
-	else
-		echo "all:"
-		echo "	:"
-		echo ""
-		echo "clean:"
-		echo "	:"
+	./tools/prelude.sh sys/mach/$MACH/floppy "\$(FLOPPY)"
+	echo ".PHONY: \$(FLOPPY)"
+	if [ -f sys/mach/$MACH/floppy/files ]; then
+		cat sys/mach/$MACH/floppy/files | ./tools/makedep.sh floppy
+	fi
+	if [ -f sys/mach/$MACH/floppy/Makefile.in ]; then
+		cat sys/mach/$MACH/floppy/Makefile.in
 	fi
 elif [ "$1" = "hdd" ]; then
 	mkdir -p compile/usr/obj/hdd
-	if [ "$MACH" = "mac68k" ]; then
-		./tools/prelude.sh external/macboot "\$(HDD)"
-		(
-			eval find \
-				external/macboot \
-				-maxdepth 1 -name "*.s"
-		) | ./tools/makedep.sh hdd
-		echo "hdd/boot_block.bin: \$(OBJS)"
-		echo "	\$(LD) -T \$(TOP)/external/macboot/boot_block.ld -o \$@ \$<"
-		echo ""
-		echo "\$(HDD): hdd/boot_block.bin \$(KERNEL) \$(ROOT)/bin/sh"
-		echo "	mkdir -p hdd/fs"
-		echo "	mkdir -p hdd/fs/usr"
-		echo "	mkdir -p hdd/fs/bin"
-		echo "	cp \$(ROOT)/bin/sh hdd/fs/bin/sh"
-		echo "	cp \$(KERNEL) hdd/fs/kernel"
-		echo "	touch hdd/fs/cmdline"
-		echo "	\$(TOP)/tools/mkhdd.sh \$(HDD) \$(HDD_IMAGE_SIZE) \\"
-		echo "		\$(TOP)/tools/mac_disk_header.bin hdd/boot_block.bin hdd/fs"
-	elif [ "$MACH" = "micro960" ]; then
-		echo "include \$(OBJ)/Makefile.config"
-		echo ""
-		echo ".PHONY: all \$(HDD) clean"
-		echo ""
-		echo "all: \$(HDD)"
-		echo ""
-		echo "\$(HDD):"
-		echo "	\$(TOP)/tools/mkfs.sh" 
-		echo "	mke2fs -F -t ext2 -d fs \$(HDD) \$(HDD_IMAGE_SIZE)"
-		echo "	rm -rf fs"
-		echo ""
-		echo "clean:"
-		echo "	rm -f \$(HDD)"
-	else
-		echo "all:"
-		echo "	:"
-		echo ""
-		echo "clean:"
-		echo "	:"
+	./tools/prelude.sh sys/mach/$MACH/hdd "\$(HDD)"
+	echo ".PHONY: \$(HDD)"
+	if [ -f sys/mach/$MACH/hdd/files ]; then
+		cat sys/mach/$MACH/hdd/files | ./tools/makedep.sh hdd
+	fi
+	if [ -f sys/mach/$MACH/hdd/Makefile.in ]; then
+		cat sys/mach/$MACH/hdd/Makefile.in
 	fi
 elif [ "$1" = "include" ]; then
 	echo ".PHONY: all include clean"
