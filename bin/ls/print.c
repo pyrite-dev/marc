@@ -87,23 +87,25 @@ void printlong(DISPLAY* dp) {
 		if(f_inode)
 			(void)printf("%*lu ", dp->s_inode, sp->st_ino);
 		if(f_size)
-			(void)printf("%*qd ",
-				     dp->s_block, howmany(sp->st_blocks, blocksize));
+			(void)printf("%*ld ",
+				     dp->s_block, (long)howmany(sp->st_blocks, blocksize));
 		(void)strmode(sp->st_mode, buf);
 		np = p->fts_pointer;
 		(void)printf("%s %*u %-*s  %-*s  ", buf, dp->s_nlink,
 			     sp->st_nlink, dp->s_user, np->user, dp->s_group,
 			     np->group);
+#ifdef LS_HAVE_FILE_FLAGS
 		if(f_flags)
 			(void)printf("%-*s ", dp->s_flags, np->flags);
+#endif
 		if(S_ISCHR(sp->st_mode) || S_ISBLK(sp->st_mode))
 			(void)printf("%3d, %3d ",
 				     major(sp->st_rdev), minor(sp->st_rdev));
 		else if(dp->bcfile)
-			(void)printf("%*s%*qd ",
-				     8 - dp->s_size, "", dp->s_size, sp->st_size);
+			(void)printf("%*s%*ld ",
+				     8 - dp->s_size, "", dp->s_size, (long)sp->st_size);
 		else
-			(void)printf("%*qd ", dp->s_size, sp->st_size);
+			(void)printf("%*ld ", dp->s_size, (long)sp->st_size);
 		if(f_accesstime)
 			printtime(sp->st_atime);
 		else if(f_statustime)
@@ -197,8 +199,8 @@ printaname(FTSENT* p, u_long sizefield, u_long inodefield) {
 	if(f_inode)
 		chcnt += printf("%*lu ", (int)inodefield, sp->st_ino);
 	if(f_size)
-		chcnt += printf("%*qd ",
-				(int)sizefield, howmany(sp->st_blocks, blocksize));
+		chcnt += printf("%*ld ",
+				(int)sizefield, (long)howmany(sp->st_blocks, blocksize));
 	chcnt += printf("%s", p->fts_name);
 	if(f_type)
 		chcnt += printtype(sp->st_mode);

@@ -38,6 +38,8 @@
 
 #define NO_PRINT 1
 
+#define LS_HAVE_FILE_FLAGS
+
 extern long blocksize; /* block size units */
 
 extern int f_accesstime; /* use time of last access */

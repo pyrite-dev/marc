@@ -42,6 +42,8 @@
 #include <err.h>
 #include <errno.h>
 #include <fts.h>
+#include <grp.h>
+#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -400,12 +402,14 @@ display(FTSENT* p, FTSENT* list) {
 				group = group_from_gid(sp->st_gid, 0);
 				if((glen = strlen(group)) > maxgroup)
 					maxgroup = glen;
+#ifdef LS_HAVE_FILE_FLAGS
 				if(f_flags) {
 					flags =
 					    flags_to_string(sp->st_flags, "-");
 					if((flen = strlen(flags)) > maxflags)
 						maxflags = flen;
 				} else
+#endif
 					flen = 0;
 
 				if((np = malloc(sizeof(NAMES) +
@@ -421,10 +425,12 @@ display(FTSENT* p, FTSENT* list) {
 				   S_ISBLK(sp->st_mode))
 					bcfile = 1;
 
+#ifdef LS_HAVE_FILE_FLAGS
 				if(f_flags) {
 					np->flags = &np->data[ulen + glen + 2];
 					(void)strcpy(np->flags, flags);
 				}
+#endif
 				cur->fts_pointer = np;
 			}
 		}
@@ -448,7 +454,7 @@ display(FTSENT* p, FTSENT* list) {
 		d.s_inode = strlen(buf);
 		(void)snprintf(buf, sizeof(buf), "%lu", maxnlink);
 		d.s_nlink = strlen(buf);
-		(void)snprintf(buf, sizeof(buf), "%qu", maxsize);
+		(void)snprintf(buf, sizeof(buf), "%lu", maxsize);
 		d.s_size = strlen(buf);
 		d.s_user = maxuser;
 	}

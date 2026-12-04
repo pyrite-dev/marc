@@ -22,4 +22,7 @@ typedef unsigned int	   u_int;
 typedef unsigned long	   u_long;
 typedef unsigned long long u_quad_t;
 
+#define major(dev) (((dev) >> 16) & 0xffff)
+#define minor(dev) (((dev) >> 0) & 0xffff)
+
 #endif

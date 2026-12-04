@@ -37,6 +37,7 @@ int   rmdir(const char* path);
 int   rename(const char* oldpath, const char* newpath);
 int   ftruncate(int fd, off_t length);
 int   chdir(const char* path);
+int   fchdir(int fd);
 char* getcwd(char* buf, size_t size);
 int   access(const char* path, int mode);
 int   pipe(int fds[2]);
@@ -56,6 +57,10 @@ extern int   optreset;
 extern char* optarg;
 
 int getopt(int nargc, char* const* nargv, const char* ostr);
+
+extern char** environ;
+
+ssize_t readlink(const char* path, char* buf, size_t bufsiz);
 
 __END_EXTERN_C__
 
