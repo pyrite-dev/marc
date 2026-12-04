@@ -16,8 +16,10 @@ typedef int id_t;
 
 typedef unsigned int mode_t;
 
-typedef unsigned char  u_char;
-typedef unsigned short u_short;
-typedef unsigned int   u_int;
+typedef unsigned char	   u_char;
+typedef unsigned short	   u_short;
+typedef unsigned int	   u_int;
+typedef unsigned long	   u_long;
+typedef unsigned long long u_quad_t;
 
 #endif

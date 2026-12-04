@@ -53,10 +53,10 @@
 #include "ls.h"
 #include "extern.h"
 
-static int printaname (FTSENT*, u_long, u_long);
-static void printlink (FTSENT*);
-static void printtime (time_t);
-static int printtype  (u_int);
+static int  printaname(FTSENT*, u_long, u_long);
+static void printlink(FTSENT*);
+static void printtime(time_t);
+static int  printtype(u_int);
 
 #define IS_NOPRINT(p) ((p)->fts_number == NO_PRINT)
 

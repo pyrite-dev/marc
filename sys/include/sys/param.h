@@ -1,6 +1,8 @@
 #ifndef __SYS_PARAM_H__
 #define __SYS_PARAM_H__
 
+#include <machine/param.h>
+
 #include <limits.h>
 
 /* The kernel tick rate (GENERIC pit speed). */

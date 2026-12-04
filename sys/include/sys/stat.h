@@ -3,6 +3,7 @@
 
 #include <sys/cdefs.h>
 #include <sys/types.h>
+#include <sys/time.h>
 
 struct stat {
 	dev_t  st_dev;
@@ -13,6 +14,10 @@ struct stat {
 	dev_t  st_rdev;
 	uid_t  st_uid;
 	gid_t  st_gid;
+
+	time_t st_atime;
+	time_t st_mtime;
+	time_t st_ctime;
 };
 
 #define S_IFMT	0170000

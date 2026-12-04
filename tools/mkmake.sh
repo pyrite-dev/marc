@@ -23,7 +23,7 @@ if [ "$1" = "all" ]; then
 	echo ""
 	echo "bin:"
 	echo "	for i in Makefile.bin.*; do \\"
-	echo "		\$(MAKE) -f \$\$i ; \\"
+	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
 	echo ""
 	echo "include:"
