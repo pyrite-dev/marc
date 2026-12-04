@@ -491,12 +491,16 @@ static int ext2_getattr(struct vnode* vnode, struct stat* stat) {
 
 	memset(stat, 0, sizeof(*stat));
 
-	stat->st_ino   = vnode->data.dev;
-	stat->st_mode  = ltohs(inode.i_mode);
-	stat->st_nlink = ltohs(inode.i_links_count);
-	stat->st_size  = ltohl(inode.i_size);
-	stat->st_uid   = ltohs(inode.i_uid);
-	stat->st_gid   = ltohs(inode.i_gid);
+	stat->st_ino	= vnode->data.dev;
+	stat->st_mode	= ltohs(inode.i_mode);
+	stat->st_nlink	= ltohs(inode.i_links_count);
+	stat->st_size	= ltohl(inode.i_size);
+	stat->st_uid	= ltohs(inode.i_uid);
+	stat->st_gid	= ltohs(inode.i_gid);
+	stat->st_atime	= ltohl(inode.i_atime);
+	stat->st_mtime	= ltohl(inode.i_mtime);
+	stat->st_ctime	= ltohl(inode.i_ctime);
+	stat->st_blocks = ltohl(inode.i_blocks);
 
 	return 0;
 }

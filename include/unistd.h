@@ -49,6 +49,14 @@ int	umount(const char* path);
 
 void* _halloc(long size);
 
+extern int   opterr;
+extern int   optind;
+extern int   optopt;
+extern int   optreset;
+extern char* optarg;
+
+int getopt(int nargc, char* const* nargv, const char* ostr);
+
 __END_EXTERN_C__
 
 #endif
