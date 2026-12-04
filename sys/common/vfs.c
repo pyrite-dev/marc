@@ -26,7 +26,8 @@ static const struct vnode_ops rootfs_ops = {
     NULL,
     NULL,
     NULL,
-    rootfs_getattr};
+    rootfs_getattr,
+    NULL};
 
 static struct vnode* rootfs_root;
 static struct vnode* rootfs_dev;

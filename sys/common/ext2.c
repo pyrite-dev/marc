@@ -141,6 +141,7 @@ static int ext2_readdir(struct vnode* dir, off_t index, unsigned int* ino, char*
 static int ext2_read(struct vnode* vnode, struct uio* uio);
 static int ext2_size(struct vnode* vnode, off_t* size);
 static int ext2_getattr(struct vnode* vnode, struct stat* stat);
+static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which);
 
 static const struct vnode_ops ext2_ops = {
     ext2_lookup,
@@ -154,7 +155,8 @@ static const struct vnode_ops ext2_ops = {
     NULL,
     NULL,
     NULL,
-    ext2_getattr};
+    ext2_getattr,
+    ext2_setattr};
 
 static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
@@ -170,6 +172,25 @@ static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buf
 	b.data	 = buffer;
 	b.bcount = data->block_size;
 	b.flags	 = BUF_READ;
+
+	data->sw->strategy(&b);
+
+	if(b.flags & BUF_ERROR) return b.error != 0 ? b.error : EIO;
+
+	return 0;
+}
+
+static int ext2_write_block(struct ext2_data* data, unsigned int block, void* buffer) {
+	struct buf b;
+
+	if(block == 0) return EIO;
+
+	memset(&b, 0, sizeof(b));
+	b.dev	 = data->dev;
+	b.blkno	 = block * (data->block_size / 512);
+	b.data	 = buffer;
+	b.bcount = data->block_size;
+	b.flags	 = BUF_WRITE;
 
 	data->sw->strategy(&b);
 
@@ -474,8 +495,44 @@ static int ext2_getattr(struct vnode* vnode, struct stat* stat) {
 	stat->st_mode  = ltohs(inode.i_mode);
 	stat->st_nlink = ltohs(inode.i_links_count);
 	stat->st_size  = ltohl(inode.i_size);
+	stat->st_uid   = ltohs(inode.i_uid);
+	stat->st_gid   = ltohs(inode.i_gid);
 
 	return 0;
+}
+
+static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which) {
+	struct ext2_data*  data	     = vnode->mount->data;
+	unsigned int	   inode_num = vnode->data.dev;
+	unsigned int	   group     = (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
+	unsigned int	   index     = (inode_num - 1) % ltohl(data->sb.s_inodes_per_group);
+	unsigned int	   block     = ltohl(data->bgd[group].bg_inode_table) + (index * data->inode_size) / data->block_size;
+	unsigned int	   offset    = (index * data->inode_size) % data->block_size;
+	unsigned char*	   buffer;
+	struct ext2_inode* inode;
+	int		   error;
+
+	buffer = malloc(data->block_size);
+	if(buffer == NULL) return ENOMEM;
+
+	error = ext2_read_block(data, block, buffer);
+	if(error != 0) {
+		free(buffer);
+		return error;
+	}
+
+	inode = (struct ext2_inode*)(buffer + offset);
+
+	if(which & VNODE_SATTR_MODE)
+		inode->i_mode = htols((ltohs(inode->i_mode) & 0170000) | (mode & 07777));
+	if(which & VNODE_SATTR_UID) inode->i_uid = htols((unsigned short)uid);
+	if(which & VNODE_SATTR_GID) inode->i_gid = htols((unsigned short)gid);
+
+	error = ext2_write_block(data, block, buffer);
+
+	free(buffer);
+
+	return error;
 }
 
 static int ext2_mount(struct mount* mount, dev_t dev) {

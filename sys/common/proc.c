@@ -577,6 +577,13 @@ int sys_vfork(struct iregs* iregs) {
 	strcpy(child->cwd, parent->cwd);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 
+	child->ruid = parent->ruid;
+	child->euid = parent->euid;
+	child->suid = parent->suid;
+	child->rgid = parent->rgid;
+	child->egid = parent->egid;
+	child->sgid = parent->sgid;
+
 	proc_insert(child);
 
 	_vfork_context(&child->vfork_thread_ctx, iregs, child->pid);
@@ -691,6 +698,13 @@ int sys_fork(struct iregs* iregs) {
 	strcpy(child->cwd, parent->cwd);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 
+	child->ruid = parent->ruid;
+	child->euid = parent->euid;
+	child->suid = parent->suid;
+	child->rgid = parent->rgid;
+	child->egid = parent->egid;
+	child->sgid = parent->sgid;
+
 	proc_insert(child);
 
 	sched_add(cthread);
@@ -737,6 +751,106 @@ int sys_getpid(void) {
 	proc_t* proc;
 
 	if((proc = proc_current()) != NULL) return proc->pid;
+
+	return 0;
+}
+
+int sys_getuid(void) {
+	proc_t* proc = proc_current();
+
+	return proc != NULL ? proc->ruid : 0;
+}
+
+int sys_geteuid(void) {
+	proc_t* proc = proc_current();
+
+	return proc != NULL ? proc->euid : 0;
+}
+
+int sys_getgid(void) {
+	proc_t* proc = proc_current();
+
+	return proc != NULL ? proc->rgid : 0;
+}
+
+int sys_getegid(void) {
+	proc_t* proc = proc_current();
+
+	return proc != NULL ? proc->egid : 0;
+}
+
+int sys_getppid(void) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL || proc->parent == NULL) return 1;
+
+	return proc->parent->pid;
+}
+
+int sys_setuid(uid_t uid) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid == 0) {
+		proc->ruid = uid;
+		proc->euid = uid;
+		proc->suid = uid;
+	} else if(uid == proc->ruid || uid == proc->suid) {
+		proc->euid = uid;
+	} else {
+		return -EPERM;
+	}
+
+	return 0;
+}
+
+int sys_setgid(gid_t gid) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->egid == 0) {
+		proc->rgid = gid;
+		proc->egid = gid;
+		proc->sgid = gid;
+	} else if(gid == proc->rgid || gid == proc->sgid) {
+		proc->egid = gid;
+	} else {
+		return -EPERM;
+	}
+
+	return 0;
+}
+
+int sys_seteuid(uid_t uid) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid == 0) {
+		proc->euid = uid;
+	} else if(uid == proc->ruid || uid == proc->euid || uid == proc->suid) {
+		proc->euid = uid;
+	} else {
+		return -EPERM;
+	}
+
+	return 0;
+}
+
+int sys_setegid(gid_t gid) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->egid == 0) {
+		proc->egid = gid;
+	} else if(gid == proc->rgid || gid == proc->egid || gid == proc->sgid) {
+		proc->egid = gid;
+	} else {
+		return -EPERM;
+	}
 
 	return 0;
 }

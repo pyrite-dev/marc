@@ -54,7 +54,14 @@ struct proc {
 	memblock_t*  memblocks;
 	memblock_t*  image_mb;
 
-	mode_t	     umask;
+	mode_t umask;
+
+	uid_t	     ruid;
+	uid_t	     euid;
+	uid_t	     suid;
+	gid_t	     rgid;
+	gid_t	     egid;
+	gid_t	     sgid;
 	char	     cwd[128];
 	sig_t	     sighand[NSIG];
 	unsigned int sig_pending;
@@ -118,6 +125,15 @@ void proc_hchunk_free_all(proc_t* proc);
 int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
 int  sys_getpid(void);
+int  sys_getuid(void);
+int  sys_geteuid(void);
+int  sys_getgid(void);
+int  sys_getegid(void);
+int  sys_getppid(void);
+int  sys_setuid(uid_t uid);
+int  sys_setgid(gid_t gid);
+int  sys_seteuid(uid_t uid);
+int  sys_setegid(gid_t gid);
 int  sys_exec(const char* path, char* const* argv, char* const* envp);
 int  sys_signal(int sig, sig_t handler);
 int  sys_sigreturn(void);
