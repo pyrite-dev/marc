@@ -43,66 +43,34 @@
 #include "ls.h"
 #include "extern.h"
 
-int
-    namecmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int namecmp(const FTSENT* a, const FTSENT* b) {
 	return (strcmp(a->fts_name, b->fts_name));
 }
 
-int
-    revnamecmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int revnamecmp(const FTSENT* a, const FTSENT* b) {
 	return (strcmp(b->fts_name, a->fts_name));
 }
 
-int
-    modcmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int modcmp(const FTSENT* a, const FTSENT* b) {
 	return (b->fts_statp->st_mtime - a->fts_statp->st_mtime);
 }
 
-int
-    revmodcmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int revmodcmp(const FTSENT* a, const FTSENT* b) {
 	return (a->fts_statp->st_mtime - b->fts_statp->st_mtime);
 }
 
-int
-    acccmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int acccmp(const FTSENT* a, const FTSENT* b) {
 	return (b->fts_statp->st_atime - a->fts_statp->st_atime);
 }
 
-int
-    revacccmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int revacccmp(const FTSENT* a, const FTSENT* b) {
 	return (a->fts_statp->st_atime - b->fts_statp->st_atime);
 }
 
-int
-    statcmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int statcmp(const FTSENT* a, const FTSENT* b) {
 	return (b->fts_statp->st_ctime - a->fts_statp->st_ctime);
 }
 
-int
-    revstatcmp(a, b)
-	const FTSENT *a,
-    *b;
-{
+int revstatcmp(const FTSENT* a, const FTSENT* b) {
 	return (a->fts_statp->st_ctime - b->fts_statp->st_ctime);
 }
