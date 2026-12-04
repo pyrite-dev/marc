@@ -59,6 +59,7 @@ struct vnode_ops {
 struct mount {
 	struct vnode* root;
 	struct vnode* point;
+	ino_t	      point_ino;
 	struct mount* next;
 	struct vfs*   vfs;
 

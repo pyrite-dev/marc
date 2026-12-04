@@ -137,6 +137,7 @@ void vfs_init(void) {
 
 static struct vnode* vfs_cross_mount(struct vnode* vnode) {
 	struct mount* mount;
+	struct stat   stat;
 
 	for(mount = mounts; mount != NULL; mount = mount->next) {
 		if(mount->point == vnode) {
@@ -145,6 +146,21 @@ static struct vnode* vfs_cross_mount(struct vnode* vnode) {
 
 			return mount->root;
 		}
+	}
+
+	if(vnode->mount == NULL || vnode->type != VNODE_DIR) return vnode;
+	if(vnode->ops->getattr == NULL) return vnode;
+	if(vnode->ops->getattr(vnode, &stat) != 0) return vnode;
+
+	for(mount = mounts; mount != NULL; mount = mount->next) {
+		if(mount->point_ino == (ino_t)-1) continue;
+		if(mount->point->mount != vnode->mount) continue;
+		if(mount->point_ino != stat.st_ino) continue;
+
+		vnode_get(mount->root);
+		vnode_put(vnode);
+
+		return mount->root;
 	}
 
 	return vnode;
@@ -312,6 +328,7 @@ int vfs_mount(const char* path, const char* type, dev_t dev) {
 	struct vfs*   vfs = NULL;
 	struct mount* mount;
 	struct mount* last_mount;
+	struct stat   stat;
 
 	if((err = vfs_lookup(path, &vnode)) != 0) return err;
 
@@ -344,15 +361,20 @@ int vfs_mount(const char* path, const char* type, dev_t dev) {
 		return ENOMEM;
 	}
 
-	mount->point = vnode;
-	mount->next  = NULL;
-	mount->vfs   = vfs;
-	mount->ref   = 0;
+	mount->point	 = vnode;
+	mount->point_ino = (ino_t)-1;
+	mount->next	 = NULL;
+	mount->vfs	 = vfs;
+	mount->ref	 = 0;
 
 	if((err = vfs->ops->mount(mount, dev)) != 0) {
 		free(mount);
 		vnode_put(vnode);
 		return err;
+	}
+
+	if(vnode->mount != NULL && vnode->ops->getattr != NULL) {
+		if(vnode->ops->getattr(vnode, &stat) == 0) mount->point_ino = stat.st_ino;
 	}
 
 	if(mounts == NULL) {

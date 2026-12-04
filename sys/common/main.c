@@ -19,9 +19,9 @@
 #include <sys/wait.h>
 
 static void proc_main(void* arg) {
-	char* argv[] = {"/mnt/bin/sh", NULL};
+	char* argv[] = {"/bin/sh", NULL};
 
-	execve("/mnt/bin/sh", argv, NULL);
+	execve("/bin/sh", argv, NULL);
 }
 
 void kmain(void) {
@@ -47,9 +47,9 @@ void kmain(void) {
 	file_init();
 	proc_init();
 
-	vfs_mount("/mnt", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
-	if(vfs_mount("/mnt", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0)) != 0) {
-		vfs_mount("/mnt", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1));
+	vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
+	if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0)) != 0) {
+		vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1));
 	}
 	vfs_mount("/dev", "devfs", 0);
 
