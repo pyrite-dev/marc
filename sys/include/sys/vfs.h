@@ -36,6 +36,10 @@ struct vnode {
 
 struct uio;
 
+#define VNODE_SATTR_MODE 0x01
+#define VNODE_SATTR_UID	 0x02
+#define VNODE_SATTR_GID	 0x04
+
 struct vnode_ops {
 	int (*lookup)(struct vnode* dir, const char* name, struct vnode** result);
 	int (*readdir)(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
@@ -49,6 +53,7 @@ struct vnode_ops {
 	int (*rename)(struct vnode* dir, const char* name, struct vnode* newdir, const char* newname);
 	int (*truncate)(struct vnode* vnode, off_t size);
 	int (*getattr)(struct vnode* vnode, struct stat* stat);
+	int (*setattr)(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which);
 };
 
 struct mount {

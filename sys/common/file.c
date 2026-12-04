@@ -235,12 +235,12 @@ static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) 
 				return NULL;
 			}
 
-			if((flags & 3) != O_WRONLY && (stat.st_mode & 0444) == 0) {
+			if((flags & 3) != O_WRONLY && !perm_allowed(proc_current(), &stat, PERM_READ, 0)) {
 				*error = EACCES;
 				return NULL;
 			}
 
-			if((flags & 3) != O_RDONLY && (stat.st_mode & 0222) == 0) {
+			if((flags & 3) != O_RDONLY && !perm_allowed(proc_current(), &stat, PERM_WRITE, 0)) {
 				*error = EACCES;
 				return NULL;
 			}
@@ -1102,6 +1102,38 @@ int vnode_stat(struct vnode* vnode, struct stat* stat) {
 	return 0;
 }
 
+int perm_allowed(struct proc* proc, struct stat* stat, int want, int use_real) {
+	uid_t uid;
+	gid_t gid;
+	int   bits;
+
+	if(proc == NULL) {
+		uid = 0;
+		gid = 0;
+	} else if(use_real) {
+		uid = proc->ruid;
+		gid = proc->rgid;
+	} else {
+		uid = proc->euid;
+		gid = proc->egid;
+	}
+
+	if(uid == 0) {
+		if((want & PERM_EXEC) && (stat->st_mode & 0111) == 0) return 0;
+
+		return 1;
+	}
+
+	if(uid == stat->st_uid)
+		bits = (stat->st_mode >> 6) & 7;
+	else if(gid == stat->st_gid)
+		bits = (stat->st_mode >> 3) & 7;
+	else
+		bits = stat->st_mode & 7;
+
+	return (bits & want) == want;
+}
+
 int sys_stat(const char* path, struct stat* buf) {
 	char	      name[128];
 	struct vnode* vnode;
@@ -1295,7 +1327,10 @@ int sys_access(const char* path, int mode) {
 	char	      name[128];
 	struct vnode* vnode;
 	struct stat   stat;
+	proc_t*	      proc;
 	int	      error;
+
+	proc = proc_current();
 
 	if(mode & ~(R_OK | W_OK | X_OK)) return -EINVAL;
 
@@ -1312,19 +1347,19 @@ int sys_access(const char* path, int mode) {
 			return -error;
 		}
 
-		if((mode & R_OK) && (stat.st_mode & 0444) == 0) {
+		if((mode & R_OK) && !perm_allowed(proc, &stat, PERM_READ, 1)) {
 			vnode_put(vnode);
 			return -EACCES;
 		}
 
-		if((mode & W_OK) && ((stat.st_mode & 0222) == 0 ||
+		if((mode & W_OK) && (!perm_allowed(proc, &stat, PERM_WRITE, 1) ||
 				     (vnode->type == VNODE_REG &&
 				      (vnode->ops == NULL || vnode->ops->write == NULL)))) {
 			vnode_put(vnode);
 			return -EACCES;
 		}
 
-		if((mode & X_OK) && (stat.st_mode & 0111) == 0) {
+		if((mode & X_OK) && !perm_allowed(proc, &stat, PERM_EXEC, 1)) {
 			vnode_put(vnode);
 			return -EACCES;
 		}
@@ -1333,6 +1368,127 @@ int sys_access(const char* path, int mode) {
 	vnode_put(vnode);
 
 	return 0;
+}
+
+static int file_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which) {
+	struct stat stat;
+	proc_t*	    proc;
+	uid_t	    euid;
+	gid_t	    egid;
+	int	    error;
+
+	if(vnode->ops == NULL || vnode->ops->setattr == NULL) return EROFS;
+
+	error = vnode_stat(vnode, &stat);
+	if(error != 0) return error;
+
+	proc = proc_current();
+	euid = proc != NULL ? proc->euid : 0;
+	egid = proc != NULL ? proc->egid : 0;
+
+	if(which & VNODE_SATTR_MODE) {
+		if(euid != 0 && euid != stat.st_uid) return EPERM;
+	}
+
+	if(which & (VNODE_SATTR_UID | VNODE_SATTR_GID)) {
+		if(euid != 0) return EPERM;
+	}
+
+	if(which & VNODE_SATTR_MODE) {
+		mode &= 07777;
+
+		if(euid != 0 && (mode & S_ISGID) && stat.st_gid != egid) mode &= ~(mode_t)S_ISGID;
+	}
+
+	if(which & (VNODE_SATTR_UID | VNODE_SATTR_GID)) {
+		which |= VNODE_SATTR_MODE;
+		mode = (stat.st_mode & 07777) & ~(mode_t)(S_ISUID | S_ISGID);
+	}
+
+	return vnode->ops->setattr(vnode, mode, uid, gid, which);
+}
+
+int sys_chmod(const char* path, mode_t mode) {
+	char	      name[128];
+	struct vnode* vnode;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	error = file_setattr(vnode, mode, 0, 0, VNODE_SATTR_MODE);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_fchmod(int fd, mode_t mode) {
+	struct file* file = file_get(fd);
+	int	     error;
+
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	error = file_setattr(file->vnode, mode, 0, 0, VNODE_SATTR_MODE);
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_chown(const char* path, uid_t uid, gid_t gid) {
+	char	      name[128];
+	struct vnode* vnode;
+	int	      which;
+	int	      error;
+
+	which = 0;
+	if(uid != (uid_t)-1) which |= VNODE_SATTR_UID;
+	if(gid != (gid_t)-1) which |= VNODE_SATTR_GID;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	if(which != 0) error = file_setattr(vnode, 0, uid, gid, which);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_fchown(int fd, uid_t uid, gid_t gid) {
+	struct file* file = file_get(fd);
+	int	     which;
+	int	     error;
+
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	which = 0;
+	if(uid != (uid_t)-1) which |= VNODE_SATTR_UID;
+	if(gid != (gid_t)-1) which |= VNODE_SATTR_GID;
+
+	error = 0;
+	if(which != 0) error = file_setattr(file->vnode, 0, uid, gid, which);
+
+	file_put(file);
+
+	return -error;
 }
 
 static int path_canonicalize(const char* path, char* out, size_t out_size) {

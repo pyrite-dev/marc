@@ -11,6 +11,8 @@ struct stat {
 	int    st_nlink;
 	off_t  st_size;
 	dev_t  st_rdev;
+	uid_t  st_uid;
+	gid_t  st_gid;
 };
 
 #define S_IFMT	0170000
@@ -19,6 +21,10 @@ struct stat {
 #define S_IFCHR 0020000
 #define S_IFBLK 0060000
 #define S_IFIFO 0010000
+
+#define S_ISUID 04000
+#define S_ISGID 02000
+#define S_ISVTX 01000
 
 #define S_ISREG(m)  (((m) & S_IFMT) == S_IFREG)
 #define S_ISDIR(m)  (((m) & S_IFMT) == S_IFDIR)
@@ -32,6 +38,8 @@ mode_t umask(mode_t mask);
 int    stat(const char* path, struct stat* buf);
 int    fstat(int fd, struct stat* buf);
 int    mkdir(const char* path, mode_t mode);
+int    chmod(const char* path, mode_t mode);
+int    fchmod(int fd, mode_t mode);
 
 __END_EXTERN_C__
 

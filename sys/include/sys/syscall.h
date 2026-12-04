@@ -41,6 +41,19 @@
 #define SYS_getcwd    34
 #define SYS_pipe      35
 #define SYS_sigreturn 36
+#define SYS_chmod     37
+#define SYS_fchmod    38
+#define SYS_chown     39
+#define SYS_fchown    40
+#define SYS_getuid    41
+#define SYS_geteuid   42
+#define SYS_getgid    43
+#define SYS_getegid   44
+#define SYS_getppid   45
+#define SYS_setuid    46
+#define SYS_setgid    47
+#define SYS_seteuid   48
+#define SYS_setegid   49
 
 #define HALLOC_UNIT 4096
 

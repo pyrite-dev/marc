@@ -102,6 +102,32 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_pipe((int*)args->arg1);
 	case SYS_sigreturn:
 		return sys_sigreturn();
+	case SYS_chmod:
+		return sys_chmod((const char*)args->arg1, (mode_t)args->arg2);
+	case SYS_fchmod:
+		return sys_fchmod((int)args->arg1, (mode_t)args->arg2);
+	case SYS_chown:
+		return sys_chown((const char*)args->arg1, (uid_t)args->arg2, (gid_t)args->arg3);
+	case SYS_fchown:
+		return sys_fchown((int)args->arg1, (uid_t)args->arg2, (gid_t)args->arg3);
+	case SYS_getuid:
+		return sys_getuid();
+	case SYS_geteuid:
+		return sys_geteuid();
+	case SYS_getgid:
+		return sys_getgid();
+	case SYS_getegid:
+		return sys_getegid();
+	case SYS_getppid:
+		return sys_getppid();
+	case SYS_setuid:
+		return sys_setuid((uid_t)args->arg1);
+	case SYS_setgid:
+		return sys_setgid((gid_t)args->arg1);
+	case SYS_seteuid:
+		return sys_seteuid((uid_t)args->arg1);
+	case SYS_setegid:
+		return sys_setegid((gid_t)args->arg1);
 	default:
 		return -ENOSYS;
 	}

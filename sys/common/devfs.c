@@ -23,7 +23,8 @@ static const struct vnode_ops devfs_ops = {
     NULL,
     NULL,
     NULL,
-    devfs_getattr};
+    devfs_getattr,
+    NULL};
 
 static int devfs_getattr(struct vnode* vnode, struct stat* stat) {
 	memset(stat, 0, sizeof(*stat));

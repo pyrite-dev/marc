@@ -3,29 +3,27 @@
 machine	micro960
 ident	GENERIC
 
-makeoptions CC="i960-unknown-coff-gcc"
+makeoptions CC="i960-unknown-elf-gcc"
 makeoptions CFLAGS="-msa"
 
-makeoptions AS="i960-unknown-coff-as"
+makeoptions AS="i960-unknown-elf-as"
 makeoptions ASFLAGS="-ASA"
 
-makeoptions LD="i960-unknown-coff-ld"
+makeoptions LD="i960-unknown-elf-ld"
 makeoptions LDFLAGS=""
 
-makeoptions AR="i960-unknown-coff-ar"
+makeoptions AR="i960-unknown-elf-ar"
 makeoptions ARFLAGS="rcs"
 
-makeoptions OBJCOPY="i960-unknown-coff-objcopy"
+makeoptions OBJCOPY="i960-unknown-elf-objcopy"
 makeoptions OCFLAGS="-O binary"
 
-makeoptions STRIP="i960-unknown-coff-strip"
+makeoptions STRIP="i960-unknown-elf-strip"
 
-makeoptions CPP="i960-unknown-coff-cpp"
+makeoptions CPP="i960-unknown-elf-cpp"
 makeoptions CPPFLAGS=""
 
 makeoptions KERNEL="$(ROOT)/kernel.bin"
-
-makeoptions CLINK_ADD="&& i960-unknown-elf-objcopy -O elf32-i960 $@ $@.tmp && mv $@.tmp $@"
 
 mainbus0	at root
 pit0		at mainbus0 addr 0x200000 stride 2 irq 1 speed 1000 clock 10000000

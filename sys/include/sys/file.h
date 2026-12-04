@@ -21,6 +21,12 @@ void file_fork_proc(struct proc* parent, struct proc* child);
 
 int vnode_stat(struct vnode* vnode, struct stat* stat);
 
+#define PERM_READ  0x04
+#define PERM_WRITE 0x02
+#define PERM_EXEC  0x01
+
+int perm_allowed(struct proc* proc, struct stat* stat, int want, int use_real);
+
 int sys_open(const char* path, int flags, mode_t mode);
 int sys_close(int fd);
 int sys_unlink(const char* path);
@@ -34,6 +40,10 @@ int sys_pipe(int* fds);
 int sys_chdir(const char* path);
 int sys_getcwd(char* buf, size_t size);
 int sys_access(const char* path, int mode);
+int sys_chmod(const char* path, mode_t mode);
+int sys_fchmod(int fd, mode_t mode);
+int sys_chown(const char* path, uid_t uid, gid_t gid);
+int sys_fchown(int fd, uid_t uid, gid_t gid);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
 int sys_read(int fd, void* buffer, size_t count);

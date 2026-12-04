@@ -57,6 +57,7 @@ static int (*const exec_backends[])(struct exec_ctx*) = {
 
 int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	struct exec_ctx ctx;
+	struct stat	estat;
 	struct vnode*	vnode;
 	proc_t*		proc;
 	thread_t*	thread;
@@ -169,7 +170,9 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 			return -error;
 		}
 
-		if((stat.st_mode & 0111) == 0) {
+		estat = stat;
+
+		if(!perm_allowed(proc, &stat, PERM_EXEC, 0)) {
 			vnode_put(vnode);
 			free(argbuf);
 			free(envbuf);
@@ -253,6 +256,12 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	}
 
 	proc->sig_active = 0;
+
+	if(estat.st_mode & S_ISUID) proc->euid = estat.st_uid;
+	if(estat.st_mode & S_ISGID) proc->egid = estat.st_gid;
+
+	proc->suid = proc->euid;
+	proc->sgid = proc->egid;
 
 	proc_vfork_done(proc);
 
