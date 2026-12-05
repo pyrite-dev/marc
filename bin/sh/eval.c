@@ -94,8 +94,9 @@ void variable(void) {
 		return;
 	} else if(class(c, MRVAR)) {
 		while(class(c, MRVAR)) {
-			*cp++ = c;
-			c     = *arcp++;
+			if(cp < strt + STRSIZE - 1)
+				*cp++ = c;
+			c = *arcp++;
 		}
 		--arcp;
 	} else if(c != '{') {
@@ -111,21 +112,31 @@ void variable(void) {
 			arcp += 2;
 			return;
 		}
-		while(index("}-=?+", c = *arcp++) == NULL)
-			*cp++ = c;
+		while((c = *arcp) != '\0' && index("}-=?+", c) == NULL) {
+			if(cp < strt + STRSIZE - 1)
+				*cp++ = c;
+			++arcp;
+		}
+		if(c != '\0')
+			++arcp;
 		if(c != '}') {
 			/* ${VAR [-=?+] token} */
 			s = c;
-			if(cp[-1] == ':')
+			if(cp > strt && cp[-1] == ':')
 				--cp; /* allow e.g. ${VAR:=foo} */
-			*cp++ = '=';
-			wp    = cp;
+			if(cp < strt + STRSIZE - 1)
+				*cp++ = '=';
+			wp = cp;
 			if((quote = *arcp) == '"' || quote == '\'')
 				++arcp;
 			else
 				quote = 0;
 			for(count = 1;;) {
 				c = *arcp++;
+				if(c == '\0') {
+					--arcp;
+					break;
+				}
 				if(c == '}' && count-- == 1)
 					break;
 				else if(c == '$' && quote != '\'') {
@@ -148,7 +159,8 @@ void variable(void) {
 					quote = 0;
 					continue;
 				}
-				*cp++ = c;
+				if(cp < strt + STRSIZE - 1)
+					*cp++ = c;
 			}
 		}
 	}
@@ -376,6 +388,8 @@ void add_arg(int c) {
 void end_arg(void) {
 	if(argf != 0)
 		return;
+	if(strp >= strt + STRSIZE)
+		strp = strt + STRSIZE - 1;
 	*strp++ = '\0';
 	if(argg)
 		glob1(duplstr(strt, 0));

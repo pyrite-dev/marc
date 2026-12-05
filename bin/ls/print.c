@@ -141,6 +141,7 @@ void printcol(DISPLAY* dp) {
 			realloc(array, dp->entries * sizeof(FTSENT*))) == NULL) {
 			warn(NULL);
 			printscol(dp);
+			return;
 		}
 	}
 	for(p = dp->list, num = 0; p; p = p->fts_link)

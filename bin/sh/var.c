@@ -115,10 +115,15 @@ char* convvar(VAR* vp) {
  * Assign a value to the given shell variable.
  */
 VAR* assnvar(char* np, char* cp) {
-	strt[0] = '\0';
-	strcat(strt, np);
-	strcat(strt, "=");
-	strcat(strt, cp);
+	char* dp;
+
+	dp = strt;
+	while(*np != '\0' && dp < strt + STRSIZE - 2)
+		*dp++ = *np++;
+	*dp++ = '=';
+	while(*cp != '\0' && dp < strt + STRSIZE - 1)
+		*dp++ = *cp++;
+	*dp = '\0';
 	return (setsvar(strt));
 }
 

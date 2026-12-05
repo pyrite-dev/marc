@@ -261,6 +261,7 @@ void npipe(NODE* np) {
 int ffind(char* paths, char* file, int mode) {
 	char	     c, *cp1, *cp2;
 	static char *fp, *ff, *fcp;
+	int	     over;
 
 	if(paths == NULL) {
 		fp = ff = fcp = NULL;
@@ -273,17 +274,36 @@ int ffind(char* paths, char* file, int mode) {
 			fcp = "";
 	}
 	for(c = ':'; c == ':';) {
-		cp1 = fcp;
-		cp2 = strt;
-		while(*cp1 && *cp1 != ':')
+		cp1  = fcp;
+		cp2  = strt;
+		over = 0;
+		while(*cp1 && *cp1 != ':') {
+			if(cp2 >= strt + STRSIZE - 1) {
+				over = 1;
+				break;
+			}
 			*cp2++ = *cp1++;
-		if(cp2 != strt)
-			*cp2++ = '/';
+		}
+		while(*cp1 && *cp1 != ':')
+			++cp1;
+		if(cp2 != strt) {
+			if(cp2 >= strt + STRSIZE - 1)
+				over = 1;
+			else
+				*cp2++ = '/';
+		}
 		c   = *cp1++;
 		fcp = cp1;
 		cp1 = ff;
-		while(*cp2++ = *cp1++);
-		if(access(strt, mode) >= 0)
+		while(*cp1) {
+			if(cp2 >= strt + STRSIZE - 1) {
+				over = 1;
+				break;
+			}
+			*cp2++ = *cp1++;
+		}
+		*cp2 = '\0';
+		if(!over && access(strt, mode) >= 0)
 			return (1);
 	}
 	return (0);
