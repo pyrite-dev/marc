@@ -18,6 +18,7 @@ char*  strcat(char* s1, const char* s2);
 char*  strncat(char* s1, const char* s2, size_t n);
 char*  strchr(const char* s1, int c);
 int    strcmp(const char* s1, const char* s2);
+int    strncmp(const char* s1, const char* s2, size_t n);
 char*  strcpy(char* s1, const char* s2);
 char*  strncpy(char* s1, const char* s2, size_t n);
 char*  strdup(const char* s);
