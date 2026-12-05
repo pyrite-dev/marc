@@ -44,7 +44,7 @@ main(int argc, char **argv)
 {
 	extern int errno, optind;
 	extern char *optarg;
-	register int ch;
+	int ch;
 	int width;
 	char *p;
 
@@ -91,9 +91,9 @@ main(int argc, char **argv)
 }
 
 int 
-fold (register int width)
+fold (int width)
 {
-	register int ch, col, new;
+	int ch, col, new;
 
 	for (col = 0;;) {
 		switch (ch = getchar()) {

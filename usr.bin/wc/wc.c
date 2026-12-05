@@ -51,7 +51,7 @@ void usage (void);
 int 
 main (int argc, char *argv[])
 {
-	register int ch;
+	int ch;
 	int total;
 
 	while ((ch = getopt(argc, argv, "lwc")) != EOF)
@@ -102,10 +102,10 @@ main (int argc, char *argv[])
 void 
 cnt (char *file)
 {
-	register u_char *p;
-	register short gotsp;
-	register int ch, len;
-	register u_long linect, wordct, charct;
+	u_char *p;
+	short gotsp;
+	int ch, len;
+	u_long linect, wordct, charct;
 	struct stat sb;
 	int fd;
 	u_char buf[MAXBSIZE];
