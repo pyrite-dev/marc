@@ -66,7 +66,7 @@ void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int ret
 	ctx->pfp = iregs->pfp;
 }
 
-void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
+void _vfork_save(vfork_context_t* ctx, struct iregs* iregs) {
 	unsigned int f = iregs->pfp;
 	unsigned int next;
 
@@ -90,7 +90,7 @@ void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
 	}
 }
 
-void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
+void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 	unsigned int i;
 
 	for(i = 0; i < ctx->n; i++) {

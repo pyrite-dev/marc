@@ -1010,18 +1010,8 @@ void signal_deliver(struct iregs* iregs) {
 	}
 }
 
-int sys_sigreturn(void) {
-	proc_t* proc;
-
-	proc = proc_current();
-
-	if(proc == NULL || proc->sig_active == 0) return -EINVAL;
-
-	*(unsigned int*)(proc->sigsave_pfp + 8) = proc->sigsave_rip;
-
-	proc->sig_active = 0;
-
-	return (int)proc->sigsave_g0;
+int sys_sigreturn(struct iregs* iregs) {
+	return _signal_return(iregs);
 }
 
 int sys_umask(mode_t mask) {

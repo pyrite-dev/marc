@@ -1,11 +1,27 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
+#include <sys/errno.h>
 #include <machine/regs.h>
 
 #include <string.h>
 
 extern char _signal_trampoline[];
 extern char _signal_trampoline_end[];
+
+int _signal_return(struct iregs* iregs) {
+	proc_t* proc;
+
+	(void)iregs;
+
+	proc = proc_current();
+	if(proc == NULL || proc->sig_active == 0) return -EINVAL;
+
+	*(unsigned int*)(proc->ctx.sigsave_pfp + 8) = proc->ctx.sigsave_rip;
+
+	proc->sig_active = 0;
+
+	return (int)proc->ctx.sigsave_g0;
+}
 
 int _signal_deliver(struct iregs* iregs, int sig, sig_t handler) {
 	proc_t*	      proc;
@@ -22,18 +38,17 @@ int _signal_deliver(struct iregs* iregs, int sig, sig_t handler) {
 	base = (base + 63) & ~63U;
 	base += 64;
 
-	proc->sigsave_pfp = pfp;
-	proc->sigsave_rip = *(unsigned int*)(pfp + 8);
-	proc->sigsave_g0  = iregs->g0;
+	proc->ctx.sigsave_pfp = pfp;
+	proc->ctx.sigsave_rip = *(unsigned int*)(pfp + 8);
+	proc->ctx.sigsave_g0  = iregs->g0;
 
 	frame	 = (unsigned int*)base;
 	frame[0] = iregs->g0;
-	frame[1] = proc->sigsave_rip;
+	frame[1] = proc->ctx.sigsave_rip;
 	frame[2] = (unsigned int)handler;
 	frame[3] = (unsigned int)sig;
 
-	memcpy((char*)base + 16, _signal_trampoline,
-	       (size_t)(_signal_trampoline_end - _signal_trampoline));
+	memcpy((char*)base + 16, _signal_trampoline, (size_t)(_signal_trampoline_end - _signal_trampoline));
 
 	*(unsigned int*)(pfp + 8) = base + 16;
 

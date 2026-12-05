@@ -101,7 +101,7 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 	case SYS_pipe:
 		return sys_pipe((int*)args->arg1);
 	case SYS_sigreturn:
-		return sys_sigreturn();
+		return sys_sigreturn(iregs);
 	case SYS_chmod:
 		return sys_chmod((const char*)args->arg1, (mode_t)args->arg2);
 	case SYS_fchmod:

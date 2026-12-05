@@ -45,7 +45,7 @@
  * Determine if a character is a member of the given class.
  * (This depends of the fact that EOF == -1).
  */
-#define class(c, m) (c >= EOF && c <= 0177 && (lextab[1 + c] & m))
+#define class(c, m) (c <= 0177 && (lextab[1 + c] & m))
 
 /*
  * Types of nodes.

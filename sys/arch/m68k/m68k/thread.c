@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define KERNEL_STACK_SIZE 4096
-#define VFORK_STACK_WORDS (sizeof(((vfork_ctx_t*)0)->sp) / sizeof(((vfork_ctx_t*)0)->sp[0]))
+#define VFORK_STACK_WORDS (sizeof(((vfork_context_t*)0)->sp) / sizeof(((vfork_context_t*)0)->sp[0]))
 
 extern void _thread_user_exit(void);
 
@@ -54,14 +54,14 @@ void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int ret
 	ctx->d[0] = retval;
 }
 
-void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs) {
+void _vfork_save(vfork_context_t* ctx, struct iregs* iregs) {
 	volatile unsigned int* sp = (volatile unsigned int*)iregs->usp;
 	unsigned int	       i;
 
 	for(i = 0; i < VFORK_STACK_WORDS; i++) ctx->sp[i] = sp[i];
 }
 
-void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx) {
+void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 	unsigned int i;
 
 	for(i = 0; i < 4; i++) thread_ctx->d[2 + i] = ctx->sp[i];

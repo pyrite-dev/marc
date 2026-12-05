@@ -12,6 +12,7 @@ typedef struct memblock	 memblock_t;
 #include <sys/thread.h>
 #include <sys/types.h>
 #include <machine/regs.h>
+#include <machine/proc.h>
 
 #include <signal.h>
 
@@ -34,7 +35,7 @@ struct proc {
 	waiter_t vforkwait;
 	int	 vfork;
 
-	vfork_ctx_t	 vfork_ctx;
+	vfork_context_t	 vfork_ctx;
 	thread_context_t vfork_thread_ctx;
 
 	struct file* files[NFILE];
@@ -66,11 +67,10 @@ struct proc {
 	sig_t	     sighand[NSIG];
 	unsigned int sig_pending;
 
-	int	     sigdeath;
-	int	     sig_active;
-	unsigned int sigsave_pfp;
-	unsigned int sigsave_rip;
-	unsigned int sigsave_g0;
+	int sigdeath;
+	int sig_active;
+
+	proc_context_t ctx;
 };
 
 struct hchunk {
@@ -117,8 +117,8 @@ void proc_group_leave(proc_t* proc);
 void proc_vfork_done(proc_t* proc);
 
 void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);
-void _vfork_save(vfork_ctx_t* ctx, struct iregs* iregs);
-void _vfork_restore(vfork_ctx_t* ctx, thread_context_t* thread_ctx);
+void _vfork_save(vfork_context_t* ctx, struct iregs* iregs);
+void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx);
 int  sys_brk(void* addr);
 int  sys_halloc(int size);
 void proc_hchunk_free_all(proc_t* proc);
@@ -136,11 +136,12 @@ int  sys_seteuid(uid_t uid);
 int  sys_setegid(gid_t gid);
 int  sys_exec(const char* path, char* const* argv, char* const* envp);
 int  sys_signal(int sig, sig_t handler);
-int  sys_sigreturn(void);
+int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);
 void proc_post_signal(proc_t* proc, int sig);
 int  _signal_deliver(struct iregs* iregs, int sig, sig_t handler);
+int  _signal_return(struct iregs* iregs);
 int  sys_kill(pid_t pid, int sig);
 int  sys_umask(mode_t mask);
 #endif
