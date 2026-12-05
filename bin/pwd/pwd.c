@@ -40,13 +40,11 @@ static char sccsid[] = "@(#)pwd.c	8.3 (Berkeley) 4/1/94";
 #include <stdlib.h>
 #include <unistd.h>
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
-	int ch;
-	char *p;
+int main(int argc, char* argv[]) {
+	int   ch;
+	char* p;
 
 	/*
 	 * Flags for pwd are a bit strange.  The POSIX 1003.2B/D9 document
@@ -55,8 +53,8 @@ main (int argc, char *argv[])
 	 * there's no way to display a logical path after forking.  We don't
 	 * document either flag, only adding -P for future portability.
 	 */
-	while ((ch = getopt(argc, argv, "P")) != EOF)
-		switch (ch) {
+	while((ch = getopt(argc, argv, "P")) != EOF)
+		switch(ch) {
 		case 'P':
 			break;
 		case '?':
@@ -66,18 +64,16 @@ main (int argc, char *argv[])
 	argc -= optind;
 	argv += optind;
 
-	if (argc != 0)
+	if(argc != 0)
 		usage();
 
-	if ((p = getcwd(NULL, 0)) == NULL)
+	if((p = getcwd(NULL, 0)) == NULL)
 		err(1, NULL);
 	(void)printf("%s\n", p);
 	exit(0);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 
 	(void)fprintf(stderr, "usage: pwd\n");
 	exit(1);
