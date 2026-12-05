@@ -16,6 +16,12 @@ struct timespec {
 	long   tv_nsec;
 };
 
+#define TIMESPEC_TO_TIMEVAL(tv, ts) \
+	{ \
+		(tv)->tv_sec  = (ts)->tv_sec; \
+		(tv)->tv_usec = (ts)->tv_nsec / 1000; \
+	}
+
 __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
@@ -26,6 +32,8 @@ extern volatile unsigned long ticks;
 void	      microtime(struct timeval* tv);
 unsigned long ticktime(unsigned int ms);
 #endif
+
+int utimes(const char* path, const struct timeval* times);
 
 __END_EXTERN_C__
 
