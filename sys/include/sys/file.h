@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 #include <stddef.h>
 
@@ -44,6 +45,10 @@ int sys_chmod(const char* path, mode_t mode);
 int sys_fchmod(int fd, mode_t mode);
 int sys_chown(const char* path, uid_t uid, gid_t gid);
 int sys_fchown(int fd, uid_t uid, gid_t gid);
+int sys_fchdir(int fd);
+int sys_utimes(const char* path, const struct timeval* times);
+int sys_chflags(const char* path, u_long flags);
+int sys_fchflags(int fd, u_long flags);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
 int sys_read(int fd, void* buffer, size_t count);

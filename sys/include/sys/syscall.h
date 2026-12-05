@@ -54,6 +54,10 @@
 #define SYS_setgid    47
 #define SYS_seteuid   48
 #define SYS_setegid   49
+#define SYS_fchdir    50
+#define SYS_utimes    51
+#define SYS_chflags   52
+#define SYS_fchflags  53
 
 #define HALLOC_UNIT 4096
 

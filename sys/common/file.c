@@ -10,6 +10,7 @@
 #include <sys/major.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
+#include <sys/time.h>
 #include <sys/uaccess.h>
 #include <sys/uio.h>
 #include <sys/vfs.h>
@@ -30,6 +31,8 @@ struct file {
 
 	struct vnode* vnode;
 
+	char* path;
+
 	pipe_t* pipe;
 
 	off_t	      cache_blkno;
@@ -41,6 +44,7 @@ struct file {
 static struct file* file_open_device(dev_t dev, int is_block, int flags, int* error);
 static int	    file_device_size(struct file* file, off_t* size);
 static int	    file_device_readonly(struct file* file);
+static int	    path_canonicalize(const char* path, char* out, size_t out_size);
 
 static dev_t file_std_dev;
 static int   file_std_valid;
@@ -162,6 +166,8 @@ static void file_release(struct file* file) {
 	}
 
 	if(file->vnode != NULL) vnode_put(file->vnode);
+
+	free(file->path);
 
 	free(file);
 }
@@ -332,6 +338,40 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	if(file == NULL) {
 		vnode_put(vnode);
 		return -error;
+	}
+
+	if(vnode->type == VNODE_DIR) {
+		char* buf = malloc(256);
+		char* joined;
+		char* canon;
+		int   ok = 0;
+
+		if(buf != NULL) {
+			joined = buf;
+			canon  = buf + 128;
+
+			if(name[0] == '/') {
+				if(strlen(name) < 128) {
+					strcpy(joined, name);
+					ok = 1;
+				}
+			} else {
+				proc = proc_current();
+				if(proc != NULL && strlen(proc->cwd) + 1 + strlen(name) < 128) {
+					strcpy(joined, proc->cwd);
+					if(strcmp(joined, "/") != 0) strcat(joined, "/");
+					strcat(joined, name);
+					ok = 1;
+				}
+			}
+
+			if(ok && path_canonicalize(joined, canon, 128) == 0) {
+				file->path = malloc(strlen(canon) + 1);
+				if(file->path != NULL) strcpy(file->path, canon);
+			}
+
+			free(buf);
+		}
 	}
 
 	fd = file_fdalloc(file);
@@ -1372,7 +1412,7 @@ int sys_access(const char* path, int mode) {
 	return 0;
 }
 
-static int file_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which) {
+static int file_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which) {
 	struct stat stat;
 	proc_t*	    proc;
 	uid_t	    euid;
@@ -1388,7 +1428,7 @@ static int file_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 	euid = proc != NULL ? proc->euid : 0;
 	egid = proc != NULL ? proc->egid : 0;
 
-	if(which & VNODE_SATTR_MODE) {
+	if(which & (VNODE_SATTR_MODE | VNODE_SATTR_ATIME | VNODE_SATTR_MTIME | VNODE_SATTR_FLAGS)) {
 		if(euid != 0 && euid != stat.st_uid) return EPERM;
 	}
 
@@ -1407,7 +1447,7 @@ static int file_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 		mode = (stat.st_mode & 07777) & ~(mode_t)(S_ISUID | S_ISGID);
 	}
 
-	return vnode->ops->setattr(vnode, mode, uid, gid, which);
+	return vnode->ops->setattr(vnode, mode, uid, gid, atime, mtime, flags, which);
 }
 
 int sys_chmod(const char* path, mode_t mode) {
@@ -1421,7 +1461,7 @@ int sys_chmod(const char* path, mode_t mode) {
 	error = vfs_lookup(name, &vnode);
 	if(error != 0) return -error;
 
-	error = file_setattr(vnode, mode, 0, 0, VNODE_SATTR_MODE);
+	error = file_setattr(vnode, mode, 0, 0, 0, 0, 0, VNODE_SATTR_MODE);
 
 	vnode_put(vnode);
 
@@ -1439,7 +1479,7 @@ int sys_fchmod(int fd, mode_t mode) {
 		return -EINVAL;
 	}
 
-	error = file_setattr(file->vnode, mode, 0, 0, VNODE_SATTR_MODE);
+	error = file_setattr(file->vnode, mode, 0, 0, 0, 0, 0, VNODE_SATTR_MODE);
 
 	file_put(file);
 
@@ -1462,7 +1502,7 @@ int sys_chown(const char* path, uid_t uid, gid_t gid) {
 	error = vfs_lookup(name, &vnode);
 	if(error != 0) return -error;
 
-	if(which != 0) error = file_setattr(vnode, 0, uid, gid, which);
+	if(which != 0) error = file_setattr(vnode, 0, uid, gid, 0, 0, 0, which);
 
 	vnode_put(vnode);
 
@@ -1486,7 +1526,70 @@ int sys_fchown(int fd, uid_t uid, gid_t gid) {
 	if(gid != (gid_t)-1) which |= VNODE_SATTR_GID;
 
 	error = 0;
-	if(which != 0) error = file_setattr(file->vnode, 0, uid, gid, which);
+	if(which != 0) error = file_setattr(file->vnode, 0, uid, gid, 0, 0, 0, which);
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_utimes(const char* path, const struct timeval* times) {
+	char	       name[128];
+	struct timeval ktimes[2];
+	struct vnode*  vnode;
+	int	       error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	if(times == NULL) {
+		microtime(&ktimes[0]);
+		ktimes[1] = ktimes[0];
+	} else {
+		error = copyin(ktimes, times, sizeof(ktimes));
+		if(error != 0) return -error;
+	}
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	error = file_setattr(vnode, 0, 0, 0, ktimes[0].tv_sec, ktimes[1].tv_sec, 0, VNODE_SATTR_ATIME | VNODE_SATTR_MTIME);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_chflags(const char* path, u_long flags) {
+	char	      name[128];
+	struct vnode* vnode;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	error = file_setattr(vnode, 0, 0, 0, 0, 0, flags, VNODE_SATTR_FLAGS);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_fchflags(int fd, u_long flags) {
+	struct file* file = file_get(fd);
+	int	     error;
+
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	error = file_setattr(file->vnode, 0, 0, 0, 0, 0, flags, VNODE_SATTR_FLAGS);
 
 	file_put(file);
 
@@ -1597,6 +1700,45 @@ int sys_getcwd(char* buf, size_t size) {
 
 	error = copyout(buf, proc->cwd, len);
 	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_fchdir(int fd) {
+	struct file* file = file_get(fd);
+	proc_t*	     proc;
+
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if(file->vnode->type != VNODE_DIR) {
+		file_put(file);
+		return -ENOTDIR;
+	}
+
+	if(file->path == NULL) {
+		file_put(file);
+		return -ENAMETOOLONG;
+	}
+
+	proc = proc_current();
+	if(proc == NULL) {
+		file_put(file);
+		return -ESRCH;
+	}
+
+	if(strlen(file->path) >= sizeof(proc->cwd)) {
+		file_put(file);
+		return -ENAMETOOLONG;
+	}
+
+	strcpy(proc->cwd, file->path);
+
+	file_put(file);
 
 	return 0;
 }

@@ -266,7 +266,10 @@ run (char **argv)
 	case -1:
 		err("vfork: %s", strerror(errno));
 	case 0:
+		/* TODO */
+#if 0
 		execvp(argv[0], argv);
+#endif
 		(void)fprintf(stderr,
 		    "xargs: %s: %s\n", argv[0], strerror(errno));
 		noinvoke = 1;

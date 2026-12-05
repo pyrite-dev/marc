@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 #include <stddef.h>
 
@@ -36,9 +37,12 @@ struct vnode {
 
 struct uio;
 
-#define VNODE_SATTR_MODE 0x01
-#define VNODE_SATTR_UID	 0x02
-#define VNODE_SATTR_GID	 0x04
+#define VNODE_SATTR_MODE  0x01
+#define VNODE_SATTR_UID	  0x02
+#define VNODE_SATTR_GID	  0x04
+#define VNODE_SATTR_ATIME 0x08
+#define VNODE_SATTR_MTIME 0x10
+#define VNODE_SATTR_FLAGS 0x20
 
 struct vnode_ops {
 	int (*lookup)(struct vnode* dir, const char* name, struct vnode** result);
@@ -53,7 +57,7 @@ struct vnode_ops {
 	int (*rename)(struct vnode* dir, const char* name, struct vnode* newdir, const char* newname);
 	int (*truncate)(struct vnode* vnode, off_t size);
 	int (*getattr)(struct vnode* vnode, struct stat* stat);
-	int (*setattr)(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which);
+	int (*setattr)(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
 };
 
 struct mount {

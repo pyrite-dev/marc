@@ -3,6 +3,7 @@
 #include <sys/buf.h>
 #include <sys/errno.h>
 #include <sys/fcntl.h>
+#include <sys/time.h>
 #include <sys/uio.h>
 #include <sys/vfs.h>
 #include <sys/endian.h>
@@ -141,7 +142,7 @@ static int ext2_readdir(struct vnode* dir, off_t index, unsigned int* ino, char*
 static int ext2_read(struct vnode* vnode, struct uio* uio);
 static int ext2_size(struct vnode* vnode, off_t* size);
 static int ext2_getattr(struct vnode* vnode, struct stat* stat);
-static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which);
+static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
 
 static const struct vnode_ops ext2_ops = {
     ext2_lookup,
@@ -501,11 +502,12 @@ static int ext2_getattr(struct vnode* vnode, struct stat* stat) {
 	stat->st_mtime	= ltohl(inode.i_mtime);
 	stat->st_ctime	= ltohl(inode.i_ctime);
 	stat->st_blocks = ltohl(inode.i_blocks);
+	stat->st_flags	= ltohl(inode.i_flags);
 
 	return 0;
 }
 
-static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, int which) {
+static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which) {
 	struct ext2_data*  data	     = vnode->mount->data;
 	unsigned int	   inode_num = vnode->data.dev;
 	unsigned int	   group     = (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
@@ -514,6 +516,7 @@ static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 	unsigned int	   offset    = (index * data->inode_size) % data->block_size;
 	unsigned char*	   buffer;
 	struct ext2_inode* inode;
+	struct timeval	   now;
 	int		   error;
 
 	buffer = malloc(data->block_size);
@@ -531,6 +534,13 @@ static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 		inode->i_mode = htols((ltohs(inode->i_mode) & 0170000) | (mode & 07777));
 	if(which & VNODE_SATTR_UID) inode->i_uid = htols((unsigned short)uid);
 	if(which & VNODE_SATTR_GID) inode->i_gid = htols((unsigned short)gid);
+	if(which & VNODE_SATTR_ATIME) inode->i_atime = htoll((unsigned int)atime);
+	if(which & VNODE_SATTR_MTIME) inode->i_mtime = htoll((unsigned int)mtime);
+	if(which & VNODE_SATTR_FLAGS) inode->i_flags = htoll((unsigned int)flags);
+
+	/* ctime follows any metadata change (uptime on Marc, no RTC). */
+	microtime(&now);
+	inode->i_ctime = htoll((unsigned int)now.tv_sec);
 
 	error = ext2_write_block(data, block, buffer);
 

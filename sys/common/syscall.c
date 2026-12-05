@@ -128,6 +128,14 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_seteuid((uid_t)args->arg1);
 	case SYS_setegid:
 		return sys_setegid((gid_t)args->arg1);
+	case SYS_fchdir:
+		return sys_fchdir((int)args->arg1);
+	case SYS_utimes:
+		return sys_utimes((const char*)args->arg1, (const struct timeval*)args->arg2);
+	case SYS_chflags:
+		return sys_chflags((const char*)args->arg1, (u_long)args->arg2);
+	case SYS_fchflags:
+		return sys_fchflags((int)args->arg1, (u_long)args->arg2);
 	default:
 		return -ENOSYS;
 	}
