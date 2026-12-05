@@ -6,19 +6,23 @@
 #include <sys/time.h>
 
 struct stat {
-	dev_t	     st_dev;
-	ino_t	     st_ino;
-	mode_t	     st_mode;
-	int	     st_nlink;
-	off_t	     st_size;
-	dev_t	     st_rdev;
-	uid_t	     st_uid;
-	gid_t	     st_gid;
-	time_t	     st_atime;
-	time_t	     st_mtime;
-	time_t	     st_ctime;
-	off_t	     st_blocks;
-	unsigned int st_flags;
+	dev_t		st_dev;
+	ino_t		st_ino;
+	mode_t		st_mode;
+	nlink_t		st_nlink;
+	off_t		st_size;
+	dev_t		st_rdev;
+	uid_t		st_uid;
+	gid_t		st_gid;
+	struct timespec st_atimespec;
+	struct timespec st_mtimespec;
+	struct timespec st_ctimespec;
+	u_long		st_flags;
+	u_long		st_blksize;
+	quad_t		st_blocks;
+#define st_atime st_atimespec.tv_sec
+#define st_mtime st_mtimespec.tv_sec
+#define st_ctime st_ctimespec.tv_sec
 };
 
 #define S_IFMT	 0170000
