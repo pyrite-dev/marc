@@ -42,6 +42,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#undef FTS_WHITEOUT
+
 static FTSENT* fts_alloc(FTS*, char*, int);
 static FTSENT* fts_build(FTS*, int);
 static void    fts_lfree(FTSENT*);
@@ -546,12 +548,10 @@ static FTSENT* fts_build(FTS* sp, int type) {
 	 * If being called from fts_read, set the fts_info field.
 	 */
 #ifdef FTS_WHITEOUT
-#if 0
 	if(ISSET(FTS_WHITEOUT))
 		oflag = DTF_NODUP | DTF_REWIND;
 	else
 		oflag = DTF_HIDEW | DTF_NODUP | DTF_REWIND;
-#endif
 #else
 #define __opendir2(path, flag) opendir(path)
 #endif
@@ -662,10 +662,8 @@ static FTSENT* fts_build(FTS* sp, int type) {
 		p->fts_level   = level;
 
 #ifdef FTS_WHITEOUT
-#if 0
 		if(dp->d_type == DT_WHT)
 			p->fts_flags |= FTS_ISW;
-#endif
 #endif
 
 		if(cderrno) {
@@ -767,7 +765,6 @@ static u_short fts_stat(FTS* sp, FTSENT* p, int follow) {
 	sbp = ISSET(FTS_NOSTAT) ? &sb : p->fts_statp;
 
 #ifdef FTS_WHITEOUT
-#if 0
 	/* check for whiteout */
 	if(p->fts_flags & FTS_ISW) {
 		if(sbp != &sb) {
@@ -776,7 +773,6 @@ static u_short fts_stat(FTS* sp, FTSENT* p, int follow) {
 		}
 		return (FTS_W);
 	}
-#endif
 #endif
 
 	/*
