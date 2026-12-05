@@ -29,6 +29,7 @@ pid_t vfork(void);
 int   execve(const char* path, char* const* argv, char* const* envp);
 int   execv(const char* path, char* const* argv);
 int   execl(const char* path, const char* arg, ...);
+int   execvp(const char* file, char* const* argv);
 
 int   close(int fd);
 int   dup2(int oldfd, int newfd);

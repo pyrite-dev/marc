@@ -42,6 +42,8 @@ void srand(unsigned int seed);
 long random(void);
 void srandom(unsigned int seed);
 
+void* bsearch(const void* key, const void* base0, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
+
 __END_EXTERN_C__
 
 #endif
