@@ -9,6 +9,7 @@
 #define HZ 1000
 
 #define MAXPATHLEN PATH_MAX
+#define MAXBSIZE   8192
 
 #ifndef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
