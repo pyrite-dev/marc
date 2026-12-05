@@ -35,6 +35,8 @@ char* strerror(int errnum);
 
 void strmode(mode_t mode, char* buf);
 
+char* strsignal(int sig);
+
 __END_EXTERN_C__
 
 #endif
