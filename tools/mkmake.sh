@@ -123,7 +123,7 @@ elif [ "$1" = "bin" ]; then
 						$MATCH
 				fi
 			) | ./tools/makedep.sh $i
-			echo "\$(ROOT)/$i: \$(OBJS)"
+			echo "\$(ROOT)/$i: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/crt0.o"
 			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in
