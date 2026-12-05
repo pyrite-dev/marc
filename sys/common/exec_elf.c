@@ -75,7 +75,7 @@ struct elf32_rela {
 #endif
 
 int exec_elf_load(struct exec_ctx* ctx) {
-	struct elf32_ehdr  hdr;
+	struct elf32_ehdr* hdr;
 	struct elf32_shdr* shdrs;
 	struct elf32_sym*  syms;
 	paddr_t*	   symaddr;
@@ -91,27 +91,59 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	syms	= NULL;
 	symaddr = NULL;
 	secofs	= NULL;
+	hdr	= NULL;
+	shdrs	= NULL;
 
-	error = exec_read(ctx, 0, &hdr, sizeof(hdr));
-	if(error == -EIO) return -ENOEXEC;
-	if(error != 0) return error;
-	if(hdr.ident[0] != 0x7f || hdr.ident[1] != 'E' || hdr.ident[2] != 'L' || hdr.ident[3] != 'F') return -ENOEXEC;
-	if(hdr.ident[4] != 1 || hdr.ident[5] != ELF_ENDIAN) return -ENOEXEC;
-	if(hdr.type != ELF_ET_REL) return -ENOEXEC;
-	if(hdr.machine != _exec_elf_machine) return -ENOEXEC;
-	if(hdr.shnum == 0 || hdr.shnum > ELF_MAX_SECTIONS) return -ENOEXEC;
-	if(hdr.shentsize != sizeof(struct elf32_shdr)) return -ENOEXEC;
+	hdr = malloc(sizeof(*hdr));
+	if(hdr == NULL) {
+		error = -ENOMEM;
+		goto out;
+	}
 
-	shdrs = malloc(sizeof(*shdrs) * hdr.shnum);
-	if(shdrs == NULL) return -ENOMEM;
+	error = exec_read(ctx, 0, hdr, sizeof(*hdr));
+	if(error == -EIO) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(error != 0) goto out;
+	if(hdr->ident[0] != 0x7f || hdr->ident[1] != 'E' || hdr->ident[2] != 'L' || hdr->ident[3] != 'F') {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(hdr->ident[4] != 1 || hdr->ident[5] != ELF_ENDIAN) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(hdr->type != ELF_ET_REL) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(hdr->machine != _exec_elf_machine) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(hdr->shnum == 0 || hdr->shnum > ELF_MAX_SECTIONS) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(hdr->shentsize != sizeof(struct elf32_shdr)) {
+		error = -ENOEXEC;
+		goto out;
+	}
 
-	error = exec_read(ctx, (off_t)hdr.shoff, shdrs, sizeof(*shdrs) * hdr.shnum);
+	shdrs = malloc(sizeof(*shdrs) * hdr->shnum);
+	if(shdrs == NULL) {
+		error = -ENOMEM;
+		goto out;
+	}
+
+	error = exec_read(ctx, (off_t)hdr->shoff, shdrs, sizeof(*shdrs) * hdr->shnum);
 	if(error != 0) goto out;
 
 	/* the span covers the allocated sections */
 	base_addr = 0xffffffff;
 
-	for(i = 0; i < hdr.shnum; i++) {
+	for(i = 0; i < hdr->shnum; i++) {
 		if((shdrs[i].flags & ELF_SHF_ALLOC) == 0) continue;
 		if(shdrs[i].addr < base_addr) base_addr = shdrs[i].addr;
 	}
@@ -121,13 +153,13 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	secofs = malloc(sizeof(*secofs) * hdr.shnum);
+	secofs = malloc(sizeof(*secofs) * hdr->shnum);
 	if(secofs == NULL) {
 		error = -ENOMEM;
 		goto out;
 	}
 
-	for(i = 0; i < hdr.shnum; i++) secofs[i] = 0xffffffff;
+	for(i = 0; i < hdr->shnum; i++) secofs[i] = 0xffffffff;
 
 	top = 0;
 
@@ -136,7 +168,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 		best = 0xffffffff;
 
-		for(i = 0; i < hdr.shnum; i++) {
+		for(i = 0; i < hdr->shnum; i++) {
 			if((shdrs[i].flags & ELF_SHF_ALLOC) == 0) continue;
 			if(secofs[i] != 0xffffffff) continue;
 			if(best == 0xffffffff || shdrs[i].addr < shdrs[best].addr) best = i;
@@ -160,7 +192,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 	symtab = -1;
 
-	for(i = 0; i < hdr.shnum; i++) {
+	for(i = 0; i < hdr->shnum; i++) {
 		if(shdrs[i].type == ELF_SHT_SYMTAB) symtab = (int)i;
 	}
 
@@ -191,7 +223,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	if(error != 0) goto out;
 
 	/* copy .data */
-	for(i = 0; i < hdr.shnum; i++) {
+	for(i = 0; i < hdr->shnum; i++) {
 		if((shdrs[i].flags & ELF_SHF_ALLOC) == 0) continue;
 		if(shdrs[i].type != ELF_SHT_PROGBITS) continue;
 		if(shdrs[i].size == 0) continue;
@@ -217,7 +249,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 			if(syms[i].value > 1) cend = (cend + syms[i].value - 1) & ~(syms[i].value - 1);
 			symaddr[i] = (paddr_t)ctx->base + cend;
 			cend += syms[i].size;
-		} else if(syms[i].shndx < hdr.shnum) {
+		} else if(syms[i].shndx < hdr->shnum) {
 			symaddr[i] = (paddr_t)ctx->base + secofs[syms[i].shndx] + syms[i].value;
 		} else {
 			error = -ENOEXEC;
@@ -258,7 +290,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	for(i = 0; i < hdr.shnum; i++) {
+	for(i = 0; i < hdr->shnum; i++) {
 		unsigned char* table;
 		unsigned int   nrel;
 		unsigned int   r;
@@ -350,5 +382,6 @@ out:
 	free(symaddr);
 	free(syms);
 	free(shdrs);
+	free(hdr);
 	return error;
 }
