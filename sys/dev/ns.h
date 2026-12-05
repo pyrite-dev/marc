@@ -26,7 +26,7 @@
 #define NS_II_FBS     (3 << 6) /* FIFO Buffer State */
 #define NS_II_FBS_N   (0 << 6) /* FIFO Buffer State: None */
 #define NS_II_FBS_U   (1 << 6) /* FIFO Buffer State: Unusable */
-#define NS_II_FBS_E   (2 << 6) /* FIFO Buffer State: Enabled */
+#define NS_II_FBS_E   (3 << 6) /* FIFO Buffer State: Enabled */
 #define NS_II_TIP     (1 << 3) /* Timeout Interrupt Pending (16550) */
 #define NS_II_IS      (3 << 1) /* Interrupt State */
 #define NS_II_IS_MS   (0 << 1) /* Interrupt State: Modem Status */

@@ -2,18 +2,15 @@
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 
 if [ "$1" = "all" ]; then
-	echo ".PHONY: world kernel libc csu floppy hdd bin include clean"
+	echo ".PHONY: world kernel libc libm csu floppy hdd bin usr.games include clean"
 	echo ""
-	echo "world: kernel libc csu bin"
+	echo "world: kernel libc libm csu bin usr.games"
 	echo ""
 	echo "kernel: libc csu"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
-	echo "libc:"
-	echo "	\$(MAKE) -f Makefile.libc"
-	echo ""
-	echo "csu:"
-	echo "	\$(MAKE) -f Makefile.csu"
+	echo "libc libm csu:"
+	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	echo "floppy: world"
 	echo "	\$(MAKE) -f Makefile.floppy"
@@ -21,8 +18,8 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin: libc csu"
-	echo "	for i in Makefile.bin.*; do \\"
+	echo "bin usr.games: libc libm csu"
+	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
 	echo ""
@@ -32,10 +29,12 @@ if [ "$1" = "all" ]; then
 	echo "clean:"
 	echo "	\$(MAKE) -f Makefile.kernel clean"
 	echo "	\$(MAKE) -f Makefile.libc clean"
+	echo "	\$(MAKE) -f Makefile.libm clean"
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
 	echo "	\$(MAKE) -f Makefile.bin clean"
+	echo "	\$(MAKE) -f Makefile.usr.games clean"
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
 	mkdir -p compile/usr/obj/sys
@@ -51,21 +50,27 @@ elif [ "$1" = "kernel" ]; then
 	) | ./tools/makedep.sh sys
 	cat compile/usr/obj/files.kernel
 	echo "OBJS += \$(ROOT)/lib/libc.a"
+	echo "OBJS += \$(shell \$(CC) -print-libgcc-file-name)"
 	echo ""
 	cat sys/mach/$MACH/Makefile.in
 	cat sys/Makefile.in
-elif [ "$1" = "libc" ]; then
-	mkdir -p compile/usr/obj/lib/libc
-	./tools/prelude.sh lib/libc "\$(ROOT)/lib/libc.a"
+elif [ "$1" = "libc" -o "$1" = "libm" ]; then
+	mkdir -p compile/usr/obj/lib/$1
+	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
 	(
-		LIBC="`ls -d lib/libc/* | grep -v Makefile | grep -v arch`"
+		FILES="`ls -d lib/$1/* | grep -v Makefile | grep -v arch`"
 
 		eval find \
-			$LIBC \
-			lib/libc/arch/$ARCH \
+			$FILES \
 			$MATCH
-	) | ./tools/makedep.sh lib/libc
-	cat lib/libc/Makefile.in
+
+		if [ -d lib/$1/arch/$ARCH ]; then
+			eval find \
+				lib/$1/arch/$ARCH \
+				$MATCH
+		fi
+	) | ./tools/makedep.sh lib/$1
+	cat lib/$1/Makefile.in
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
 	./tools/prelude.sh lib/csu "\$(ROOT)/lib/crt0.o"
@@ -109,11 +114,12 @@ elif [ "$1" = "include" ]; then
 	echo ""
 	echo "clean:"
 	echo "	rm -rf \$(TOP)/compile/usr/include"
-elif [ "$1" = "bin" ]; then
+elif [ "$1" = "bin" -o "$1" = "usr.games" ]; then
 	for i in $1/*; do
 		mkdir -p compile/usr/obj/$i
 		(
-			./tools/prelude.sh $i "\$(ROOT)/$i"
+			output="`echo $i | sed 's/\./\//'`"
+			./tools/prelude.sh $i "\$(ROOT)/$output"
 			(
 				if [ -f $i/files ]; then
 					cat $i/files
@@ -123,7 +129,7 @@ elif [ "$1" = "bin" ]; then
 						$MATCH
 				fi
 			) | ./tools/makedep.sh $i
-			echo "\$(ROOT)/$i: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/crt0.o"
+			echo "\$(ROOT)/$output: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/crt0.o"
 			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in

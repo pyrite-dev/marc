@@ -36,6 +36,12 @@ void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, con
 char* getenv(const char* name);
 char* getbsize(int* headerlenp, long* blocksizep);
 
+int  rand(void);
+void srand(unsigned int seed);
+
+long random(void);
+void srandom(unsigned int seed);
+
 __END_EXTERN_C__
 
 #endif

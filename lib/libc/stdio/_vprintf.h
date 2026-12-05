@@ -240,10 +240,24 @@ static
 
 					break;
 				}
+				case '%':
+				{
+					HELPER('%');
+					brk = 1;
+					break;
+				}
+				default:
+				{
+					if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+						brk = 1;
+					break;
+				}
 				}
 
 				if(brk) break;
 			}
+
+			if(format[i] == 0) break;
 		} else {
 			HELPER(format[i]);
 		}

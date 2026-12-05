@@ -1,0 +1,2 @@
+$(ROOT)/lib/libm.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)

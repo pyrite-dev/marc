@@ -24,6 +24,7 @@ struct ns_softc {
 
 	unsigned int clock;
 	unsigned int vector;
+	int	     fifo_size;
 };
 
 static unsigned int baud_to_div(int clock, int baud) {
@@ -128,8 +129,7 @@ static void ns_tx_intr(struct ns_softc* softc) {
 	intr_flags_t flags = spinlock_lock_irqsave(&softc->lock);
 	int	     i;
 
-	/* TODO: Get FIFO size */
-	for(i = 0; i < 1; i++) {
+	for(i = 0; i < softc->fifo_size; i++) {
 		unsigned char data;
 
 		if(!tty_output_getc(&softc->tty, &data)) break;
@@ -201,6 +201,12 @@ static int ns_attach(struct device* parent, struct device* self, struct device_a
 	bus_space_write8(&softc->space, NS_DLR, (div >> 0) & 0xff);
 	bus_space_write8(&softc->space, NS_LCR, NS_LC_PB_N | NS_LC_SB | NS_LC_DB_8);
 	bus_space_write8(&softc->space, NS_FCR, NS_FC_ITL_1 | NS_FC_CTFIFO | NS_FC_CRFIFO | NS_FC_EFIFO);
+
+	if((bus_space_read8(&softc->space, NS_IIR) & NS_II_FBS) == NS_II_FBS_E)
+		softc->fifo_size = 16;
+	else
+		softc->fifo_size = 1;
+
 	bus_space_write8(&softc->space, NS_MCR, NS_MC_L | NS_MC_O2 | NS_MC_O1 | NS_MC_RTS);
 
 	start = ticks;

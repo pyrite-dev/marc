@@ -1,0 +1,35 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+
+#include "_stdio.h"
+
+int fputs(const char* str, FILE* stream) {
+	int done = 0;
+	int len;
+
+	if(stream == NULL) return EOF;
+
+	_stdio_init();
+
+	if(!(stream->flags & _IO_WRITE)) return EOF;
+
+	len = strlen(str);
+
+	while(done < len) {
+		int r = write(stream->fd, str + done, len - done);
+
+		if(r <= 0) {
+			stream->flags |= _IO_ERR;
+			return EOF;
+		}
+
+		done += r;
+	}
+
+	return done;
+}
+
+int puts(const char* str) {
+	return fputs(str, stdout);
+}

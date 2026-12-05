@@ -30,16 +30,15 @@ compile:
 depend:
 	mkdir -p compile/lib
 	mkdir -p compile/bin
+	mkdir -p compile/usr/games
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > compile/usr/obj/Makefile
-	$(INHERIT) ./tools/mkmake.sh kernel > compile/usr/obj/Makefile.kernel
-	$(INHERIT) ./tools/mkmake.sh libc > compile/usr/obj/Makefile.libc
-	$(INHERIT) ./tools/mkmake.sh csu > compile/usr/obj/Makefile.csu
-	$(INHERIT) ./tools/mkmake.sh floppy > compile/usr/obj/Makefile.floppy
-	$(INHERIT) ./tools/mkmake.sh hdd > compile/usr/obj/Makefile.hdd
-	$(INHERIT) ./tools/mkmake.sh include > compile/usr/obj/Makefile.include
+	for i in kernel libc libm csu floppy hdd include; do \
+		$(INHERIT) ./tools/mkmake.sh $$i > compile/usr/obj/Makefile.$$i ; \
+	done
 	cd compile/usr/obj && $(INHERIT) $(MAKE) include
 	$(INHERIT) ./tools/mkmake.sh bin
+	$(INHERIT) ./tools/mkmake.sh usr.games
 
 format:
 	clang-format --verbose -i `find sys lib include bin -name "*.c" -or -name "*.h"`

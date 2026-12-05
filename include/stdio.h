@@ -52,9 +52,15 @@ int fputc(int c, FILE* stream);
 int putc(int c, FILE* stream);
 int putchar(int c);
 
+int fputs(const char* str, FILE* stream);
+int puts(const char* str);
+
 int  feof(FILE* stream);
 int  ferror(FILE* stream);
 void clearerr(FILE* stream);
+
+size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream);
+size_t fwrite(const void* ptr, size_t size, size_t nmemb, FILE* stream);
 
 int printf(const char* format, ...);
 int fprintf(FILE* stream, const char* format, ...);
