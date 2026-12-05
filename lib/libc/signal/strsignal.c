@@ -1,4 +1,5 @@
 #include <signal.h>
+#include <string.h>
 
 const char* const sys_siglist[] = {
     "Unknown signal",
@@ -33,6 +34,41 @@ const char* const sys_siglist[] = {
     "Unknown signal",
     "User defined signal 1",
     "User defined signal 2",
+};
+
+const char* const sys_signame[] = {
+    "Signal 0",
+    "hup",
+    "int",
+    "quit",
+    "ill",
+    "trap",
+    "abrt",
+    "emt",
+    "fpe",
+    "kill",
+    "bus",
+    "segv",
+    "sys",
+    "pipe",
+    "alrm",
+    "term",
+    "urg",
+    "stop",
+    "tstp",
+    "cont",
+    "chld",
+    "ttin",
+    "ttou",
+    "io",
+    "xcpu",
+    "xfsz",
+    "vtalrm",
+    "prof",
+    "winch",
+    "info",
+    "usr1",
+    "usr2",
 };
 
 char* strsignal(int sig) {
