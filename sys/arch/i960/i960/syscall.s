@@ -30,14 +30,23 @@ __syscall_entry:
 	mov r3, r4
 	call _thread_current
 	cmpobe 0, g0, 2f
+
+	# run the syscall on the thread's kernel stack when it has one...
+	ld 132(g0), r5
+	cmpobe 0, r5, 4f
+	mov r3, r8
+	mov r5, r9
+	b 5f
+4:	# no kernel stack
 	ld 24(g0), r5
 	ld 28(g0), r6
 	subo r5, r3, r7
-	cmpobge r7, r6, 1f
+	cmpobge r7, r6, 6f
 	b 2f
-1:
+6:
 	mov r3, r8
 	mov r5, r9
+5:
 	ldconst 20, r10
 3:
 	ld (r8), r11

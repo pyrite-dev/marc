@@ -13,6 +13,8 @@
 
 #define PROC_STACK_SIZE 4096
 
+#define KSTACK_SIZE 8192
+
 static spinlock_t proc_lock;
 static proc_t*	  proc_list;
 static pid_t	  proc_nextpid;
@@ -71,6 +73,7 @@ static void proc_free(proc_t* proc) {
 	}
 	if(proc->old_image != NULL) free(proc->old_image);
 	if(proc->stack != NULL) free(proc->stack);
+	if(proc->thread != NULL && proc->thread->kstack_base != NULL) free(proc->thread->kstack_base);
 	free(proc->thread);
 	free(proc);
 }
@@ -160,6 +163,15 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg) {
 		free(proc);
 		return NULL;
 	}
+
+	thread->kstack_base = malloc(KSTACK_SIZE);
+	if(thread->kstack_base == NULL) {
+		free(stack);
+		free(thread);
+		free(proc);
+		return NULL;
+	}
+	thread->kstack_size = KSTACK_SIZE;
 
 	proc->parent = proc_current();
 	proc->thread = thread;
@@ -567,6 +579,14 @@ int sys_vfork(struct iregs* iregs) {
 	cthread->quantum    = SCHED_QUANTUM;
 	cthread->proc	    = child;
 
+	cthread->kstack_base = malloc(KSTACK_SIZE);
+	if(cthread->kstack_base == NULL) {
+		free(cthread);
+		free(child);
+		return -ENOMEM;
+	}
+	cthread->kstack_size = KSTACK_SIZE;
+
 	_vfork_context(&cthread->context, iregs, 0);
 
 	child->parent = parent;
@@ -686,13 +706,19 @@ int sys_fork(struct iregs* iregs) {
 
 	_vfork_context(&cthread->context, iregs, 0);
 
+	if(parent->thread->kstack_base != NULL && parent->thread->kstack_size != 0) {
+		cthread->kstack_base = malloc(parent->thread->kstack_size);
+		if(cthread->kstack_base == NULL) goto fail_child;
+		cthread->kstack_size = parent->thread->kstack_size;
+	}
+
 	child->parent	= parent;
 	child->thread	= cthread;
 	child->umask	= parent->umask;
 	child->brk	= parent->brk;
 	child->brk_base = parent->brk_base;
 	child->brk_max	= parent->brk_max;
-	child->hchunks	= parent->hchunks;
+	child->hchunks	= NULL;
 
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
@@ -712,6 +738,7 @@ int sys_fork(struct iregs* iregs) {
 	return child->pid;
 
 fail_child:
+	if(cthread->kstack_base != NULL) free(cthread->kstack_base);
 	while((mb = child->memblocks) != NULL) {
 		child->memblocks = mb->next;
 		mb->block->refs--;

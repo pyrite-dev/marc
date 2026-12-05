@@ -41,6 +41,9 @@ struct thread {
 	thread_context_t context;
 
 	struct proc* proc;
+
+	void*  kstack_base;
+	size_t kstack_size;
 };
 
 __BEGIN_EXTERN_C__
