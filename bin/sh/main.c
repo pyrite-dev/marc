@@ -371,7 +371,11 @@ int eredir(void) {
 	printe("Illegal redirection");
 }
 int etoolong(void) {
-	printe("Argument too long: %.*s", STRSIZE, strt);
+	if(errflag == 0)
+		printe("Argument too long: %.*s", STRSIZE, strt);
+	else
+		errflag += 1;
+	return 0;
 }
 
 /*

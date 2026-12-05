@@ -112,7 +112,8 @@ FTS* fts_open(char* const* argv, int options, int (*compar)(const FTSENT**, cons
 			goto mem3;
 		}
 
-		p	       = fts_alloc(sp, *argv, len);
+		if((p = fts_alloc(sp, *argv, len)) == NULL)
+			goto mem3;
 		p->fts_level   = FTS_ROOTLEVEL;
 		p->fts_parent  = parent;
 		p->fts_accpath = p->fts_name;

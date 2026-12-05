@@ -413,8 +413,11 @@ int collect(int ec, int f) {
 		else
 			*cp++ = c;
 	}
-	*cp++ = ec;
-	strp  = cp;
+	if(cp < strt + STRSIZE - 1)
+		*cp++ = ec;
+	else
+		cp = strt + STRSIZE - 1;
+	strp = cp;
 	return ec;
 }
 
