@@ -46,6 +46,7 @@ struct stat {
 #define S_ISFIFO(m) (((m) & S_IFMT) == S_IFIFO)
 #define S_ISLNK(m)  (((m) & S_IFMT) == S_IFLNK)
 #define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#define S_ISWHT(m)  (((m) & S_IFMT) == S_IFWHT)
 
 #define S_IRWXU 00700
 #define S_IRUSR 00400
@@ -77,6 +78,8 @@ int    stat(const char* path, struct stat* buf);
 int    lstat(const char* path, struct stat* buf);
 int    fstat(int fd, struct stat* buf);
 int    mkdir(const char* path, mode_t mode);
+int    mkfifo(const char* path, mode_t mode);
+int    mknod(const char* path, mode_t mode, dev_t dev);
 int    chmod(const char* path, mode_t mode);
 int    fchmod(int fd, mode_t mode);
 

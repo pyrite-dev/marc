@@ -28,6 +28,7 @@ int   fchown(int fd, uid_t uid, gid_t gid);
 pid_t vfork(void);
 int   execve(const char* path, char* const* argv, char* const* envp);
 int   execv(const char* path, char* const* argv);
+int   execl(const char* path, const char* arg, ...);
 
 int   close(int fd);
 int   dup2(int oldfd, int newfd);
@@ -61,6 +62,12 @@ int getopt(int nargc, char* const* nargv, const char* ostr);
 extern char** environ;
 
 ssize_t readlink(const char* path, char* buf, size_t bufsiz);
+int	symlink(const char* target, const char* link);
+
+int chflags(const char* path, u_long flags);
+int fchflags(int fd, u_long flags);
+int fsync(int fd);
+int undelete(const char* path);
 
 __END_EXTERN_C__
 
