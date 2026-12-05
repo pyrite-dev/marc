@@ -40,15 +40,15 @@
 #include <sys/cdefs.h>
 
 typedef struct {
-	struct _ftsent*	 fts_cur;     /* current node */
-	struct _ftsent*	 fts_child;   /* linked list of children */
-	struct _ftsent** fts_array;   /* sort array */
-	dev_t		 fts_dev;     /* starting device # */
-	char*		 fts_path;    /* path for this descent */
-	int		 fts_rfd;     /* fd for root */
-	int		 fts_pathlen; /* sizeof(path) */
-	int		 fts_nitems;  /* elements in the sort array */
-	int (*fts_compar)();	      /* compare function */
+	struct _ftsent*	 fts_cur;					   /* current node */
+	struct _ftsent*	 fts_child;					   /* linked list of children */
+	struct _ftsent** fts_array;					   /* sort array */
+	dev_t		 fts_dev;					   /* starting device # */
+	char*		 fts_path;					   /* path for this descent */
+	int		 fts_rfd;					   /* fd for root */
+	int		 fts_pathlen;					   /* sizeof(path) */
+	int		 fts_nitems;					   /* elements in the sort array */
+	int (*fts_compar)(const struct _ftsent**, const struct _ftsent**); /* compare function */
 
 #define FTS_COMFOLLOW  0x001 /* follow command line symlinks */
 #define FTS_LOGICAL    0x002 /* logical walk */

@@ -38,6 +38,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <fts.h>
+#include <grp.h>
+#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,7 +135,7 @@ void rm_tree(char** argv) {
 		flags |= FTS_NOSTAT;
 	if(Wflag)
 		flags |= FTS_WHITEOUT;
-	if(!(fts = fts_open(argv, flags, (int (*)())NULL)))
+	if(!(fts = fts_open(argv, flags, (int (*)(const FTSENT**, const FTSENT**))NULL)))
 		err(1, NULL);
 	while((p = fts_read(fts)) != NULL) {
 		switch(p->fts_info) {
