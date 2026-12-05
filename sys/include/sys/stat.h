@@ -71,6 +71,8 @@ struct stat {
 #define SF_IMMUTABLE 0x00020000
 #define SF_APPEND    0x00040000
 
+#define DEFFILEMODE 0666
+
 __BEGIN_EXTERN_C__
 
 mode_t umask(mode_t mask);

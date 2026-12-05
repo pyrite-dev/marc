@@ -34,16 +34,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char copyright[] =
-"@(#) Copyright (c) 1990, 1993\n\
-	The Regents of the University of California.  All rights reserved.\n";
-#endif /* not lint */
-
-#ifndef lint
-static char sccsid[] = "@(#)xargs.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
-
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <errno.h>
@@ -266,10 +256,7 @@ run (char **argv)
 	case -1:
 		err("vfork: %s", strerror(errno));
 	case 0:
-		/* TODO */
-#if 0
 		execvp(argv[0], argv);
-#endif
 		(void)fprintf(stderr,
 		    "xargs: %s: %s\n", argv[0], strerror(errno));
 		noinvoke = 1;
