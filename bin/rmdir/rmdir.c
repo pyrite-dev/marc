@@ -38,11 +38,9 @@
 #include <string.h>
 #include <unistd.h>
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	int ch, errors;
 
 	while((ch = getopt(argc, argv, "")) != EOF)
@@ -65,8 +63,7 @@ main (int argc, char *argv[])
 	exit(errors);
 }
 
-void 
-usage (void) {
+void usage(void) {
 
 	(void)fprintf(stderr, "usage: rmdir directory ...\n");
 	exit(1);

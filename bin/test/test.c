@@ -82,18 +82,16 @@ struct filestat {
 	struct stat stat;  /* Status info on file. */
 };
 
-static int expr_is_false   (struct value*);
-static void expr_operator  (int, struct value*, struct filestat*);
-static void get_int	   (char*, long*);
-static int lookup_op	   (char*, const char* const*);
-static void overflow	   (void);
-static int posix_binary_op (char**);
-static int posix_unary_op  (char**);
-static void syntax	   (void);
+static int  expr_is_false(struct value*);
+static void expr_operator(int, struct value*, struct filestat*);
+static void get_int(char*, long*);
+static int  lookup_op(char*, const char* const*);
+static void overflow(void);
+static int  posix_binary_op(char**);
+static int  posix_unary_op(char**);
+static void syntax(void);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	struct		operator opstack[STACKSIZE];
 	struct		operator* opsp;
 	struct value	valstack[STACKSIZE + 1];
@@ -285,9 +283,8 @@ done:
 	return (expr_is_false(&valstack[0]));
 }
 
-static int 
-expr_is_false (struct value *val)
-{
+static int
+expr_is_false(struct value* val) {
 
 	if(val->type == STRING) {
 		if(val->u.string[0] == '\0')
@@ -307,9 +304,8 @@ expr_is_false (struct value *val)
  * Fs is a pointer to a structure which holds the value of the last call
  * to stat, to avoid repeated stat calls on the same file.
  */
-static void 
-expr_operator (int op, struct value *sp, struct filestat *fs)
-{
+static void
+expr_operator(int op, struct value* sp, struct filestat* fs) {
 	int i;
 
 	switch(op) {
@@ -436,9 +432,8 @@ expr_operator (int op, struct value *sp, struct filestat *fs)
 	}
 }
 
-static int 
-lookup_op (char *name, const char *const *table)
-{
+static int
+lookup_op(char* name, const char* const* table) {
 	const char* const* tp;
 	const char*	   p;
 	char		   c;
@@ -450,9 +445,8 @@ lookup_op (char *name, const char *const *table)
 	return (-1);
 }
 
-static int 
-posix_unary_op (char **argv)
-{
+static int
+posix_unary_op(char** argv) {
 	struct filestat fs;
 	struct value	valp;
 	int		op, c;
@@ -474,9 +468,8 @@ posix_unary_op (char **argv)
 	return (valp.u.num == 0);
 }
 
-static int 
-posix_binary_op (char **argv)
-{
+static int
+posix_binary_op(char** argv) {
 	struct value v[2];
 	int	     op, c;
 	char*	     opname;
@@ -501,9 +494,8 @@ posix_binary_op (char **argv)
 /*
  * Integer type checking.
  */
-static void 
-get_int (char *v, long *lp)
-{
+static void
+get_int(char* v, long* lp) {
 	long  val;
 	char* ep;
 
@@ -525,14 +517,14 @@ get_int (char *v, long *lp)
 	errx(2, "%s: expected integer", v);
 }
 
-static void 
-syntax (void) {
+static void
+syntax(void) {
 
 	err(2, "syntax error");
 }
 
-static void 
-overflow (void) {
+static void
+overflow(void) {
 
 	err(2, "expression is too complex");
 }
