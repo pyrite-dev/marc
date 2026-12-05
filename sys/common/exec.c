@@ -10,9 +10,10 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 #define EXEC_STACK_SIZE 8192
-#define EXEC_MAX_ARGS	32
+#define EXEC_MAX_ARGS	ARG_MAX / sizeof(char*)
 #define EXEC_ARG_BYTES	1024
 #define EXEC_MAX_ENV	32
 #define EXEC_ENV_BYTES	1024

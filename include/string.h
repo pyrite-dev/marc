@@ -38,6 +38,10 @@ void strmode(mode_t mode, char* buf);
 
 char* strsignal(int sig);
 
+int  bcmp(const void* s1, const void* s2, size_t n);
+void bcopy(const void* src, void* dest, size_t n);
+void bzero(void* s, size_t n);
+
 __END_EXTERN_C__
 
 #endif
