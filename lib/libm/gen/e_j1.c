@@ -226,10 +226,10 @@ double x;
 
 #ifdef __STDC__
 static const double pr8[6] = {
-    /* for x in [inf, 8]=1/[0,0.125] */
+/* for x in [inf, 8]=1/[0,0.125] */
 #else
 static double pr8[6] = {
-    /* for x in [inf, 8]=1/[0,0.125] */
+/* for x in [inf, 8]=1/[0,0.125] */
 #endif
     0.00000000000000000000e+00, /* 0x00000000, 0x00000000 */
     1.17187499999988647970e-01, /* 0x3FBDFFFF, 0xFFFFFCCE */
@@ -252,10 +252,10 @@ static double ps8[5] = {
 
 #ifdef __STDC__
 static const double pr5[6] = {
-    /* for x in [8,4.5454]=1/[0.125,0.22001] */
+/* for x in [8,4.5454]=1/[0.125,0.22001] */
 #else
 static double pr5[6] = {
-    /* for x in [8,4.5454]=1/[0.125,0.22001] */
+/* for x in [8,4.5454]=1/[0.125,0.22001] */
 #endif
     1.31990519556243522749e-11, /* 0x3DAD0667, 0xDAE1CA7D */
     1.17187493190614097638e-01, /* 0x3FBDFFFF, 0xE2C10043 */
@@ -280,7 +280,7 @@ static double ps5[5] = {
 static const double pr3[6] = {
 #else
 static double pr3[6] = {
-    /* for x in [4.547,2.8571]=1/[0.2199,0.35001] */
+/* for x in [4.547,2.8571]=1/[0.2199,0.35001] */
 #endif
     3.02503916137373618024e-09, /* 0x3E29FC21, 0xA7AD9EDD */
     1.17186865567253592491e-01, /* 0x3FBDFFF5, 0x5B21D17B */
@@ -303,10 +303,10 @@ static double ps3[5] = {
 
 #ifdef __STDC__
 static const double pr2[6] = {
-    /* for x in [2.8570,2]=1/[0.3499,0.5] */
+/* for x in [2.8570,2]=1/[0.3499,0.5] */
 #else
 static double pr2[6] = {
-    /* for x in [2.8570,2]=1/[0.3499,0.5] */
+/* for x in [2.8570,2]=1/[0.3499,0.5] */
 #endif
     1.07710830106873743082e-07, /* 0x3E7CE9D4, 0xF65544F4 */
     1.17176219462683348094e-01, /* 0x3FBDFF42, 0xBE760D83 */
@@ -373,10 +373,10 @@ double	      x;
 
 #ifdef __STDC__
 static const double qr8[6] = {
-    /* for x in [inf, 8]=1/[0,0.125] */
+/* for x in [inf, 8]=1/[0,0.125] */
 #else
 static double qr8[6] = {
-    /* for x in [inf, 8]=1/[0,0.125] */
+/* for x in [inf, 8]=1/[0,0.125] */
 #endif
     0.00000000000000000000e+00,	 /* 0x00000000, 0x00000000 */
     -1.02539062499992714161e-01, /* 0xBFBA3FFF, 0xFFFFFDF3 */
@@ -400,10 +400,10 @@ static double qs8[6] = {
 
 #ifdef __STDC__
 static const double qr5[6] = {
-    /* for x in [8,4.5454]=1/[0.125,0.22001] */
+/* for x in [8,4.5454]=1/[0.125,0.22001] */
 #else
 static double qr5[6] = {
-    /* for x in [8,4.5454]=1/[0.125,0.22001] */
+/* for x in [8,4.5454]=1/[0.125,0.22001] */
 #endif
     -2.08979931141764104297e-11, /* 0xBDB6FA43, 0x1AA1A098 */
     -1.02539050241375426231e-01, /* 0xBFBA3FFF, 0xCB597FEF */
@@ -429,7 +429,7 @@ static double qs5[6] = {
 static const double qr3[6] = {
 #else
 static double qr3[6] = {
-    /* for x in [4.547,2.8571]=1/[0.2199,0.35001] */
+/* for x in [4.547,2.8571]=1/[0.2199,0.35001] */
 #endif
     -5.07831226461766561369e-09, /* 0xBE35CFA9, 0xD38FC84F */
     -1.02537829820837089745e-01, /* 0xBFBA3FEB, 0x51AEED54 */
@@ -453,10 +453,10 @@ static double qs3[6] = {
 
 #ifdef __STDC__
 static const double qr2[6] = {
-    /* for x in [2.8570,2]=1/[0.3499,0.5] */
+/* for x in [2.8570,2]=1/[0.3499,0.5] */
 #else
 static double qr2[6] = {
-    /* for x in [2.8570,2]=1/[0.3499,0.5] */
+/* for x in [2.8570,2]=1/[0.3499,0.5] */
 #endif
     -1.78381727510958865572e-07, /* 0xBE87F126, 0x44C626D2 */
     -1.02517042607985553460e-01, /* 0xBFBA3E8E, 0x9148B010 */

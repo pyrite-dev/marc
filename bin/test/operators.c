@@ -31,10 +31,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)operators.c	8.3 (Berkeley) 4/2/94";
-#endif /* not lint */
-
 /*
  * Operators used in the test command.
  */

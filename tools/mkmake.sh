@@ -2,9 +2,13 @@
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 
 if [ "$1" = "all" ]; then
-	echo ".PHONY: world kernel libc libm csu floppy hdd bin usr.games include clean"
+	echo ".PHONY: world clean"
+	echo ".PHONY: kernel"
+	echo ".PHONY: libc libm csu"
+	echo ".PHONY: floppy hdd"
+	echo ".PHONY: bin usr.bin usr.games include clean"
 	echo ""
-	echo "world: kernel libc libm csu bin usr.games"
+	echo "world: kernel libc libm csu bin usr.bin usr.games"
 	echo ""
 	echo "kernel: libc csu"
 	echo "	\$(MAKE) -f Makefile.kernel"
@@ -18,7 +22,7 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin usr.games: libc libm csu"
+	echo "bin usr.bin usr.games: libc libm csu"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -34,6 +38,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
 	echo "	\$(MAKE) -f Makefile.bin clean"
+	echo "	\$(MAKE) -f Makefile.usr.bin clean"
 	echo "	\$(MAKE) -f Makefile.usr.games clean"
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
@@ -114,7 +119,7 @@ elif [ "$1" = "include" ]; then
 	echo ""
 	echo "clean:"
 	echo "	rm -rf \$(TOP)/compile/usr/include"
-elif [ "$1" = "bin" -o "$1" = "usr.games" ]; then
+elif [ "$1" = "bin" -o "$1" = "usr.bin" -o "$1" = "usr.games" ]; then
 	for i in $1/*; do
 		mkdir -p compile/usr/obj/$i
 		(

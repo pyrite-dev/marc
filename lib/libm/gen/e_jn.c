@@ -84,19 +84,19 @@ double x;
 	else if((double)n <= x) {
 		/* Safe to use J(n+1,x)=2n/x *J(n,x)-J(n-1,x) */
 		if(ix >= 0x52D00000) { /* x > 2**302 */
-				       /* (x >> n**2)
-					*	    Jn(x) = cos(x-(2n+1)*pi/4)*sqrt(2/x*pi)
-					*	    Yn(x) = sin(x-(2n+1)*pi/4)*sqrt(2/x*pi)
-					*	    Let s=sin(x), c=cos(x),
-					*		xn=x-(2n+1)*pi/4, sqt2 = sqrt(2),then
-					*
-					*		   n	sin(xn)*sqt2	cos(xn)*sqt2
-					*		----------------------------------
-					*		   0	 s-c		 c+s
-					*		   1	-s-c 		-c+s
-					*		   2	-s+c		-c-s
-					*		   3	 s+c		 c-s
-					*/
+			/* (x >> n**2)
+			 *	    Jn(x) = cos(x-(2n+1)*pi/4)*sqrt(2/x*pi)
+			 *	    Yn(x) = sin(x-(2n+1)*pi/4)*sqrt(2/x*pi)
+			 *	    Let s=sin(x), c=cos(x),
+			 *		xn=x-(2n+1)*pi/4, sqt2 = sqrt(2),then
+			 *
+			 *		   n	sin(xn)*sqt2	cos(xn)*sqt2
+			 *		----------------------------------
+			 *		   0	 s-c		 c+s
+			 *		   1	-s-c 		-c+s
+			 *		   2	-s+c		-c-s
+			 *		   3	 s+c		 c-s
+			 */
 			switch(n & 3) {
 			case 0:
 				temp = cos(x) + sin(x);
@@ -257,19 +257,19 @@ double x;
 	if(n == 1) return (sign * __ieee754_y1(x));
 	if(ix == 0x7ff00000) return zero;
 	if(ix >= 0x52D00000) { /* x > 2**302 */
-			       /* (x >> n**2)
-				*	    Jn(x) = cos(x-(2n+1)*pi/4)*sqrt(2/x*pi)
-				*	    Yn(x) = sin(x-(2n+1)*pi/4)*sqrt(2/x*pi)
-				*	    Let s=sin(x), c=cos(x),
-				*		xn=x-(2n+1)*pi/4, sqt2 = sqrt(2),then
-				*
-				*		   n	sin(xn)*sqt2	cos(xn)*sqt2
-				*		----------------------------------
-				*		   0	 s-c		 c+s
-				*		   1	-s-c 		-c+s
-				*		   2	-s+c		-c-s
-				*		   3	 s+c		 c-s
-				*/
+		/* (x >> n**2)
+		 *	    Jn(x) = cos(x-(2n+1)*pi/4)*sqrt(2/x*pi)
+		 *	    Yn(x) = sin(x-(2n+1)*pi/4)*sqrt(2/x*pi)
+		 *	    Let s=sin(x), c=cos(x),
+		 *		xn=x-(2n+1)*pi/4, sqt2 = sqrt(2),then
+		 *
+		 *		   n	sin(xn)*sqt2	cos(xn)*sqt2
+		 *		----------------------------------
+		 *		   0	 s-c		 c+s
+		 *		   1	-s-c 		-c+s
+		 *		   2	-s+c		-c-s
+		 *		   3	 s+c		 c-s
+		 */
 		switch(n & 3) {
 		case 0:
 			temp = sin(x) - cos(x);
