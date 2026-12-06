@@ -70,6 +70,9 @@ int fchflags(int fd, u_long flags);
 int fsync(int fd);
 int undelete(const char* path);
 
+void*  setmode(const char* mode_str);
+mode_t getmode(const void* set, mode_t mode);
+
 __END_EXTERN_C__
 
 #endif

@@ -1,0 +1,2 @@
+$(ROOT)/usr/sbin/chgrp: $(ROOT)/usr/sbin/chown
+	cp -rf $(ROOT)/usr/sbin/chown $@
