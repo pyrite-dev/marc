@@ -31,8 +31,8 @@
  * SUCH DAMAGE.
  */
 
-#define	PBUFSIZ		512	/* max length of filename path */
-#define	PVECSIZ		32	/* max number of names in path */
+#define PBUFSIZ 512 /* max length of filename path */
+#define PVECSIZ 32  /* max number of names in path */
 
 #include <term.h>
 #include <stdio.h>
@@ -55,30 +55,28 @@
  * doesn't, and because living w/o it is not hard.
  */
 
-static	char *tbuf;	/* termcap buffer */
+static char* tbuf; /* termcap buffer */
 
 /*
  * Get an entry for terminal name in buffer bp from the termcap file.
  */
-int 
-tgetent (char *bp, char *name)
-{
-	char *p;
-	char *cp;
-	char  *dummy;
-	char **fname;
-	char  *home;
+int tgetent(char* bp, char* name) {
+	char*  p;
+	char*  cp;
+	char*  dummy;
+	char** fname;
+	char*  home;
 	int    i;
-	char   pathbuf[PBUFSIZ];	/* holds raw path of filenames */
-	char  *pathvec[PVECSIZ];	/* to point to names in pathbuf */
-	char **pvec;			/* holds usable tail of path vector */
-	char  *termpath;
+	char   pathbuf[PBUFSIZ]; /* holds raw path of filenames */
+	char*  pathvec[PVECSIZ]; /* to point to names in pathbuf */
+	char** pvec;		 /* holds usable tail of path vector */
+	char*  termpath;
 
 	fname = pathvec;
-	pvec = pathvec;
-	tbuf = bp;
-	p = pathbuf;
-	cp = getenv("TERMCAP");
+	pvec  = pathvec;
+	tbuf  = bp;
+	p     = pathbuf;
+	cp    = getenv("TERMCAP");
 	/*
 	 * TERMCAP can have one of two things in it. It can be the
 	 * name of a file to use instead of /etc/termcap. In this
@@ -89,52 +87,51 @@ tgetent (char *bp, char *name)
 	 * instead.  The path is found in the TERMPATH variable, or
 	 * becomes "$HOME/.termcap /etc/termcap" if no TERMPATH exists.
 	 */
-	if (!cp || *cp != '/') {	/* no TERMCAP or it holds an entry */
-		if (termpath = getenv("TERMPATH"))
+	if(!cp || *cp != '/') { /* no TERMCAP or it holds an entry */
+		if(termpath = getenv("TERMPATH"))
 			strncpy(pathbuf, termpath, PBUFSIZ);
 		else {
-			if (home = getenv("HOME")) {	/* set up default */
-				p += strlen(home);	/* path, looking in */
-				strcpy(pathbuf, home);	/* $HOME first */
+			if(home = getenv("HOME")) {    /* set up default */
+				p += strlen(home);     /* path, looking in */
+				strcpy(pathbuf, home); /* $HOME first */
 				*p++ = '/';
-			}	/* if no $HOME look in current directory */
+			} /* if no $HOME look in current directory */
 			strncpy(p, _PATH_DEF, PBUFSIZ - (p - pathbuf));
 		}
-	}
-	else				/* user-defined name in TERMCAP */
-		strncpy(pathbuf, cp, PBUFSIZ);	/* still can be tokenized */
+	} else				       /* user-defined name in TERMCAP */
+		strncpy(pathbuf, cp, PBUFSIZ); /* still can be tokenized */
 
-	*fname++ = pathbuf;	/* tokenize path into vector of names */
-	while (*++p)
-		if (*p == ' ' || *p == ':') {
+	*fname++ = pathbuf; /* tokenize path into vector of names */
+	while(*++p)
+		if(*p == ' ' || *p == ':') {
 			*p = '\0';
-			while (*++p)
-				if (*p != ' ' && *p != ':')
+			while(*++p)
+				if(*p != ' ' && *p != ':')
 					break;
-			if (*p == '\0')
+			if(*p == '\0')
 				break;
 			*fname++ = p;
-			if (fname >= pathvec + PVECSIZ) {
+			if(fname >= pathvec + PVECSIZ) {
 				fname--;
 				break;
 			}
 		}
-	*fname = (char *) 0;			/* mark end of vector */
-	if (cp && *cp && *cp != '/')
-		if (cgetset(cp) < 0)
-			return(-2);
+	*fname = (char*)0; /* mark end of vector */
+	if(cp && *cp && *cp != '/')
+		if(cgetset(cp) < 0)
+			return (-2);
 
-	i = cgetent(&dummy, pathvec, name);      
-	
-	if (i == 0)
+	i = cgetent(&dummy, pathvec, name);
+
+	if(i == 0)
 		strcpy(bp, dummy);
-	
-	if (dummy)
+
+	if(dummy)
 		free(dummy);
 	/* no tc reference loop return code in libterm XXX */
-	if (i == -3)
-		return(-1);
-	return(i + 1);
+	if(i == -3)
+		return (-1);
+	return (i + 1);
 }
 
 /*
@@ -145,15 +142,13 @@ tgetent (char *bp, char *name)
  * a # character.  If the option is not found we return -1.
  * Note that we handle octal numbers beginning with 0.
  */
-int 
-tgetnum (char *id)
-{
+int tgetnum(char* id) {
 	long num;
 
-	if (cgetnum(tbuf, id, &num) == 0)
-		return(num);
+	if(cgetnum(tbuf, id, &num) == 0)
+		return (num);
 	else
-		return(-1);
+		return (-1);
 }
 
 /*
@@ -162,10 +157,8 @@ tgetnum (char *id)
  * of the buffer.  Return 1 if we find the option, or 0 if it is
  * not given.
  */
-int 
-tgetflag (char *id)
-{
-	return(cgetcap(tbuf, id, ':') != NULL);
+int tgetflag(char* id) {
+	return (cgetcap(tbuf, id, ':') != NULL);
 }
 
 /*
@@ -176,26 +169,24 @@ tgetflag (char *id)
  * placed in area, which is a ref parameter which is updated.
  * No checking on area overflow.
  */
-char *
-tgetstr (char *id, char **area)
-{
-	char ids[3];
-	char *s;
-	int i;
-	
+char* tgetstr(char* id, char** area) {
+	char  ids[3];
+	char* s;
+	int   i;
+
 	/*
 	 * XXX
 	 * This is for all the boneheaded programs that relied on tgetstr
 	 * to look only at the first 2 characters of the string passed...
 	 */
-	*ids = *id;
+	*ids   = *id;
 	ids[1] = id[1];
 	ids[2] = '\0';
 
-	if ((i = cgetstr(tbuf, ids, &s)) < 0)
+	if((i = cgetstr(tbuf, ids, &s)) < 0)
 		return NULL;
-	
+
 	strcpy(*area, s);
 	*area += i + 1;
-	return(s);
+	return (s);
 }

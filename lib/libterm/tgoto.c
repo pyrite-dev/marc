@@ -33,12 +33,12 @@
 
 #include <term.h>
 
-#define	CTRL(c)	((c) & 037)
+#define CTRL(c) ((c) & 037)
 
 #define MAXRETURNSIZE 64
 
-char	*UP;
-char	*BC;
+char* UP;
+char* BC;
 
 /*
  * Routine to perform cursor addressing.
@@ -64,31 +64,29 @@ char	*BC;
  *
  * all other characters are ``self-inserting''.
  */
-char *
-tgoto (char *CM, int destcol, int destline)
-{
+char* tgoto(char* CM, int destcol, int destline) {
 	static char result[MAXRETURNSIZE];
 	static char added[10];
-	char *cp = CM;
-	char *dp = result;
-	int c;
-	int oncol = 0;
-	int which = destline;
+	char*	    cp = CM;
+	char*	    dp = result;
+	int	    c;
+	int	    oncol = 0;
+	int	    which = destline;
 
-	if (cp == 0) {
-toohard:
+	if(cp == 0) {
+	toohard:
 		/*
 		 * ``We don't do that under BOZO's big top''
 		 */
 		return ("OOPS");
 	}
 	added[0] = 0;
-	while (c = *cp++) {
-		if (c != '%') {
+	while(c = *cp++) {
+		if(c != '%') {
 			*dp++ = c;
 			continue;
 		}
-		switch (c = *cp++) {
+		switch(c = *cp++) {
 
 #ifdef CM_N
 		case 'n':
@@ -98,9 +96,9 @@ toohard:
 #endif
 
 		case 'd':
-			if (which < 10)
+			if(which < 10)
 				goto one;
-			if (which < 100)
+			if(which < 100)
 				goto two;
 			/* fall into... */
 
@@ -110,19 +108,19 @@ toohard:
 			/* fall into... */
 
 		case '2':
-two:	
+		two:
 			*dp++ = which / 10 | '0';
-one:
+		one:
 			*dp++ = which % 10 | '0';
-swap:
+		swap:
 			oncol = 1 - oncol;
-setwhich:
+		setwhich:
 			which = oncol ? destcol : destline;
 			continue;
 
 #ifdef CM_GT
 		case '>':
-			if (which > *cp++)
+			if(which > *cp++)
 				which += *cp++;
 			else
 				cp++;
@@ -134,7 +132,7 @@ setwhich:
 			/* fall into... */
 
 		case '.':
-casedot:
+		casedot:
 			/*
 			 * This code is worth scratching your head at for a
 			 * while.  The idea is that various weird things can
@@ -154,8 +152,8 @@ casedot:
 			 * because some terminals use ^I for other things,
 			 * like nondestructive space.
 			 */
-			if (which == 0 || which == CTRL('d') || /* which == '\t' || */ which == '\n') {
-				if (oncol || UP) /* Assumption: backspace works */
+			if(which == 0 || which == CTRL('d') || /* which == '\t' || */ which == '\n') {
+				if(oncol || UP) /* Assumption: backspace works */
 					/*
 					 * Loop needed because newline happens
 					 * to be the successor of tab.
@@ -163,7 +161,7 @@ casedot:
 					do {
 						strcat(added, oncol ? (BC ? BC : "\b") : UP);
 						which++;
-					} while (which == '\n');
+					} while(which == '\n');
 			}
 			*dp++ = which;
 			goto swap;
@@ -184,13 +182,13 @@ casedot:
 
 #ifdef CM_B
 		case 'B':
-			which = (which/10 << 4) + which%10;
+			which = (which / 10 << 4) + which % 10;
 			continue;
 #endif
 
 #ifdef CM_D
 		case 'D':
-			which = which - 2 * (which%16);
+			which = which - 2 * (which % 16);
 			continue;
 #endif
 
