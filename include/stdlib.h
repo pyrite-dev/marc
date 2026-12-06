@@ -52,6 +52,12 @@ char* mktemp(char* template);
 
 int system(const char* command);
 
+int   cgetset(const char* ent);
+int   cgetent(char** buf, char** db_array, const char* name);
+char* cgetcap(char* record, const char* cap, char type);
+int   cgetnum(char* record, const char* cap, long* num);
+int   cgetstr(char* record, const char* cap, char** str);
+
 __END_EXTERN_C__
 
 #endif

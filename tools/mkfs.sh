@@ -15,3 +15,4 @@ for i in $ROOT/*; do
 	esac
 done
 mv $TOP/obj $ROOT/usr/
+cp fs/usr/share/misc/termcap fs/etc/termcap

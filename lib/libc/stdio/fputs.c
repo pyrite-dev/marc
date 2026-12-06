@@ -16,6 +16,23 @@ int fputs(const char* str, FILE* stream) {
 
 	len = strlen(str);
 
+	if(stream->flags & _IO_COOKIE) {
+		if(stream->writefn == NULL) return EOF;
+
+		while(done < len) {
+			int r = stream->writefn(stream->cookie, str + done, len - done);
+
+			if(r <= 0) {
+				stream->flags |= _IO_ERR;
+				return EOF;
+			}
+
+			done += r;
+		}
+
+		return done;
+	}
+
 	while(done < len) {
 		int r = write(stream->fd, str + done, len - done);
 

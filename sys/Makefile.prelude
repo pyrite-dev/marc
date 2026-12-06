@@ -1,2 +1,1 @@
 CPPFLAGS += -D__KERNEL__ $(KCFLAGS)
-CFLAGS += -O2

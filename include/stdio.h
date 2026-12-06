@@ -21,12 +21,19 @@ struct _iobuf {
 	int	      buf_pos;
 	int	      buf_len;
 	unsigned char buf[128];
+	void*	      cookie;
+	int (*readfn)(void*, char*, int);
+	int (*writefn)(void*, const char*, int);
+	long (*seekfn)(void*, long, int);
+	int (*closefn)(void*);
 };
 
-#define _IO_READ  0x01
-#define _IO_WRITE 0x02
-#define _IO_EOF	  0x04
-#define _IO_ERR	  0x08
+#define _IO_READ    0x01
+#define _IO_WRITE   0x02
+#define _IO_EOF	    0x04
+#define _IO_ERR	    0x08
+#define _IO_COOKIE  0x10
+#define _IO_DYNAMIC 0x20
 
 __BEGIN_EXTERN_C__
 
@@ -37,6 +44,7 @@ extern FILE* stderr;
 
 FILE* fopen(const char* pathname, const char* mode);
 FILE* fdopen(int fd, const char* mode);
+FILE* funopen(const void* cookie, int (*readfn)(void*, char*, int), int (*writefn)(void*, const char*, int), long (*seekfn)(void*, long, int), int (*closefn)(void*));
 FILE* freopen(const char* path, const char* mode, FILE* stream);
 int   fclose(FILE* stream);
 int   fflush(FILE* stream);
