@@ -30,4 +30,6 @@
 
 #define _POSIX2_LINE_MAX 2048
 
+#define NGROUPS 65536
+
 #endif
