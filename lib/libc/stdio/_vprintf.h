@@ -3,6 +3,8 @@
 #include <stdarg.h>
 #include <stdlib.h>
 
+#include <sys/types.h>
+
 #ifdef ARG1
 #define ARG1CALL ARG1,
 #else
@@ -128,19 +130,22 @@ static
 				case 'd':
 				case 'u':
 				case 'x':
+				case 'p':
 				case 'o':
 				case 'c':
 				{
 					long long	   n;
 					unsigned long long mag;
 					int		   s = 0;
-					int		   b = c == 'x' ? 16 : (c == 'o' ? 8 : 10);
+					int		   b = (c == 'x' || c == 'p') ? 16 : (c == 'o' ? 8 : 10);
 
-					if(c == 'u' || c == 'x' || c == 'o') {
+					if(c == 'u' || c == 'x' || c == 'p' || c == 'o') {
 						if(strcmp(typespec, "l") == 0) {
 							mag = va_arg(ap, unsigned long);
 						} else if(strcmp(typespec, "ll") == 0) {
 							mag = va_arg(ap, unsigned long long);
+						} else if(strcmp(typespec, "p") == 0) {
+							mag = va_arg(ap, paddr_t);
 						} else {
 							mag = va_arg(ap, unsigned int);
 						}
@@ -158,10 +163,16 @@ static
 						mag = s ? (unsigned long long)(-(n + 1)) + 1 : (unsigned long long)n;
 					}
 
+					if(c == 'p') {
+						HELPER('0');
+						HELPER('x');
+					}
+
 					switch(c) {
 					case 'd':
 					case 'u':
 					case 'x':
+					case 'p':
 					case 'o':
 					{
 						unsigned long long div = 1;
