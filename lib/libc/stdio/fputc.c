@@ -12,6 +12,15 @@ int fputc(int c, FILE* stream) {
 
 	if(!(stream->flags & _IO_WRITE)) return EOF;
 
+	if(stream->flags & _IO_COOKIE) {
+		if(stream->writefn == NULL || stream->writefn(stream->cookie, (const char*)&ch, 1) != 1) {
+			stream->flags |= _IO_ERR;
+			return EOF;
+		}
+
+		return ch;
+	}
+
 	if(write(stream->fd, &ch, 1) != 1) {
 		stream->flags |= _IO_ERR;
 		return EOF;

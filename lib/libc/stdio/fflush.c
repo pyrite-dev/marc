@@ -16,6 +16,8 @@ int fflush(FILE* stream) {
 		return 0;
 	}
 
+	if(stream->flags & _IO_COOKIE) return 0;
+
 	if(stream->flags & _IO_READ) {
 		stream->buf_pos = 0;
 		stream->buf_len = 0;

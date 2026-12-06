@@ -19,6 +19,21 @@ int fgetc(FILE* stream) {
 		return n;
 	}
 
+	if(stream->flags & _IO_COOKIE) {
+		unsigned char ch;
+
+		if(stream->readfn == NULL) return EOF;
+
+		n = stream->readfn(stream->cookie, (char*)&ch, 1);
+
+		if(n <= 0) {
+			stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
+			return EOF;
+		}
+
+		return ch;
+	}
+
 	if(stream->buf_pos >= stream->buf_len) {
 		n = read(stream->fd, stream->buf, sizeof(stream->buf));
 
