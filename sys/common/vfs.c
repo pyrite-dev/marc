@@ -2,6 +2,7 @@
 #include <sys/devfs.h>
 #include <sys/cdfs.h>
 #include <sys/ext2.h>
+#include <sys/tmpfs.h>
 #include <sys/dirent.h>
 #include <sys/errno.h>
 #include <sys/proc.h>
@@ -58,7 +59,10 @@ void vnode_get(struct vnode* vnode) {
 
 void vnode_put(struct vnode* vnode) {
 	if(vnode->mount != NULL) vnode->mount->ref--;
-	if(--vnode->ref == 0) free(vnode);
+	if(--vnode->ref == 0) {
+		if(vnode->ops != NULL && vnode->ops->release != NULL) vnode->ops->release(vnode);
+		free(vnode);
+	}
 }
 
 static int rootfs_lookup(struct vnode* dir, const char* name, struct vnode** result) {
@@ -322,6 +326,7 @@ int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_
 
 static struct vfs vfs_list[] = {
     {"devfs", &devfs},
+    {"tmpfs", &tmpfs},
     {"cdfs", &cdfs},
     {"ext2", &ext2}};
 
