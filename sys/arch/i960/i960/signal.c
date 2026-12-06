@@ -3,8 +3,6 @@
 #include <sys/errno.h>
 #include <machine/regs.h>
 
-#include <string.h>
-
 extern char _signal_trampoline[];
 extern char _signal_trampoline_end[];
 
@@ -48,7 +46,14 @@ int _signal_deliver(struct iregs* iregs, int sig, sig_t handler) {
 	frame[2] = (unsigned int)handler;
 	frame[3] = (unsigned int)sig;
 
-	memcpy((char*)base + 16, _signal_trampoline, (size_t)(_signal_trampoline_end - _signal_trampoline));
+	{
+		char*	      dst = (char*)base + 16;
+		const char*   src = _signal_trampoline;
+		unsigned int  n   = (unsigned int)(_signal_trampoline_end - _signal_trampoline);
+
+		/* copy inline, so it does not destroy frame... */
+		while(n-- > 0) *dst++ = *src++;
+	}
 
 	*(unsigned int*)(pfp + 8) = base + 16;
 
