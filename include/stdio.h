@@ -37,12 +37,14 @@ extern FILE* stderr;
 
 FILE* fopen(const char* pathname, const char* mode);
 FILE* fdopen(int fd, const char* mode);
+FILE* freopen(const char* path, const char* mode, FILE* stream);
 int   fclose(FILE* stream);
 int   fflush(FILE* stream);
 void  setbuf(FILE* stream, char* buf);
 int   fileno(FILE* stream);
 
 char* fgets(char* str, int size, FILE* stream);
+char* fgetln(FILE* stream, size_t* len);
 int   fgetc(FILE* stream);
 int   getc(FILE* stream);
 int   getchar(void);
