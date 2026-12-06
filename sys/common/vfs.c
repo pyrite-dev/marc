@@ -278,12 +278,16 @@ out:
 
 int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size) {
 	char	    dirbuf[256];
+	char	    resolved[256];
 	const char* slash;
 	size_t	    dirlen;
 	size_t	    namelen;
 	int	    error;
 
-	if(path[0] != '/') return ENOENT;
+	error = vfs_resolve_path(path, resolved, sizeof(resolved));
+	if(error != 0) return error;
+
+	path = resolved;
 
 	slash = strrchr(path, '/');
 	if(slash == NULL) return ENOENT;
