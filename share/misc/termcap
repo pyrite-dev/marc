@@ -38,7 +38,275 @@
 #
 # Please e-mail changes to termcap@berkeley.edu or uunet!ucbvax!termcap.
 #
-# << EOH - after reordering, above header lines survive and this line dies >>
+sun|Sun Microsystems Workstation console:\
+	:li#34:co#80:cl=^L:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
+	:am:bs:mi:ms:pt:km:\
+	:ce=\E[K:cd=\E[J:so=\E[7m:se=\E[m:is=\E[1r:rs=\E[1r:\
+	:kd=\E[B:kl=\E[D:ku=\E[A:kr=\E[C:kh=\E[H:\
+	:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:\
+	:al=\E[L:dl=\E[M:im=:ei=:ic=\E[@:dc=\E[P:\
+	:AL=\E[%dL:DL=\E[%dM:IC=\E[%d@:DC=\E[%dP:
+sun-e|sun-nic|sune|Sun Microsystems Workstation without insert character:\
+	:ic@:im@:ei@:tc=sun:
+sun-s|Sun Microsystems Workstation window with status line:\
+	:hs:ts=\E]l:fs=\E\\:ds=\E]l\E\\:tc=sun:
+sun-e-s|sun-s-e|Sun Microsystems Workstation with status hacked for emacs:\
+	:hs:ts=\E]l:fs=\E\\:ds=\E]l\E\\:tc=sun-e:
+sun-48|Sun 48-line window:\
+	:li#48:co#80:tc=sun:
+sun-34|Sun 34-line window:\
+	:li#34:co#80:tc=sun:
+sun-24|Sun 24-line window:\
+	:li#24:co#80:tc=sun:
+sun-17|Sun 17-line window:\
+	:li#17:co#80:tc=sun:
+kermit|standard kermit:\
+	:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:ho=\EH:li#24:nd=\EC:up=\EA:\
+	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
+	:is=K0 Standard Kermit  9-25-84\n:
+kermitam|standard kermit plus am:\
+	:am:is=K1 Standard Kermit plus Automatic Margins\n:tc=kermit:
+pckermit|pckermit12|UCB IBMPC Kermit 1.2:\
+	:am:li#25:cd@:ce@:cl=\EH\EJ:\
+	:is=K2 UCB IBMPC Kermit 1.2  8-30-84\n:tc=kermit:
+pckermit120|UCB IBMPC Kermit 1.20:\
+	:al=\EL:am@:dc=\EN:dl=\EM:do=\EB:ei@:im@:li#24:pt:se=\Eq:so=\Ep:\
+	:is=\EO\Eq\EJ\EY7 K3 UCB IBMPC Kermit 1.20  12-19-84\n:\
+	:vs=\EO\Eq\EEK3:tc=kermit:
+msk227|mskermit227|MS-DOS Kermit 2.27 for the IBMPC:\
+	:al=\EL:am@:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:\
+	:dc=\EN:dl=\EM:do=\EB:ei=\EO:im=\E@:\
+	:ho=\EH:li#24:nd=\EC:up=\EA:pt:rc=\Ek:sc=\Ej:se=\Eq:so=\Ep:\
+	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
+	:is=\EO\Eq\EG\Ew\EJ\EY7 K4 MS Kermit 2.27 for the IBMPC 3-17-85\n:\
+	:vs=\EO\Eq\EG\EwK4:
+msk227am|mskermit227am|UCB MS-DOS Kermit 2.27 with automatic margins:\
+	:am:\
+	:is=\EO\Eq\EG\Ev\EJ\EY7 K5 MS Kermit 2.27 +automatic margins 3-17-85\n:\
+	:vs=\EO\Eq\EG\EvK5:tc=mskermit227:
+msk22714|mskermit22714|UCB MS-DOS Kermit 2.27 UCB 227.14 IBM PC:\
+	:am:kn#10:\
+	:k0=\E0:k1=\E1:k2=\E2:k3=\E3:k4=\E4:k5=\E5:k6=\E6:k7=\E7:k8=\E8:k9=\E9:\
+	:md=\E[1m:me=\E[m:mr=\E[7m:se=\E[m:so=\E[1m:ue=\E[m:us=\E[4m:\
+	:is=\EO\Eq\EG\Ev\EJ\EY7 K6 MS Kermit 2.27 UCB 227.14 IBM PC 3-17-85\n:\
+	:vs=\EO\Eq\EG\EvK6:tc=mskermit227:
+h19k|h19kermit|heathkit emulation provided by Kermit (no auto margin):\
+	:am@:ta@:pt@:xt:da:db:tc=h19-u:
+nansi.sysk|nansisysk|PC-DOS Public Domain NANSI.SYS with keypad redefined for vi:\
+	:al=\E[1L:dl=\E[1M:ic=\E[1@:dc=\E[1P:\
+	:is=U4 PC-DOS Public Domain NANSI.SYS with keypad redefined for vi 9-29-86\n\E[;75;8p:\
+	:tc=ansi.sysk:
+nansi.sys|nansisys|PC-DOS Public Domain NANSI.SYS:\
+	:al=\E[1L:dl=\E[1M:ic=\E[1@:dc=\E[1P:\
+	:is=U3 PC-DOS Public Domain NANSI.SYS 9-23-86\n:\
+	:tc=ansi.sys:
+ansi.sysk|ansisysk|PC-DOS 3.1 ANSI.SYS with keypad redefined for vi:\
+	:ks=\E[;71;30p\E[;72;11p\E[;73;27;21p\E[;77;12p\E[;80;10p\E[;81;27;4p\E[;82;27;27;105p\E[;83;127p:\
+	:ke=\E[;71;0;71p\E[;72;0;72p\E[;73;0;73p\E[;77;0;77p\E[;80;0;80p\E[;81;0;81p\E[;82;0;82p\E[;83;0;83p:\
+	:is=U2 PC-DOS 3.1 ANSI.SYS with keypad redefined for vi 9-29-86\n\E[;75;8p:\
+	:tc=ansi.sys:
+ansi.sys|ansisys|PC-DOS 3.1 ANSI.SYS:\
+	:am:bs:ce=\E[K:cl=\E[m\E[7h\E[2J:cm=\E[%i%d;%dH:co#80:\
+	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
+	:ho=\E[H:li#25:nd=\E[C:up=\E[A:\
+	:ms:md=\E[1m:me=\E[m:mr=\E[7m:se=\E[m:so=\E[1m:ue=\E[m:us=\E[4m:\
+	:is=U1 PC-DOS 3.1 ANSI.SYS 9-23-86\n\E[m\E[7h:
+avt-8p-s|concept avt w/8 pages & 80 cols running sysline:\
+	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[2!w\E[192w\E[2*w\E[!w\E[1;191w\E2\r\n:\
+	:hs:es:ts=\E[2!w\E[H\E[J\E[%i%dG:fs=\E[!w:\
+	:ds=\E[2!w\E[2J\E[!w\E[*w:te=\E[1;191w\E2\n:tc=avt:
+avt-4p-s|concept avt w/4 pages & 80 cols running sysline:\
+	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[2!w\E[96w\E[2*w\E[!w\E[1;95w\E2\r\n:\
+	:hs:es:ts=\E[2!w\E[H\E[J\E[%i%dG:fs=\E[!w:\
+	:ds=\E[2!w\E[2J\E[!w\E[*w:te=\E[1;95w\E2\n:tc=avt:
+avt-rv|HDS concept avt w/4 or 8 pages, 80 columns, reverse video:\
+	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;205;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[w\E2\r\n:\
+	:ve=\E[4l:vs=\E[4l:tc=avt:
+avt|HDS concept avt w/4 or 8 pages, 80 columns:\
+	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119;205l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[w\E2\r\n\E[*w:\
+	:ae=^O:al=\E[L:am:as=^N:bs:bt=\E[Z:cd=\E[J:ce=\E[K:\
+	:ch=\E[%i%2G:cl=\E[H\E[J:cm=\E[%i%2;%2H:co#80:cv=\E[%i%2d:\
+	:dc=\E[P:dl=\E[M:do=\E[B:ei=\E1:eo:ho=\E[H:im=\E1:kb=^H:kd=\E[B:\
+	:kh=\E[H:kl=\E[D:ko=do,ho,nd,up:kr=\E[C:\
+	:ks=\E[1;4!z\E[1;8!z\E[1;10!z\E[1;11!z\E[1;12!z\E[1;14!z\E[3;7!z\E[3;9!z:\
+	:ke=\E[;4!z\E[;8!z\E[;10!z\E[;11!z\E[;12!z\E[3;14!z\E[;7!z\E[;9!z:\
+	:ku=\E[A:li#24:mi:nd=\E[C:pt:se=\E[7!{:so=\E[7m:\
+	:te=\E[w\E2\n:ti=\E[1;24w\E2\n:ue=\E[4!{:\
+	:up=\E[A:us=\E[4m:ve=\E[=4;119l:vs=\E[4l\E[=119h:xn:
+c108-rv-8p|concept108-rv-8p|concept 108 w/8 pages, in reverse video:\
+	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
+	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
+	:ts=\E z"\E?\E^C\EE\Ea %+ :fs=\Ee\E z :tc=c108-8p:
+c108|c108-8p|concept108-8p|concept 108 w/8 pages:\
+	:i2=\EU\E z"\Ev^A\177 !p\E ;"\E z \Ev  ^A\177p\Ep\n:\
+	:te=\Ev  ^A\177p\Ep\r\n:tc=c108-4p:
+c108-rv-4p|concept108-rv-4p|concept 108 w/4 pages, in reverse video:\
+	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
+	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
+	:ts=\E z"\E?\E^C\EE\Ea %+ :fs=\Ee\E z :tc=c108-4p:
+c108-4p|concept108-4p|concept 108 w/4 pages:\
+	:es:hs:ts=\E z"\E?\E^C\Ea %+ :fs=\E z :ds=\E ;\177:\
+	:i2=\EU\E z"\Ev\177 !p\E ;"\E z \Ev  \177p\Ep\n:do=^J:pt:\
+	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\EK\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
+	:ti=\EU\Ev  8p\Ep\r:te=\Ev  \177p\Ep\r\n:\
+	:al=\E^R:le=^H:bs:cd=\E^C:ce=\E^S:cl=\E?\E^E:cm=\Ea%+ %+ :co#80:\
+	:dc=\E^Q:dl=\E^B:ei=\E\200:eo:im=\E^P:li#24:mi:nd=\E=:\
+	:kb=^h:up=\E;:db:us=\EG:ue=\Eg:vs=\EW:ve=\Ew:am:xn:\
+	:vb=\Ek\200\200\200\200\200\200\200\200\200\200\200\200\200\200\EK:\
+	:ks=\EX:ke=\Ex:ku=\E;:kd=\E<:kl=\E>:kr=\E=:kh=\E?:\
+	:k1=\E5:k2=\E6:k3=\E7:k4=\E8:k5=\E9:k6=\E\72:\
+	:so=\ED:se=\Ed:mh=\EE:md=\ED:mr=\ED:me=\Ee\Ed\Eg\Ec:
+c100-rv-pp|c100-rv-4p-pp|concept100-rv-pp|c100rv4ppp|w/ printer port:\
+	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\Ek\E\200\Eo&\200\Eo\041\200\EQ"\EY(^W\Eo\47\E\E^G\041\E^HA@ :\
+	:tc=c100-rv:
+c100-rv|c100-rv-4p|concept100-rv|c100rv4p|c100rv|c100 rev video:\
+	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E^G\041\E^HA@ :\
+	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
+	:so=\EE:se=\Ee:tc=c100:
+c100|concept|c1004p|c100-4p|concept100|concept 100:\
+	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\EK\E\200\Eo&\200\Eo\47\E\E^G\041\E^HA@ :\
+	:ti=\EU\Ev  8p\Ep\r:te=\Ev    \200\200\200\200\200\200\Ep\r\n:\
+	:al=3*\E^R:am:le=^H:bs:cd=16*\E^C:ce=16\E^U:cl=2*^L:cm=\Ea%+ %+ :co#80:\
+	:dc=16\E^Q:dl=3*\E^B:ei=\E\200:eo:im=\E^P:ip=16*:li#24:mi:nd=\E=:\
+	:pt:kb=^h:ta=8\t:up=\E;:db:us=\EG:ue=\Eg:xn:\
+	:vb=\Ek\200\200\200\200\200\200\200\200\200\200\200\200\200\200\EK:\
+	:.dN#9:dC#9:pb#9600:vt#8:us=\EG:ue=\Eg:so=\EE\ED:se=\Ed\Ee:\
+	:mh=\EE:mr=\ED:mb=\EC:mp=\EI:mk=\EH:me=\EN\200:do=^J:\
+	:ks=\EX:ke=\Ex:ku=\E;:kd=\E<:kl=\E>:kr=\E=:kh=\E?:k1=\E5:k2=\E6:k3=\E7:
+pcplot:\
+	:cs@:sc@:rc@:xn@:tc=vt100:
+adm12|12|lsi adm12:\
+	:is=\Eq:do=^J:al=\EE:am:le=^H:bs:ce=\ET:cm=\E=%+ %+ :cl=^Z:cd=\EY:\
+	:co#80:dc=\EW:dl=\ER:ei=\Er:ho=^^:im=\Eq:\
+	:k0=^A0\r:k1=^A1\r:k2=^A2\r:k3=^A3\r:k4=^A4\r:\
+	:k5=^A5\r:k6=^A6\r:k7=^A7\r:k8=^A8\r:k9=^A9\r:kd=^J:kl=^H:kr=^L:ku=^K:\
+	:li#24:ma=j^Jk^P^K^Pl ^R^L^L :mi:nd=^L:\
+	:se=\EG0:so=\EG4:up=^K:us=\EG1:ue=\EG0:
+dmd|5620|ttydmd|tty5620|5620	terminal 88 columns:\
+	:co#88:li#70:am:bs:pt:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
+	:cl=\E[H\E[J:cd=\E[J:ce=\E[K:al=\E[L:dl=\E[M:do=^J:\
+	:im=:ei=:ic=\E[@:dc=\E[P:sr=\E[T:sf=\E[S:le=^H:kb=^H:\
+	:kl=\E[D:kr=\E[C:ku=\E[A:kd=\E[B:kh=\E[H:ho=\E[H:ll=\E[70;1H:\
+	:AL=\E[%dL:DL=\E[%dM:IC=\E[%d@:DC=\E[%dP:rc=\E8:rs=\Ec:sc=\E7:\
+	:so=\E[7m:se=\E[0m:us=\E[4m:ue=\E[0m:ms:me=\E[0m:mr=\E[7m:
+h19-g|h19g|heathkit w/block cursor:\
+	:ve=\Ex4:tc=h19-b:
+h19-e|h19e|h19 for emacs:ip=1.5:tc=h19-us:
+h19-us|h19us|heathkit w/keypad shifted/underscore cursor:\
+	:ks=\Et:ke=\Eu:tc=h19-u:
+h19-u|h19u|heathkit with underscore cursor:\
+	:vs@:ve@:tc=h19-b:
+h19|heath|h19-b|h19b|heathkit|heath-19|z19|zenith|heathkit h19:\
+	:al=1*\EL:am:le=^H:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:dc=\EN:\
+	:dl=1*\EM:do=\EB:ei=\EO:ho=\EH:im=\E@:li#24:mi:nd=\EC:as=\EF:ae=\EG:\
+	:ms:pt:sr=\EI:se=\Eq:so=\Ep:up=\EA:vs=\Ex4:ve=\Ey4:\
+	:kb=^h:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\EH:kn#8:ke=\E>:ks=\E=:\
+	:k1=\ES:k2=\ET:k3=\EU:k4=\EV:k5=\EW:\
+	:l6=blue:l7=red:l8=white:k6=\EP:k7=\EQ:k8=\ER:\
+	:es:hs:ts=\Ej\Ex5\Ex1\EY8%+ \Eo:fs=\Ek\Ey5:ds=\Ey1:
+h29|heath-29|z29|zenith-29:\
+	:am:bc=\ED:bt=\E-:do=^J:\
+	:al=\EL:le=^H:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:dc=\EN:\
+	:dl=1*\EM:do=\EB:ei=\EO:ho=\EH:im=\E@:li#24:mi:nd=\EC:as=\EF:ae=\EG:\
+	:ms:pt:sr=\EI:se=\Eq:so=\Ep:up=\EA:vs=\Ex4:ve=\Ey4:\
+	:kb=^H:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\EH:kn#1:k0=\E~:l0=HOME:\
+	:k1=\ES:k2=\ET:k3=\EU:k4=\EV:k5=\EW:k6=\EP:k7=\EQ:k8=\ER:k9=\E0I:\
+	:es:hs:ts=\Ej\Ex5\Ex1\EY8%+ \Eo:fs=\Ek\Ey5:ds=\Ey1:us=\Es8:ue=\Es0:
+2621|hp2621|hp2621a|hp2621p|2621a|2621p|2621-pb|hp2621-fl|hp 2621:\
+	:is=\E&j@\r:bt=\Ei:cm=\E&a%r%dc%dY:dc=2\EP:ip=2:pb#19200:\
+	:so=\E&dD:se=\E&d@:us=\E&dD:ue=\E&d@:me=\E&d@:\
+	:kh=\Ep\r:ku=\Et\r:kl=\Eu\r:kr=\Ev\r:kd=\Ew\r:\
+	:kn#8:k1=\Ep\r:k2=\Eq\r:k3=\Er\r:k4=\Es\r:k5=\Et\r:k6=\Eu\r:k7=\Ev\r:\
+	:k8=\Ew\r:ks=\E&jB:ke=\E&j@:ta=2^I:tc=hp:
+2621-nl|hp2621nl|2621nl|hp2621-nl|hp 2621 with no labels:\
+	:ks@:ke@:kh@:ku@:kl@:kr@:kd@:tc=hp2621-fl:
+hp2645|2645|hp45:\
+	:mh=\E&dH:mr=\E&dB:us=\E&dD:mb=\E&dA:me=\E&d@:\
+	:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\Eh:ks=\E&s1A:ke=\E&s0A:tc=hp:
+hp|hpterm|hewlett-packard:\
+	:ct=\E3:st=\E1:do=^J:al=\EL:am:le=^H:bs:\
+	:cd=\EJ:ce=\EK:ch=\E&a%dC:cl=\EH\EJ:cm=6\E&a%r%dc%dY:\
+	:co#80:cv=\E&a%dY:da:db:dc=\EP:dl=\EM:ei=\ER:im=\EQ:\
+	:kb=^H:li#24:mi:nd=\EC:pt:se=\E&d@:so=\E&dJ:\
+	:us=\E&dD:ue=\E&d@:up=\EA:xs:vt#6:pb#9600:
+vt200|vt220|dec-vt220|vt200-js|vt220-js|dec vt200 series with jump scroll:\
+	:im=\E[4h:ei=\E[4l:mi:dc=\E[P:dm=:ed=:al=\E[L:\
+	:cs=\E[%i%d;%dr:sf=\ED:sr=\EM:sb=\EM:\
+	:ce=\E[K:cl=\E[H\E[J:cd=\E[J:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
+	:so=\E[7m:se=\E[27m:us=\E[4m:ue=\E[24m:\
+	:md=\E[1m:mr=\E[7m:mb=\E[5m:me=\E[m:\
+	:is=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h\E[1;24r\E[24;1H:\
+	:rs=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h:\
+	:tc=vt100:
+vt100|dec-vt100|vt100-am|vt100am|dec vt100:\
+	:do=^J:co#80:li#24:cl=50\E[;H\E[2J:sf=2*\ED:\
+	:le=^H:bs:am:cm=5\E[%i%d;%dH:nd=2\E[C:up=2\E[A:\
+	:ce=3\E[K:cd=50\E[J:so=2\E[7m:se=2\E[m:us=2\E[4m:ue=2\E[m:\
+	:md=2\E[1m:mr=2\E[7m:mb=2\E[5m:me=2\E[m:is=\E[1;24r\E[24;1H:\
+	:if=/usr/share/tabset/vt100:\
+	:rs=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h:ks=\E[?1h\E=:ke=\E[?1l\E>:\
+	:ku=\EOA:kd=\EOB:kr=\EOC:kl=\EOD:kb=^H:\
+	:ho=\E[H:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:pt:sr=2*\EM:vt#3:xn:\
+	:sc=\E7:rc=\E8:cs=\E[%i%d;%dr:
+tvi925|925|televideo model 925:\
+	:hs:xn:am:bs:co#80:li#24:cm=\E=%+ %+ :cl=\E*:cd=\Ey:ce=\Et:is=\El\E":\
+	:al=\EE:dl=\ER:im=:ei=:ic=\EQ:dc=\EW:if=/usr/share/tabset/stdcrt:\
+	:ho=^^:nd=^L:bt=\EI:pt:so=\EG4:se=\EG0:sg#1:us=\EG8:ue=\EG0:ug#1:\
+	:up=^K:do=^V:kb=^H:ku=^K:kd=^V:kl=^H:kr=^L:kh=^^:ma=^V^J^L :\
+	:k1=^A@\r:k2=^AA\r:k3=^AB\r:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:\
+	:k8=^AG\r:k9=^AH\r:k0=^AI\r:ko=ic,dc,al,dl,cl,ce,cd,bt:\
+	:ts=\Ef:fs=^M\Eg:ds=\Eh:sr=\Ej:
+tvi925vb|925vb|televideo model 925 visual bells:\
+	:vb=\Eb\200\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ed:\
+	:tc=tvi925:
+920b|920c|tvi920b|tvi920c|new televideo 920:\
+	:k0=^AI\r:k1=^A@\r:k2=^AA\r:k3=^AB\r:k4=^AC\r:k5=^AD\r:\
+	:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:al=5*\EE:dl=5*\ER:tc=tvi912:
+tvi912|912|920|tvi920|old televideo:\
+	:ct=\E3:st=\E1:do=^J:\
+	:al=33*\EE:le=^H:ce=\ET:cm=\E=%+ %+ :cl=^Z:co#80:dc=\EW:dl=33*\ER:ei=:\
+	:kb=^H:ku=^K:kd=^J:kl=^H:kr=^L:k0=^AI\r:k1=^A@\r:k2=^AA\r:k3=^AB\r:\
+	:cd=\Ey:bs:am:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:\
+	:ho=^^:im=:ic=\EQ:li#24:nd=^L:pt:se=\Ek:so=\Ej:up=^K:us=\El:ue=\Em:\
+	:ma=^K^P^L :sg#1:ug#1:if=/usr/share/tabset/stdcrt:
+tvi924|924|televideo model 924:\
+	:am:bs:xn:co#80:li#24:cm=\E=%+ %+ :cl=\E*0:cd=\Ey:ce=\Et:is=\Ek0\E"^O:\
+	:al=\EE:dl=\ER:im=:ei=:ic=\EQ:dc=\EW:if=/usr/share/tabset/stdcrt:ho=^^:\
+	:nd=^L:bt=\EI:pt:so=\EG4:se=\EG0:us=\EG8:ue=\EG0:up=^K:do=^V:kb=^H:\
+	:ku=^K:kd=^V:kl=^H:kr=^L:kh=^^:ma=^Vj^Kk^Ll^^H^R^L:k1=^A@\r:k2=^AA\r:\
+	:k3=^AB\r:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:\
+	:k0=^AI\r:ko=ic,dc,al,dl,cl,ce,cd,bt:sr=\Ej:\
+	:hs:fs=^Y\Es1:ts=\Ef:ds=\Es0\Ef^Y:
+tvi924vb|924vb|televideo model 924 visual bells:\
+	:vb=\Eb\200\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ed:\
+	:tc=tvi924:
+adm3a|3a|lsi adm3a:\
+	:am:do=^J:le=^H:bs:cm=\E=%+ %+ :cl=1^Z:co#80:ho=^^:\
+	:li#24:ma=^K^P:nd=^L:up=^K:
+adm31|31|lsi adm31:\
+	:is=\Eu\E0:do=^J:al=\EE:am:le=^H:bs:ce=\ET:cm=\E=%+ %+ :\
+	:cl=\E*:cd=\EY:co#80:dc=\EW:dl=\ER:ei=\Er:ho=^^:im=\Eq:\
+	:k0=^A0\r:k1=^A1\r:k2=^A2\r:k3=^A3\r:k4=^A4\r:\
+	:k5=^A5\r:k6=^A6\r:k7=^A7\r:k8=^A8\r:k9=^A9\r:kd=^J:kl=^H:kr=^L:ku=^K:\
+	:li#24:ma=j^Jk^P^K^Pl ^R^L^L :mi:nd=^L:\
+	:se=\EG0:so=\EG1:up=^K:us=\EG1:ue=\EG0:
+adm3|3|lsi adm3:\
+	:do=^J:am:le=^H:bs:cl=^Z:li#24:ma=^K^P:co#80:
+xterm|vs100|xterm terminal emulator (X window system):\
+	:do=^J:le=^H:ho=\E[H:\
+	:co#80:li#65:cl=\E[H\E[2J:bs:am:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
+	:ce=\E[K:cd=\E[J:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:\
+	:md=\E[1m:mr=\E[7m:me=\E[m:\
+	:ku=\EOA:kd=\EOB:kr=\EOC:kl=\EOD:kb=^H:\
+	:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:pt:sf=\n:sr=\EM:\
+	:al=\E[L:dl=\E[M:im=\E[4h:ei=\E[4l:mi:dc=\E[P:\
+	:MT:ks=\E[?1h\E=:ke=\E[?1l\E>:xn:\
+	:AL=\E[%dL:DL=\E[%dM:DC=\E[%dP:\
+	:hs:ts=\E[?E\E[?%i%dT:fs=\E[?F:es:ds=\E[?E:\
+	:is=\E\E[m\E[?7h\E[?1;4l:cs=\E[%i%d;%dr:\
+	:rs=\E[r\E<\E[m\E[H\E[2J\E[?7h\E[?1;3;4;6l:
+xterms|vs100s|xterm terminal emulator (small)(X window system):\
+	:co#80:li#24:tc=xterm:
 #
 # DESCRIPTION:
 # This file describes capabilities of various terminals, as needed by
@@ -861,33 +1129,11 @@ swtp|ct82|southwest technical products ct82:\
 terak|Terak emulating Datamedia 1520:\
 	:tc=dm1520:
 # :is resets scrolling region in case a previous user had used "tset vt100"
-sun|Sun Microsystems Workstation console:\
-	:li#34:co#80:cl=^L:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
-	:am:bs:mi:ms:pt:km:\
-	:ce=\E[K:cd=\E[J:so=\E[7m:se=\E[m:is=\E[1r:rs=\E[1r:\
-	:kd=\E[B:kl=\E[D:ku=\E[A:kr=\E[C:kh=\E[H:\
-	:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:\
-	:al=\E[L:dl=\E[M:im=:ei=:ic=\E[@:dc=\E[P:\
-	:AL=\E[%dL:DL=\E[%dM:IC=\E[%d@:DC=\E[%dP:
 # From john@ucbrenoir  Tue Sep 24 13:14:44 1985
-sun-s|Sun Microsystems Workstation window with status line:\
-	:hs:ts=\E]l:fs=\E\\:ds=\E]l\E\\:tc=sun:
-sun-e-s|sun-s-e|Sun Microsystems Workstation with status hacked for emacs:\
-	:hs:ts=\E]l:fs=\E\\:ds=\E]l\E\\:tc=sun-e:
-sun-48|Sun 48-line window:\
-	:li#48:co#80:tc=sun:
-sun-34|Sun 34-line window:\
-	:li#34:co#80:tc=sun:
-sun-24|Sun 24-line window:\
-	:li#24:co#80:tc=sun:
-sun-17|Sun 17-line window:\
-	:li#17:co#80:tc=sun:
 sun-12|Sun 12-line window:\
 	:li#12:co#80:tc=sun:
 sun-1|Sun 1-line window for sysline:\
 	:li#1:co#80:es:hs:ts=\r:fs=\E[K:ds=^L:tc=sun:
-sun-e|sun-nic|sune|Sun Microsystems Workstation without insert character:\
-	:ic@:im@:ei@:tc=sun:
 sun-c|sun-cmd|Sun Microsystems Workstation console with scrollable history:\
 	:te=\E[>4h:ti=\E[>4l:tc=sun:
 # For NeWS's psterm from Eric Messick & Hugh Daniel
@@ -1396,12 +1642,6 @@ aa|annarbor|4080|ann arbor 4080:\
 # Cannot use :pt:, it does not work (why?).  :ho: seems required (why?). [gts]
 # Caution: 4.3 BSD tset does not pass li#25 to stty rows except during login?
 # :cl: clears attributes and sets wrap at margin before clearing the screen.
-ansi.sys|ansisys|PC-DOS 3.1 ANSI.SYS:\
-	:am:bs:ce=\E[K:cl=\E[m\E[7h\E[2J:cm=\E[%i%d;%dH:co#80:\
-	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
-	:ho=\E[H:li#25:nd=\E[C:up=\E[A:\
-	:ms:md=\E[1m:me=\E[m:mr=\E[7m:se=\E[m:so=\E[1m:ue=\E[m:us=\E[4m:\
-	:is=U1 PC-DOS 3.1 ANSI.SYS 9-23-86\n\E[m\E[7h:
 #
 # Define IBM PC keypad keys for vi as per MS-Kermit while using ANSI.SYS.
 # This should only be used when the terminal emulator cannot redefine the keys.
@@ -1415,23 +1655,10 @@ ansi.sys|ansisys|PC-DOS 3.1 ANSI.SYS:\
 # Caution: vi is limited to 256 string bytes, longer crashes or wierds vi.
 # Consequently the End keypad key could not be set (it is relatively safe and
 # actually useful because it sends ^@ O, which beeps and opens a line above).
-ansi.sysk|ansisysk|PC-DOS 3.1 ANSI.SYS with keypad redefined for vi:\
-	:ks=\E[;71;30p\E[;72;11p\E[;73;27;21p\E[;77;12p\E[;80;10p\E[;81;27;4p\E[;82;27;27;105p\E[;83;127p:\
-	:ke=\E[;71;0;71p\E[;72;0;72p\E[;73;0;73p\E[;77;0;77p\E[;80;0;80p\E[;81;0;81p\E[;82;0;82p\E[;83;0;83p:\
-	:is=U2 PC-DOS 3.1 ANSI.SYS with keypad redefined for vi 9-29-86\n\E[;75;8p:\
-	:tc=ansi.sys:
 #
 # Adds ins/del line/character, hence vi reverse scrolls/inserts/deletes nicer.
-nansi.sys|nansisys|PC-DOS Public Domain NANSI.SYS:\
-	:al=\E[1L:dl=\E[1M:ic=\E[1@:dc=\E[1P:\
-	:is=U3 PC-DOS Public Domain NANSI.SYS 9-23-86\n:\
-	:tc=ansi.sys:
 #
 # See U2 ansi.sysk and U3 nansi.sys above.
-nansi.sysk|nansisysk|PC-DOS Public Domain NANSI.SYS with keypad redefined for vi:\
-	:al=\E[1L:dl=\E[1M:ic=\E[1@:dc=\E[1P:\
-	:is=U4 PC-DOS Public Domain NANSI.SYS with keypad redefined for vi 9-29-86\n\E[;75;8p:\
-	:tc=ansi.sysk:
 # # --------------------------------
 #
 # T: TELETYPE
@@ -1468,13 +1695,6 @@ nansi.sysk|nansisysk|PC-DOS Public Domain NANSI.SYS with keypad redefined for vi
 	:kd=\E[B:kl=\E[D:ku=\E[A:kr=\E[C:\
 	:kh=\E[H:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:
 # Teletype blit.
-dmd|5620|ttydmd|tty5620|5620	terminal 88 columns:\
-	:co#88:li#70:am:bs:pt:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
-	:cl=\E[H\E[J:cd=\E[J:ce=\E[K:al=\E[L:dl=\E[M:do=^J:\
-	:im=:ei=:ic=\E[@:dc=\E[P:sr=\E[T:sf=\E[S:le=^H:kb=^H:\
-	:kl=\E[D:kr=\E[C:ku=\E[A:kd=\E[B:kh=\E[H:ho=\E[H:ll=\E[70;1H:\
-	:AL=\E[%dL:DL=\E[%dM:IC=\E[%d@:DC=\E[%dP:rc=\E8:rs=\Ec:sc=\E7:\
-	:so=\E[7m:se=\E[0m:us=\E[4m:ue=\E[0m:ms:me=\E[0m:mr=\E[7m:
 # # --------------------------------
 #
 # V: VISUAL
@@ -1860,29 +2080,6 @@ e108-8p:\
 e108-4p:\
 	:is=\EU\E f\Ef\E7\E5\E8\El\ENH\EK\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
 	:tc=c108-4p:
-c108|c108-8p|concept108-8p|concept 108 w/8 pages:\
-	:i2=\EU\E z"\Ev^A\177 !p\E ;"\E z \Ev  ^A\177p\Ep\n:\
-	:te=\Ev  ^A\177p\Ep\r\n:tc=c108-4p:
-c108-4p|concept108-4p|concept 108 w/4 pages:\
-	:es:hs:ts=\E z"\E?\E^C\Ea %+ :fs=\E z :ds=\E ;\177:\
-	:i2=\EU\E z"\Ev\177 !p\E ;"\E z \Ev  \177p\Ep\n:do=^J:pt:\
-	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\EK\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
-	:ti=\EU\Ev  8p\Ep\r:te=\Ev  \177p\Ep\r\n:\
-	:al=\E^R:le=^H:bs:cd=\E^C:ce=\E^S:cl=\E?\E^E:cm=\Ea%+ %+ :co#80:\
-	:dc=\E^Q:dl=\E^B:ei=\E\200:eo:im=\E^P:li#24:mi:nd=\E=:\
-	:kb=^h:up=\E;:db:us=\EG:ue=\Eg:vs=\EW:ve=\Ew:am:xn:\
-	:vb=\Ek\200\200\200\200\200\200\200\200\200\200\200\200\200\200\EK:\
-	:ks=\EX:ke=\Ex:ku=\E;:kd=\E<:kl=\E>:kr=\E=:kh=\E?:\
-	:k1=\E5:k2=\E6:k3=\E7:k4=\E8:k5=\E9:k6=\E\72:\
-	:so=\ED:se=\Ed:mh=\EE:md=\ED:mr=\ED:me=\Ee\Ed\Eg\Ec:
-c108-rv-8p|concept108-rv-8p|concept 108 w/8 pages, in reverse video:\
-	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
-	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
-	:ts=\E z"\E?\E^C\EE\Ea %+ :fs=\Ee\E z :tc=c108-8p:
-c108-rv-4p|concept108-rv-4p|concept 108 w/4 pages, in reverse video:\
-	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
-	:is=\EU\E F\Ef\E7\E5\E8\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E!\E^G!\E^HA@ :\
-	:ts=\E z"\E?\E^C\EE\Ea %+ :fs=\Ee\E z :tc=c108-4p:
 c108-na|c108-na-8p|concept108-na-8p|concept 108 w/8 pages, no arrows:\
 	:ks@:ke@:k7=\E;:k8=\E<:k9=\E=:tc=c108-8p:
 c108-rv-na|c108-rv-na-8p|concept 108 w/8 pages, no arrows in rev video:\
@@ -1896,28 +2093,6 @@ c108-w|c108-w-8p|concept108-w-8p|concept 108 w/8 pages in wide mode:\
 avt-w|avtw|HDS concept avt w/4 or 8 pages; 132 columns:\
 	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;119l\E[=103;107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[w\E2\r\n:\
 	:ch=\E[%i%3G:cm=\E[%i%2;%3H:co#132:tc=avt:
-avt-8p-s|concept avt w/8 pages & 80 cols running sysline:\
-	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[2!w\E[192w\E[2*w\E[!w\E[1;191w\E2\r\n:\
-	:hs:es:ts=\E[2!w\E[H\E[J\E[%i%dG:fs=\E[!w:\
-	:ds=\E[2!w\E[2J\E[!w\E[*w:te=\E[1;191w\E2\n:tc=avt:
-avt-4p-s|concept avt w/4 pages & 80 cols running sysline:\
-	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[2!w\E[96w\E[2*w\E[!w\E[1;95w\E2\r\n:\
-	:hs:es:ts=\E[2!w\E[H\E[J\E[%i%dG:fs=\E[!w:\
-	:ds=\E[2!w\E[2J\E[!w\E[*w:te=\E[1;95w\E2\n:tc=avt:
-avt-rv|HDS concept avt w/4 or 8 pages, 80 columns, reverse video:\
-	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119l\E[=107;118;205;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[w\E2\r\n:\
-	:ve=\E[4l:vs=\E[4l:tc=avt:
-avt|HDS concept avt w/4 or 8 pages, 80 columns:\
-	:is=\E[1*q\E[2!t\E[7!t\E[=4;101;103;119;205l\E[=107;118;207h\E)1\E[1Q\EW\E[0!y\E[0\0720\07232!r\E[w\E2\r\n\E[*w:\
-	:ae=^O:al=\E[L:am:as=^N:bs:bt=\E[Z:cd=\E[J:ce=\E[K:\
-	:ch=\E[%i%2G:cl=\E[H\E[J:cm=\E[%i%2;%2H:co#80:cv=\E[%i%2d:\
-	:dc=\E[P:dl=\E[M:do=\E[B:ei=\E1:eo:ho=\E[H:im=\E1:kb=^H:kd=\E[B:\
-	:kh=\E[H:kl=\E[D:ko=do,ho,nd,up:kr=\E[C:\
-	:ks=\E[1;4!z\E[1;8!z\E[1;10!z\E[1;11!z\E[1;12!z\E[1;14!z\E[3;7!z\E[3;9!z:\
-	:ke=\E[;4!z\E[;8!z\E[;10!z\E[;11!z\E[;12!z\E[3;14!z\E[;7!z\E[;9!z:\
-	:ku=\E[A:li#24:mi:nd=\E[C:pt:se=\E[7!{:so=\E[7m:\
-	:te=\E[w\E2\n:ti=\E[1;24w\E2\n:ue=\E[4!{:\
-	:up=\E[A:us=\E[4m:ve=\E[=4;119l:vs=\E[4l\E[=119h:xn:
 #
 # Concepts have only window relative cursor addressing, not screen relative.
 # To get it to work right here, ti/te (which were invented for the concept)
@@ -1930,25 +2105,8 @@ avt|HDS concept avt w/4 or 8 pages, 80 columns:\
 # This padding is only needed at 9600 baud.
 # 2 nulls padding on te isn't always enough.  6 works fine.  Maybe less
 # than 6 but more than 2 will work.
-c100|concept|c1004p|c100-4p|concept100|concept 100:\
-	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\EK\E\200\Eo&\200\Eo\47\E\E^G\041\E^HA@ :\
-	:ti=\EU\Ev  8p\Ep\r:te=\Ev    \200\200\200\200\200\200\Ep\r\n:\
-	:al=3*\E^R:am:le=^H:bs:cd=16*\E^C:ce=16\E^U:cl=2*^L:cm=\Ea%+ %+ :co#80:\
-	:dc=16\E^Q:dl=3*\E^B:ei=\E\200:eo:im=\E^P:ip=16*:li#24:mi:nd=\E=:\
-	:pt:kb=^h:ta=8\t:up=\E;:db:us=\EG:ue=\Eg:xn:\
-	:vb=\Ek\200\200\200\200\200\200\200\200\200\200\200\200\200\200\EK:\
-	:.dN#9:dC#9:pb#9600:vt#8:us=\EG:ue=\Eg:so=\EE\ED:se=\Ed\Ee:\
-	:mh=\EE:mr=\ED:mb=\EC:mp=\EI:mk=\EH:me=\EN\200:do=^J:\
-	:ks=\EX:ke=\Ex:ku=\E;:kd=\E<:kl=\E>:kr=\E=:kh=\E?:k1=\E5:k2=\E6:k3=\E7:
-c100-rv-pp|c100-rv-4p-pp|concept100-rv-pp|c100rv4ppp|w/ printer port:\
-	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\Ek\E\200\Eo&\200\Eo\041\200\EQ"\EY(^W\Eo\47\E\E^G\041\E^HA@ :\
-	:tc=c100-rv:
 c100-rv-na|c100-rv-4p-na|concept100-rv-na|c100rv4pna|c100 with no arrows:\
 	:ks@:ke@:tc=c100-rv:
-c100-rv|c100-rv-4p|concept100-rv|c100rv4p|c100rv|c100 rev video:\
-	:is=\EU\Ef\E7\200\200\E5\E8\200\200\El\ENH\Ek\E\200\Eo&\200\Eo\47\E\E^G\041\E^HA@ :\
-	:vb=\EK\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ek:\
-	:so=\EE:se=\Ee:tc=c100:
 # This is useful at 1200 baud.
 c100-s|concept-s|concept100-s|slow concept 100:\
 	:vb=\Ek\200\EK:pt:dC@:dN@:tc=c100:
@@ -1984,16 +2142,6 @@ c100-rv-s|concept-rv-s|concept100-rv-s|c100rvs|slow reverse concept 100:\
 # The vt100 uses rs and rf rather than is/ct/st because the tab settings
 # are in non-volatile memory and don't need to be reset upon login.
 # You can type "reset" to get them set.
-vt100|dec-vt100|vt100-am|vt100am|dec vt100:\
-	:do=^J:co#80:li#24:cl=50\E[;H\E[2J:sf=2*\ED:\
-	:le=^H:bs:am:cm=5\E[%i%d;%dH:nd=2\E[C:up=2\E[A:\
-	:ce=3\E[K:cd=50\E[J:so=2\E[7m:se=2\E[m:us=2\E[4m:ue=2\E[m:\
-	:md=2\E[1m:mr=2\E[7m:mb=2\E[5m:me=2\E[m:is=\E[1;24r\E[24;1H:\
-	:if=/usr/share/tabset/vt100:\
-	:rs=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h:ks=\E[?1h\E=:ke=\E[?1l\E>:\
-	:ku=\EOA:kd=\EOB:kr=\EOC:kl=\EOD:kb=^H:\
-	:ho=\E[H:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:pt:sr=2*\EM:vt#3:xn:\
-	:sc=\E7:rc=\E8:cs=\E[%i%d;%dr:
 vt100-nam|dec-vt100-nam|vt100nam|vt100 w/no am:\
 	:am@:xn@:\
 	:is=\E>\E[?3l\E[?4l\E[?5l\E[?7l\E[?8h:ks=\E[?1h\E=:ke=\E[?1l\E>:\
@@ -2111,15 +2259,6 @@ pro350|decpro|dec pro console:\
 	:ae=\EG:as=\EF:
 #
 # From: Bracy H. Elton  <elton@lll-crg>
-vt200|vt220|dec-vt220|vt200-js|vt220-js|dec vt200 series with jump scroll:\
-	:im=\E[4h:ei=\E[4l:mi:dc=\E[P:dm=:ed=:al=\E[L:\
-	:cs=\E[%i%d;%dr:sf=\ED:sr=\EM:sb=\EM:\
-	:ce=\E[K:cl=\E[H\E[J:cd=\E[J:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
-	:so=\E[7m:se=\E[27m:us=\E[4m:ue=\E[24m:\
-	:md=\E[1m:mr=\E[7m:mb=\E[5m:me=\E[m:\
-	:is=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h\E[1;24r\E[24;1H:\
-	:rs=\E>\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h:\
-	:tc=vt100:
 vt200-ss|vt220-ss|dec-vt220-ss|dec vt200 series with smooth scroll:\
 	:is=\E>\E[?3l\E[?4h\E[?5l\E[?7h\E[?8h\E[1;24r\E[24;1H:\
 	:rs=\E>\E[?3l\E[?4h\E[?5l\E[?7h\E[?8h:\
@@ -2133,21 +2272,6 @@ vt200-ws|vt220-ws|dec-vt220-ws|dec vt200 series; 132 col.; smooth scroll:\
 	:rs=\E>\E[?3h\E[?4h\E[?5l\E[?7h\E[?8h:\
 	:co#132:tc=vt200:
 # @(#)termcap	X10/6.6	11/7/86, minus alternate screen, plus :cs
-xterm|vs100|xterm terminal emulator (X window system):\
-	:do=^J:le=^H:ho=\E[H:\
-	:co#80:li#65:cl=\E[H\E[2J:bs:am:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\
-	:ce=\E[K:cd=\E[J:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:\
-	:md=\E[1m:mr=\E[7m:me=\E[m:\
-	:ku=\EOA:kd=\EOB:kr=\EOC:kl=\EOD:kb=^H:\
-	:k1=\EOP:k2=\EOQ:k3=\EOR:k4=\EOS:pt:sf=\n:sr=\EM:\
-	:al=\E[L:dl=\E[M:im=\E[4h:ei=\E[4l:mi:dc=\E[P:\
-	:MT:ks=\E[?1h\E=:ke=\E[?1l\E>:xn:\
-	:AL=\E[%dL:DL=\E[%dM:DC=\E[%dP:\
-	:hs:ts=\E[?E\E[?%i%dT:fs=\E[?F:es:ds=\E[?E:\
-	:is=\E\E[m\E[?7h\E[?1;4l:cs=\E[%i%d;%dr:\
-	:rs=\E[r\E<\E[m\E[H\E[2J\E[?7h\E[?1;3;4;6l:
-xterms|vs100s|xterm terminal emulator (small)(X window system):\
-	:co#80:li#24:tc=xterm:
 # vs100 emulator using tsim	(from lai@decwrl)
 vs100t|tsim|vs100-tsim:\
 	:bs:cm=\EM%+ %+ :ho=\EH:do=^J:up=^K:cl=\EE:ce=\EL:cs=\ES%+ %+ :\
@@ -2179,25 +2303,10 @@ kterm|kterm kanji terminal emulator (X window system):\
 # 2621 with function labels.  Most of the time they are off,
 # but inside vi, the function key labels appear.  You have to
 # hold down shift to get them to xmit.
-2621|hp2621|hp2621a|hp2621p|2621a|2621p|2621-pb|hp2621-fl|hp 2621:\
-	:is=\E&j@\r:bt=\Ei:cm=\E&a%r%dc%dY:dc=2\EP:ip=2:pb#19200:\
-	:so=\E&dD:se=\E&d@:us=\E&dD:ue=\E&d@:me=\E&d@:\
-	:kh=\Ep\r:ku=\Et\r:kl=\Eu\r:kr=\Ev\r:kd=\Ew\r:\
-	:kn#8:k1=\Ep\r:k2=\Eq\r:k3=\Er\r:k4=\Es\r:k5=\Et\r:k6=\Eu\r:k7=\Ev\r:\
-	:k8=\Ew\r:ks=\E&jB:ke=\E&j@:ta=2^I:tc=hp:
 # 2621k45: untested
 # 2622: unsure if this is quite it, have only heard about the terminal.
 2621k45|hp2621k45|k45|2622|hp2622|hp 2621 with 45 keyboard:\
 	:kb=^H:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\Eh:ks=\E&s1A:ke=\E&s0A:tc=2621:
-hp2645|2645|hp45:\
-	:mh=\E&dH:mr=\E&dB:us=\E&dD:mb=\E&dA:me=\E&d@:\
-	:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\Eh:ks=\E&s1A:ke=\E&s0A:tc=hp:
-hp|hpterm|hewlett-packard:\
-	:ct=\E3:st=\E1:do=^J:al=\EL:am:le=^H:bs:\
-	:cd=\EJ:ce=\EK:ch=\E&a%dC:cl=\EH\EJ:cm=6\E&a%r%dc%dY:\
-	:co#80:cv=\E&a%dY:da:db:dc=\EP:dl=\EM:ei=\ER:im=\EQ:\
-	:kb=^H:li#24:mi:nd=\EC:pt:se=\E&d@:so=\E&dJ:\
-	:us=\E&dD:ue=\E&d@:up=\EA:xs:vt#6:pb#9600:
 # This entry does not use any of the fancy windowing stuff of the 2621.
 # Indeed, termcap does not yet handle such stuff.  We are looking at it.
 hp2626|hp2626a|hp2626p|2626|2626a|2626p|hp 2626:\
@@ -2231,8 +2340,6 @@ hp110|HP110|HP110A|Hewlett Packard 110A Portable Computer:\
 	:so=\E[7m:se=\E[0m:rs=\E[0m\E&j@:cd=\EJ:ce=\EK:kn#8:k1=\Ep:k2=\Eq:\
 	:k3=\Er:k4=\Es:k5=\Et:k6=\Eu:k7=\Ev:k8=\Ew:
 # 2621 with no labels ever.  Also prevents vi delays on escape.
-2621-nl|hp2621nl|2621nl|hp2621-nl|hp 2621 with no labels:\
-	:ks@:ke@:kh@:ku@:kl@:kr@:kd@:tc=hp2621-fl:
 # Needed for UCB ARPAVAX console, since lsi-11 expands tabs (wrong).
 hp2621-nt|2621nt|2621-nt|hp2621nt|hp 2621 w/no tabs:\
 	:pt@:tc=hp2621:
@@ -2340,14 +2447,6 @@ h19-bs|h19bs|heathkit w/keypad shifted:\
 	:ks=\Et:ke=\Eu:tc=h19-b:
 #written by David Shewmake, UCSF Medical Information Science
 #ucbvax!ucsfmis!shewmake
-h29|heath-29|z29|zenith-29:\
-	:am:bc=\ED:bt=\E-:do=^J:\
-	:al=\EL:le=^H:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:dc=\EN:\
-	:dl=1*\EM:do=\EB:ei=\EO:ho=\EH:im=\E@:li#24:mi:nd=\EC:as=\EF:ae=\EG:\
-	:ms:pt:sr=\EI:se=\Eq:so=\Ep:up=\EA:vs=\Ex4:ve=\Ey4:\
-	:kb=^H:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\EH:kn#1:k0=\E~:l0=HOME:\
-	:k1=\ES:k2=\ET:k3=\EU:k4=\EV:k5=\EW:k6=\EP:k7=\EQ:k8=\ER:k9=\E0I:\
-	:es:hs:ts=\Ej\Ex5\Ex1\EY8%+ \Eo:fs=\Ek\Ey5:ds=\Ey1:us=\Es8:ue=\Es0:
 #the z29-e entry sucks...but it works with emacs
 z29-e|zenith 29 hacked for emacs:\
 	:ip=1.5:ks=\Et:ke=\Eu:vs@:ve@:al=1*\EL:am:le=^H:\
@@ -2397,21 +2496,6 @@ z100bw|h100bw|z110bw|z-100bw|h-100bw|heath/zenith z-100 pc:\
 	:k8=\ER:k9=\EOI:
 p19:\
 	:al=2*\EL:dl=2*\EM:tc=h19-b:
-h19-us|h19us|heathkit w/keypad shifted/underscore cursor:\
-	:ks=\Et:ke=\Eu:tc=h19-u:
-h19|heath|h19-b|h19b|heathkit|heath-19|z19|zenith|heathkit h19:\
-	:al=1*\EL:am:le=^H:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:dc=\EN:\
-	:dl=1*\EM:do=\EB:ei=\EO:ho=\EH:im=\E@:li#24:mi:nd=\EC:as=\EF:ae=\EG:\
-	:ms:pt:sr=\EI:se=\Eq:so=\Ep:up=\EA:vs=\Ex4:ve=\Ey4:\
-	:kb=^h:ku=\EA:kd=\EB:kl=\ED:kr=\EC:kh=\EH:kn#8:ke=\E>:ks=\E=:\
-	:k1=\ES:k2=\ET:k3=\EU:k4=\EV:k5=\EW:\
-	:l6=blue:l7=red:l8=white:k6=\EP:k7=\EQ:k8=\ER:\
-	:es:hs:ts=\Ej\Ex5\Ex1\EY8%+ \Eo:fs=\Ek\Ey5:ds=\Ey1:
-h19-e|h19e|h19 for emacs:ip=1.5:tc=h19-us:
-h19-u|h19u|heathkit with underscore cursor:\
-	:vs@:ve@:tc=h19-b:
-h19-g|h19g|heathkit w/block cursor:\
-	:ve=\Ex4:tc=h19-b:
 # from ucscc!B.fiatlux@ucbvax.berkeley.edu
 ztx|ztx11|zt-1|htx11|ztx-1-a|ztx-10/11:\
 	:al=\EL:am:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:\
@@ -2427,19 +2511,10 @@ ztx|ztx11|zt-1|htx11|ztx-1-a|ztx-10/11:\
 # If the adm31 gives you trouble with standout mode, check the DIP switch
 # in position 6, bank @c11, 25% from back end of pc.  Should be OFF.
 # If there is no such switch, you have an old adm31 and must use oadm31
-adm31|31|lsi adm31:\
-	:is=\Eu\E0:do=^J:al=\EE:am:le=^H:bs:ce=\ET:cm=\E=%+ %+ :\
-	:cl=\E*:cd=\EY:co#80:dc=\EW:dl=\ER:ei=\Er:ho=^^:im=\Eq:\
-	:k0=^A0\r:k1=^A1\r:k2=^A2\r:k3=^A3\r:k4=^A4\r:\
-	:k5=^A5\r:k6=^A6\r:k7=^A7\r:k8=^A8\r:k9=^A9\r:kd=^J:kl=^H:kr=^L:ku=^K:\
-	:li#24:ma=j^Jk^P^K^Pl ^R^L^L :mi:nd=^L:\
-	:se=\EG0:so=\EG1:up=^K:us=\EG1:ue=\EG0:
 adm2|lsi adm2:\
 	:do=^J:al=\EE:am:le=^H:bs:cd=\EY:ce=\ET:cl=\E;:\
 	:cm=\E=%+ %+ :co#80:dc=\EW:dl=\ER:\
 	:ei=:ho=^^:ic=\EQ:im=:kd=^J:kh=^^:kl=^H:kr=^L:ku=^K:li#24:nd=^L:up=^K:
-adm3|3|lsi adm3:\
-	:do=^J:am:le=^H:bs:cl=^Z:li#24:ma=^K^P:co#80:
 adm42|42|lsi adm42:\
 	:vs=\EC\E3 \E3(:do=^J:al=270\EE:am:le=^H:bs:cd=\EY:ce=\ET:cl=\E;:\
 	:cm=\E=%+ %+ :co#80:dc=\EW:dl=\ER:ei=\Er:im=\Eq:ip=6*:li#24:\
@@ -2452,16 +2527,6 @@ adm20|lear siegler adm20:\
 	:cd=\EY:al=\EE:dl=\ER:im=:ei=:ic=\EQ:dm=:ed=:dc=\EW:so=\E):se=\E(:\
 	:bt=\EI:pt:kn#7:k1=^A:k2=^B:k3=^W:k4=^D:k5=^E:k6:^X:k7=^Z:
 # From Andrew Scott Beals <bandy@lll-crg.ARPA>
-adm12|12|lsi adm12:\
-	:is=\Eq:do=^J:al=\EE:am:le=^H:bs:ce=\ET:cm=\E=%+ %+ :cl=^Z:cd=\EY:\
-	:co#80:dc=\EW:dl=\ER:ei=\Er:ho=^^:im=\Eq:\
-	:k0=^A0\r:k1=^A1\r:k2=^A2\r:k3=^A3\r:k4=^A4\r:\
-	:k5=^A5\r:k6=^A6\r:k7=^A7\r:k8=^A8\r:k9=^A9\r:kd=^J:kl=^H:kr=^L:ku=^K:\
-	:li#24:ma=j^Jk^P^K^Pl ^R^L^L :mi:nd=^L:\
-	:se=\EG0:so=\EG4:up=^K:us=\EG1:ue=\EG0:
-adm3a|3a|lsi adm3a:\
-	:am:do=^J:le=^H:bs:cm=\E=%+ %+ :cl=1^Z:co#80:ho=^^:\
-	:li#24:ma=^K^P:nd=^L:up=^K:
 adm3a+|3a+|adm3aplus:\
 	:kl=^H:kd=^J:ku=^K:kr=^L:tc=adm3a:
 adm22|22|lsi adm22:\
@@ -2637,21 +2702,11 @@ ti931|ti 931:\
 # There are some tvi's that require incredible amounts of padding and
 # some that don't.  I'm assuming 912 and 920 are the old slow ones,
 # and 912b, 912c, 920b, 920c are the new ones that don't need padding.
-tvi912|912|920|tvi920|old televideo:\
-	:ct=\E3:st=\E1:do=^J:\
-	:al=33*\EE:le=^H:ce=\ET:cm=\E=%+ %+ :cl=^Z:co#80:dc=\EW:dl=33*\ER:ei=:\
-	:kb=^H:ku=^K:kd=^J:kl=^H:kr=^L:k0=^AI\r:k1=^A@\r:k2=^AA\r:k3=^AB\r:\
-	:cd=\Ey:bs:am:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:\
-	:ho=^^:im=:ic=\EQ:li#24:nd=^L:pt:se=\Ek:so=\Ej:up=^K:us=\El:ue=\Em:\
-	:ma=^K^P^L :sg#1:ug#1:if=/usr/share/tabset/stdcrt:
 # the 912 has a <funct> key that's like shift: <funct>8 xmits "^A8\r".
 # The 920 has this plus real function keys that xmit different things.
 # Termcap makes you use the funct key on the 912 but the real keys on the 920.
 912b|912c|tvi912b|tvi912c|tvi|new televideo 912:\
 	:al=5*\EE:dl=5*\ER:tc=tvi912:
-920b|920c|tvi920b|tvi920c|new televideo 920:\
-	:k0=^AI\r:k1=^A@\r:k2=^AA\r:k3=^AB\r:k4=^AC\r:k5=^AD\r:\
-	:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:al=5*\EE:dl=5*\ER:tc=tvi912:
 # set to page 1 when entering ex (\E-17 )
 # reset to page 0 when exiting ex (\E-07 )
 tvi912-2p|tvi920-2p|912-2p|920-2p|tvi-2p|televideo w/2 pages:\
@@ -2662,17 +2717,6 @@ tvi950-b|bare tvi950 no is:\
 	:is@:tc=tvi950:
 tvi950-ns|tvi950 w/no standout:\
 	:so@:se@:us@:ue@:tc=tvi950:
-tvi925|925|televideo model 925:\
-	:hs:xn:am:bs:co#80:li#24:cm=\E=%+ %+ :cl=\E*:cd=\Ey:ce=\Et:is=\El\E":\
-	:al=\EE:dl=\ER:im=:ei=:ic=\EQ:dc=\EW:if=/usr/share/tabset/stdcrt:\
-	:ho=^^:nd=^L:bt=\EI:pt:so=\EG4:se=\EG0:sg#1:us=\EG8:ue=\EG0:ug#1:\
-	:up=^K:do=^V:kb=^H:ku=^K:kd=^V:kl=^H:kr=^L:kh=^^:ma=^V^J^L :\
-	:k1=^A@\r:k2=^AA\r:k3=^AB\r:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:\
-	:k8=^AG\r:k9=^AH\r:k0=^AI\r:ko=ic,dc,al,dl,cl,ce,cd,bt:\
-	:ts=\Ef:fs=^M\Eg:ds=\Eh:sr=\Ej:
-tvi925vb|925vb|televideo model 925 visual bells:\
-	:vb=\Eb\200\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ed:\
-	:tc=tvi925:
 # Since the 925's uses a character position to store the escape sequences to go
 # in and out of both stand out and underline modes, screen positioning is
 # difficult.  The following 925 entries don't use these modes.
@@ -2785,17 +2829,6 @@ tvi950-rv-4p|950-rv-4p|televideo950 rev video w/4 pages:\
 	\Ex3\200\200\Ex4\r\200\E\\3\E-07 :\
 	:vb=\Ed\200\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Eb:\
 	:te=\E\\3\E-07 :ti=\E\\1\E-07 :ks=\El:ke=\Ek:tc=tvi950:
-tvi924|924|televideo model 924:\
-	:am:bs:xn:co#80:li#24:cm=\E=%+ %+ :cl=\E*0:cd=\Ey:ce=\Et:is=\Ek0\E"^O:\
-	:al=\EE:dl=\ER:im=:ei=:ic=\EQ:dc=\EW:if=/usr/share/tabset/stdcrt:ho=^^:\
-	:nd=^L:bt=\EI:pt:so=\EG4:se=\EG0:us=\EG8:ue=\EG0:up=^K:do=^V:kb=^H:\
-	:ku=^K:kd=^V:kl=^H:kr=^L:kh=^^:ma=^Vj^Kk^Ll^^H^R^L:k1=^A@\r:k2=^AA\r:\
-	:k3=^AB\r:k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:k9=^AH\r:\
-	:k0=^AI\r:ko=ic,dc,al,dl,cl,ce,cd,bt:sr=\Ej:\
-	:hs:fs=^Y\Es1:ts=\Ef:ds=\Es0\Ef^Y:
-tvi924vb|924vb|televideo model 924 visual bells:\
-	:vb=\Eb\200\200\200\200\200\200\200\200\200\200\200\200\200\200\200\Ed:\
-	:tc=tvi924:
 # tvipt termcap from armsis@amber (Gene Rochlin), 9/19/84.  Works with vi and
 # rogue.  NOTE: Esc v sets autowrap on, Esc u sets 80 char/line (rather than
 # 40), Esc K chooses the normal character set.  Not sure padding is needed, but
@@ -3437,58 +3470,26 @@ yterm10nat|yterm 1.0 UCB ascii.kbd no autowrap or tabs:\
 	:tc=yterm10:
 # KERMIT standard all versions.  (gts 9-25-84)
 # Straight ascii keyboard. :sr=\EI: not avail. many versions + bug prone in vi.
-kermit|standard kermit:\
-	:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:ho=\EH:li#24:nd=\EC:up=\EA:\
-	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
-	:is=K0 Standard Kermit  9-25-84\n:
-kermitam|standard kermit plus am:\
-	:am:is=K1 Standard Kermit plus Automatic Margins\n:tc=kermit:
 # IBMPC Kermit 1.2.  (gts 8-30-84)
 # Bugs :cd:ce: do not work except at beginning of line!  :cl: does not work,
 # but fake with :cl=\EH\EJ (since :cd=\EJ: works at beginning of line).
-pckermit|pckermit12|UCB IBMPC Kermit 1.2:\
-	:am:li#25:cd@:ce@:cl=\EH\EJ:\
-	:is=K2 UCB IBMPC Kermit 1.2  8-30-84\n:tc=kermit:
 # IBMPC Kermit 1.20	(gts 12-19-84)
 # Cannot use line 25, now acts funny like ansi special scrolling region.
 # Initialization must escape from that region by cursor position to line 24.
 # Cannot use character insert because 1.20 goes crazy if insert at col 80.
 # Does not use am: because autowrap mode lost when kermit dropped and restarted.
-pckermit120|UCB IBMPC Kermit 1.20:\
-	:al=\EL:am@:dc=\EN:dl=\EM:do=\EB:ei@:im@:li#24:pt:se=\Eq:so=\Ep:\
-	:is=\EO\Eq\EJ\EY7 K3 UCB IBMPC Kermit 1.20  12-19-84\n:\
-	:vs=\EO\Eq\EEK3:tc=kermit:
 # MS-DOS Kermit 2.27 for the IBMPC	(UCB gts 3-17-85)
 # Straight ascii keyboard. :sr=\EI: not avail. many versions + bug prone in vi.
 # Cannot use line 25, now acts funny like ansi special scrolling region.
 # Initialization must escape from that region by cursor position to line 24.
 # Does not use am: because autowrap mode lost when kermit dropped and restarted.
 # Reverse video for standout like H19.
-msk227|mskermit227|MS-DOS Kermit 2.27 for the IBMPC:\
-	:al=\EL:am@:bs:cd=\EJ:ce=\EK:cl=\EE:cm=\EY%+ %+ :co#80:\
-	:dc=\EN:dl=\EM:do=\EB:ei=\EO:im=\E@:\
-	:ho=\EH:li#24:nd=\EC:up=\EA:pt:rc=\Ek:sc=\Ej:se=\Eq:so=\Ep:\
-	:ku=^K:kd=^J:kl=^H:kr=^L:kh=^^:ma=^Hh\012j^Kk^Ll^^H:\
-	:is=\EO\Eq\EG\Ew\EJ\EY7 K4 MS Kermit 2.27 for the IBMPC 3-17-85\n:\
-	:vs=\EO\Eq\EG\EwK4:
 # MS-DOS Kermit 2.27 with automatic margins	(UCB gts 3-17-85)
-msk227am|mskermit227am|UCB MS-DOS Kermit 2.27 with automatic margins:\
-	:am:\
-	:is=\EO\Eq\EG\Ev\EJ\EY7 K5 MS Kermit 2.27 +automatic margins 3-17-85\n:\
-	:vs=\EO\Eq\EG\EvK5:tc=mskermit227:
 # MS-DOS Kermit 2.27 UCB 227.14 for the IBM PC	(UCB gts 3-17-85)
 # Automatic margins now default.  Use ansi set graphic rendition for standout,
 # underline and ul codes (md,me,mr).  Define function keys.
-msk22714|mskermit22714|UCB MS-DOS Kermit 2.27 UCB 227.14 IBM PC:\
-	:am:kn#10:\
-	:k0=\E0:k1=\E1:k2=\E2:k3=\E3:k4=\E4:k5=\E5:k6=\E6:k7=\E7:k8=\E8:k9=\E9:\
-	:md=\E[1m:me=\E[m:mr=\E[7m:se=\E[m:so=\E[1m:ue=\E[m:us=\E[4m:\
-	:is=\EO\Eq\EG\Ev\EJ\EY7 K6 MS Kermit 2.27 UCB 227.14 IBM PC 3-17-85\n:\
-	:vs=\EO\Eq\EG\EvK6:tc=mskermit227:
 # From earle@smeagol.UUCP 29 Oct 85 05:40:18 GMT
 # MS-Kermit with Heath-19 emulation mode enabled
-h19k|h19kermit|heathkit emulation provided by Kermit (no auto margin):\
-	:am@:ta@:pt@:xt:da:db:tc=h19-u:
 # Amiga termcap by Kent Polk, kent@swrinde.nde.swri.edu (30 May 90)
 # Added a few more entries, converted caret-type control sequence (^x) entries
 # to '\0xx' entries since a couple of people mentioned loosing '^x' sequences.
@@ -3521,8 +3522,6 @@ amiga|Amiga ANSI:\
 # delete line commands. Consequently, the resulting behavior looks like a
 # crude adm3a-type terminal.
 # Steve Jacobson 8/85
-pcplot:\
-	:cs@:sc@:rc@:xn@:tc=vt100:
 # From Joel Rubin, jmrubin@coral, a preliminary TERMCAP for VIDTEX,
 # a terminal program sold by Compuserve.  Line and column numbers are
 # computer-dependent (I have a Commodore '64); you should use the meta-B
