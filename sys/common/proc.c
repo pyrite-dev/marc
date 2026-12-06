@@ -603,13 +603,18 @@ int sys_vfork(struct iregs* iregs) {
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
+	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
+	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
+	child->sig_mask = parent->sig_mask;
 
-	child->ruid = parent->ruid;
-	child->euid = parent->euid;
-	child->suid = parent->suid;
-	child->rgid = parent->rgid;
-	child->egid = parent->egid;
-	child->sgid = parent->sgid;
+	child->ruid    = parent->ruid;
+	child->euid    = parent->euid;
+	child->suid    = parent->suid;
+	child->rgid    = parent->rgid;
+	child->egid    = parent->egid;
+	child->sgid    = parent->sgid;
+	child->ngroups = parent->ngroups;
+	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	proc_insert(child);
 
@@ -730,13 +735,18 @@ int sys_fork(struct iregs* iregs) {
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
+	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
+	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
+	child->sig_mask = parent->sig_mask;
 
-	child->ruid = parent->ruid;
-	child->euid = parent->euid;
-	child->suid = parent->suid;
-	child->rgid = parent->rgid;
-	child->egid = parent->egid;
-	child->sgid = parent->sgid;
+	child->ruid    = parent->ruid;
+	child->euid    = parent->euid;
+	child->suid    = parent->suid;
+	child->rgid    = parent->rgid;
+	child->egid    = parent->egid;
+	child->sgid    = parent->sgid;
+	child->ngroups = parent->ngroups;
+	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	proc_insert(child);
 
@@ -889,6 +899,50 @@ int sys_setegid(gid_t gid) {
 	return 0;
 }
 
+int sys_getgroups(int size, gid_t* list) {
+	proc_t* proc;
+	int	error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(size == 0) return proc->ngroups;
+	if(list == NULL) return -EINVAL;
+	if(size < proc->ngroups) return -EINVAL;
+
+	if(proc->ngroups > 0) {
+		error = copyout(list, proc->groups, sizeof(gid_t) * (size_t)proc->ngroups);
+		if(error) return error;
+	}
+
+	return proc->ngroups;
+}
+
+int sys_setgroups(int size, const gid_t* list) {
+	proc_t* proc;
+	gid_t	kgroups[NGROUPS_MAX];
+	int	error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid != 0) return -EPERM;
+	if(size < 0 || size > NGROUPS_MAX) return -EINVAL;
+
+	if(size > 0) {
+		if(list == NULL) return -EINVAL;
+
+		error = copyin(kgroups, list, sizeof(gid_t) * (size_t)size);
+		if(error) return error;
+
+		memcpy(proc->groups, kgroups, sizeof(gid_t) * (size_t)size);
+	}
+
+	proc->ngroups = size;
+
+	return 0;
+}
+
 int sys_signal(int sig, sig_t handler) {
 	proc_t* proc;
 	sig_t	old;
@@ -899,10 +953,97 @@ int sys_signal(int sig, sig_t handler) {
 	proc = proc_current();
 	if(proc == NULL) return -ESRCH;
 
-	old		   = proc->sighand[sig];
-	proc->sighand[sig] = handler;
+	old			 = proc->sighand[sig];
+	proc->sighand[sig]	 = handler;
+	proc->sighand_mask[sig]	 = 0;
+	proc->sighand_flags[sig] = 0;
 
 	return (int)old;
+}
+
+#define SIG_UNBLOCKABLE ((1U << SIGKILL) | (1U << SIGSTOP))
+
+int sys_sigaction(int sig, const struct sigaction* act, struct sigaction* oact) {
+	proc_t*		 proc;
+	struct sigaction kact;
+	struct sigaction koact;
+	int		 error;
+
+	if(sig <= 0 || sig >= NSIG) return -EINVAL;
+	if(act != NULL && (sig == SIGKILL || sig == SIGSTOP)) return -EINVAL;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(oact != NULL) {
+		koact.sa_handler = proc->sighand[sig];
+		koact.sa_mask	 = proc->sighand_mask[sig];
+		koact.sa_flags	 = proc->sighand_flags[sig];
+
+		error = copyout(oact, &koact, sizeof(koact));
+		if(error) return error;
+	}
+
+	if(act != NULL) {
+		error = copyin(&kact, act, sizeof(kact));
+		if(error) return error;
+
+		proc->sighand[sig]	 = kact.sa_handler;
+		proc->sighand_mask[sig]	 = kact.sa_mask & ~SIG_UNBLOCKABLE;
+		proc->sighand_flags[sig] = kact.sa_flags;
+	}
+
+	return 0;
+}
+
+int sys_sigprocmask(int how, const sigset_t* set, sigset_t* oset) {
+	proc_t*	 proc;
+	sigset_t kset;
+	int	 error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(set != NULL && how != SIG_BLOCK && how != SIG_UNBLOCK && how != SIG_SETMASK) return -EINVAL;
+
+	if(oset != NULL) {
+		error = copyout(oset, &proc->sig_mask, sizeof(proc->sig_mask));
+		if(error) return error;
+	}
+
+	if(set == NULL) return 0;
+
+	error = copyin(&kset, set, sizeof(kset));
+	if(error) return error;
+
+	kset &= ~SIG_UNBLOCKABLE;
+
+	switch(how) {
+	case SIG_BLOCK:
+		proc->sig_mask |= kset;
+		break;
+	case SIG_UNBLOCK:
+		proc->sig_mask &= ~kset;
+		break;
+	case SIG_SETMASK:
+		proc->sig_mask = kset;
+		break;
+	}
+
+	return 0;
+}
+
+int sys_sigpending(sigset_t* set) {
+	proc_t*	 proc;
+	sigset_t pending;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+	if(set == NULL) return -EINVAL;
+
+	pending = proc->sig_pending & proc->sig_mask;
+
+	return copyout(set, &pending, sizeof(pending));
 }
 
 int sys_kill(pid_t pid, int sig) {
@@ -994,6 +1135,8 @@ int signal_pending_eintr(proc_t* proc) {
 	for(sig = 1; sig < NSIG; sig++) {
 		if(!(proc->sig_pending & (1U << sig))) continue;
 
+		if(sig != SIGKILL && (proc->sig_mask & (1U << sig))) continue;
+
 		if(signal_actionable(proc, sig)) return 1;
 	}
 
@@ -1011,6 +1154,8 @@ void signal_deliver(struct iregs* iregs) {
 
 	for(sig = 1; sig < NSIG; sig++) {
 		if(!(proc->sig_pending & (1U << sig))) continue;
+
+		if(sig != SIGKILL && (proc->sig_mask & (1U << sig))) continue;
 
 		if(sig == SIGKILL) {
 			proc->sig_pending &= ~(1U << sig);
@@ -1038,6 +1183,17 @@ void signal_deliver(struct iregs* iregs) {
 
 		if(_signal_deliver(iregs, sig, handler) != 0) {
 			proc->sig_pending |= (1U << sig);
+			return;
+		}
+
+		proc->sigsave_mask = proc->sig_mask;
+		proc->sig_mask |= proc->sighand_mask[sig];
+		if(!(proc->sighand_flags[sig] & SA_NODEFER)) proc->sig_mask |= (1U << sig);
+
+		if(proc->sighand_flags[sig] & SA_RESETHAND) {
+			proc->sighand[sig]	 = SIG_DFL;
+			proc->sighand_mask[sig]	 = 0;
+			proc->sighand_flags[sig] = 0;
 		}
 
 		return;
@@ -1045,7 +1201,18 @@ void signal_deliver(struct iregs* iregs) {
 }
 
 int sys_sigreturn(struct iregs* iregs) {
-	return _signal_return(iregs);
+	proc_t* proc;
+	int	active;
+	int	r;
+
+	proc   = proc_current();
+	active = proc != NULL ? proc->sig_active : 0;
+
+	r = _signal_return(iregs);
+
+	if(proc != NULL && active != 0 && proc->sig_active == 0) proc->sig_mask = proc->sigsave_mask;
+
+	return r;
 }
 
 int sys_umask(mode_t mask) {
