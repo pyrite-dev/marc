@@ -254,9 +254,12 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	for(i = 1; i < NSIG; i++) {
 		if(proc->sighand[i] != SIG_IGN) proc->sighand[i] = SIG_DFL;
+		proc->sighand_mask[i]  = 0;
+		proc->sighand_flags[i] = 0;
 	}
 
-	proc->sig_active = 0;
+	proc->sig_pending = 0;
+	proc->sig_active  = 0;
 
 	if(estat.st_mode & S_ISUID) proc->euid = estat.st_uid;
 	if(estat.st_mode & S_ISGID) proc->egid = estat.st_gid;

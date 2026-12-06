@@ -136,6 +136,16 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_chflags((const char*)args->arg1, (u_long)args->arg2);
 	case SYS_fchflags:
 		return sys_fchflags((int)args->arg1, (u_long)args->arg2);
+	case SYS_getgroups:
+		return sys_getgroups((int)args->arg1, (gid_t*)args->arg2);
+	case SYS_setgroups:
+		return sys_setgroups((int)args->arg1, (const gid_t*)args->arg2);
+	case SYS_sigaction:
+		return sys_sigaction((int)args->arg1, (const struct sigaction*)args->arg2, (struct sigaction*)args->arg3);
+	case SYS_sigprocmask:
+		return sys_sigprocmask((int)args->arg1, (const sigset_t*)args->arg2, (sigset_t*)args->arg3);
+	case SYS_sigpending:
+		return sys_sigpending((sigset_t*)args->arg1);
 	default:
 		return -ENOSYS;
 	}

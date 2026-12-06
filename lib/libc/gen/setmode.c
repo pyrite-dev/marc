@@ -162,14 +162,12 @@ getmode(void* bbox, mode_t omode) {
 #define STANDARD_BITS (S_ISUID | S_ISGID | S_IRWXU | S_IRWXG | S_IRWXO)
 
 void* setmode(char* p) {
-	int	perm, who;
-	char	op;
-	BITCMD *set, *saveset, *endset;
-#if 0
+	int	 perm, who;
+	char	 op;
+	BITCMD * set, *saveset, *endset;
 	sigset_t sigset, sigoset;
-#endif
-	mode_t mask;
-	int    equalopdone, permXbits, setlen;
+	mode_t	 mask;
+	int	 equalopdone, permXbits, setlen;
 
 	if(!*p)
 		return (NULL);
@@ -180,15 +178,11 @@ void* setmode(char* p) {
 	 * the caller is opening files inside a signal handler, protect them
 	 * as best we can.
 	 */
-#if 0
 	sigfillset(&sigset);
-        (void)sigprocmask(SIG_BLOCK, &sigset, &sigoset);
+	(void)sigprocmask(SIG_BLOCK, &sigset, &sigoset);
 	(void)umask(mask = umask(0));
 	mask = ~mask;
-        (void)sigprocmask(SIG_SETMASK, &sigoset, NULL);
-#else
-	(void)umask(mask = umask(0));
-#endif
+	(void)sigprocmask(SIG_SETMASK, &sigoset, NULL);
 
 	setlen = SET_LEN + 2;
 
