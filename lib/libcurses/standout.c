@@ -37,9 +37,7 @@
  * wstandout
  *	Enter standout mode.
  */
-int	wstandout(win)
-WINDOW* win;
-{
+int wstandout(WINDOW* win) {
 	/*
 	 * If standout/standend strings, or can underline, set the
 	 * screen standout bit.
@@ -53,9 +51,7 @@ WINDOW* win;
  * wstandend --
  *	Exit standout mode.
  */
-int	wstandend(win)
-WINDOW* win;
-{
+int wstandend(WINDOW* win) {
 	win->flags &= ~__WSTANDOUT;
 	return (1);
 }

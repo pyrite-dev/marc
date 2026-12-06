@@ -39,9 +39,7 @@
  * delwin --
  *	Delete a window and release it back to the system.
  */
-int	delwin(win)
-WINDOW* win;
-{
+int delwin(WINDOW* win) {
 
 	WINDOW *wp, *np;
 

@@ -37,9 +37,7 @@
  * touchoverlap --
  *	Touch, on win2, the part that overlaps with win1.
  */
-int	touchoverlap(win1, win2)
-WINDOW *win1, *win2;
-{
+int touchoverlap(WINDOW* win1, WINDOW* win2) {
 	int y, endy, endx, starty, startx;
 
 #ifdef DEBUG

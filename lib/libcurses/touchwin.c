@@ -37,10 +37,7 @@
  * touchline --
  *	Touch a given line.
  */
-int	touchline(win, y, sx, ex)
-WINDOW* win;
-int	y, sx, ex;
-{
+int touchline(WINDOW* win, int y, int sx, int ex) {
 	return (__touchline(win, y, sx, ex, 1));
 }
 
@@ -48,9 +45,7 @@ int	y, sx, ex;
  * touchwin --
  *	Make it look like the whole window has been changed.
  */
-int	touchwin(win)
-WINDOW* win;
-{
+int touchwin(WINDOW* win) {
 	int y, maxy;
 
 #ifdef DEBUG
@@ -62,9 +57,7 @@ WINDOW* win;
 	return (OK);
 }
 
-int	__touchwin(win)
-WINDOW* win;
-{
+int __touchwin(WINDOW* win) {
 	int y, maxy;
 
 #ifdef DEBUG
@@ -76,11 +69,7 @@ WINDOW* win;
 	return (OK);
 }
 
-int	__touchline(win, y, sx, ex, force)
-WINDOW* win;
-int	y, sx, ex;
-int	force;
-{
+int __touchline(WINDOW* win, int y, int sx, int ex, int force) {
 #ifdef DEBUG
 	__CTRACE("touchline: (%0.2o, %d, %d, %d, %d)\n", win, y, sx, ex, force);
 	__CTRACE("touchline: first = %d, last = %d\n",

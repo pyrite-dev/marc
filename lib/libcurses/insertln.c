@@ -39,9 +39,7 @@
  * winsertln --
  *	Do an insert-line on the window, leaving (cury, curx) unchanged.
  */
-int	winsertln(win)
-WINDOW* win;
-{
+int winsertln(WINDOW* win) {
 
 	int	y, i;
 	__LINE* temp;

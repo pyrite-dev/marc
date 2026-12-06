@@ -37,10 +37,7 @@
  * wmove --
  *	Moves the cursor to the given point.
  */
-int	wmove(win, y, x)
-WINDOW* win;
-int	y, x;
-{
+int wmove(WINDOW* win, int y, int x) {
 
 #ifdef DEBUG
 	__CTRACE("wmove: (%d, %d)\n", y, x);

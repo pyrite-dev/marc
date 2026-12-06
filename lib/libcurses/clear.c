@@ -37,9 +37,7 @@
  * wclear --
  *	Clear the window.
  */
-int	wclear(win)
-WINDOW* win;
-{
+int wclear(WINDOW* win) {
 	if(werase(win) == OK) {
 		win->flags |= __CLEAROK;
 		return (OK);

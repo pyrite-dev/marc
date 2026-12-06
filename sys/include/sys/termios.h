@@ -76,6 +76,11 @@ typedef unsigned char cc_t;
 #define B57600	57600
 #define B115200 115200
 
+#define TCSANOW	  0
+#define TCSADRAIN 1
+#define TCSAFLUSH 2
+#define TCSASOFT  0x10
+
 struct termios {
 	tcflag_t c_iflag;
 	tcflag_t c_oflag;

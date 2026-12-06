@@ -37,9 +37,7 @@
  * wgetch --
  *	Read in a character from the window.
  */
-int	wgetch(win)
-WINDOW* win;
-{
+int wgetch(WINDOW* win) {
 	int inp, weset;
 
 	if(!(win->flags & __SCROLLOK) && (win->flags & __FULLWIN) && win->curx == win->maxx - 1 && win->cury == win->maxy - 1)

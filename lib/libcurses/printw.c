@@ -177,11 +177,7 @@ __winwrite(void* cookie, const char* buf, int n) {
  * vwprintw --
  *	This routine actually executes the printf and adds it to the window.
  */
-int	    vwprintw(win, fmt, ap)
-WINDOW*	    win;
-const char* fmt;
-va_list	    ap;
-{
+int vwprintw(WINDOW* win, const char* fmt, va_list ap) {
 	FILE* f;
 
 	if((f = funopen(win, NULL, __winwrite, NULL, NULL)) == NULL)

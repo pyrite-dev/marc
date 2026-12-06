@@ -41,7 +41,7 @@
  *	Initialize the current and standard screen.
  */
 WINDOW*
-initscr() {
+initscr(void) {
 	char* sp;
 
 #ifdef DEBUG

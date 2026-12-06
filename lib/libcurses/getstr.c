@@ -37,10 +37,7 @@
  * wgetstr --
  *	Get a string starting at (cury, curx).
  */
-int	wgetstr(win, str)
-WINDOW* win;
-char*	str;
-{
+int wgetstr(WINDOW* win, char* str) {
 	while((*str = wgetch(win)) != ERR && *str != '\n')
 		str++;
 	if(*str == ERR) {

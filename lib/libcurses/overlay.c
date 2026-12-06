@@ -39,9 +39,7 @@
  * overlay --
  *	Writes win1 on win2 non-destructively.
  */
-int	overlay(win1, win2)
-WINDOW *win1, *win2;
-{
+int overlay(WINDOW* win1, WINDOW* win2) {
 
 	int	 x, y, y1, y2, endy, endx, starty, startx;
 	__LDATA *sp, *end;
