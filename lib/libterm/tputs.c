@@ -40,45 +40,41 @@
  * character for each speed as returned by gtty.  Thus since 300
  * baud returns a 7, there are 33.3 milliseconds per char at 300 baud.
  */
-static
-short	tmspc10[] = {
-	0, 2000, 1333, 909, 743, 666, 500, 333, 166, 83, 55, 41, 20, 10, 5
-};
+static short tmspc10[] = {
+    0, 2000, 1333, 909, 743, 666, 500, 333, 166, 83, 55, 41, 20, 10, 5};
 
-short	ospeed;
-char	PC;
+short ospeed;
+char  PC;
 
 /*
  * Put the character string cp out, with padding.
  * The number of affected lines is affcnt, and the routine
  * used to output one character is outc.
  */
-int 
-tputs (char *cp, int affcnt, int (*outc)(int c))
-{
+int tputs(char* cp, int affcnt, void (*outc)(int c)) {
 	int i = 0;
 	int mspc10;
 
-	if (cp == 0)
+	if(cp == 0)
 		return;
 
 	/*
 	 * Convert the number representing the delay.
 	 */
-	if (isdigit(*cp)) {
+	if(isdigit(*cp)) {
 		do
 			i = i * 10 + *cp++ - '0';
-		while (isdigit(*cp));
+		while(isdigit(*cp));
 	}
 	i *= 10;
-	if (*cp == '.') {
+	if(*cp == '.') {
 		cp++;
-		if (isdigit(*cp))
+		if(isdigit(*cp))
 			i += *cp - '0';
 		/*
 		 * Only one digit to the right of the decimal point.
 		 */
-		while (isdigit(*cp))
+		while(isdigit(*cp))
 			cp++;
 	}
 
@@ -86,22 +82,22 @@ tputs (char *cp, int affcnt, int (*outc)(int c))
 	 * If the delay is followed by a `*', then
 	 * multiply by the affected lines count.
 	 */
-	if (*cp == '*')
+	if(*cp == '*')
 		cp++, i *= affcnt;
 
 	/*
 	 * The guts of the string.
 	 */
-	while (*cp)
+	while(*cp)
 		(*outc)(*cp++);
 
 	/*
 	 * If no delay needed, or output speed is
 	 * not comprehensible, then don't try to delay.
 	 */
-	if (i == 0)
+	if(i == 0)
 		return;
-	if (ospeed <= 0 || ospeed >= (sizeof tmspc10 / sizeof tmspc10[0]))
+	if(ospeed <= 0 || ospeed >= (sizeof tmspc10 / sizeof tmspc10[0]))
 		return;
 
 	/*
@@ -113,6 +109,6 @@ tputs (char *cp, int affcnt, int (*outc)(int c))
 	 */
 	mspc10 = tmspc10[ospeed];
 	i += mspc10 / 2;
-	for (i /= mspc10; i > 0; i--)
+	for(i /= mspc10; i > 0; i--)
 		(*outc)(PC);
 }
