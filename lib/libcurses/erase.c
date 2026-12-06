@@ -37,9 +37,7 @@
  * werase --
  *	Erases everything on the window.
  */
-int	werase(win)
-WINDOW* win;
-{
+int werase(WINDOW* win) {
 
 	int	 minx, y;
 	__LDATA *sp, *end, *start, *maxx;

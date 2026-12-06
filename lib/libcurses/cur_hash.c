@@ -36,10 +36,7 @@
 /*
  * __hash() is "hashpjw" from the Dragon Book, Aho, Sethi & Ullman, p.436.
  */
-u_int __hash(s, len)
-char* s;
-int   len;
-{
+u_int __hash(char* s, int len) {
 	u_int h, g, i;
 
 	h = 0;

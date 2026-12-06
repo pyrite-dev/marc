@@ -37,9 +37,7 @@
  * wclrtoeol --
  *	Clear up to the end of line.
  */
-int	wclrtoeol(win)
-WINDOW* win;
-{
+int wclrtoeol(WINDOW* win) {
 	int	 minx, x, y;
 	__LDATA *end, *maxx, *sp;
 

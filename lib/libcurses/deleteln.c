@@ -39,9 +39,7 @@
  * wdeleteln --
  *	Delete a line from the screen.  It leaves (cury, curx) unchanged.
  */
-int	wdeleteln(win)
-WINDOW* win;
-{
+int wdeleteln(WINDOW* win) {
 	int	y, i;
 	__LINE* temp;
 
