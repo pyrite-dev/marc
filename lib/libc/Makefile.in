@@ -1,2 +1,0 @@
-$(ROOT)/lib/libc.a: $(OBJS)
-	$(AR) $(ARFLAGS) $@ $(OBJS)
