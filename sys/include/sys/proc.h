@@ -16,6 +16,8 @@ typedef struct memblock	 memblock_t;
 
 #include <signal.h>
 
+#include <limits.h>
+
 #define PROC_ALIVE  0
 #define PROC_ZOMBIE 1
 
@@ -63,9 +65,15 @@ struct proc {
 	gid_t	     rgid;
 	gid_t	     egid;
 	gid_t	     sgid;
+	int	     ngroups;
+	gid_t	     groups[NGROUPS_MAX];
 	char	     cwd[128];
 	sig_t	     sighand[NSIG];
 	unsigned int sig_pending;
+	sigset_t     sig_mask;
+	sigset_t     sighand_mask[NSIG];
+	int	     sighand_flags[NSIG];
+	sigset_t     sigsave_mask;
 
 	int sigdeath;
 	int sig_active;
@@ -134,8 +142,13 @@ int  sys_setuid(uid_t uid);
 int  sys_setgid(gid_t gid);
 int  sys_seteuid(uid_t uid);
 int  sys_setegid(gid_t gid);
+int  sys_getgroups(int size, gid_t* list);
+int  sys_setgroups(int size, const gid_t* list);
 int  sys_exec(const char* path, char* const* argv, char* const* envp);
 int  sys_signal(int sig, sig_t handler);
+int  sys_sigaction(int sig, const struct sigaction* act, struct sigaction* oact);
+int  sys_sigprocmask(int how, const sigset_t* set, sigset_t* oset);
+int  sys_sigpending(sigset_t* set);
 int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);

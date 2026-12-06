@@ -40,4 +40,20 @@ typedef void (*sig_t)(int);
 #define SIG_IGN (sig_t)1
 #define SIG_ERR (sig_t) - 1
 
+typedef unsigned int sigset_t;
+
+struct sigaction {
+	sig_t	 sa_handler;
+	sigset_t sa_mask;
+	int	 sa_flags;
+};
+
+#define SA_RESTART   0x1
+#define SA_NODEFER   0x2
+#define SA_RESETHAND 0x4
+
+#define SIG_BLOCK   0
+#define SIG_UNBLOCK 1
+#define SIG_SETMASK 2
+
 #endif
