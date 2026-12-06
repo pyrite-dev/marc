@@ -36,6 +36,12 @@ void kmain(void) {
 	kprintf("Marc/%s %s (%s): %s\r\n", os_machine, os_version, os_ident, os_date);
 	kprintf("Available memory = %ld KB\r\n", (long)kmem_avail / 1024);
 	kprintf("\r\n");
+	kprintf("Copyright (c) 2026 Pyrite development team.\r\n");
+	kprintf("Copyright (c) 1993-2004 Sun Microsystems, Inc.\r\n");
+	kprintf("Copyright (c) 1980-1995 The Regents of the University of California.\r\n");
+	kprintf("All rights reserved.\r\n");
+	kprintf("\n");
+
 	device_init();
 
 	flags = _intr_save();
