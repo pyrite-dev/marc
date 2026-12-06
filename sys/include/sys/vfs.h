@@ -58,6 +58,7 @@ struct vnode_ops {
 	int (*truncate)(struct vnode* vnode, off_t size);
 	int (*getattr)(struct vnode* vnode, struct stat* stat);
 	int (*setattr)(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
+	void (*release)(struct vnode* vnode);
 };
 
 struct mount {

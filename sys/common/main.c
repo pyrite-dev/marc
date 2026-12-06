@@ -58,6 +58,7 @@ void kmain(void) {
 		vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1));
 	}
 	vfs_mount("/dev", "devfs", 0);
+	vfs_mount("/tmp", "tmpfs", 0);
 
 	proc_spawn(proc_main, NULL);
 
