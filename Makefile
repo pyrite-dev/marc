@@ -35,7 +35,7 @@ depend:
 	mkdir -p compile/usr/games
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > compile/usr/obj/Makefile
-	for i in kernel libc libm csu floppy hdd include; do \
+	for i in kernel libc libm libterm csu floppy hdd include; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > compile/usr/obj/Makefile.$$i ; \
 	done
 	cd compile/usr/obj && $(INHERIT) $(MAKE) include
@@ -43,6 +43,10 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh usr.bin
 	$(INHERIT) ./tools/mkmake.sh usr.sbin
 	$(INHERIT) ./tools/mkmake.sh usr.games
+	rm -rf compile/etc
+	cp -rf etc compile/etc
+	rm -rf compile/usr/share
+	cp -rf share compile/usr/share
 
 format:
 	clang-format --verbose -i `find sys lib include bin -name "*.c" -or -name "*.h"`

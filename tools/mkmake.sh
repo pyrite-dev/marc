@@ -4,16 +4,16 @@ MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 if [ "$1" = "all" ]; then
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
-	echo ".PHONY: libc libm csu"
+	echo ".PHONY: libc libm libterm csu"
 	echo ".PHONY: floppy hdd"
 	echo ".PHONY: bin usr.bin usr.sbin usr.games include clean"
 	echo ""
-	echo "world: kernel libc libm csu bin usr.bin usr.sbin usr.games"
+	echo "world: kernel libc libm libterm csu bin usr.bin usr.sbin usr.games"
 	echo ""
 	echo "kernel: libc csu"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
-	echo "libc libm csu:"
+	echo "libc libm libterm csu:"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	echo "floppy: world"
@@ -22,7 +22,7 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin usr.bin usr.sbin usr.games: libc libm csu"
+	echo "bin usr.bin usr.sbin usr.games: libc libm libterm csu"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -34,6 +34,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.kernel clean"
 	echo "	\$(MAKE) -f Makefile.libc clean"
 	echo "	\$(MAKE) -f Makefile.libm clean"
+	echo "	\$(MAKE) -f Makefile.libterm clean"
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
@@ -60,7 +61,7 @@ elif [ "$1" = "kernel" ]; then
 	echo ""
 	cat sys/mach/$MACH/Makefile.in
 	cat sys/Makefile.in
-elif [ "$1" = "libc" -o "$1" = "libm" ]; then
+elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" ]; then
 	mkdir -p compile/usr/obj/lib/$1
 	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
 	(
@@ -76,7 +77,12 @@ elif [ "$1" = "libc" -o "$1" = "libm" ]; then
 				$MATCH
 		fi
 	) | ./tools/makedep.sh lib/$1
-	cat lib/$1/Makefile.in
+	if [ -f lib/$1/Makefile.in ]; then
+		cat lib/$1/Makefile.in
+	else
+		echo "\$(ROOT)/lib/$1.a: \$(OBJS)"
+		echo "	\$(AR) \$(ARFLAGS) \$@ \$(OBJS)"
+	fi
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
 	./tools/prelude.sh lib/csu "\$(ROOT)/lib/crt0.o"
