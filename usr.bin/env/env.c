@@ -58,8 +58,10 @@ main (int argc, char **argv)
 			    "usage: env [-] [name=value ...] [command]\n");
 			exit(1);
 		}
-	for (argv += optind; *argv && (p = strchr(*argv, '=')); ++argv)
-		(void)setenv(*argv, ++p, 1);
+	for (argv += optind; *argv && (p = strchr(*argv, '=')); ++argv) {
+		*p = '\0';
+		(void)setenv(*argv, p + 1, 1);
+	}
 	if (*argv) {
 		execvp(*argv, argv);
 		err(1, "%s", *argv);
