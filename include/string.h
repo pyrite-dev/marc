@@ -25,6 +25,7 @@ char*  strncpy(char* s1, const char* s2, size_t n);
 char*  strdup(const char* s);
 size_t strlen(const char* s);
 char*  strsep(char** stringp, const char* delim);
+size_t strspn(const char* s1, const char* s2);
 char*  strstr(const char* haystack, const char* needle);
 char*  strtok(char* s, const char* delim);
 char*  strpbrk(const char* s1, const char* s2);

@@ -94,8 +94,8 @@ main(int argc, char *argv[])
 int 
 encode (void)
 {
-	register int ch, n;
-	register char *p;
+	int ch, n;
+	char *p;
 	char buf[80];
 
 	while (n = fread(buf, 1, 45, stdin)) {
