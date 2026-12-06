@@ -81,6 +81,7 @@ const char* sys_errlist[] = {
 
     "No locks available",
     "Function not implemented",
+    "Directory not empty",
 
     /* SysV IPC */
     "Identifier removed",

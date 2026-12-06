@@ -5,10 +5,10 @@
 
 #include "_stdio.h"
 
-/* TODO: implement O_CREAT, O_TRUNC, and O_APPEND */
 int _stdio_mode_flags(const char* mode, int* oflags, int* fileflags) {
 	int plus = 0;
 	int base;
+	int extra = 0;
 
 	if(mode == NULL || *mode == '\0') return -1;
 
@@ -32,9 +32,14 @@ int _stdio_mode_flags(const char* mode, int* oflags, int* fileflags) {
 		*oflags	   = O_RDONLY;
 		break;
 	case 'w':
+		*fileflags = _IO_WRITE;
+		*oflags	   = O_WRONLY;
+		extra	   = O_CREAT | O_TRUNC;
+		break;
 	case 'a':
 		*fileflags = _IO_WRITE;
 		*oflags	   = O_WRONLY;
+		extra	   = O_CREAT | O_APPEND;
 		break;
 	default:
 		return -1;
@@ -44,6 +49,8 @@ int _stdio_mode_flags(const char* mode, int* oflags, int* fileflags) {
 		*fileflags |= (_IO_READ | _IO_WRITE);
 		*oflags = O_RDWR;
 	}
+
+	*oflags |= extra;
 
 	return 0;
 }
@@ -86,7 +93,7 @@ FILE* fopen(const char* pathname, const char* mode) {
 		return NULL;
 	}
 
-	fd = open(pathname, oflags);
+	fd = open(pathname, oflags, 0666);
 	if(fd < 0) return NULL;
 
 	stream = _stdio_alloc();
