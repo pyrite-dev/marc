@@ -29,3 +29,11 @@ int tcsetattr(int fd, int action, const struct termios* tp) {
 
 	return ioctl(fd, cmd, tp);
 }
+
+speed_t cfgetispeed(const struct termios* tp) {
+	return tp->c_ispeed;
+}
+
+speed_t cfgetospeed(const struct termios* tp) {
+	return tp->c_ospeed;
+}
