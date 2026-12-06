@@ -39,10 +39,7 @@
  * winsch --
  *	Do an insert-char on the line, leaving (cury, curx) unchanged.
  */
-int	winsch(win, ch)
-WINDOW* win;
-int	ch;
-{
+int winsch(WINDOW* win, int ch) {
 
 	__LDATA *end, *temp1, *temp2;
 

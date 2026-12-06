@@ -48,9 +48,7 @@ static void scrolln(WINDOW*, int, int, int, int, int);
  *	Make the current screen look like "win" over the area coverd by
  *	win.
  */
-int	wrefresh(win)
-WINDOW* win;
-{
+int wrefresh(WINDOW* win) {
 	__LINE* wlp;
 	int	retval;
 	short	wy;
@@ -208,10 +206,7 @@ WINDOW* win;
  *	Make a change on the screen.
  */
 static int
-	makech(win, wy)
-WINDOW* win;
-int	wy;
-{
+makech(WINDOW* win, int wy) {
 	static __LDATA blank = {' ', 0};
 	__LDATA *      nsp, *csp, *cp, *cep;
 	u_int	       force;
@@ -429,9 +424,7 @@ domvcur(int oy, int ox, int ny, int nx) {
  */
 
 static void
-    quickch(win)
-	WINDOW* win;
-{
+quickch(WINDOW* win) {
 #define THRESH (int)win->maxy / 4
 
 	__LINE *clp, *tmp1, *tmp2;
@@ -671,10 +664,7 @@ done:
  *	Scroll n lines, where n is starts - startw.
  */
 static void
-    scrolln(win, starts, startw, curs, bot, top)
-	WINDOW* win;
-int starts, startw, curs, bot, top;
-{
+scrolln(WINDOW* win, int starts, int startw, int curs, int bot, int top) {
 	int i, oy, ox, n;
 
 	oy = curscr->cury;

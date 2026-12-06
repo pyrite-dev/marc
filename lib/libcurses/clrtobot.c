@@ -37,9 +37,7 @@
  * wclrtobot --
  *	Erase everything on the window.
  */
-int	wclrtobot(win)
-WINDOW* win;
-{
+int wclrtobot(WINDOW* win) {
 	int	 minx, startx, starty, y;
 	__LDATA *sp, *end, *maxx;
 

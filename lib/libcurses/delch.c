@@ -39,9 +39,7 @@
  * wdelch --
  *	Do an insert-char on the line, leaving (cury, curx) unchanged.
  */
-int	wdelch(win)
-WINDOW* win;
-{
+int wdelch(WINDOW* win) {
 	__LDATA *end, *temp1, *temp2;
 
 	end   = &win->lines[win->cury]->line[win->maxx - 1];

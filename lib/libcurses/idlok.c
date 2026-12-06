@@ -38,11 +38,7 @@
  *	Turn on and off using insert/deleteln sequences for the
  *	given window.
  */
-void
-    idlok(win, bf)
-	WINDOW* win;
-int bf;
-{
+void idlok(WINDOW* win, int bf) {
 	if(bf)
 		win->flags |= __IDLINE;
 	else

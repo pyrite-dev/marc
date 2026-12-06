@@ -66,7 +66,7 @@ static int	      useraw;
  * gettmode --
  *	Do terminal type initialization.
  */
-int gettmode() {
+int gettmode(void) {
 	useraw = 0;
 
 	if(tcgetattr(STDIN_FILENO, &__orig_termios))
@@ -187,6 +187,7 @@ void __startwin(void) {
 
 	(void)fflush(stdout);
 
+#if 0
 	/*
 	 * Some C libraries default to a 1K buffer when talking to a tty.
 	 * With a larger screen, especially across a network, we'd like
@@ -201,6 +202,7 @@ void __startwin(void) {
 			len = 0;
 	}
 	(void)setvbuf(stdout, stdbuf, _IOFBF, len);
+#endif
 
 	tputs(TI, 0, __cputchar);
 	tputs(VS, 0, __cputchar);
@@ -220,7 +222,10 @@ int endwin(void) {
 	(void)tputs(VE, 0, __cputchar);
 	(void)tputs(TE, 0, __cputchar);
 	(void)fflush(stdout);
+
+#if 0
 	(void)setvbuf(stdout, NULL, _IOLBF, 0);
+#endif
 
 	return (tcsetattr(STDIN_FILENO, __tcaction ? TCSASOFT | TCSADRAIN : TCSADRAIN, &__orig_termios) ? ERR : OK);
 }

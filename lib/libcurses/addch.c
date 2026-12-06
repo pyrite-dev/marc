@@ -38,10 +38,7 @@
  *	Add the character to the current position in the given window.
  *
  */
-int	waddch(win, ch)
-WINDOW* win;
-int	ch;
-{
+int waddch(WINDOW* win, int ch) {
 	__LDATA buf;
 
 	buf.ch	 = ch;
@@ -49,10 +46,7 @@ int	ch;
 	return (__waddch(win, &buf));
 }
 
-int	 __waddch(win, dp)
-WINDOW*	 win;
-__LDATA* dp;
-{
+int __waddch(WINDOW* win, __LDATA* dp) {
 	char buf[2];
 
 	buf[0] = dp->ch;

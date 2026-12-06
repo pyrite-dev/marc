@@ -46,9 +46,7 @@ void __set_subwin(WINDOW*, WINDOW*);
  *	Allocate space for and set up defaults for a new window.
  */
 WINDOW*
-    newwin(nl, nc, by, bx)
-int nl, nc, by, bx;
-{
+newwin(int nl, int nc, int by, int bx) {
 	WINDOW*	 win;
 	__LINE*	 lp;
 	int	 i, j;

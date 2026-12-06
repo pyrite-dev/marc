@@ -40,9 +40,7 @@
  * overwrite --
  *	Writes win1 on win2 destructively.
  */
-int	overwrite(win1, win2)
-WINDOW *win1, *win2;
-{
+int overwrite(WINDOW* win1, WINDOW* win2) {
 	int x, y, endy, endx, starty, startx;
 
 #ifdef DEBUG

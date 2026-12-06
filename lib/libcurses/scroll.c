@@ -37,9 +37,7 @@
  * scroll --
  *	Scroll the window up a line.
  */
-int	scroll(win)
-WINDOW* win;
-{
+int scroll(WINDOW* win) {
 	int oy, ox;
 
 #ifdef DEBUG

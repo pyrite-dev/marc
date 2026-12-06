@@ -157,11 +157,7 @@ va_dcl
  * vwscanw --
  *	This routine actually executes the scanf from the window.
  */
-int	    vwscanw(win, fmt, ap)
-WINDOW*	    win;
-const char* fmt;
-va_list	    ap;
-{
+int vwscanw(WINDOW* win, const char* fmt, va_list ap) {
 
 	char buf[1024];
 

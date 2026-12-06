@@ -41,11 +41,7 @@
  *	starting at (_cury, _curx).  If n is negative, add the
  *	entire string.
  */
-int	    waddnstr(win, s, n)
-WINDOW*	    win;
-const char* s;
-int	    n;
-{
+int waddnstr(WINDOW* win, const char* s, int n) {
 	size_t	    len;
 	const char* p;
 

@@ -37,9 +37,7 @@
  * __id_subwins --
  *	Re-sync the pointers to lines for all the subwindows.
  */
-void
-    __id_subwins(orig) WINDOW* orig;
-{
+void __id_subwins(WINDOW* orig) {
 	WINDOW* win;
 	int	oy, realy, y;
 

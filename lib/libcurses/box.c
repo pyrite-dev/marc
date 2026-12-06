@@ -38,10 +38,7 @@
  *	Draw a box around the given window with "vert" as the vertical
  *	delimiting char, and "hor", as the horizontal one.
  */
-int	box(win, vert, hor)
-WINDOW* win;
-int	vert, hor;
-{
+int box(WINDOW* win, int vert, int hor) {
 	int	 endy, endx, i;
 	__LDATA *fp, *lp;
 

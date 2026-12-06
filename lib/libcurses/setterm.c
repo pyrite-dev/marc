@@ -133,9 +133,7 @@ static char  tspace[2048]; /* Space for capability strings */
 
 char* ttytype;
 
-int   setterm(type)
-char* type;
-{
+int setterm(char* type) {
 	static char    genbuf[1024];
 	static char    __ttytype[1024];
 	int	       unknown;

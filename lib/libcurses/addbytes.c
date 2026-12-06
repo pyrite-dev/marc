@@ -48,12 +48,7 @@
  * waddbytes --
  *	Add the character to the current position in the given window.
  */
-int	    __waddbytes(win, bytes, count, so)
-WINDOW*	    win;
-const char* bytes;
-int	    count;
-int	    so;
-{
+int __waddbytes(WINDOW* win, const char* bytes, int count, int so) {
 	static char blanks[] = "        ";
 	int	    c, newx, x, y;
 	char	    stand;
