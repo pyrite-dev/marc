@@ -7,5 +7,6 @@
 
 void  _stdio_init(void);
 FILE* _stdio_alloc(void);
+int   _stdio_mode_flags(const char* mode, int* oflags, int* fileflags);
 
 #endif

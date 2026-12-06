@@ -6,7 +6,7 @@
 #include "_stdio.h"
 
 /* TODO: implement O_CREAT, O_TRUNC, and O_APPEND */
-static int mode_flags(const char* mode, int* oflags, int* fileflags) {
+int _stdio_mode_flags(const char* mode, int* oflags, int* fileflags) {
 	int plus = 0;
 	int base;
 
@@ -58,7 +58,7 @@ FILE* fdopen(int fd, const char* mode) {
 		return NULL;
 	}
 
-	if(mode_flags(mode, &oflags, &fileflags) != 0) {
+	if(_stdio_mode_flags(mode, &oflags, &fileflags) != 0) {
 		errno = EINVAL;
 		return NULL;
 	}
@@ -81,7 +81,7 @@ FILE* fopen(const char* pathname, const char* mode) {
 	int   oflags;
 	int   fd;
 
-	if(mode_flags(mode, &oflags, &fileflags) != 0) {
+	if(_stdio_mode_flags(mode, &oflags, &fileflags) != 0) {
 		errno = EINVAL;
 		return NULL;
 	}

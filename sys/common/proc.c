@@ -123,6 +123,13 @@ proc_t* proc_adopt(void) {
 	proc = proc_alloc();
 	if(proc == NULL) return NULL;
 
+	thread->kstack_base = malloc(KSTACK_SIZE);
+	if(thread->kstack_base == NULL) {
+		free(proc);
+		return NULL;
+	}
+	thread->kstack_size = KSTACK_SIZE;
+
 	proc->parent = NULL;
 	proc->thread = thread;
 
