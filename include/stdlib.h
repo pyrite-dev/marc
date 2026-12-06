@@ -50,7 +50,7 @@ void* bsearch(const void* key, const void* base0, size_t nmemb, size_t size, int
 
 char* mktemp(char* template);
 
-int system(const char *command);
+int system(const char* command);
 
 __END_EXTERN_C__
 
