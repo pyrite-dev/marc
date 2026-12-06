@@ -4,6 +4,8 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 
+#include <stddef.h>
+
 __BEGIN_EXTERN_C__
 
 typedef off_t regoff_t;
