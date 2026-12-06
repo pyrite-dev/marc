@@ -284,6 +284,18 @@ static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) 
 	return file;
 }
 
+static int file_check_dir_write(struct vnode* dir) {
+	struct stat stat;
+	int	    error;
+
+	error = vnode_stat(dir, &stat);
+	if(error != 0) return error;
+
+	if(!perm_allowed(proc_current(), &stat, PERM_WRITE, 0)) return EACCES;
+
+	return 0;
+}
+
 int sys_open(const char* path, int flags, mode_t mode) {
 	char	      name[128];
 	char	      base[DIRENT_NAME_MAX];
@@ -307,6 +319,12 @@ int sys_open(const char* path, int flags, mode_t mode) {
 		if(dir->ops == NULL || dir->ops->create == NULL) {
 			vnode_put(dir);
 			return -EROFS;
+		}
+
+		error = file_check_dir_write(dir);
+		if(error != 0) {
+			vnode_put(dir);
+			return -error;
 		}
 
 		proc = proc_current();
@@ -1257,6 +1275,12 @@ int sys_unlink(const char* path) {
 		return -EROFS;
 	}
 
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		return -error;
+	}
+
 	error = dir->ops->remove(dir, base);
 
 	vnode_put(dir);
@@ -1281,6 +1305,12 @@ int sys_mkdir(const char* path, mode_t mode) {
 	if(dir->ops == NULL || dir->ops->mkdir == NULL) {
 		vnode_put(dir);
 		return -EROFS;
+	}
+
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		return -error;
 	}
 
 	proc = proc_current();
@@ -1312,6 +1342,12 @@ int sys_rmdir(const char* path) {
 	if(dir->ops == NULL || dir->ops->rmdir == NULL) {
 		vnode_put(dir);
 		return -EROFS;
+	}
+
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		return -error;
 	}
 
 	error = dir->ops->rmdir(dir, base);
@@ -1355,6 +1391,14 @@ int sys_rename(const char* oldpath, const char* newpath) {
 		vnode_put(olddir);
 		vnode_put(newdir);
 		return -EROFS;
+	}
+
+	error = file_check_dir_write(olddir);
+	if(error == 0) error = file_check_dir_write(newdir);
+	if(error != 0) {
+		vnode_put(olddir);
+		vnode_put(newdir);
+		return -error;
 	}
 
 	error = olddir->ops->rename(olddir, oldbase, newdir, newbase);

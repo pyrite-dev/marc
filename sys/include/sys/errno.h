@@ -75,12 +75,13 @@
 #define ELOOP	     63
 #define ENAMETOOLONG 64
 
-#define ENOLCK 65
-#define ENOSYS 66
+#define ENOLCK	  65
+#define ENOSYS	  66
+#define ENOTEMPTY 67
 
 /* SysV IPC */
-#define EIDRM	  67
-#define ENOMSG	  68
-#define EOVERFLOW 69
+#define EIDRM	  68
+#define ENOMSG	  69
+#define EOVERFLOW 70
 
 #endif
