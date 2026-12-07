@@ -7,9 +7,10 @@
 #include "funcs.h"
 #include "vars.h"
 
-static logical infest_ P((integer));
+static logical infest_ (integer);
 
-void fightd_()
+void 
+fightd_ (void)
 {
     /* Initialized data */
 
@@ -175,12 +176,8 @@ L2700:
 
 /* DECLARATIONS */
 
-integer blow_(h, v, rmk, hflg, out)
-integer h;
-integer v;
-integer rmk;
-logical hflg;
-integer out;
+integer 
+blow_ (integer h, integer v, integer rmk, logical hflg, integer out)
 {
     /* Initialized data */
 
@@ -515,7 +512,8 @@ L4600:
 
 /* DECLARATIONS */
 
-void swordd_()
+void 
+swordd_ (void)
 {
     /* System generated locals */
     integer i__1, i__2;
@@ -581,8 +579,8 @@ L500:
 /* INFEST-	SUBROUTINE TO TEST FOR INFESTED ROOM */
 
 /* DECLARATIONS */
-static logical infest_(r)
-integer r;
+static logical 
+infest_ (integer r)
 {
     /* System generated locals */
     logical ret_val;

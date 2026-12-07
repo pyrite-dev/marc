@@ -7,8 +7,8 @@
 #include "funcs.h"
 #include "vars.h"
 
-logical vappli_(ri)
-integer ri;
+logical 
+vappli_ (integer ri)
 {
     /* Initialized data */
 
@@ -1306,7 +1306,8 @@ L87500:
 
 /* DECLARATIONS */
 
-logical clockd_()
+logical 
+clockd_ (void)
 {
     /* System generated locals */
     integer i__1;

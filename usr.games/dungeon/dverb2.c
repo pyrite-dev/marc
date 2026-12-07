@@ -10,9 +10,10 @@
 
 /* DECLARATIONS */
 
-static integer cxappl_ P((integer));
+static integer cxappl_ (integer);
 
-void savegm_()
+void 
+savegm_ (void)
 {
     /* Local variables */
     integer i;
@@ -103,7 +104,8 @@ L100:
 
 /* DECLARATIONS */
 
-void rstrgm_()
+void 
+rstrgm_ (void)
 {
     /* Local variables */
     integer i, j, k;
@@ -198,7 +200,8 @@ L200:
 
 /* DECLARATIONS */
 
-logical walk_()
+logical 
+walk_ (void)
 {
     /* System generated locals */
     logical ret_val;
@@ -351,8 +354,7 @@ L900:
 
 /* DECLARATIONS */
 
-static integer cxappl_(ri)
-integer ri;
+static integer cxappl_(integer ri)
 {
     /* System generated locals */
     integer ret_val, i__1;

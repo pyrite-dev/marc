@@ -10,12 +10,13 @@
 
 /* Do all systems have <string.h>?  Don't use it, just in case */
 
-extern int strcmp P((const char *, const char *));
+extern int strcmp (const char *, const char *);
 
-static logical xvehic_ P((integer));
-static void xendmv_ P((logical));
+static logical xvehic_ (integer);
+static void xendmv_ (logical);
 
-void game_()
+void 
+game_ (void)
 {
     /* Local variables */
     logical f;
@@ -205,8 +206,8 @@ L2900:
 
 /* DECLARATIONS */
 
-static void xendmv_(flag)
-logical flag;
+static void 
+xendmv_ (logical flag)
 {
     /* Local variables */
     logical f;
@@ -241,8 +242,7 @@ logical flag;
 
 /* DECLARATIONS */
 
-static logical xvehic_(n)
-integer n;
+static logical xvehic_(integer n)
 {
     /* System generated locals */
     logical ret_val;

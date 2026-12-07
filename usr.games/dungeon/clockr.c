@@ -7,11 +7,10 @@
 #include "funcs.h"
 #include "vars.h"
 
-static void litint_ P((integer, integer *, integer, const integer *,
-		       integer));
+static void litint_ (integer, integer *, integer, const integer *,		       integer);
 
-void cevapp_(ri)
-integer ri;
+void 
+cevapp_ (integer ri)
 {
     /* Initialized data */
 
@@ -763,12 +762,8 @@ L24100:
 
 /* DECLARATIONS */
 
-static void litint_(obj, ctr, cev, ticks, tickln)
-integer obj;
-integer *ctr;
-integer cev;
-const integer *ticks;
-integer tickln;
+static void 
+litint_ (integer obj, integer *ctr, integer cev, const integer *ticks, integer tickln)
 {
     /* Parameter adjustments */
     --ticks;

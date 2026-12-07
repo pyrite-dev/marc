@@ -47,9 +47,9 @@ int _signal_deliver(struct iregs* iregs, int sig, sig_t handler) {
 	frame[3] = (unsigned int)sig;
 
 	{
-		char*	      dst = (char*)base + 16;
-		const char*   src = _signal_trampoline;
-		unsigned int  n   = (unsigned int)(_signal_trampoline_end - _signal_trampoline);
+		char*	     dst = (char*)base + 16;
+		const char*  src = _signal_trampoline;
+		unsigned int n	 = (unsigned int)(_signal_trampoline_end - _signal_trampoline);
 
 		/* copy inline, so it does not destroy frame... */
 		while(n-- > 0) *dst++ = *src++;

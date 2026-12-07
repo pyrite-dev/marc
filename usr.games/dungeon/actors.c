@@ -7,8 +7,8 @@
 #include "funcs.h"
 #include "vars.h"
 
-logical aappli_(ri)
-integer ri;
+logical 
+aappli_ (integer ri)
 {
     /* System generated locals */
     logical ret_val;
@@ -139,7 +139,8 @@ L2200:
 
 /* DECLARATIONS */
 
-void thiefd_()
+void 
+thiefd_ (void)
 {
     /* System generated locals */
     integer i__1, i__2;
