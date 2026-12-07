@@ -1,10 +1,11 @@
 .PHONY: all depend format clean floppy hdd
 
 MACH = micro960
-ARCH = i960
 ifeq ($(MACH), mac68k)
+ARCH = m68k
 CONFIG = MACPLUS
 else
+ARCH = i960
 CONFIG = GENERIC
 endif
 ifeq ($(CONFIG), MACPLUS)

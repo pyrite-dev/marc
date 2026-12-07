@@ -4,7 +4,7 @@ machine	mac68k
 ident	MACPLUS
 
 makeoptions CC="m68k-apple-macos-gcc"
-makeoptions CFLAGS="-m68000 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -Wall -Wno-array-bounds"
+makeoptions CFLAGS="-m68000 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -Wall -Wno-array-bounds -std=gnu90"
 
 makeoptions AS="m68k-apple-macos-as"
 makeoptions ASFLAGS="-m68000"

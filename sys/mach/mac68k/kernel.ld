@@ -4,7 +4,7 @@ ENTRY(_start)
 
 MEMORY
 {
-	RAM (rwx) : ORIGIN = 0x2000, LENGTH = 0x400000 - 0x2000
+	RAM (rwx) : ORIGIN = 0x4000, LENGTH = 0x400000 - 0x4000
 }
 
 SECTIONS

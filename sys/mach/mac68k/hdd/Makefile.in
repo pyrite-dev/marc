@@ -1,12 +1,8 @@
 hdd/boot_block.bin: $(OBJS)
 	$(LD) -T $(TOP)/external/macboot/boot_block.ld -o $@ $<
 
-$(HDD):	
-	mkdir -p hdd/fs
-	mkdir -p hdd/fs/usr
-	mkdir -p hdd/fs/bin
-	cp $(ROOT)/bin/sh hdd/fs/bin/sh
-	cp $(KERNEL) hdd/fs/kernel
-	touch hdd/fs/cmdline
-	$(TOP)/tools/mkhdd.sh $(HDD) $(HDD_IMAGE_SIZE) \\
-	$(TOP)/tools/mac_disk_header.bin hdd/boot_block.bin hdd/fs
+$(HDD): hdd/boot_block.bin
+	$(TOP)/tools/mkfs.sh
+	touch fs/cmdline
+	$(TOP)/tools/mkhdd.sh $(HDD) $(HDD_IMAGE_SIZE) \
+		$(TOP)/tools/mac_disk_header.bin hdd/boot_block.bin fs

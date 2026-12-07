@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define KERNEL_STACK_SIZE 4096
+#define KERNEL_STACK_SIZE 8192
 #define VFORK_STACK_WORDS (sizeof(((vfork_context_t*)0)->sp) / sizeof(((vfork_context_t*)0)->sp[0]))
 
 extern void _thread_user_exit(void);
@@ -45,6 +45,8 @@ int _thread_init(thread_t* thread) {
 	thread->context.sp  = ktop;
 	thread->context.sr  = 0x0000; /* user mode, interrupt priority mask 0 */
 	thread->context.pc  = (unsigned int)thread->entry;
+	thread->kstack_base = (void*)kstack;
+	thread->kstack_size = KERNEL_STACK_SIZE;
 
 	return 0;
 }
