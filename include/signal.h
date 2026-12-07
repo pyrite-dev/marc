@@ -16,6 +16,7 @@ int   kill(pid_t pid, int sig);
 int sigaction(int sig, const struct sigaction* act, struct sigaction* oact);
 int sigprocmask(int how, const sigset_t* set, sigset_t* oset);
 int sigpending(sigset_t* set);
+int sigsuspend(const sigset_t* set);
 
 int sigemptyset(sigset_t* set);
 int sigfillset(sigset_t* set);

@@ -150,6 +150,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_wait3((int*)args->arg1, (int)args->arg2, (struct rusage*)args->arg3);
 	case SYS_wait4:
 		return sys_wait4((pid_t)args->arg1, (int*)args->arg2, (int)args->arg3, (struct rusage*)args->arg4);
+	case SYS_sigsuspend:
+		return sys_sigsuspend((const sigset_t*)args->arg1);
+	case SYS_sleep:
+		return sys_sleep((unsigned int)args->arg1);
 	default:
 		return -ENOSYS;
 	}

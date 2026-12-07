@@ -18,8 +18,9 @@ typedef struct memblock	 memblock_t;
 
 #include <limits.h>
 
-#define PROC_ALIVE  0
-#define PROC_ZOMBIE 1
+#define PROC_ALIVE   0
+#define PROC_ZOMBIE  1
+#define PROC_STOPPED 2
 
 struct file;
 struct rusage;
@@ -29,6 +30,8 @@ struct proc {
 	proc_t* parent;
 	int	state;
 	int	status;
+	int	stopsig;
+	int	stop_reported;
 
 	thread_t* thread;
 
@@ -36,6 +39,8 @@ struct proc {
 
 	waiter_t childwait;
 	waiter_t vforkwait;
+	waiter_t stopwait;
+	waiter_t sigwait;
 	int	 vfork;
 
 	vfork_context_t	 vfork_ctx;
@@ -75,6 +80,8 @@ struct proc {
 	sigset_t     sighand_mask[NSIG];
 	int	     sighand_flags[NSIG];
 	sigset_t     sigsave_mask;
+	sigset_t     sigsusp_mask;
+	int	     sigsusp;
 
 	int sigdeath;
 	int sig_active;
@@ -152,6 +159,8 @@ int  sys_signal(int sig, sig_t handler);
 int  sys_sigaction(int sig, const struct sigaction* act, struct sigaction* oact);
 int  sys_sigprocmask(int how, const sigset_t* set, sigset_t* oset);
 int  sys_sigpending(sigset_t* set);
+int  sys_sigsuspend(const sigset_t* set);
+int  sys_sleep(unsigned int seconds);
 int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);

@@ -2,6 +2,7 @@
 #include <sys/thread.h>
 #include <sys/interrupt.h>
 #include <sys/proc.h>
+#include <sys/time.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -42,6 +43,9 @@ int thread_init(thread_t* thread, void* stack, size_t stack_size, void (*entry)(
 
 	thread->sched_prev = NULL;
 	thread->sched_next = NULL;
+
+	thread->tnext = NULL;
+	thread->twhen = 0;
 
 	thread->stack_base = stack;
 	thread->stack_size = stack_size;
@@ -287,8 +291,64 @@ static thread_t* sched_choose(void) {
 	return next;
 }
 
+static thread_t* timeout_head;
+
+static void timeout_remove(thread_t* thread) {
+	thread_t** link;
+
+	for(link = &timeout_head; *link != NULL; link = &(*link)->tnext) {
+		if(*link == thread) {
+			*link	      = thread->tnext;
+			thread->tnext = NULL;
+			return;
+		}
+	}
+}
+
+static void timeout_check(void) {
+	thread_t** link;
+
+	link = &timeout_head;
+
+	while(*link != NULL) {
+		thread_t* thread = *link;
+
+		if((long)(ticks - thread->twhen) >= 0) {
+			*link	      = thread->tnext;
+			thread->tnext = NULL;
+
+			if(thread->state == THREAD_WAITING) sched_wakeup(thread);
+		} else {
+			link = &thread->tnext;
+		}
+	}
+}
+
+void sched_sleep_until(unsigned long deadline) {
+	thread_t*    thread = current_thread;
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	flags = _intr_save();
+
+	thread->twhen = deadline;
+	thread->tnext = timeout_head;
+	timeout_head  = thread;
+
+	thread->state = THREAD_WAITING;
+
+	sched_block(flags);
+
+	flags = _intr_save();
+	timeout_remove(thread);
+	_intr_restore(flags);
+}
+
 void sched_tick(void) {
 	thread_t* thread;
+
+	timeout_check();
 
 	thread = current_thread;
 

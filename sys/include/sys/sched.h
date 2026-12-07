@@ -22,6 +22,7 @@ void sched_preempt(thread_context_t* context);
 
 void sched_block(intr_flags_t flags);
 void sched_wakeup(thread_t* thread);
+void sched_sleep_until(unsigned long deadline);
 
 void sched_preempt_disable(void);
 void sched_preempt_enable(void);

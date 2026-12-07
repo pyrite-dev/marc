@@ -65,6 +65,8 @@
 #define SYS_sigpending	58
 #define SYS_wait3	59
 #define SYS_wait4	60
+#define SYS_sigsuspend	61
+#define SYS_sleep	62
 
 #define HALLOC_UNIT 4096
 
