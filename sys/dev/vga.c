@@ -63,12 +63,6 @@ static void vga_start(struct tty* tty) {
 	struct vga_softc* softc = tty->device->softc;
 	intr_flags_t	  flags;
 
-	softc->x = vga_get_cursor() % VGA_WIDTH;
-	softc->y = vga_get_cursor() / VGA_WIDTH;
-
-	softc->fg = 7; // Light gray
-	softc->bg = 0; // Black
-
 	flags = spinlock_lock_irqsave(&softc->waiter_lock);
 	waiter_wakeup_one(&softc->waiter);
 	spinlock_unlock_irqrestore(&softc->waiter_lock, flags);
@@ -150,6 +144,12 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 
 	waiter_init(&softc->waiter);
 	spinlock_init(&softc->waiter_lock);
+
+	softc->x = vga_get_cursor() % VGA_WIDTH;
+	softc->y = vga_get_cursor() / VGA_WIDTH;
+
+	softc->fg = 7; // Light gray
+	softc->bg = 0; // Black
 
 	if(ttydev_init(self, &softc->tty, NULL, &vga_tty_ops, 9600) == DEVICE_ERROR) {
 		free(softc);
