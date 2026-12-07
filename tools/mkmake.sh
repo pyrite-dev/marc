@@ -6,9 +6,9 @@ if [ "$1" = "all" ]; then
 	echo ".PHONY: kernel"
 	echo ".PHONY: libc libm libterm csu"
 	echo ".PHONY: floppy hdd"
-	echo ".PHONY: bin usr.bin usr.sbin usr.games include clean"
+	echo ".PHONY: bin sbin usr.bin usr.sbin usr.games include clean"
 	echo ""
-	echo "world: kernel libc libm libterm libcurses csu bin usr.bin usr.sbin usr.games"
+	echo "world: kernel libc libm libterm libcurses csu bin sbin usr.bin usr.sbin usr.games"
 	echo ""
 	echo "kernel: libc csu"
 	echo "	\$(MAKE) -f Makefile.kernel"
@@ -22,7 +22,7 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin usr.bin usr.sbin usr.games: libc libm libterm libcurses csu"
+	echo "bin sbin usr.bin usr.sbin usr.games: libc libm libterm libcurses csu"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -40,6 +40,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
 	echo "	\$(MAKE) -f Makefile.bin clean"
+	echo "	\$(MAKE) -f Makefile.sbin clean"
 	echo "	\$(MAKE) -f Makefile.usr.bin clean"
 	echo "	\$(MAKE) -f Makefile.usr.sbin clean"
 	echo "	\$(MAKE) -f Makefile.usr.games clean"
@@ -127,7 +128,7 @@ elif [ "$1" = "include" ]; then
 	echo ""
 	echo "clean:"
 	echo "	rm -rf \$(TOP)/compile/usr/include"
-elif [ "$1" = "bin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin"  -o "$1" = "usr.games" ]; then
+elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin"  -o "$1" = "usr.games" ]; then
 	for i in $1/*; do
 		mkdir -p compile/usr/obj/$i
 		(

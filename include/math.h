@@ -31,6 +31,8 @@
  * ANSI/POSIX
  */
 
+__BEGIN_EXTERN_C__
+
 extern int signgam;
 
 #define MAXFLOAT ((float)3.40282346638528860e+38)
@@ -209,5 +211,7 @@ extern double __kernel_sin(double, double, int);
 extern double __kernel_cos(double, double);
 extern double __kernel_tan(double, double, int);
 extern int    __kernel_rem_pio2(double*, double*, int, int, int, const int*);
+
+__END_EXTERN_C__
 
 #endif
