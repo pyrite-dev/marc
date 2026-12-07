@@ -47,7 +47,7 @@ depend:
 	rm -rf compile/etc
 	cp -rf etc compile/etc
 	rm -rf compile/usr/share
-	cp -rf share compile/usr/share
+	cp -rf usr.share compile/usr/share
 
 format:
 	clang-format --verbose -i `find sys lib include bin -name "*.c" -or -name "*.h"`
