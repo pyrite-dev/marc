@@ -6,11 +6,11 @@
 
 #include <string.h>
 
-#define IDT_VECTORS   256
-#define PIC_IRQ_BASE  0x20
-#define SYSCALL_GATE  0x80
-#define GATE_INTR_32  0x8e /* present, ring 0, 32-bit interrupt gate */
-#define GATE_USER_32  0xee /* present, ring 3, 32-bit interrupt gate */
+#define IDT_VECTORS  256
+#define PIC_IRQ_BASE 0x20
+#define SYSCALL_GATE 0x80
+#define GATE_INTR_32 0x8e /* present, ring 0, 32-bit interrupt gate */
+#define GATE_USER_32 0xee /* present, ring 3, 32-bit interrupt gate */
 
 struct i386_desc {
 	unsigned short limit_lo;
@@ -121,15 +121,15 @@ void _intr_init(void) {
 		unsigned short limit;
 		unsigned int   base;
 	} __packed desc;
-	int i;
+	int	   i;
 
 	pmap_bootstrap();
 
-	i386_gdt[0] = 0;						 /* null */
-	i386_gdt[1] = i386_seg_desc(0, 0xfffff, 0x9a);			 /* kernel code */
-	i386_gdt[2] = i386_seg_desc(0, 0xfffff, 0x92);			 /* kernel data */
-	i386_gdt[3] = i386_seg_desc(0, 0xfffff, 0xfa);			 /* user code */
-	i386_gdt[4] = i386_seg_desc(0, 0xfffff, 0xf2);			 /* user data */
+	i386_gdt[0] = 0;			       /* null */
+	i386_gdt[1] = i386_seg_desc(0, 0xfffff, 0x9a); /* kernel code */
+	i386_gdt[2] = i386_seg_desc(0, 0xfffff, 0x92); /* kernel data */
+	i386_gdt[3] = i386_seg_desc(0, 0xfffff, 0xfa); /* user code */
+	i386_gdt[4] = i386_seg_desc(0, 0xfffff, 0xf2); /* user data */
 	i386_gdt[5] = i386_tss_desc((unsigned int)&i386_tss, sizeof(i386_tss) - 1);
 
 	memset(&i386_tss, 0, sizeof(i386_tss));

@@ -73,7 +73,7 @@ static arith64_u32 arith64_lo(arith64_u64 n) {
 
 // Negate a if b is negative, via invert and increment.
 #define arith64_neg(a, b) (((a) ^ ((((arith64_s64)(b)) >= 0) - 1)) + (((arith64_s64)(b)) < 0))
-#define arith64_abs(a) arith64_neg(a, a)
+#define arith64_abs(a)	  arith64_neg(a, a)
 
 // Negate
 arith64_s64 __negdi2(arith64_s64 a) {

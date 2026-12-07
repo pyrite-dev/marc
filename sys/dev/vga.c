@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/interrupt.h>
 #include <sys/bus.h>
+#include <sys/io.h>
 #include <sys/spinlock.h>
 #include <sys/thread.h>
 #include <sys/waiter.h>
@@ -13,8 +14,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define VGA_WIDTH       80
-#define VGA_HEIGHT      25
+#define VGA_WIDTH  80
+#define VGA_HEIGHT 25
 
 struct vga_softc {
 	struct tty tty;
@@ -35,6 +36,28 @@ struct vga_softc {
 	unsigned char fg;
 	unsigned char bg;
 };
+
+static void vga_set_cursor(size_t x, size_t y) {
+	unsigned short offset = y * VGA_WIDTH + x;
+
+	outb(0x3D4, 0x0F);
+	outb(0x3D5, (unsigned char)(offset) & 0xFF);
+
+	outb(0x3D4, 0x0E);
+	outb(0x3D5, (unsigned char)(offset >> 8) & 0xFF);
+}
+
+static unsigned short vga_get_cursor(void) {
+	unsigned short offset = 0;
+
+	outb(0x3D4, 0x0F);
+	offset |= inb(0x3D5);
+
+	outb(0x3D4, 0x0E);
+	offset |= (unsigned short)(inb(0x3D5)) << 8;
+
+	return offset;
+}
 
 static void vga_start(struct tty* tty) {
 	struct vga_softc* softc = tty->device->softc;
@@ -78,6 +101,7 @@ static void vga_putc(struct tty* tty, int c) {
 		softc->y = VGA_HEIGHT - 1;
 	}
 
+	vga_set_cursor(softc->x, softc->y);
 	spinlock_unlock_irqrestore(&softc->lock, flags);
 }
 
@@ -121,13 +145,11 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 	waiter_init(&softc->waiter);
 	spinlock_init(&softc->waiter_lock);
 
+	softc->x = vga_get_cursor() % VGA_WIDTH;
+	softc->y = vga_get_cursor() / VGA_WIDTH;
+
 	softc->fg = 7; // Light gray
 	softc->bg = 0; // Black
-
-	for(i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
-		unsigned short entry = (unsigned short)' ' | ((unsigned short)((softc->bg << 4) | (softc->fg & 0x0F)) << 8);
-		bus_space_write16(&softc->space, i, entry);
-	}
 
 	if(ttydev_init(self, &softc->tty, NULL, &vga_tty_ops, 9600) == DEVICE_ERROR) {
 		free(softc);

@@ -63,7 +63,7 @@ typedef struct bitcmd {
 #define CMD2_UBITS 0x10
 
 static BITCMD* addcmd(BITCMD*, int, int, int, u_int);
-static void     compress_mode(BITCMD*);
+static void    compress_mode(BITCMD*);
 #ifdef SETMODE_DEBUG
 static void dumpmode(BITCMD*);
 #endif

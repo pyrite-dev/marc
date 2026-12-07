@@ -47,7 +47,7 @@ int
 #ifdef __STDC__
 scanw(const char* fmt, ...)
 #else
-      scanw(fmt, va_alist)
+scanw(fmt, va_alist)
 char* fmt;
 va_dcl
 #endif
@@ -73,7 +73,7 @@ int
 #ifdef __STDC__
 wscanw(WINDOW* win, const char* fmt, ...)
 #else
-	wscanw(win, fmt, va_alist)
+wscanw(win, fmt, va_alist)
 WINDOW* win;
 char*	fmt;
 va_dcl
@@ -101,7 +101,7 @@ int
 #ifdef __STDC__
 mvscanw(int y, int x, const char* fmt, ...)
 #else
-      mvscanw(y, x, fmt, va_alist)
+mvscanw(y, x, fmt, va_alist)
 int   y, x;
 char* fmt;
 va_dcl
@@ -127,7 +127,7 @@ int
 mvwscanw(WINDOW* win, int y, int x,
 	 const char* fmt, ...)
 #else
-	mvwscanw(win, y, x, fmt, va_alist)
+mvwscanw(win, y, x, fmt, va_alist)
 WINDOW* win;
 int	y, x;
 char*	fmt;
