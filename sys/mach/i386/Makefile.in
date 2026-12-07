@@ -1,0 +1,3 @@
+$(ROOT)/kernel.bin: $(ROOT)/kernel
+	$(OBJCOPY) $(OCFLAGS) $(ROOT)/kernel $@
+
