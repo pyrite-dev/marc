@@ -18,8 +18,8 @@ __BEGIN_EXTERN_C__
 int  pipe_create(pipe_t** result);
 void pipe_attach(pipe_t* pipe, int is_read);
 void pipe_detach(pipe_t* pipe, int is_read);
-int  pipe_read(pipe_t* pipe, struct uio* uio);
-int  pipe_write(pipe_t* pipe, struct uio* uio);
+int  pipe_read(pipe_t* pipe, struct uio* uio, int nonblock);
+int  pipe_write(pipe_t* pipe, struct uio* uio, int nonblock);
 int  pipe_size(pipe_t* pipe);
 #endif
 

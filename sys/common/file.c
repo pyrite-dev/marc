@@ -175,10 +175,13 @@ static void file_release(struct file* file) {
 static int file_fdalloc(struct file* file) {
 	proc_t* proc = file_current();
 	int	fd;
+	int	limit = NFILE;
 
 	if(proc == NULL) return -EMFILE;
 
-	for(fd = 0; fd < NFILE; fd++) {
+	if(proc->rlimit[RLIMIT_NOFILE].rlim_cur < limit) limit = (int)proc->rlimit[RLIMIT_NOFILE].rlim_cur;
+
+	for(fd = 0; fd < limit; fd++) {
 		if(proc->files[fd] == NULL) {
 			proc->files[fd] = file;
 			return fd;
@@ -448,6 +451,9 @@ int sys_dup2(int oldfd, int newfd) {
 	return newfd;
 }
 
+#define FILE_STATUS_FLAGS (O_NONBLOCK | O_APPEND)
+#define FILE_GETFL_MASK	  (0x03 | FILE_STATUS_FLAGS)
+
 int sys_fcntl(int fd, int cmd, int arg) {
 	proc_t*	     proc = file_current();
 	struct file* file;
@@ -456,6 +462,22 @@ int sys_fcntl(int fd, int cmd, int arg) {
 	if(proc == NULL) return -EBADF;
 
 	switch(cmd) {
+	case F_GETFL:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+
+		return file->flags & FILE_GETFL_MASK;
+	case F_SETFL:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+
+		file->flags = (file->flags & ~FILE_STATUS_FLAGS) | (arg & FILE_STATUS_FLAGS);
+
+		return 0;
 	case F_DUPFD:
 		if(fd < 0 || fd >= NFILE) return -EBADF;
 		if(arg < 0 || arg >= NFILE) return -EINVAL;
@@ -620,7 +642,7 @@ int sys_read(int fd, void* buffer, size_t count) {
 			return -error;
 		}
 
-		error = pipe_read(file->pipe, &uio);
+		error = pipe_read(file->pipe, &uio, (file->flags & O_NONBLOCK) != 0);
 
 		file->offset = uio.uio_offset;
 		result	     = (int)(count - uio.uio_resid);
@@ -766,7 +788,7 @@ int sys_write(int fd, const void* buffer, size_t count) {
 			return -error;
 		}
 
-		error = pipe_write(file->pipe, &uio);
+		error = pipe_write(file->pipe, &uio, (file->flags & O_NONBLOCK) != 0);
 
 		file->offset = uio.uio_offset;
 		result	     = (int)(count - uio.uio_resid);

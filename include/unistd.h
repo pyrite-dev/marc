@@ -9,30 +9,33 @@
 
 __BEGIN_EXTERN_C__
 
-void  _exit(int status);
-int   brk(void* addr);
-void* sbrk(long incr);
-pid_t fork(void);
-pid_t getpid(void);
-pid_t getppid(void);
-uid_t getuid(void);
-uid_t geteuid(void);
-gid_t getgid(void);
-gid_t getegid(void);
-int   getgroups(int size, gid_t* list);
-int   setgroups(int size, const gid_t* list);
-int   setuid(uid_t uid);
-int   setgid(gid_t gid);
-int   seteuid(uid_t uid);
-int   setegid(gid_t gid);
-int   chown(const char* path, uid_t uid, gid_t gid);
-int   fchown(int fd, uid_t uid, gid_t gid);
-pid_t vfork(void);
+void	     _exit(int status);
+int	     brk(void* addr);
+void*	     sbrk(long incr);
+pid_t	     fork(void);
+pid_t	     getpid(void);
+pid_t	     getppid(void);
+int	     setpgid(pid_t pid, pid_t pgid);
+pid_t	     getpgid(pid_t pid);
+pid_t	     getpgrp(void);
+uid_t	     getuid(void);
+uid_t	     geteuid(void);
+gid_t	     getgid(void);
+gid_t	     getegid(void);
+int	     getgroups(int size, gid_t* list);
+int	     setgroups(int size, const gid_t* list);
+int	     setuid(uid_t uid);
+int	     setgid(gid_t gid);
+int	     seteuid(uid_t uid);
+int	     setegid(gid_t gid);
+int	     chown(const char* path, uid_t uid, gid_t gid);
+int	     fchown(int fd, uid_t uid, gid_t gid);
+pid_t	     vfork(void);
 unsigned int sleep(unsigned int seconds);
-int   execve(const char* path, char* const* argv, char* const* envp);
-int   execv(const char* path, char* const* argv);
-int   execl(const char* path, const char* arg, ...);
-int   execvp(const char* file, char* const* argv);
+int	     execve(const char* path, char* const* argv, char* const* envp);
+int	     execv(const char* path, char* const* argv);
+int	     execl(const char* path, const char* arg, ...);
+int	     execvp(const char* file, char* const* argv);
 
 int   close(int fd);
 int   dup2(int oldfd, int newfd);

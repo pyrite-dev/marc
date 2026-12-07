@@ -67,6 +67,10 @@
 #define SYS_wait4	60
 #define SYS_sigsuspend	61
 #define SYS_sleep	62
+#define SYS_setpgid	63
+#define SYS_getpgid	64
+#define SYS_getrlimit	65
+#define SYS_setrlimit	66
 
 #define HALLOC_UNIT 4096
 

@@ -1,24 +1,25 @@
 #include <sys/resource.h>
-
 #include <errno.h>
 
-/* TODO: actual syscall... */
+#include <sys/syscall.h>
+#include <sys/types.h>
 
 int getrlimit(int resource, struct rlimit* rlp) {
-	if(resource < 0 || resource >= RLIM_NLIMITS) {
-		errno = EINVAL;
+	int r = _syscall(SYS_getrlimit, resource, (reg_t)rlp, 0, 0, 0);
+
+	if(r < 0) {
+		errno = -r;
 		return -1;
 	}
-
-	rlp->rlim_cur = RLIM_INFINITY;
-	rlp->rlim_max = RLIM_INFINITY;
 
 	return 0;
 }
 
 int setrlimit(int resource, const struct rlimit* rlp) {
-	if(resource < 0 || resource >= RLIM_NLIMITS) {
-		errno = EINVAL;
+	int r = _syscall(SYS_setrlimit, resource, (reg_t)rlp, 0, 0, 0);
+
+	if(r < 0) {
+		errno = -r;
 		return -1;
 	}
 

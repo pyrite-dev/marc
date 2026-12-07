@@ -22,6 +22,7 @@ typedef unsigned char cc_t;
 
 #define OPOST  (1 << 0)
 #define ONLCR  (1 << 1)
+#define TOSTOP (1 << 2)
 #define OCRNL  (1 << 2)
 #define ONOCR  (1 << 3)
 #define ONLRET (1 << 4)

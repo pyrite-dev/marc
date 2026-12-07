@@ -12,6 +12,7 @@ extern const char* const sys_signame[];
 
 sig_t signal(int sig, sig_t handler);
 int   kill(pid_t pid, int sig);
+int   killpg(pid_t pgrp, int sig);
 
 int sigaction(int sig, const struct sigaction* act, struct sigaction* oact);
 int sigprocmask(int how, const sigset_t* set, sigset_t* oset);
