@@ -141,14 +141,14 @@ static int atapi_probe(struct wdc_softc* wdc, unsigned int drive) {
 
 	if(wait_bsy(space) != 0) goto out;
 
+	if(bus_space_read8(space, WD_LBAMR) != ATAPI_SIG_MID) goto out;
+	if(bus_space_read8(space, WD_LBAHR) != ATAPI_SIG_HIGH) goto out;
+
 	bus_space_write8(space, WD_LBAMR, 0);
 	bus_space_write8(space, WD_LBAHR, 0);
 	bus_space_write8(space, WD_CR, ATAPI_C_IDENTIFY);
 
 	if(wait_bsy(space) != 0) goto out;
-
-	if(bus_space_read8(space, WD_LBAMR) != ATAPI_SIG_MID) goto out;
-	if(bus_space_read8(space, WD_LBAHR) != ATAPI_SIG_HIGH) goto out;
 
 	if(wait_drq(space) != 0) goto out;
 

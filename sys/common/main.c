@@ -21,7 +21,7 @@
 
 static void proc_main(void* arg) {
 	char* argv[] = {"/bin/sh", NULL};
-	int fd = open("/dev/tty1", O_RDWR, 0);
+	int   fd     = open("/dev/tty1", O_RDWR, 0);
 	if(fd >= 0 && vfork() == 0) {
 		if(fd != 0) dup2(fd, 0);
 		dup2(0, 1);
