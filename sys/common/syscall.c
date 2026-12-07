@@ -7,8 +7,10 @@
 #include <sys/times.h>
 #include <sys/osinfo.h>
 #include <sys/utsname.h>
+#include <sys/uaccess.h>
 #include <machine/syscall.h>
 
+#include <stdio.h>
 #include <stddef.h>
 
 void syscall_init(void) {

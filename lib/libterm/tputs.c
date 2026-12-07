@@ -52,7 +52,7 @@ int tputs(char* cp, int affcnt, void (*outc)(int c)) {
 	int mspc10;
 
 	if(cp == 0)
-		return;
+		return 0;
 
 	/*
 	 * Convert the number representing the delay.
@@ -92,9 +92,9 @@ int tputs(char* cp, int affcnt, void (*outc)(int c)) {
 	 * not comprehensible, then don't try to delay.
 	 */
 	if(i == 0)
-		return;
+		return 0;
 	if(ospeed <= 0 || ospeed >= (sizeof tmspc10 / sizeof tmspc10[0]))
-		return;
+		return 0;
 
 	/*
 	 * Round up by a half a character frame,

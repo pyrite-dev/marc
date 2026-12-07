@@ -40,8 +40,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
+#include <stdlib.h>
 
 char *filename;
+
+int decode (void);
 
 int 
 main (int argc, char *argv[])

@@ -3,16 +3,27 @@
 machine	i386
 ident	GENERIC
 
-makeoptions CFLAGS="-m32"
+makeoptions CC="gcc"
+makeoptions CFLAGS="-m32 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin"
 
+makeoptions AS="as"
 makeoptions ASFLAGS="--32"
 
-makeoptions LDFLAGS="-m32"
+makeoptions LD="ld -m elf_i386"
+makeoptions LDFLAGS=""
+
+makeoptions AR="ar"
+makeoptions ARFLAGS="rcs"
+
+makeoptions STRIP="strip"
+
+makeoptions CPP="cpp"
+makeoptions CPPFLAGS=""
 
 mainbus0	at root
 pit0		at mainbus0 port 0x40 irq 0
-ns0		at mainbus0 port 0x3f8 irq 4
-wdc0		at mainbus0 addr 0x1f0 stride 2
+ns0		at mainbus0 port 0x3f8 irq 4 clock 1843200
+wdc0		at mainbus0 port 0x1f0
 
 include "mach/i386/conf/files.i386"
 include "dev/files.dev"
