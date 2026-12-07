@@ -233,7 +233,7 @@ int endwin(void) {
  */
 static struct termios savedtty;
 int		      savetty(void) {
-	return (tcgetattr(STDIN_FILENO, &savedtty) ? ERR : OK);
+	  return (tcgetattr(STDIN_FILENO, &savedtty) ? ERR : OK);
 }
 
 int resetty(void) {
