@@ -55,6 +55,9 @@ void  rewind(FILE* stream);
 void  setbuf(FILE* stream, char* buf);
 int   fileno(FILE* stream);
 
+int fseek(FILE* stream, long offset, int whence);
+long ftell(FILE* stream);
+
 char* fgets(char* str, int size, FILE* stream);
 char* fgetln(FILE* stream, size_t* len);
 int   fgetc(FILE* stream);

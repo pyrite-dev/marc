@@ -22,6 +22,7 @@ typedef struct memblock	 memblock_t;
 #define PROC_ZOMBIE 1
 
 struct file;
+struct rusage;
 
 struct proc {
 	pid_t	pid;
@@ -132,6 +133,8 @@ int  sys_halloc(int size);
 void proc_hchunk_free_all(proc_t* proc);
 int  sys_wait(int* status);
 int  sys_waitpid(pid_t pid, int* status, int options);
+int  sys_wait3(int* status, int options, struct rusage* rusage);
+int  sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage);
 int  sys_getpid(void);
 int  sys_getuid(void);
 int  sys_geteuid(void);

@@ -63,6 +63,8 @@
 #define SYS_sigaction	56
 #define SYS_sigprocmask 57
 #define SYS_sigpending	58
+#define SYS_wait3	59
+#define SYS_wait4	60
 
 #define HALLOC_UNIT 4096
 
