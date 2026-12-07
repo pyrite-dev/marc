@@ -1,21 +1,21 @@
 SECTIONS {
 	.text : {
-		*(.text);
-		*(.rodata);
+		*(.text .text.*)
+		*(.rodata .rodata.* .rodata.str1.*)
 	}
 
 	.data : {
-		*(.data);
+		*(.data .data.*)
 	}
 
 	.bss (NOLOAD) : {
-		*(.bss);
-		*(COMMON);
+		*(.bss .bss.*)
+		*(COMMON)
 	}
 
 	/DISCARD/ : {
-		*(.stab);
-		*(.comment);
-		*(.stabstr);
+		*(.eh_frame .eh_frame.*)
+		*(.comment .note*)
+		*(.stab .stabstr)
 	}
 }

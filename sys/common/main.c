@@ -12,6 +12,7 @@
 
 #include <sys/major.h>
 
+#include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
 #include <string.h>
@@ -20,7 +21,15 @@
 
 static void proc_main(void* arg) {
 	char* argv[] = {"/bin/sh", NULL};
-
+#ifdef __m68k__
+	int fd = open("/dev/tty1", O_RDWR, 0);
+	if(fd >= 0) {
+		if(fd != 0) dup2(fd, 0);
+		dup2(0, 1);
+		dup2(0, 2);
+		if(fd > 2) close(fd);
+	}
+#endif
 	execve("/bin/sh", argv, NULL);
 }
 

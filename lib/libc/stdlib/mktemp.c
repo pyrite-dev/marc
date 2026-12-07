@@ -38,6 +38,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <unistd.h>
 
 static int _gettemp(char* path, int* doopen);
 
@@ -51,7 +52,7 @@ char* mktemp(char* path) {
 	return (_gettemp(path, (int*)NULL) ? path : (char*)NULL);
 }
 
-static _gettemp(char* path, int* doopen) {
+static int _gettemp(char* path, int* doopen) {
 	extern int  errno;
 	char *	    start, *trv;
 	struct stat sbuf;

@@ -35,9 +35,61 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #define	DEFLINEWIDTH	80
+
+int
+fold (int width)
+{
+	int ch, col, new;
+
+	for (col = 0;;) {
+		switch (ch = getchar()) {
+		case EOF:
+			return 0;
+		case '\b':
+			new = col ? col - 1 : 0;
+			break;
+		case '\n':
+		case '\r':
+			new = 0;
+			break;
+		case '\t':
+			new = (col + 8) & ~7;
+			break;
+		default:
+			new = col + 1;
+			break;
+		}
+
+		if (new > width) {
+			putchar('\n');
+			col = 0;
+		}
+		putchar(ch);
+
+		switch (ch) {
+		case '\b':
+			if (col > 0)
+				--col;
+			break;
+		case '\n':
+		case '\r':
+			col = 0;
+			break;
+		case '\t':
+			col += 8;
+			col &= ~7;
+			break;
+		default:
+			++col;
+			break;
+		}
+	}
+}
 
 int
 main(int argc, char **argv)
@@ -88,54 +140,4 @@ main(int argc, char **argv)
 		} else
 			fold(width);
 	exit(0);
-}
-
-int 
-fold (int width)
-{
-	int ch, col, new;
-
-	for (col = 0;;) {
-		switch (ch = getchar()) {
-		case EOF:
-			return;
-		case '\b':
-			new = col ? col - 1 : 0;
-			break;
-		case '\n':
-		case '\r':
-			new = 0;
-			break;
-		case '\t':
-			new = (col + 8) & ~7;
-			break;
-		default:
-			new = col + 1;
-			break;
-		}
-
-		if (new > width) {
-			putchar('\n');
-			col = 0;
-		}
-		putchar(ch);
-
-		switch (ch) {
-		case '\b':
-			if (col > 0)
-				--col;
-			break;
-		case '\n':
-		case '\r':
-			col = 0;
-			break;
-		case '\t':
-			col += 8;
-			col &= ~7;
-			break;
-		default:
-			++col;
-			break;
-		}
-	}
 }

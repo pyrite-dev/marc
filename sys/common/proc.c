@@ -595,6 +595,9 @@ int sys_vfork(struct iregs* iregs) {
 	cthread->kstack_size = KSTACK_SIZE;
 
 	_vfork_context(&cthread->context, iregs, 0);
+#ifdef __m68k__
+	cthread->context.sp = ((unsigned int)cthread->kstack_base + cthread->kstack_size) & ~3U;
+#endif
 
 	child->parent = parent;
 	child->thread = cthread;
@@ -723,6 +726,10 @@ int sys_fork(struct iregs* iregs) {
 		if(cthread->kstack_base == NULL) goto fail_child;
 		cthread->kstack_size = parent->thread->kstack_size;
 	}
+#ifdef __m68k__
+	if(cthread->kstack_base != NULL)
+		cthread->context.sp = ((unsigned int)cthread->kstack_base + cthread->kstack_size) & ~3U;
+#endif
 
 	child->parent	= parent;
 	child->thread	= cthread;
