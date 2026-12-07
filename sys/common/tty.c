@@ -138,13 +138,17 @@ void tty_init(struct tty* tty, const struct tty_ops* ops) {
 
 int tty_open(struct tty* tty, int flags, int mode) {
 	intr_flags_t irq;
+	proc_t*	     proc;
 
 	irq = spinlock_lock_irqsave(&tty->lock);
 
 	if(tty->open_count == 0) tty->state |= TS_ISOPEN;
 
 	tty->open_count++;
-	tty->sigproc = proc_current();
+	tty->sigproc = proc = proc_current();
+
+	if(tty->t_pgrp == 0 && proc != NULL) tty->t_pgrp = proc->pgid;
+
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
 	return 0;
@@ -166,6 +170,26 @@ int tty_close(struct tty* tty) {
 	return 0;
 }
 
+static int tty_background(struct tty* tty, int sig) {
+	proc_t*	     proc = proc_current();
+	intr_flags_t irq;
+	pid_t	     pgrp;
+
+	if(proc == NULL) return 0;
+
+	irq  = spinlock_lock_irqsave(&tty->lock);
+	pgrp = tty->t_pgrp;
+	spinlock_unlock_irqrestore(&tty->lock, irq);
+
+	if(pgrp == 0 || proc->pgid == pgrp) return 0;
+
+	if(proc->sighand[sig] == SIG_IGN || (proc->sig_mask & (1U << sig))) return -1;
+
+	proc_post_signal(proc, sig);
+
+	return 1;
+}
+
 int tty_read(struct tty* tty, struct uio* uio, int flags) {
 	intr_flags_t	  irq;
 	struct tty_queue* q;
@@ -173,6 +197,11 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 	size_t		  initial, limit, minimum;
 	unsigned int	  record_length;
 	int		  st, canonical, vmin, vtime;
+	int		  bg;
+
+	bg = tty_background(tty, SIGTTIN);
+	if(bg > 0) return EINTR;
+	if(bg < 0) return EIO;
 
 	st	= 0;
 	initial = uio->uio_resid;
@@ -299,6 +328,16 @@ int tty_write(struct tty* tty, struct uio* uio, int flags) {
 	unsigned int  oflag;
 	size_t	      initial;
 	int	      st;
+	int	      bg;
+
+	irq   = spinlock_lock_irqsave(&tty->lock);
+	oflag = tty->termios.c_oflag;
+	spinlock_unlock_irqrestore(&tty->lock, irq);
+
+	if(oflag & TOSTOP) {
+		bg = tty_background(tty, SIGTTOU);
+		if(bg > 0) return EINTR;
+	}
 
 	st	= 0;
 	initial = uio->uio_resid;
@@ -388,6 +427,18 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 	case TIOCSETAF:
 		tty_flush(tty, TTY_FLUSH_INPUT);
 		return tty_param(tty, (const struct termios*)data);
+
+	case TIOCSPGRP:
+		irq	    = spinlock_lock_irqsave(&tty->lock);
+		tty->t_pgrp = *(pid_t*)data;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		return 0;
+
+	case TIOCGPGRP:
+		irq	      = spinlock_lock_irqsave(&tty->lock);
+		*(pid_t*)data = tty->t_pgrp;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		return 0;
 	}
 
 	return ENOTTY;
@@ -457,23 +508,30 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 
 		sig = 0;
 
-		if(c == tty->termios.c_cc[VINTR] && tty->termios.c_cc[VINTR] != _POSIX_VDISABLE)
+		if(c == tty->termios.c_cc[VINTR] && tty->termios.c_cc[VINTR] != _POSIX_VDISABLE) {
 			sig = SIGINT;
-		else if(c == tty->termios.c_cc[VQUIT] && tty->termios.c_cc[VQUIT] != _POSIX_VDISABLE)
+		} else if(c == tty->termios.c_cc[VQUIT] && tty->termios.c_cc[VQUIT] != _POSIX_VDISABLE) {
 			sig = SIGQUIT;
-		else if(c == tty->termios.c_cc[VSUSP] && tty->termios.c_cc[VSUSP] != _POSIX_VDISABLE)
+		} else if(c == tty->termios.c_cc[VSUSP] && tty->termios.c_cc[VSUSP] != _POSIX_VDISABLE) {
 			sig = SIGTSTP;
+		}
 
 		if(sig != 0) {
 			thread_t* reader;
 			proc_t*	  target;
+			pid_t	  pgrp;
 
 			reader = tty->rwait.head;
 			target = reader != NULL ? reader->proc : tty->sigproc;
+			pgrp   = tty->t_pgrp;
 
 			spinlock_unlock_irqrestore(&tty->lock, irq);
 
-			if(target != NULL) proc_post_signal(target, sig);
+			if(pgrp != 0) {
+				proc_post_signal_group(pgrp, sig);
+			} else if(target != NULL) {
+				proc_post_signal(target, sig);
+			}
 
 			tty_flush(tty, TTY_FLUSH_INPUT);
 			return;

@@ -75,6 +75,8 @@ struct tty {
 
 	struct proc* sigproc;
 
+	pid_t t_pgrp;
+
 	unsigned int out_reserved;
 };
 

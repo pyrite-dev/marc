@@ -76,7 +76,7 @@ void pipe_detach(pipe_t* pipe, int is_read) {
 	if(free_pipe) free(pipe);
 }
 
-int pipe_read(pipe_t* pipe, struct uio* uio) {
+int pipe_read(pipe_t* pipe, struct uio* uio, int nonblock) {
 	intr_flags_t flags;
 	size_t	     n;
 	size_t	     seg;
@@ -88,6 +88,11 @@ int pipe_read(pipe_t* pipe, struct uio* uio) {
 		if(pipe->writers == 0) {
 			spinlock_unlock_irqrestore(&pipe->lock, flags);
 			return 0;
+		}
+
+		if(nonblock) {
+			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			return EWOULDBLOCK;
 		}
 
 		waiter_sleep(&pipe->rwait, &pipe->lock, flags);
@@ -116,7 +121,7 @@ int pipe_read(pipe_t* pipe, struct uio* uio) {
 	return error;
 }
 
-int pipe_write(pipe_t* pipe, struct uio* uio) {
+int pipe_write(pipe_t* pipe, struct uio* uio, int nonblock) {
 	int error = 0;
 
 	while(uio->uio_resid > 0) {
@@ -130,6 +135,11 @@ int pipe_write(pipe_t* pipe, struct uio* uio) {
 			if(pipe->readers == 0) {
 				spinlock_unlock_irqrestore(&pipe->lock, flags);
 				return EPIPE;
+			}
+
+			if(nonblock) {
+				spinlock_unlock_irqrestore(&pipe->lock, flags);
+				return EWOULDBLOCK;
 			}
 
 			waiter_sleep(&pipe->wwait, &pipe->lock, flags);

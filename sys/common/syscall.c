@@ -154,6 +154,14 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_sigsuspend((const sigset_t*)args->arg1);
 	case SYS_sleep:
 		return sys_sleep((unsigned int)args->arg1);
+	case SYS_setpgid:
+		return sys_setpgid((pid_t)args->arg1, (pid_t)args->arg2);
+	case SYS_getpgid:
+		return sys_getpgid((pid_t)args->arg1);
+	case SYS_getrlimit:
+		return sys_getrlimit((int)args->arg1, (struct rlimit*)args->arg2);
+	case SYS_setrlimit:
+		return sys_setrlimit((int)args->arg1, (const struct rlimit*)args->arg2);
 	default:
 		return -ENOSYS;
 	}

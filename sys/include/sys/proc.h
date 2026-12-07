@@ -17,6 +17,7 @@ typedef struct memblock	 memblock_t;
 #include <signal.h>
 
 #include <limits.h>
+#include <sys/resource.h>
 
 #define PROC_ALIVE   0
 #define PROC_ZOMBIE  1
@@ -27,6 +28,7 @@ struct rusage;
 
 struct proc {
 	pid_t	pid;
+	pid_t	pgid;
 	proc_t* parent;
 	int	state;
 	int	status;
@@ -65,23 +67,24 @@ struct proc {
 
 	mode_t umask;
 
-	uid_t	     ruid;
-	uid_t	     euid;
-	uid_t	     suid;
-	gid_t	     rgid;
-	gid_t	     egid;
-	gid_t	     sgid;
-	int	     ngroups;
-	gid_t	     groups[NGROUPS_MAX];
-	char	     cwd[128];
-	sig_t	     sighand[NSIG];
-	unsigned int sig_pending;
-	sigset_t     sig_mask;
-	sigset_t     sighand_mask[NSIG];
-	int	     sighand_flags[NSIG];
-	sigset_t     sigsave_mask;
-	sigset_t     sigsusp_mask;
-	int	     sigsusp;
+	uid_t	      ruid;
+	uid_t	      euid;
+	uid_t	      suid;
+	gid_t	      rgid;
+	gid_t	      egid;
+	gid_t	      sgid;
+	int	      ngroups;
+	gid_t	      groups[NGROUPS_MAX];
+	struct rlimit rlimit[RLIM_NLIMITS];
+	char	      cwd[128];
+	sig_t	      sighand[NSIG];
+	unsigned int  sig_pending;
+	sigset_t      sig_mask;
+	sigset_t      sighand_mask[NSIG];
+	int	      sighand_flags[NSIG];
+	sigset_t      sigsave_mask;
+	sigset_t      sigsusp_mask;
+	int	      sigsusp;
 
 	int sigdeath;
 	int sig_active;
@@ -161,10 +164,15 @@ int  sys_sigprocmask(int how, const sigset_t* set, sigset_t* oset);
 int  sys_sigpending(sigset_t* set);
 int  sys_sigsuspend(const sigset_t* set);
 int  sys_sleep(unsigned int seconds);
+int  sys_setpgid(pid_t pid, pid_t pgid);
+int  sys_getpgid(pid_t pid);
+int  sys_getrlimit(int resource, struct rlimit* rlp);
+int  sys_setrlimit(int resource, const struct rlimit* rlp);
 int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);
 void proc_post_signal(proc_t* proc, int sig);
+void proc_post_signal_group(pid_t pgid, int sig);
 int  _signal_deliver(struct iregs* iregs, int sig, sig_t handler);
 int  _signal_return(struct iregs* iregs);
 int  sys_kill(pid_t pid, int sig);

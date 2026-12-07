@@ -39,6 +39,7 @@ proc_t* proc_current(void) {
 
 static proc_t* proc_alloc(void) {
 	proc_t* proc;
+	int	i;
 
 	proc = malloc(sizeof(*proc));
 	if(proc == NULL) return NULL;
@@ -54,6 +55,14 @@ static proc_t* proc_alloc(void) {
 	proc->umask = 022;
 	strcpy(proc->cwd, "/");
 
+	for(i = 0; i < RLIM_NLIMITS; i++) {
+		proc->rlimit[i].rlim_cur = RLIM_INFINITY;
+		proc->rlimit[i].rlim_max = RLIM_INFINITY;
+	}
+
+	proc->rlimit[RLIMIT_NOFILE].rlim_cur = NFILE;
+	proc->rlimit[RLIMIT_NOFILE].rlim_max = NFILE;
+
 	return proc;
 }
 
@@ -62,7 +71,8 @@ static void proc_insert(proc_t* proc) {
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 
-	proc->pid  = proc_nextpid++;
+	proc->pid = proc_nextpid++;
+	if(proc->pgid == 0) proc->pgid = proc->pid;
 	proc->next = proc_list;
 	proc_list  = proc;
 
@@ -292,7 +302,9 @@ static int wait_common(pid_t target, int* status, int options) {
 			proc_t* child = *link;
 
 			if(child->parent != proc) continue;
-			if(target != -1 && child->pid != target) continue;
+			if(target > 0 && child->pid != target) continue;
+			if(target == 0 && child->pgid != proc->pgid) continue;
+			if(target < -1 && child->pgid != -target) continue;
 
 			children = 1;
 
@@ -360,8 +372,6 @@ int sys_wait(int* status) {
 }
 
 int sys_waitpid(pid_t pid, int* status, int options) {
-	if(pid == 0 || pid < -1) return -EINVAL;
-
 	return wait_common(pid, status, options);
 }
 
@@ -381,8 +391,6 @@ int sys_wait3(int* status, int options, struct rusage* rusage) {
 }
 
 int sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage) {
-	if(pid == 0 || pid < -1) return -EINVAL;
-
 	return wait_rusage(wait_common(pid, status, options), rusage);
 }
 
@@ -656,8 +664,8 @@ int sys_vfork(struct iregs* iregs) {
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
-	child->sig_mask     = parent->sig_mask;
-	child->sigsusp      = parent->sigsusp;
+	child->sig_mask	    = parent->sig_mask;
+	child->sigsusp	    = parent->sigsusp;
 	child->sigsusp_mask = parent->sigsusp_mask;
 
 	child->ruid    = parent->ruid;
@@ -668,6 +676,9 @@ int sys_vfork(struct iregs* iregs) {
 	child->sgid    = parent->sgid;
 	child->ngroups = parent->ngroups;
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
+
+	child->pgid = parent->pgid;
+	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
 
@@ -794,8 +805,8 @@ int sys_fork(struct iregs* iregs) {
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
-	child->sig_mask     = parent->sig_mask;
-	child->sigsusp      = parent->sigsusp;
+	child->sig_mask	    = parent->sig_mask;
+	child->sigsusp	    = parent->sigsusp;
 	child->sigsusp_mask = parent->sigsusp_mask;
 
 	child->ruid    = parent->ruid;
@@ -806,6 +817,9 @@ int sys_fork(struct iregs* iregs) {
 	child->sgid    = parent->sgid;
 	child->ngroups = parent->ngroups;
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
+
+	child->pgid = parent->pgid;
+	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
 
@@ -1189,19 +1203,65 @@ static void signal_post_locked(proc_t* proc, int sig) {
 	proc->sig_pending |= (1U << sig);
 }
 
+static int kill_match(proc_t* self, proc_t* target, pid_t pid) {
+	if(pid > 0) return target->pid == pid;
+	if(pid == 0) return self != NULL && target->pgid == self->pgid;
+	if(pid == -1) return target != self && target->pid != 1;
+
+	return target->pgid == -pid;
+}
+
 int sys_kill(pid_t pid, int sig) {
+	proc_t*	     self = proc_current();
 	proc_t*	     target;
 	intr_flags_t flags;
 	int	     found;
-	int	     stopped;
 
 	if(sig < 0 || sig >= NSIG) return -EINVAL;
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 
-	found	= 0;
-	stopped = 0;
-	target	= NULL;
+	found = 0;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(!kill_match(self, target, pid)) continue;
+
+		found = 1;
+
+		if(sig != 0) signal_post_locked(target, sig);
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(!found) return -ESRCH;
+
+	if(sig != 0) {
+		for(target = proc_list; target != NULL; target = target->next) {
+			if(!kill_match(self, target, pid)) continue;
+			if(target->thread == NULL) continue;
+
+			waiter_wakeup(&target->sigwait);
+			waiter_wakeup(&target->stopwait);
+			sched_wakeup(target->thread);
+		}
+	}
+
+	return 0;
+}
+
+int sys_setpgid(pid_t pid, pid_t pgid) {
+	proc_t*	     self = proc_current();
+	proc_t*	     target;
+	intr_flags_t flags;
+	int	     found;
+
+	if(self == NULL) return -ESRCH;
+	if(pgid < 0) return -EINVAL;
+	if(pid == 0) pid = self->pid;
+	if(pgid == 0) pgid = pid;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	found = 0;
 	for(target = proc_list; target != NULL; target = target->next) {
 		if(target->pid == pid) {
 			found = 1;
@@ -1209,20 +1269,81 @@ int sys_kill(pid_t pid, int sig) {
 		}
 	}
 
-	if(found && sig != 0) {
-		stopped = target->state == PROC_STOPPED;
-		signal_post_locked(target, sig);
+	if(!found) {
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+		return -ESRCH;
+	}
+
+	if(target != self && (target->parent != self || target->pgid != self->pgid)) {
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+		return -EPERM;
+	}
+
+	target->pgid = pgid;
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return 0;
+}
+
+int sys_getpgid(pid_t pid) {
+	proc_t*	     self = proc_current();
+	proc_t*	     target;
+	intr_flags_t flags;
+	pid_t	     pgid;
+
+	if(self == NULL) return -ESRCH;
+	if(pid == 0) return self->pgid;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	pgid = -1;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(target->pid == pid) {
+			pgid = target->pgid;
+			break;
+		}
 	}
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
-	if(found && sig != 0 && target->thread != NULL) {
-		waiter_wakeup(&target->sigwait);
-		if(stopped) waiter_wakeup(&target->stopwait);
-		sched_wakeup(target->thread);
-	}
+	if(pgid < 0) return -ESRCH;
 
-	if(!found) return -ESRCH;
+	return pgid;
+}
+
+int sys_getrlimit(int resource, struct rlimit* rlp) {
+	proc_t* proc = proc_current();
+	int	error;
+
+	if(proc == NULL) return -ESRCH;
+	if(resource < 0 || resource >= RLIM_NLIMITS) return -EINVAL;
+	if(rlp == NULL) return -EFAULT;
+
+	error = copyout(rlp, &proc->rlimit[resource], sizeof(*rlp));
+	if(error) return -error;
+
+	return 0;
+}
+
+int sys_setrlimit(int resource, const struct rlimit* rlp) {
+	proc_t*	      proc = proc_current();
+	struct rlimit lim;
+	int	      error;
+
+	if(proc == NULL) return -ESRCH;
+	if(resource < 0 || resource >= RLIM_NLIMITS) return -EINVAL;
+	if(rlp == NULL) return -EFAULT;
+
+	error = copyin(&lim, rlp, sizeof(lim));
+	if(error) return -error;
+
+	if(lim.rlim_cur < 0 || lim.rlim_max < 0) return -EINVAL;
+	if(lim.rlim_cur > lim.rlim_max) return -EINVAL;
+
+	if(lim.rlim_max > proc->rlimit[resource].rlim_max && proc->euid != 0) return -EPERM;
+
+	proc->rlimit[resource] = lim;
 
 	return 0;
 }
@@ -1242,6 +1363,29 @@ void proc_post_signal(proc_t* proc, int sig) {
 
 	waiter_wakeup(&proc->sigwait);
 	if(stopped) waiter_wakeup(&proc->stopwait);
+}
+
+void proc_post_signal_group(pid_t pgid, int sig) {
+	proc_t*	     target;
+	intr_flags_t flags;
+
+	if(sig <= 0 || sig >= NSIG) return;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(target->pgid == pgid) signal_post_locked(target, sig);
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(target->pgid != pgid || target->thread == NULL) continue;
+
+		waiter_wakeup(&target->sigwait);
+		waiter_wakeup(&target->stopwait);
+		sched_wakeup(target->thread);
+	}
 }
 
 static void proc_exit_signal(int sig) {

@@ -30,6 +30,20 @@ int tcsetattr(int fd, int action, const struct termios* tp) {
 	return ioctl(fd, cmd, tp);
 }
 
+pid_t tcgetpgrp(int fd) {
+	pid_t pgrp;
+	int   r;
+
+	r = ioctl(fd, TIOCGPGRP, &pgrp);
+	if(r < 0) return -1;
+
+	return pgrp;
+}
+
+int tcsetpgrp(int fd, pid_t pgrp) {
+	return ioctl(fd, TIOCSPGRP, &pgrp);
+}
+
 speed_t cfgetispeed(const struct termios* tp) {
 	return tp->c_ispeed;
 }
