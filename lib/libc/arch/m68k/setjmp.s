@@ -27,3 +27,8 @@ longjmp:
 	movel	%a1,%sp
 	movel	48(%a0),%a0
 	jmp	(%a0)
+
+.globl	_setjmp
+.globl	_longjmp
+.set	_setjmp, setjmp
+.set	_longjmp, longjmp

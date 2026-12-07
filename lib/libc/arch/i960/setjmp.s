@@ -37,3 +37,8 @@ _longjmp:
 	st r5, 8(r6)
 	mov r4, pfp
 	ret
+
+.global __setjmp
+.global __longjmp
+.set __setjmp, _setjmp
+.set __longjmp, _longjmp
