@@ -59,7 +59,7 @@ main(int argc, char **argv)
 	int space = 0;
 	int print_mask = 0;
 
-	while ((c = getopt(argc,argv,"amnprsv")) != -1) {
+	while ((c = getopt(argc,argv,"amnrsv")) != -1) {
 		switch (c) {
 		case 'a':
 			print_mask |= PRINT_ALL;
@@ -128,6 +128,6 @@ main(int argc, char **argv)
 static void
 usage(void)
 {
-	fprintf(stderr, "usage: uname [-amnprsv]\n");
+	fprintf(stderr, "usage: uname [-amprsv]\n");
 	exit(EXIT_FAILURE);
 }
