@@ -5,6 +5,8 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/times.h>
+#include <sys/osinfo.h>
+#include <sys/utsname.h>
 #include <machine/syscall.h>
 
 #include <stddef.h>
@@ -162,6 +164,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_getrlimit((int)args->arg1, (struct rlimit*)args->arg2);
 	case SYS_setrlimit:
 		return sys_setrlimit((int)args->arg1, (const struct rlimit*)args->arg2);
+	case SYS_uname:
+		return sys_uname((struct utsname*)args->arg1);
 	default:
 		return -ENOSYS;
 	}
@@ -176,3 +180,19 @@ void syscall_dispatch(struct iregs* iregs) {
 
 	if(args.number != SYS_sigreturn) signal_deliver(iregs);
 }
+
+#define PRINT(x, y) snprintf((x), sizeof((x)), (y))
+int sys_uname(struct utsname* buf) {
+	struct utsname tmp;
+
+	PRINT(tmp.sysname, "Marc");
+	PRINT(tmp.nodename, "Amnesiac"); /* TODO */
+	PRINT(tmp.release, os_version);
+	PRINT(tmp.version, os_version);
+	PRINT(tmp.machine, os_machine);
+
+	copyout(buf, &tmp, sizeof(tmp));
+
+	return 0;
+}
+#undef PRINT

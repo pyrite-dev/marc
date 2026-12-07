@@ -71,6 +71,7 @@
 #define SYS_getpgid	64
 #define SYS_getrlimit	65
 #define SYS_setrlimit	66
+#define SYS_uname	67
 
 #define HALLOC_UNIT 4096
 

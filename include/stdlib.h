@@ -5,6 +5,9 @@
 
 #include <stddef.h>
 
+#define EXIT_SUCCESS 0
+#define EXIT_FAILURE 1
+
 typedef void* (*libc_malloc_t)(size_t size);
 typedef void* (*libc_realloc_t)(void* ptr, size_t size);
 typedef void (*libc_free_t)(void* ptr);
