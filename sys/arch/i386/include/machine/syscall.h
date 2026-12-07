@@ -1,0 +1,8 @@
+#ifndef __MACHINE_SYSCALL_H__
+#define __MACHINE_SYSCALL_H__
+
+#undef SYSCALL_VECTOR
+
+#define I386_SYSCALL_VECTOR 0x80
+
+#endif

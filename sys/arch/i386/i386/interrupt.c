@@ -1,0 +1,210 @@
+#include <sys/interrupt.h>
+#include <sys/io.h>
+
+#include <machine/pmap.h>
+#include <machine/regs.h>
+
+#include <string.h>
+
+#define IDT_VECTORS   256
+#define PIC_IRQ_BASE  0x20
+#define SYSCALL_GATE  0x80
+#define GATE_INTR_32  0x8e /* present, ring 0, 32-bit interrupt gate */
+#define GATE_USER_32  0xee /* present, ring 3, 32-bit interrupt gate */
+
+struct i386_desc {
+	unsigned short limit_lo;
+	unsigned short base_lo;
+	unsigned char  base_mid;
+	unsigned char  access;
+	unsigned char  flags_limit_hi;
+	unsigned char  base_hi;
+} __packed;
+
+struct i386_gate {
+	unsigned short offset_lo;
+	unsigned short selector;
+	unsigned char  zero;
+	unsigned char  access;
+	unsigned short offset_hi;
+} __packed;
+
+struct i386_tss {
+	unsigned int link;
+	unsigned int esp0;
+	unsigned int ss0;
+	unsigned int esp1;
+	unsigned int ss1;
+	unsigned int esp2;
+	unsigned int ss2;
+	unsigned int cr3;
+	unsigned int eip;
+	unsigned int eflags;
+	unsigned int eax;
+	unsigned int ecx;
+	unsigned int edx;
+	unsigned int ebx;
+	unsigned int esp;
+	unsigned int ebp;
+	unsigned int esi;
+	unsigned int edi;
+	unsigned int es;
+	unsigned int cs;
+	unsigned int ss;
+	unsigned int ds;
+	unsigned int fs;
+	unsigned int gs;
+	unsigned int ldt;
+	unsigned int trap;
+	unsigned int iomap;
+} __packed;
+
+static unsigned long long i386_gdt[6];
+static struct i386_gate	  i386_idt[IDT_VECTORS];
+static struct i386_tss	  i386_tss;
+
+extern void* i386_idt_stubs[IDT_VECTORS];
+extern void  _syscall_entry(void);
+extern char  _int_stack[]; /* trap.s, 4096 bytes */
+#define INT_STACK_TOP ((unsigned int)_int_stack + 4096)
+
+static unsigned long long i386_seg_desc(unsigned int base, unsigned int limit, unsigned char access) {
+	unsigned long long d = 0;
+
+	d |= (unsigned long long)(limit & 0xffff);
+	d |= (unsigned long long)(base & 0xffffff) << 16;
+	d |= (unsigned long long)access << 40;
+	d |= (unsigned long long)((limit >> 16) & 0xf) << 48;
+	d |= (unsigned long long)0xc << 52;
+	d |= (unsigned long long)(base >> 24) << 56;
+
+	return d;
+}
+
+static unsigned long long i386_tss_desc(unsigned int base, unsigned int limit) {
+	unsigned long long d = 0;
+
+	d |= (unsigned long long)(limit & 0xffff);
+	d |= (unsigned long long)(base & 0xffffff) << 16;
+	d |= (unsigned long long)0x89 << 40;
+	d |= (unsigned long long)((limit >> 16) & 0xf) << 48;
+	d |= (unsigned long long)(base >> 24) << 56;
+
+	return d;
+}
+
+static void i386_set_gate(unsigned int vector, void (*handler)(void), unsigned char access) {
+	unsigned int offset = (unsigned int)handler;
+
+	i386_idt[vector].offset_lo = offset & 0xffff;
+	i386_idt[vector].selector  = I386_SEG_KCODE;
+	i386_idt[vector].zero	   = 0;
+	i386_idt[vector].access	   = access;
+	i386_idt[vector].offset_hi = (offset >> 16) & 0xffff;
+}
+
+static void i386_pic_init(void) {
+	outb(0x20, 0x11);
+	outb(0xa0, 0x11);
+	outb(0x21, PIC_IRQ_BASE);
+	outb(0xa1, PIC_IRQ_BASE + 8);
+	outb(0x21, 0x04);
+	outb(0xa1, 0x02);
+	outb(0x21, 0x01);
+	outb(0xa1, 0x01);
+	outb(0x21, 0x00);
+	outb(0xa1, 0x00);
+}
+
+void _intr_init(void) {
+	struct {
+		unsigned short limit;
+		unsigned int   base;
+	} __packed desc;
+	int i;
+
+	pmap_bootstrap();
+
+	i386_gdt[0] = 0;						 /* null */
+	i386_gdt[1] = i386_seg_desc(0, 0xfffff, 0x9a);			 /* kernel code */
+	i386_gdt[2] = i386_seg_desc(0, 0xfffff, 0x92);			 /* kernel data */
+	i386_gdt[3] = i386_seg_desc(0, 0xfffff, 0xfa);			 /* user code */
+	i386_gdt[4] = i386_seg_desc(0, 0xfffff, 0xf2);			 /* user data */
+	i386_gdt[5] = i386_tss_desc((unsigned int)&i386_tss, sizeof(i386_tss) - 1);
+
+	memset(&i386_tss, 0, sizeof(i386_tss));
+	i386_tss.esp0  = INT_STACK_TOP;
+	i386_tss.ss0   = I386_SEG_KDATA;
+	i386_tss.iomap = sizeof(i386_tss);
+
+	desc.limit = sizeof(i386_gdt) - 1;
+	desc.base  = (unsigned int)i386_gdt;
+
+	__asm__ __volatile__("lgdt %0" ::"m"(desc));
+
+	__asm__ __volatile__(
+	    "movw %w0, %%ds\n\t"
+	    "movw %w0, %%es\n\t"
+	    "movw %w0, %%ss\n\t"
+	    "ljmp $%c1, $1f\n\t"
+	    "1:\n\t"
+	    "ltr %w2"
+	    :
+	    : "r"((unsigned short)I386_SEG_KDATA), "i"(I386_SEG_KCODE), "r"((unsigned short)I386_SEG_TSS)
+	    : "memory");
+
+	for(i = 0; i < IDT_VECTORS; i++) i386_set_gate(i, (void (*)(void))i386_idt_stubs[i], GATE_INTR_32);
+
+	i386_set_gate(SYSCALL_GATE, _syscall_entry, GATE_USER_32);
+
+	desc.limit = sizeof(i386_idt) - 1;
+	desc.base  = (unsigned int)i386_idt;
+
+	__asm__ __volatile__("lidt %0" ::"m"(desc));
+
+	i386_pic_init();
+
+	__asm__ __volatile__("sti");
+}
+
+void _intr_set(unsigned int vector, intr_raw_handler_t handler) {
+	if(vector >= IDT_VECTORS) return;
+
+	i386_set_gate(vector, (void (*)(void))handler, GATE_INTR_32);
+}
+
+unsigned char inb(unsigned short port) {
+	unsigned char value;
+
+	__asm__ __volatile__("inb %w1, %b0" : "=a"(value) : "Nd"(port));
+
+	return value;
+}
+
+unsigned short inw(unsigned short port) {
+	unsigned short value;
+
+	__asm__ __volatile__("inw %w1, %w0" : "=a"(value) : "Nd"(port));
+
+	return value;
+}
+
+unsigned int inl(unsigned short port) {
+	unsigned int value;
+
+	__asm__ __volatile__("inl %w1, %0" : "=a"(value) : "Nd"(port));
+
+	return value;
+}
+
+void outb(unsigned short port, unsigned char value) {
+	__asm__ __volatile__("outb %b0, %w1" ::"a"(value), "Nd"(port));
+}
+
+void outw(unsigned short port, unsigned short value) {
+	__asm__ __volatile__("outw %w0, %w1" ::"a"(value), "Nd"(port));
+}
+
+void outl(unsigned short port, unsigned int value) {
+	__asm__ __volatile__("outl %0, %w1" ::"a"(value), "Nd"(port));
+}

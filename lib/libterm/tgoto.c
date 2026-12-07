@@ -29,6 +29,8 @@
 
 #include <term.h>
 
+#include <string.h>
+
 #define CTRL(c) ((c) & 037)
 
 #define MAXRETURNSIZE 64

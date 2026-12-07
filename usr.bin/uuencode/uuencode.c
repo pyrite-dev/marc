@@ -39,6 +39,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <stdlib.h>
+
+int  encode (void);
+int  usage (void);
 
 int
 main(int argc, char *argv[])

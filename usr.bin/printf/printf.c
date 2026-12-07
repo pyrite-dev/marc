@@ -38,6 +38,7 @@
 #include <stdio.h>
 #endif
 #include <stdlib.h>
+#include <unistd.h>
 #include <string.h>
 
 /*
@@ -80,12 +81,10 @@ static char **gargv;
 
 int
 #ifdef BUILTIN
-progprintf(argc, argv)
+progprintf(int argc, char* argv[])
 #else
-main(argc, argv)
+main(int argc, char* argv[])
 #endif
-	int argc;
-	char *argv[];
 {
 	extern int optind;
 	static char *skip1, *skip2;
