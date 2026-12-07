@@ -12,7 +12,8 @@
 
 #ifdef ALLOW_GDT
 
-void gdt_()
+void 
+gdt_ (void)
 {
     /* Initialized data */
 

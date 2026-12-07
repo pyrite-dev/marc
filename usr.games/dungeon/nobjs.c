@@ -9,11 +9,10 @@
 #include "funcs.h"
 #include "vars.h"
 
-static logical mirpan_ P((integer, logical));
+static logical mirpan_ (integer, logical);
 
-logical nobjs_(ri, arg)
-integer ri;
-integer arg;
+logical 
+nobjs_ (integer ri, integer arg)
 {
     /* System generated locals */
     integer i__1, i__2;
@@ -855,9 +854,8 @@ L21200:
 
 /* DECLARATIONS */
 
-static logical mirpan_(st, pnf)
-integer st;
-logical pnf;
+static logical 
+mirpan_ (integer st, logical pnf)
 {
     /* System generated locals */
     integer i__1;

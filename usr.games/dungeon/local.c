@@ -66,7 +66,8 @@ logical protected()
 #define WIZARDID (0)
 #endif
 
-logical wizard()
+logical 
+wizard (void)
 {
 #ifdef __AMOS__
     if (jobidx()->jobusr == 0x102)

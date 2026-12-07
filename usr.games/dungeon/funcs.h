@@ -3,36 +3,8 @@
 #ifndef FUNCS_H
 #define FUNCS_H
 
-/* If __STDC__ is not defined, don't use function prototypes, void, or
- * const.
- */
-
-#ifdef __STDC__
-#define P(x) x
-#else
-#define P(x) ()
-#define void int
-#define const
-#endif
-
-/* Try to guess whether we need "rb" to open files in binary mode.
- * If this is unix, it doesn't matter.  Otherwise, assume that if
- * __STDC__ is defined we can use "rb".  Otherwise, assume that we
- * had better use "r" or fopen will fail.
- */
-
-#ifdef unix
-#define BINREAD "r"
-#define BINWRITE "w"
-#else /* ! unix */
-#ifdef __STDC__
 #define BINREAD "rb"
 #define BINWRITE "wb"
-#else /* ! __STDC__ */
-#define BINREAD "r"
-#define BINWRITE "w"
-#endif /* ! __STDC__ */
-#endif /* ! unix */
 
 typedef int integer;
 typedef int logical;
@@ -45,91 +17,91 @@ typedef int logical;
 #define max(a,b) ((a) >= (b) ? (a) : (b))
 
 extern logical
-	protected P((void)),
-	wizard P((void));
+	protected (void),
+	wizard (void);
 
 extern void
-	more_init P((void)),
-	more_output P((const char *)),
-	more_input P((void));
+	more_init (void),
+	more_output (const char *),
+	more_input (void);
 
 extern void
-	bug_ P((integer, integer)),
-	cevapp_ P((integer)),
-	cpgoto_ P((integer)),
-	cpinfo_ P((integer, integer)),
-	encryp_ P((const char *, char *)),
-	exit_ P((void)),
-	fightd_ P((void)),
-	game_ P((void)),
-	gdt_ P((void)),
-	gttime_ P((integer *)),
-	invent_ P((integer)),
-	itime_ P((integer *, integer *, integer *)), 
-	jigsup_ P((integer)),
-	newsta_ P((integer, integer, integer, integer, integer)),
-	orphan_ P((integer, integer, integer, integer, integer)),
-	princo_ P((integer, integer)),
-	princr_ P((logical, integer)),
-	rdline_ P((char *, integer)),
-	rspeak_ P((integer)),
-	rspsb2_ P((integer, integer, integer)),
-	rspsub_ P((integer, integer)),
-	rstrgm_ P((void)),
-	savegm_ P((void)),
-	score_ P((logical)),
-	scrupd_ P((integer)),
-	swordd_ P((void)),
-	thiefd_ P((void)),
-	valuac_ P((integer));
+	bug_ (integer, integer),
+	cevapp_ (integer),
+	cpgoto_ (integer),
+	cpinfo_ (integer, integer),
+	encryp_ (const char *, char *),
+	exit_ (void),
+	fightd_ (void),
+	game_ (void),
+	gdt_ (void),
+	gttime_ (integer *),
+	invent_ (integer),
+	itime_ (integer *, integer *, integer *), 
+	jigsup_ (integer),
+	newsta_ (integer, integer, integer, integer, integer),
+	orphan_ (integer, integer, integer, integer, integer),
+	princo_ (integer, integer),
+	princr_ (logical, integer),
+	rdline_ (char *, integer),
+	rspeak_ (integer),
+	rspsb2_ (integer, integer, integer),
+	rspsub_ (integer, integer),
+	rstrgm_ (void),
+	savegm_ (void),
+	score_ (logical),
+	scrupd_ (integer),
+	swordd_ (void),
+	thiefd_ (void),
+	valuac_ (integer);
 extern integer
-	blow_ P((integer, integer, integer, logical, integer)),
-	fights_ P((integer, logical)),
-	fwim_ P((integer, integer, integer, integer, integer, logical)),
-	getobj_ P((integer, integer, integer)),
-	schlst_ P((integer, integer, integer, integer,  integer, integer)),
-	mrhere_ P((integer)),
-	oactor_ P((integer)),
-	rnd_ P((integer)),
-	robadv_ P((integer, integer, integer, integer)), 
-	robrm_ P((integer, integer, integer, integer, integer)),
-	sparse_ P((const integer *, integer, logical)),
-	vilstr_ P((integer)),
-	weight_ P((integer, integer, integer));
+	blow_ (integer, integer, integer, logical, integer),
+	fights_ (integer, logical),
+	fwim_ (integer, integer, integer, integer, integer, logical),
+	getobj_ (integer, integer, integer),
+	schlst_ (integer, integer, integer, integer,  integer, integer),
+	mrhere_ (integer),
+	oactor_ (integer),
+	rnd_ (integer),
+	robadv_ (integer, integer, integer, integer), 
+	robrm_ (integer, integer, integer, integer, integer),
+	sparse_ (const integer *, integer, logical),
+	vilstr_ (integer),
+	weight_ (integer, integer, integer);
 extern logical
-	aappli_ P((integer)),
-	ballop_ P((integer)),
-	clockd_ P((void)),
-	cyclop_ P((integer)),
-	drop_ P((logical)),
-	findxt_ P((integer, integer)),
-	ghere_ P((integer, integer)),
-	init_ P((void)),
-	lightp_ P((integer)),
-	lit_ P((integer)),
-	moveto_ P((integer, integer)),
-	nobjs_ P((integer, integer)),
-	oappli_ P((integer, integer)),
-	objact_ P((void)),
-	opncls_ P((integer, integer, integer)),
-	parse_ P((char *, logical)),
-	prob_ P((integer, integer)),
-	put_ P((logical)),
-	rappli_ P((integer)),
-	rappl1_ P((integer)),
-	rappl2_ P((integer)),
-	rmdesc_ P((integer)),
-	sobjs_ P((integer, integer)),
-	sverbs_ P((integer)),
-	synmch_ P((void)),
-	take_ P((logical)),
-	thiefp_ P((integer)),
-	trollp_ P((integer)),
-	qempty_ P((integer)),
-	qhere_ P((integer, integer)),
-	vappli_ P((integer)),
-	walk_ P((void)),
-	winnin_ P((integer, integer)),
-	yesno_ P((integer, integer, integer));
+	aappli_ (integer),
+	ballop_ (integer),
+	clockd_ (void),
+	cyclop_ (integer),
+	drop_ (logical),
+	findxt_ (integer, integer),
+	ghere_ (integer, integer),
+	init_ (void),
+	lightp_ (integer),
+	lit_ (integer),
+	moveto_ (integer, integer),
+	nobjs_ (integer, integer),
+	oappli_ (integer, integer),
+	objact_ (void),
+	opncls_ (integer, integer, integer),
+	parse_ (char *, logical),
+	prob_ (integer, integer),
+	put_ (logical),
+	rappli_ (integer),
+	rappl1_ (integer),
+	rappl2_ (integer),
+	rmdesc_ (integer),
+	sobjs_ (integer, integer),
+	sverbs_ (integer),
+	synmch_ (void),
+	take_ (logical),
+	thiefp_ (integer),
+	trollp_ (integer),
+	qempty_ (integer),
+	qhere_ (integer, integer),
+	vappli_ (integer),
+	walk_ (void),
+	winnin_ (integer, integer),
+	yesno_ (integer, integer, integer);
 
 #endif

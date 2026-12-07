@@ -2,7 +2,11 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-long ftell(FILE* stream){
+#include "_stdio.h"
+
+long ftell(FILE* stream) {
+	long pos;
+
 	if(stream == NULL) return -1;
 
 	_stdio_init();
@@ -13,5 +17,13 @@ long ftell(FILE* stream){
 		return -1;
 	}
 
-	return lseek(stream->fd, 0, SEEK_CUR);
+	pos = lseek(stream->fd, 0, SEEK_CUR);
+
+	if(pos < 0) return pos;
+
+	pos -= (long)(stream->buf_len - stream->buf_pos);
+
+	if(stream->ungot != EOF) pos -= 1;
+
+	return pos;
 }
