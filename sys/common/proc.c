@@ -6,6 +6,8 @@
 #include <sys/spinlock.h>
 #include <sys/types.h>
 #include <sys/uaccess.h>
+#include <sys/wait.h>
+#include <sys/resource.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -262,7 +264,7 @@ int sys_exit(int status) {
 	return 0;
 }
 
-static int wait_common(pid_t target, int* status) {
+static int wait_common(pid_t target, int* status, int options) {
 	proc_t*	     proc = proc_current();
 	proc_t*	     zombie;
 	proc_t**     link;
@@ -310,6 +312,11 @@ static int wait_common(pid_t target, int* status) {
 			return -ECHILD;
 		}
 
+		if(options & WNOHANG) {
+			spinlock_unlock_irqrestore(&proc_lock, flags);
+			return 0;
+		}
+
 		waiter_sleep(&proc->childwait, &proc_lock, flags);
 	}
 
@@ -329,13 +336,34 @@ static int wait_common(pid_t target, int* status) {
 }
 
 int sys_wait(int* status) {
-	return wait_common(-1, status);
+	return wait_common(-1, status, 0);
 }
 
 int sys_waitpid(pid_t pid, int* status, int options) {
 	if(pid == 0 || pid < -1) return -EINVAL;
 
-	return wait_common(pid, status);
+	return wait_common(pid, status, options);
+}
+
+static int wait_rusage(int r, struct rusage* rusage) {
+	if(r > 0 && rusage != NULL) {
+		struct rusage ru;
+
+		memset(&ru, 0, sizeof(ru));
+		copyout(rusage, &ru, sizeof(ru));
+	}
+
+	return r;
+}
+
+int sys_wait3(int* status, int options, struct rusage* rusage) {
+	return wait_rusage(wait_common(-1, status, options), rusage);
+}
+
+int sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage) {
+	if(pid == 0 || pid < -1) return -EINVAL;
+
+	return wait_rusage(wait_common(pid, status, options), rusage);
 }
 
 int sys_brk(void* addr) {

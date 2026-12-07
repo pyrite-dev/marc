@@ -1,0 +1,2 @@
+$(ROOT)/usr/games/dtextc.dat: $(TOP)/usr.games/dungeon/dtextc.dat
+	cp $(TOP)/usr.games/dungeon/dtextc.dat $@

@@ -146,6 +146,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_sigprocmask((int)args->arg1, (const sigset_t*)args->arg2, (sigset_t*)args->arg3);
 	case SYS_sigpending:
 		return sys_sigpending((sigset_t*)args->arg1);
+	case SYS_wait3:
+		return sys_wait3((int*)args->arg1, (int)args->arg2, (struct rusage*)args->arg3);
+	case SYS_wait4:
+		return sys_wait4((pid_t)args->arg1, (int*)args->arg2, (int)args->arg3, (struct rusage*)args->arg4);
 	default:
 		return -ENOSYS;
 	}

@@ -1,0 +1,1 @@
+TARGETS += $(ROOT)/usr/games/dtextc.dat
