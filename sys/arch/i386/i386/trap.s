@@ -1,8 +1,10 @@
 .extern i386_trap
+.extern sched_started
 .extern sched_tick
 .extern sched_preempt
 .extern syscall_dispatch
 .extern thread_current
+.extern thread_exit
 .extern ticks
 
 # struct iregs offsets
@@ -123,9 +125,13 @@ _syscall_entry:
 	pushl $128
 	TRAP_SAVE
 
+	sti
+
 	pushl %esp
 	call syscall_dispatch
 	addl $4, %esp
+
+	cli
 
 	jmp i386_trap_restore
 
@@ -135,11 +141,16 @@ _sched_intr:
 	TRAP_SAVE
 
 	incl ticks
+
+	cmpl $0, sched_started
+	je 1f
+
 	call sched_tick
 
 	pushl %esp
 	call sched_preempt
 	addl $4, %esp
+1:
 
 	movb $0x20, %al
 	outb %al, $0x20
@@ -205,6 +216,12 @@ i386_trap_restore:
 	popal
 	addl $8, %esp			# skip ds/es
 	iret
+
+.global _thread_kernel_exit
+_thread_kernel_exit:
+	call thread_exit
+1:
+	jmp 1b
 
 .altmacro
 

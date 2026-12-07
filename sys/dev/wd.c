@@ -81,8 +81,8 @@ static int wd_transfer(struct disk* disk, unsigned int sector, void* data_, int 
 		for(i = 0; i < 512; i += 2) {
 			unsigned short n = bus_space_read16(&softc->wdc->space, WD_DR);
 
-			data[i + 0] = (n >> 8) & 0xff;
-			data[i + 1] = (n >> 0) & 0xff;
+			data[i + 0] = (n >> 0) & 0xff;
+			data[i + 1] = (n >> 8) & 0xff;
 		}
 		spinlock_unlock(&softc->wdc->lock);
 
@@ -90,7 +90,7 @@ static int wd_transfer(struct disk* disk, unsigned int sector, void* data_, int 
 	}
 
 	for(i = 0; i < 512; i += 2) {
-		unsigned short n = ((unsigned short)data[i + 0] << 8) | data[i + 1];
+		unsigned short n = ((unsigned short)data[i + 1] << 8) | data[i + 0];
 
 		bus_space_write16(&softc->wdc->space, WD_DR, n);
 	}
