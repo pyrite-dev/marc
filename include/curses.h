@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <sys/types.h>
+#include <sys/cdefs.h>
 
 /*
  * The following #defines and #includes are present for backward
@@ -229,6 +230,8 @@ extern char* ttytype; /* Full name of current terminal. */
 #define winch(w) \
 	((w)->lines[(w)->cury]->line[(w)->curx].ch & 0177)
 
+__BEGIN_EXTERN_C__
+
 /* Public function prototypes. */
 int	box(WINDOW*, int, int);
 int	cbreak(void);
@@ -322,6 +325,8 @@ extern int __pfast;
 extern int __rawmode;
 extern int __noqch;
 #endif
+
+__END_EXTERN_C__
 
 /* Termcap functions. */
 #include <term.h>

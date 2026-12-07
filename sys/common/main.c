@@ -12,26 +12,11 @@
 
 #include <sys/major.h>
 
-#include <fcntl.h>
 #include <unistd.h>
-#include <errno.h>
-#include <string.h>
-#include <stdio.h>
-#include <sys/wait.h>
 
 static void proc_main(void* arg) {
-	char* argv[] = {"/bin/sh", NULL};
-	int   fd     = open("/dev/tty1", O_RDWR, 0);
-	if(fd >= 0 && vfork() == 0) {
-		if(fd != 0) dup2(fd, 0);
-		dup2(0, 1);
-		dup2(0, 2);
-		if(fd > 2) close(fd);
-
-		execve("/bin/sh", argv, NULL);
-		_exit(0);
-	}
-	execve("/bin/sh", argv, NULL);
+	char* init_argv[] = {"/sbin/init", NULL};
+	execve(init_argv[0], init_argv, NULL);
 }
 
 void kmain(void) {

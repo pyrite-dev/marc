@@ -31,6 +31,7 @@ compile:
 depend:
 	mkdir -p compile/lib
 	mkdir -p compile/bin
+	mkdir -p compile/sbin
 	mkdir -p compile/usr/bin
 	mkdir -p compile/usr/sbin
 	mkdir -p compile/usr/games
@@ -41,6 +42,7 @@ depend:
 	done
 	cd compile/usr/obj && $(INHERIT) $(MAKE) include
 	$(INHERIT) ./tools/mkmake.sh bin
+	$(INHERIT) ./tools/mkmake.sh sbin
 	$(INHERIT) ./tools/mkmake.sh usr.bin
 	$(INHERIT) ./tools/mkmake.sh usr.sbin
 	$(INHERIT) ./tools/mkmake.sh usr.games
