@@ -8,16 +8,16 @@
 #include <stddef.h>
 #include <string.h>
 
-const int _exec_elf_machine = 11; /* EM_386 */
+const int _exec_elf_machine = 3; /* EM_386 */
 
 #define R_386_NONE  0
 #define R_386_32    1
-#define R_386_16    2
-#define R_386_8     3
-#define R_386_PC32  4
-#define R_386_PLT32 5
-#define R_386_PC16  10
-#define R_386_PC8   11
+#define R_386_PC32  2
+#define R_386_PLT32 4
+#define R_386_16    20
+#define R_386_PC16  21
+#define R_386_8     22
+#define R_386_PC8   23
 
 int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t P, paddr_t S, paddr_t addend, int rela) {
 	(void)bias;

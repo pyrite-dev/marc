@@ -31,8 +31,8 @@ _start:
 	movl %eax, __progname
 
 	pushl 12(%esp)			# envp
-	pushl 8(%esp)			# argv (esp moved by the push)
-	pushl 8(%esp)			# argc (esp moved again)
+	pushl 12(%esp)			# argv (now 4 higher: esp moved)
+	pushl 12(%esp)			# argc (now 8 higher: esp moved)
 	call main
 	addl $12, %esp
 

@@ -8,7 +8,7 @@
 
 #define KERNEL_STACK_SIZE 8192
 
-extern void _thread_user_exit(void);
+extern void _thread_kernel_exit(void);
 
 int _thread_init(thread_t* thread) {
 	unsigned int base;
@@ -35,19 +35,19 @@ int _thread_init(thread_t* thread) {
 
 	sp = top - 8;
 
-	((unsigned int*)sp)[0] = (unsigned int)_thread_user_exit; /* return address */
-	((unsigned int*)sp)[1] = (unsigned int)thread->arg;	  /* argument */
+	((unsigned int*)sp)[0] = (unsigned int)_thread_kernel_exit; /* return address */
+	((unsigned int*)sp)[1] = (unsigned int)thread;		    /* thread_start's argument */
 
 	memset(&thread->context, 0, sizeof(thread->context));
 
 	thread->context.usp    = sp;
-	thread->context.esp    = ktop;
+	thread->context.esp    = sp;
 	thread->context.ktop   = ktop;
-	thread->context.eip    = (unsigned int)thread->entry;
-	thread->context.cs     = I386_SEG_UCODE;
-	thread->context.ss     = I386_SEG_UDATA;
-	thread->context.ds     = I386_SEG_UDATA;
-	thread->context.es     = I386_SEG_UDATA;
+	thread->context.eip    = (unsigned int)thread_start;
+	thread->context.cs     = I386_SEG_KCODE;
+	thread->context.ss     = I386_SEG_KDATA;
+	thread->context.ds     = I386_SEG_KDATA;
+	thread->context.es     = I386_SEG_KDATA;
 	thread->context.eflags = 0x202; /* interrupts enabled */
 
 	thread->kstack_base = (void*)kstack;
@@ -59,6 +59,8 @@ int _thread_init(thread_t* thread) {
 void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval) {
 	*ctx	   = *iregs;
 	ctx->eax   = retval;
+
+	ctx->esp   = ctx->usp;
 }
 
 void _vfork_save(vfork_context_t* ctx, struct iregs* iregs) {
