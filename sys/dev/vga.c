@@ -132,6 +132,15 @@ static void vga_thread(void* arg) {
 static int vga_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct vga_softc* softc;
 	int		  i;
+	int save, ok;
+
+	outb(0x3d4, 0x0f);
+	save = inb(0x3d5);
+	outb(0x3d5, 0xa5);
+	ok = (inb(0x3d5) == 0xa5);
+	outb(0x3d5, save);
+
+	if(!ok) return -1;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
