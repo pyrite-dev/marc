@@ -3,6 +3,12 @@
 machine	i386
 ident	GENERIC
 
+makeoptions CFLAGS="-m32"
+
+makeoptions ASFLAGS="--32"
+
+makeoptions LDFLAGS="-m32"
+
 mainbus0	at root
 pit0		at mainbus0 port 0x40 irq 0
 ns0		at mainbus0 port 0x3f8 irq 4
