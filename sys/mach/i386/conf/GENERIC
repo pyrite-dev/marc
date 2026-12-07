@@ -4,7 +4,7 @@ machine	i386
 ident	GENERIC
 
 makeoptions CC="gcc"
-makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin"
+makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin -std=gnu90"
 
 makeoptions AS="as"
 makeoptions ASFLAGS="--32"
@@ -22,6 +22,7 @@ makeoptions CPPFLAGS=""
 
 mainbus0	at root
 pit0		at mainbus0 port 0x40 irq 0
+vga0	at mainbus0 addr 0xb8000
 ns0		at mainbus0 port 0x3f8 irq 4 clock 1843200
 wdc0		at mainbus0 port 0x1f0
 
