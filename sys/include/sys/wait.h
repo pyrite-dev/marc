@@ -6,10 +6,13 @@
 
 #define WIFEXITED(status)   (((status) & 0x7f) == 0)
 #define WEXITSTATUS(status) (((status) >> 8) & 0xff)
-#define WIFSIGNALED(status) (((status) & 0x7f) != 0)
+#define WIFSIGNALED(status) (((status) & 0x7f) != 0 && ((status) & 0x7f) != 0x7f)
 #define WTERMSIG(status)    ((status) & 0x7f)
+#define WIFSTOPPED(status)  (((status) & 0xff) == 0x7f)
+#define WSTOPSIG(status)    (((status) >> 8) & 0xff)
 
-#define WNOHANG 0x01
+#define WNOHANG	  0x01
+#define WUNTRACED 0x02
 
 struct rusage;
 

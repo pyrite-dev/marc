@@ -4,6 +4,7 @@
 #include <sys/file.h>
 #include <sys/sched.h>
 #include <sys/spinlock.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <sys/uaccess.h>
 #include <sys/wait.h>
@@ -46,6 +47,8 @@ static proc_t* proc_alloc(void) {
 
 	waiter_init(&proc->childwait);
 	waiter_init(&proc->vforkwait);
+	waiter_init(&proc->stopwait);
+	waiter_init(&proc->sigwait);
 
 	proc->state = PROC_ALIVE;
 	proc->umask = 022;
@@ -267,10 +270,12 @@ int sys_exit(int status) {
 static int wait_common(pid_t target, int* status, int options) {
 	proc_t*	     proc = proc_current();
 	proc_t*	     zombie;
+	proc_t*	     stopped;
 	proc_t**     link;
 	intr_flags_t flags;
 	pid_t	     pid;
 	int	     children;
+	int	     stopst;
 
 	if(proc == NULL) return -ECHILD;
 
@@ -281,6 +286,7 @@ static int wait_common(pid_t target, int* status, int options) {
 	for(;;) {
 		children = 0;
 		zombie	 = NULL;
+		stopped	 = NULL;
 
 		for(link = &proc_list; *link != NULL; link = &(*link)->next) {
 			proc_t* child = *link;
@@ -294,12 +300,26 @@ static int wait_common(pid_t target, int* status, int options) {
 				zombie = child;
 				break;
 			}
+
+			if(stopped == NULL && child->state == PROC_STOPPED && (options & WUNTRACED) && !child->stop_reported) stopped = child;
 		}
 
 		if(zombie != NULL) {
 			*link	     = zombie->next;
 			zombie->next = NULL;
 			break;
+		}
+
+		if(stopped != NULL) {
+			stopped->stop_reported = 1;
+			stopst		       = (stopped->stopsig << 8) | 0x7f;
+			pid		       = stopped->pid;
+
+			spinlock_unlock_irqrestore(&proc_lock, flags);
+
+			if(status != NULL) copyout(status, &stopst, sizeof(stopst));
+
+			return pid;
 		}
 
 		if(signal_pending_eintr(proc)) {
@@ -636,7 +656,9 @@ int sys_vfork(struct iregs* iregs) {
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
-	child->sig_mask = parent->sig_mask;
+	child->sig_mask     = parent->sig_mask;
+	child->sigsusp      = parent->sigsusp;
+	child->sigsusp_mask = parent->sigsusp_mask;
 
 	child->ruid    = parent->ruid;
 	child->euid    = parent->euid;
@@ -772,7 +794,9 @@ int sys_fork(struct iregs* iregs) {
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
-	child->sig_mask = parent->sig_mask;
+	child->sig_mask     = parent->sig_mask;
+	child->sigsusp      = parent->sigsusp;
+	child->sigsusp_mask = parent->sigsusp_mask;
 
 	child->ruid    = parent->ruid;
 	child->euid    = parent->euid;
@@ -1081,17 +1105,103 @@ int sys_sigpending(sigset_t* set) {
 	return copyout(set, &pending, sizeof(pending));
 }
 
+int sys_sigsuspend(const sigset_t* set) {
+	proc_t*	     proc;
+	sigset_t     kset;
+	sigset_t     old;
+	intr_flags_t flags;
+	int	     error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+	if(set == NULL) return -EINVAL;
+
+	error = copyin(&kset, set, sizeof(kset));
+	if(error) return error;
+
+	kset &= ~SIG_UNBLOCKABLE;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	old	       = proc->sig_mask;
+	proc->sig_mask = kset;
+
+	while(!signal_pending_eintr(proc)) waiter_sleep(&proc->sigwait, &proc_lock, flags);
+
+	proc->sigsusp_mask = old;
+	proc->sigsusp	   = 1;
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return -EINTR;
+}
+
+int sys_sleep(unsigned int seconds) {
+	proc_t*	      proc = proc_current();
+	unsigned long deadline;
+	unsigned long now;
+
+	if(proc == NULL) return -ESRCH;
+	if(seconds == 0 || hz == 0) return 0;
+
+	deadline = ticks + (unsigned long)seconds * (unsigned long)hz;
+
+	for(;;) {
+		if(signal_pending_eintr(proc)) break;
+
+		now = ticks;
+
+		if((long)(now - deadline) >= 0) return 0;
+
+		sched_sleep_until(deadline);
+	}
+
+	now = ticks;
+
+	if((long)(now - deadline) >= 0) return 0;
+
+	return (int)((deadline - now + (unsigned long)hz - 1) / (unsigned long)hz);
+}
+
+#define SIG_STOP_MASK ((1U << SIGSTOP) | (1U << SIGTSTP) | (1U << SIGTTIN) | (1U << SIGTTOU))
+
+static int signal_is_stop_default(int sig) {
+	switch(sig) {
+	case SIGSTOP:
+	case SIGTSTP:
+	case SIGTTIN:
+	case SIGTTOU:
+		return 1;
+	default:
+		return 0;
+	}
+}
+
+static void signal_post_locked(proc_t* proc, int sig) {
+	if(sig == SIGCONT) {
+		proc->sig_pending &= ~SIG_STOP_MASK;
+
+		if(proc->state == PROC_STOPPED) proc->state = PROC_ALIVE;
+	} else if(signal_is_stop_default(sig)) {
+		proc->sig_pending &= ~(1U << SIGCONT);
+	}
+
+	proc->sig_pending |= (1U << sig);
+}
+
 int sys_kill(pid_t pid, int sig) {
 	proc_t*	     target;
 	intr_flags_t flags;
 	int	     found;
+	int	     stopped;
 
 	if(sig < 0 || sig >= NSIG) return -EINVAL;
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 
-	found  = 0;
-	target = NULL;
+	found	= 0;
+	stopped = 0;
+	target	= NULL;
 	for(target = proc_list; target != NULL; target = target->next) {
 		if(target->pid == pid) {
 			found = 1;
@@ -1099,11 +1209,18 @@ int sys_kill(pid_t pid, int sig) {
 		}
 	}
 
-	if(found && sig != 0) target->sig_pending |= (1U << sig);
+	if(found && sig != 0) {
+		stopped = target->state == PROC_STOPPED;
+		signal_post_locked(target, sig);
+	}
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
-	if(found && sig != 0 && target->thread != NULL) sched_wakeup(target->thread);
+	if(found && sig != 0 && target->thread != NULL) {
+		waiter_wakeup(&target->sigwait);
+		if(stopped) waiter_wakeup(&target->stopwait);
+		sched_wakeup(target->thread);
+	}
 
 	if(!found) return -ESRCH;
 
@@ -1112,14 +1229,19 @@ int sys_kill(pid_t pid, int sig) {
 
 void proc_post_signal(proc_t* proc, int sig) {
 	intr_flags_t flags;
+	int	     stopped;
 
 	if(proc == NULL || sig <= 0 || sig >= NSIG) return;
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 
-	proc->sig_pending |= (1U << sig);
+	stopped = proc->state == PROC_STOPPED;
+	signal_post_locked(proc, sig);
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	waiter_wakeup(&proc->sigwait);
+	if(stopped) waiter_wakeup(&proc->stopwait);
 }
 
 static void proc_exit_signal(int sig) {
@@ -1130,6 +1252,38 @@ static void proc_exit_signal(int sig) {
 	if(proc != NULL) proc->sigdeath = sig;
 
 	proc_exit(0);
+}
+
+static void proc_stop(int sig) {
+	proc_t*	     proc = proc_current();
+	proc_t*	     parent;
+	intr_flags_t flags;
+	int	     kill;
+
+	if(proc == NULL) return;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	proc->state	    = PROC_STOPPED;
+	proc->stopsig	    = sig;
+	proc->stop_reported = 0;
+	parent		    = proc->parent;
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(parent != NULL) waiter_wakeup(&parent->childwait);
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	while(proc->state == PROC_STOPPED && !(proc->sig_pending & (1U << SIGKILL))) waiter_sleep(&proc->stopwait, &proc_lock, flags);
+
+	kill = (proc->sig_pending & (1U << SIGKILL)) != 0;
+
+	if(kill) proc->sig_pending &= ~(1U << SIGKILL);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(kill) proc_exit_signal(SIGKILL);
 }
 
 static int signal_is_fatal_default(int sig) {
@@ -1157,7 +1311,7 @@ static int signal_actionable(proc_t* proc, int sig) {
 
 	if(handler == SIG_IGN) return 0;
 
-	if(handler == SIG_DFL) return signal_is_fatal_default(sig);
+	if(handler == SIG_DFL) return signal_is_fatal_default(sig) || signal_is_stop_default(sig);
 
 	return 1;
 }
@@ -1170,7 +1324,7 @@ int signal_pending_eintr(proc_t* proc) {
 	for(sig = 1; sig < NSIG; sig++) {
 		if(!(proc->sig_pending & (1U << sig))) continue;
 
-		if(sig != SIGKILL && (proc->sig_mask & (1U << sig))) continue;
+		if(sig != SIGKILL && sig != SIGSTOP && (proc->sig_mask & (1U << sig))) continue;
 
 		if(signal_actionable(proc, sig)) return 1;
 	}
@@ -1190,7 +1344,7 @@ void signal_deliver(struct iregs* iregs) {
 	for(sig = 1; sig < NSIG; sig++) {
 		if(!(proc->sig_pending & (1U << sig))) continue;
 
-		if(sig != SIGKILL && (proc->sig_mask & (1U << sig))) continue;
+		if(sig != SIGKILL && sig != SIGSTOP && (proc->sig_mask & (1U << sig))) continue;
 
 		if(sig == SIGKILL) {
 			proc->sig_pending &= ~(1U << sig);
@@ -1205,6 +1359,12 @@ void signal_deliver(struct iregs* iregs) {
 		}
 
 		if(handler == SIG_DFL) {
+			if(signal_is_stop_default(sig)) {
+				proc->sig_pending &= ~(1U << sig);
+				proc_stop(sig);
+				continue;
+			}
+
 			if(!signal_is_fatal_default(sig)) {
 				proc->sig_pending &= ~(1U << sig);
 				continue;
@@ -1218,10 +1378,17 @@ void signal_deliver(struct iregs* iregs) {
 
 		if(_signal_deliver(iregs, sig, handler) != 0) {
 			proc->sig_pending |= (1U << sig);
+
+			if(proc->sigsusp) {
+				proc->sig_mask = proc->sigsusp_mask;
+				proc->sigsusp  = 0;
+			}
+
 			return;
 		}
 
-		proc->sigsave_mask = proc->sig_mask;
+		proc->sigsave_mask = proc->sigsusp ? proc->sigsusp_mask : proc->sig_mask;
+		proc->sigsusp	   = 0;
 		proc->sig_mask |= proc->sighand_mask[sig];
 		if(!(proc->sighand_flags[sig] & SA_NODEFER)) proc->sig_mask |= (1U << sig);
 
@@ -1232,6 +1399,11 @@ void signal_deliver(struct iregs* iregs) {
 		}
 
 		return;
+	}
+
+	if(proc->sigsusp) {
+		proc->sig_mask = proc->sigsusp_mask;
+		proc->sigsusp  = 0;
 	}
 }
 

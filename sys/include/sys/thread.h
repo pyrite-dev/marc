@@ -44,6 +44,9 @@ struct thread {
 
 	void*  kstack_base;
 	size_t kstack_size;
+
+	thread_t*     tnext;
+	unsigned long twhen;
 };
 
 __BEGIN_EXTERN_C__
