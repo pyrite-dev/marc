@@ -122,7 +122,7 @@ static char *_PC,
 	&LEFT_PARM,
 	/*	 RI					     */
 	&RIGHT_PARM,
-};
+    };
 
 static char* aoftspace;	   /* Address of _tspace for relocation */
 static char  tspace[2048]; /* Space for capability strings */

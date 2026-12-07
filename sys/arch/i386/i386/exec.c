@@ -16,7 +16,7 @@ const int _exec_elf_machine = 3; /* EM_386 */
 #define R_386_PLT32 4
 #define R_386_16    20
 #define R_386_PC16  21
-#define R_386_8     22
+#define R_386_8	    22
 #define R_386_PC8   23
 
 int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t P, paddr_t S, paddr_t addend, int rela) {

@@ -301,7 +301,7 @@ double x;
 		z	= x;
 		__LO(z) = 0;
 		r	= __ieee754_exp(-z * z - 0.5625) *
-		    __ieee754_exp((z - x) * (z + x) + R / S);
+			  __ieee754_exp((z - x) * (z + x) + R / S);
 		if(hx > 0) return r / x;
 		else
 			return two - r / x;

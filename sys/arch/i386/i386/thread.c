@@ -57,10 +57,10 @@ int _thread_init(thread_t* thread) {
 }
 
 void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval) {
-	*ctx	   = *iregs;
-	ctx->eax   = retval;
+	*ctx	 = *iregs;
+	ctx->eax = retval;
 
-	ctx->esp   = ctx->usp;
+	ctx->esp = ctx->usp;
 }
 
 void _vfork_save(vfork_context_t* ctx, struct iregs* iregs) {

@@ -77,7 +77,7 @@ newwin(int nl, int nc, int by, int bx) {
 }
 
 WINDOW*
-	subwin(orig, nl, nc, by, bx)
+subwin(orig, nl, nc, by, bx)
 WINDOW* orig;
 int	by, bx, nl, nc;
 {
@@ -139,7 +139,7 @@ void
  *	Set up a window buffer and returns a pointer to it.
  */
 static WINDOW*
-    __makenew(nl, nc, by, bx, sub)
+__makenew(nl, nc, by, bx, sub)
 int by, bx, nl, nc;
 int sub;
 {
