@@ -67,7 +67,7 @@ struct value {
 	} u;
 };
 
-struct operator {
+struct operator{
 	short op;  /* Which operator. */
 	short pri; /* Priority of operator. */
 };
@@ -88,13 +88,13 @@ static int  posix_unary_op(char**);
 static void syntax(void);
 
 int main(int argc, char* argv[]) {
-	struct operator	 opstack[STACKSIZE];
-	struct operator* opsp;
-	struct value	 valstack[STACKSIZE + 1];
-	struct value*	 valsp;
-	struct filestat	 fs;
-	char		 c, **ap, *opname, *p;
-	int		 binary, nest, op, pri, ret_val, skipping;
+	struct		operator opstack[STACKSIZE];
+	struct		operator* opsp;
+	struct value	valstack[STACKSIZE + 1];
+	struct value*	valsp;
+	struct filestat fs;
+	char		c, **ap, *opname, *p;
+	int		binary, nest, op, pri, ret_val, skipping;
 
 	if((p = argv[0]) == NULL)
 		errx(2, "test: argc is zero");

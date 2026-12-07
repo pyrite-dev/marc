@@ -52,7 +52,7 @@ int
 #ifdef __STDC__
 printw(const char* fmt, ...)
 #else
-printw(fmt, va_alist)
+      printw(fmt, va_alist)
 char* fmt;
 va_dcl
 #endif
@@ -78,7 +78,7 @@ int
 #ifdef __STDC__
 wprintw(WINDOW* win, const char* fmt, ...)
 #else
-wprintw(win, fmt, va_alist)
+	wprintw(win, fmt, va_alist)
 WINDOW* win;
 char*	fmt;
 va_dcl
@@ -106,7 +106,7 @@ int
 #ifdef __STDC__
 mvprintw(int y, int x, const char* fmt, ...)
 #else
-mvprintw(y, x, fmt, va_alist)
+      mvprintw(y, x, fmt, va_alist)
 int   y, x;
 char* fmt;
 va_dcl
@@ -132,7 +132,7 @@ int
 mvwprintw(WINDOW* win, int y, int x,
 	  const char* fmt, ...)
 #else
-mvwprintw(win, y, x, fmt, va_alist)
+	mvwprintw(win, y, x, fmt, va_alist)
 WINDOW* win;
 int	y, x;
 char*	fmt;
