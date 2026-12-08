@@ -116,21 +116,21 @@ static void adb_key(struct adb_softc* softc, unsigned char response) {
 	switch(code) {
 	case 0x36:
 	case 0x7d:
-		softc->state.ctrl = down;
+		akbd_modifier(&softc->state.ctrl, down);
 		return;
 	case 0x37:
-		softc->state.command = down;
+		akbd_modifier(&softc->state.command, down);
 		return;
 	case 0x38:
 	case 0x7b:
-		softc->state.shift = down;
+		akbd_modifier(&softc->state.shift, down);
 		return;
 	case 0x39:
 		if(down) softc->state.caps ^= 1;
 		return;
 	case 0x3a:
 	case 0x7c:
-		softc->state.option = down;
+		akbd_modifier(&softc->state.option, down);
 		return;
 	}
 
@@ -143,8 +143,7 @@ static void adb_key(struct adb_softc* softc, unsigned char response) {
 		if((softc->state.shift && !(alpha && softc->state.caps)) || (!softc->state.shift && alpha && softc->state.caps)) c = extkbd_keys[code][1];
 	}
 
-	c = akbd_apply_modifiers(&softc->state, c);
-	if(c >= 0) tty_input(tty, (unsigned char)c, 0);
+	akbd_emit(tty, &softc->state, c);
 }
 
 static void adb_process_reply(struct adb_softc* softc) {
