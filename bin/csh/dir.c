@@ -43,6 +43,8 @@
 #include "dir.h"
 #include "extern.h"
 
+struct directory* dcwd;
+
 /* Directory management. */
 
 static struct directory* dfind(Char*);

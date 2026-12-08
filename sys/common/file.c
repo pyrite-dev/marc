@@ -1124,6 +1124,25 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		return 0;
 	}
 
+	if(cmd == FIONBIO) {
+		int value;
+		int error = copyin(&value, data, sizeof(value));
+
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		if(value)
+			file->flags |= O_NONBLOCK;
+		else
+			file->flags &= ~O_NONBLOCK;
+
+		file_put(file);
+
+		return 0;
+	}
+
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		file_put(file);
 		return -ENOTTY;
