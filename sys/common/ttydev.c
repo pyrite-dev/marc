@@ -14,7 +14,11 @@ static void ttydev_cons_putc(int c) {
 	ttydev_cons_tty->ops->putc(ttydev_cons_tty, c);
 }
 
-static struct tty* ttydev_lookup(dev_t dev) {
+struct tty* ttydev_console(void) {
+	return ttydev_cons_tty;
+}
+
+struct tty* ttydev_find(dev_t dev) {
 	struct device* device;
 	struct tty*    tty;
 
@@ -28,14 +32,10 @@ static struct tty* ttydev_lookup(dev_t dev) {
 	return NULL;
 }
 
-struct tty* ttydev_find(dev_t dev) {
-	return ttydev_lookup(dev);
-}
-
 static int ttydev_open(dev_t dev, int flags, int mode) {
 	struct tty* tty;
 
-	tty = ttydev_lookup(dev);
+	tty = ttydev_find(dev);
 	if(tty == NULL) return ENXIO;
 
 	return tty_open(tty, flags, mode);
@@ -44,7 +44,7 @@ static int ttydev_open(dev_t dev, int flags, int mode) {
 static int ttydev_close(dev_t dev, int flags, int mode) {
 	struct tty* tty;
 
-	tty = ttydev_lookup(dev);
+	tty = ttydev_find(dev);
 	if(tty == NULL) return ENXIO;
 
 	return tty_close(tty);
@@ -53,7 +53,7 @@ static int ttydev_close(dev_t dev, int flags, int mode) {
 static int ttydev_read(dev_t dev, struct uio* uio, int flags) {
 	struct tty* tty;
 
-	tty = ttydev_lookup(dev);
+	tty = ttydev_find(dev);
 	if(tty == NULL) return ENXIO;
 
 	return tty_read(tty, uio, flags);
@@ -62,7 +62,7 @@ static int ttydev_read(dev_t dev, struct uio* uio, int flags) {
 static int ttydev_write(dev_t dev, struct uio* uio, int flags) {
 	struct tty* tty;
 
-	tty = ttydev_lookup(dev);
+	tty = ttydev_find(dev);
 	if(tty == NULL) return ENXIO;
 
 	return tty_write(tty, uio, flags);
@@ -71,7 +71,7 @@ static int ttydev_write(dev_t dev, struct uio* uio, int flags) {
 static int ttydev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	struct tty* tty;
 
-	tty = ttydev_lookup(dev);
+	tty = ttydev_find(dev);
 	if(tty == NULL) return ENXIO;
 
 	return tty_ioctl(tty, cmd, data, flags);

@@ -4,6 +4,9 @@ MACH = micro960
 ifeq ($(MACH), mac68k)
 ARCH = m68k
 CONFIG = MACPLUS
+else ifeq ($(MACH), i386)
+ARCH = i386
+CONFIG = GENERIC
 else
 ARCH = i960
 CONFIG = GENERIC
