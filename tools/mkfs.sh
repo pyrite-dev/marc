@@ -9,6 +9,8 @@ for i in $ROOT/*; do
 	case "$i" in
 	*.img)
 		;;
+	*.iso)
+		;;
 	*)
 		cp -rf $i fs/
 		;;

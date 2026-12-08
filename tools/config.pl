@@ -21,6 +21,7 @@ my %makeoptions = (
 	"KERNEL" => "\$(ROOT)/kernel",
 	"FLOPPY" => "\$(ROOT)/floppy.img",
 	"HDD" => "\$(ROOT)/hdd.img",
+	"CDROM" => "\$(ROOT)/cdrom.iso",
 	);
 my %options = ();
 my @files = ();

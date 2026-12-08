@@ -7,7 +7,7 @@ if [ "$1" = "all" ]; then
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
 	echo ".PHONY: libc libm libterm libutil csu"
-	echo ".PHONY: floppy hdd"
+	echo ".PHONY: floppy hdd cdrom"
 	echo ".PHONY: $PROGS include clean"
 	echo ""
 	echo "world: kernel libc libm libterm libcurses libutil csu $PROGS"
@@ -23,6 +23,9 @@ if [ "$1" = "all" ]; then
 	echo ""
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
+	echo ""
+	echo "cdrom: world"
+	echo "	\$(MAKE) -f Makefile.cdrom"
 	echo ""
 	echo "$PROGS: libc libm libterm libcurses libutil csu include"
 	echo "	for i in Makefile.\$@.*; do \\"
@@ -42,6 +45,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
+	echo "	\$(MAKE) -f Makefile.cdrom clean"
 	for i in $PROGS; do
 	echo "	for i in Makefile.$i.*; do \\"
 	echo "		\$(MAKE) -f \$\$i clean || exit 1 ; \\"
@@ -114,6 +118,16 @@ elif [ "$1" = "hdd" ]; then
 	fi
 	if [ -f sys/mach/$MACH/hdd/Makefile.in ]; then
 		cat sys/mach/$MACH/hdd/Makefile.in
+	fi
+elif [ "$1" = "cdrom" ]; then
+	mkdir -p compile/usr/obj/cdrom
+	./tools/prelude.sh sys/mach/$MACH/hdd "\$(CDROM)"
+	echo ".PHONY: \$(CDROM)"
+	if [ -f sys/mach/$MACH/cdrom/files ]; then
+		cat sys/mach/$MACH/cdrom/files | ./tools/makedep.sh cdrom
+	fi
+	if [ -f sys/mach/$MACH/cdrom/Makefile.in ]; then
+		cat sys/mach/$MACH/cdrom/Makefile.in
 	fi
 elif [ "$1" = "include" ]; then
 	echo ".PHONY: all include clean"
