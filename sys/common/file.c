@@ -1062,8 +1062,29 @@ int sys_lseek(int fd, off_t offset, int whence) {
 	if(file == NULL) return -EBADF;
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
+		/* a directory offset is an entry index */
+		switch(whence) {
+		case SEEK_SET:
+			new_offset = offset;
+			break;
+		case SEEK_CUR:
+			new_offset = file->offset + offset;
+			break;
+		default:
+			file_put(file);
+			return -EINVAL;
+		}
+
+		if(new_offset < 0) {
+			file_put(file);
+			return -EINVAL;
+		}
+
+		file->offset = new_offset;
+
 		file_put(file);
-		return -EISDIR;
+
+		return new_offset;
 	}
 
 	if(file_device_size(file, &size) != 0) {

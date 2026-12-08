@@ -283,7 +283,7 @@ int sys_exit(int status) {
 	return 0;
 }
 
-static int wait_common(pid_t target, int* status, int options) {
+static int wait_common(pid_t target, int* status, int options, unsigned long* rticks) {
 	proc_t*	     proc = proc_current();
 	proc_t*	     zombie;
 	proc_t*	     stopped;
@@ -325,6 +325,10 @@ static int wait_common(pid_t target, int* status, int options) {
 		if(zombie != NULL) {
 			*link	     = zombie->next;
 			zombie->next = NULL;
+
+			proc->child_ticks += zombie->uticks;
+			if(rticks != NULL) *rticks = zombie->uticks;
+
 			break;
 		}
 
@@ -332,6 +336,8 @@ static int wait_common(pid_t target, int* status, int options) {
 			stopped->stop_reported = 1;
 			stopst		       = (stopped->stopsig << 8) | 0x7f;
 			pid		       = stopped->pid;
+
+			if(rticks != NULL) *rticks = stopped->uticks;
 
 			spinlock_unlock_irqrestore(&proc_lock, flags);
 
@@ -374,18 +380,25 @@ static int wait_common(pid_t target, int* status, int options) {
 }
 
 int sys_wait(int* status) {
-	return wait_common(-1, status, 0);
+	return wait_common(-1, status, 0, NULL);
 }
 
 int sys_waitpid(pid_t pid, int* status, int options) {
-	return wait_common(pid, status, options);
+	return wait_common(pid, status, options, NULL);
 }
 
-static int wait_rusage(int r, struct rusage* rusage) {
+static void rusage_fill(struct rusage* ru, unsigned long ticks) {
+	memset(ru, 0, sizeof(*ru));
+
+	ru->ru_utime.tv_sec  = (time_t)(ticks / HZ);
+	ru->ru_utime.tv_usec = (long)(ticks % HZ) * (1000000 / HZ);
+}
+
+static int wait_rusage(int r, struct rusage* rusage, unsigned long rticks) {
 	if(r > 0 && rusage != NULL) {
 		struct rusage ru;
 
-		memset(&ru, 0, sizeof(ru));
+		rusage_fill(&ru, rticks);
 		copyout(rusage, &ru, sizeof(ru));
 	}
 
@@ -393,11 +406,15 @@ static int wait_rusage(int r, struct rusage* rusage) {
 }
 
 int sys_wait3(int* status, int options, struct rusage* rusage) {
-	return wait_rusage(wait_common(-1, status, options), rusage);
+	unsigned long rticks = 0;
+
+	return wait_rusage(wait_common(-1, status, options, &rticks), rusage, rticks);
 }
 
 int sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage) {
-	return wait_rusage(wait_common(pid, status, options), rusage);
+	unsigned long rticks = 0;
+
+	return wait_rusage(wait_common(pid, status, options, &rticks), rusage, rticks);
 }
 
 int sys_brk(void* addr) {
@@ -1425,6 +1442,34 @@ int sys_getrlimit(int resource, struct rlimit* rlp) {
 	if(rlp == NULL) return -EFAULT;
 
 	error = copyout(rlp, &proc->rlimit[resource], sizeof(*rlp));
+	if(error) return -error;
+
+	return 0;
+}
+
+int sys_getrusage(int who, struct rusage* rusage) {
+	proc_t*	      proc = proc_current();
+	struct rusage ru;
+	unsigned long total;
+	int	      error;
+
+	if(proc == NULL) return -ESRCH;
+	if(rusage == NULL) return -EFAULT;
+
+	switch(who) {
+	case RUSAGE_SELF:
+		total = sched_proc_ticks(proc);
+		break;
+	case RUSAGE_CHILDREN:
+		total = proc->child_ticks;
+		break;
+	default:
+		return -EINVAL;
+	}
+
+	rusage_fill(&ru, total);
+
+	error = copyout(rusage, &ru, sizeof(ru));
 	if(error) return -error;
 
 	return 0;
