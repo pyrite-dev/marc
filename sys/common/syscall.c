@@ -14,6 +14,8 @@
 #include <stdio.h>
 #include <stddef.h>
 
+char os_hostname[MAXHOSTNAMELEN];
+
 void syscall_init(void) {
 #ifdef SYSCALL_VECTOR
 	_intr_vector(SYSCALL_VECTOR, _syscall_entry);
@@ -183,6 +185,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_alarm((unsigned int)args->arg1);
 	case SYS_gettimeofday:
 		return sys_gettimeofday((struct timeval*)args->arg1, (void*)args->arg2);
+	case SYS_sethostname:
+		return sys_sethostname((const char*)args->arg1, (size_t)args->arg2);
 	default:
 		return -ENOSYS;
 	}
@@ -203,7 +207,7 @@ int sys_uname(struct utsname* buf) {
 	struct utsname tmp;
 
 	PRINT(tmp.sysname, "Marc");
-	PRINT(tmp.nodename, ""); /* TODO */
+	PRINT(tmp.nodename, os_hostname); /* TODO */
 	PRINT(tmp.release, os_version);
 	PRINT(tmp.version, os_version);
 	PRINT(tmp.machine, os_machine);
@@ -214,3 +218,19 @@ int sys_uname(struct utsname* buf) {
 	return 0;
 }
 #undef PRINT
+
+int sys_sethostname(const char* name, size_t len) {
+	char tmp[MAXHOSTNAMELEN];
+	int  error;
+
+	if((len + 1) > sizeof(tmp)) return -ERANGE;
+
+	error = copyin(tmp, name, len);
+	if(error != 0) return -error;
+
+	tmp[len] = 0;
+
+	strcpy(os_hostname, tmp);
+
+	return 0;
+}

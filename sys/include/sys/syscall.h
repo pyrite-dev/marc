@@ -79,6 +79,7 @@
 #define SYS_getlogin	 72
 #define SYS_alarm	 73
 #define SYS_gettimeofday 74
+#define SYS_sethostname	 75
 
 #define HALLOC_UNIT 4096
 

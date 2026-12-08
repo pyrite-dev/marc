@@ -13,6 +13,7 @@ extern const char* os_machine;
 extern const char* os_date;
 extern const char* os_version;
 extern const char* os_copyright;
+extern char	   os_hostname[];
 #endif
 
 __END_EXTERN_C__
