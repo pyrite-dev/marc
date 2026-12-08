@@ -349,6 +349,7 @@ void sched_tick(void) {
 	thread_t* thread;
 
 	timeout_check();
+	proc_alarm_check();
 
 	thread = current_thread;
 

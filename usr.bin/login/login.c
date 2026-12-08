@@ -54,6 +54,7 @@
 #include <unistd.h>
 #include <utmp.h>
 #include <fcntl.h>
+#include <util.h>
 
 #include "pathnames.h"
 
@@ -67,8 +68,6 @@ void	 sigint (int);
 void	 sleepexit (int);
 char	*stypeof (char *);
 void	 timedout (int);
-
-extern void login (struct utmp *);
 
 #define	TTYGRPNAME	"tty"		/* name of group to own ttys */
 

@@ -23,6 +23,8 @@ static spinlock_t proc_lock;
 static proc_t*	  proc_list;
 static pid_t	  proc_nextpid;
 
+static void signal_post_locked(proc_t* proc, int sig);
+
 void proc_init(void) {
 	spinlock_init(&proc_lock);
 
@@ -76,6 +78,7 @@ static void proc_insert(proc_t* proc) {
 
 	proc->pid = proc_nextpid++;
 	if(proc->pgid == 0) proc->pgid = proc->pid;
+	if(proc->sid == 0) proc->sid = proc->pid;
 	proc->next = proc_list;
 	proc_list  = proc;
 
@@ -681,8 +684,10 @@ int sys_vfork(struct iregs* iregs) {
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	child->pgid = parent->pgid;
+	child->sid  = parent->sid;
 	child->nice = parent->nice;
 	child->ctty = parent->ctty;
+	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
@@ -824,8 +829,10 @@ int sys_fork(struct iregs* iregs) {
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	child->pgid = parent->pgid;
+	child->sid  = parent->sid;
 	child->nice = parent->nice;
 	child->ctty = parent->ctty;
+	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
@@ -1184,6 +1191,60 @@ int sys_sleep(unsigned int seconds) {
 	return (int)((deadline - now + (unsigned long)hz - 1) / (unsigned long)hz);
 }
 
+int sys_alarm(unsigned int seconds) {
+	proc_t*	      self = proc_current();
+	intr_flags_t  flags;
+	unsigned long now;
+	unsigned long remain;
+
+	if(self == NULL) return -ESRCH;
+	if(hz == 0) return 0;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	now    = ticks;
+	remain = 0;
+
+	if(self->alarm_armed && (long)(self->alarm_deadline - now) > 0) remain = (self->alarm_deadline - now + (unsigned long)hz - 1) / (unsigned long)hz;
+
+	if(seconds == 0) {
+		self->alarm_armed = 0;
+	} else {
+		self->alarm_deadline = now + (unsigned long)seconds * (unsigned long)hz;
+		self->alarm_armed    = 1;
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return (int)remain;
+}
+
+void proc_alarm_check(void) {
+	proc_t*	     fired[16];
+	proc_t*	     proc;
+	intr_flags_t flags;
+	int	     nfired;
+	int	     i;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	nfired = 0;
+	for(proc = proc_list; proc != NULL; proc = proc->next) {
+		if(!proc->alarm_armed) continue;
+		if((long)(ticks - proc->alarm_deadline) < 0) continue;
+
+		proc->alarm_armed = 0;
+
+		signal_post_locked(proc, SIGALRM);
+
+		if(nfired < 16) fired[nfired++] = proc;
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	for(i = 0; i < nfired; i++) waiter_wakeup(&fired[i]->sigwait);
+}
+
 #define SIG_STOP_MASK ((1U << SIGSTOP) | (1U << SIGTSTP) | (1U << SIGTTIN) | (1U << SIGTTOU))
 
 static int signal_is_stop_default(int sig) {
@@ -1319,6 +1380,34 @@ int sys_getpgid(pid_t pid) {
 	return pgid;
 }
 
+int sys_setsid(void) {
+	proc_t*	     self = proc_current();
+	intr_flags_t flags;
+	pid_t	     sid;
+
+	if(self == NULL) return -ESRCH;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	if(self->pgid == self->pid) {
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+		return -EPERM;
+	}
+
+	self->sid  = self->pid;
+	self->pgid = self->pid;
+
+	/* a new session starts with no controlling terminal and no login name */
+	self->ctty	    = DEVICE_ERROR;
+	self->login_name[0] = '\0';
+
+	sid = self->pid;
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return sid;
+}
+
 int sys_getrlimit(int resource, struct rlimit* rlp) {
 	proc_t* proc = proc_current();
 	int	error;
@@ -1437,6 +1526,76 @@ int sys_setpriority(int which, id_t who, int prio) {
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	return error;
+}
+
+int sys_setlogin(const char* name) {
+	proc_t*	     self = proc_current();
+	char	     buf[MAXLOGNAME];
+	intr_flags_t flags;
+	int	     error;
+
+	if(self == NULL) return -ESRCH;
+	if(self->euid != 0) return -EPERM;
+	if(name == NULL) return -EFAULT;
+
+	error = copyinstr(buf, name, sizeof(buf), NULL);
+	if(error != 0) {
+		/* BSD */
+		if(error == ENAMETOOLONG) return -EINVAL;
+
+		return -error;
+	}
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	strcpy(self->login_name, buf);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return 0;
+}
+
+int sys_getlogin(char* buf, size_t size) {
+	proc_t*	     self = proc_current();
+	char	     name[MAXLOGNAME];
+	intr_flags_t flags;
+	int	     error;
+
+	if(self == NULL) return -ESRCH;
+	if(buf == NULL) return -EFAULT;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	strcpy(name, self->login_name);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(strlen(name) + 1 > size) return -ERANGE;
+
+	error = copyout(buf, name, strlen(name) + 1);
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int proc_ctty_held(dev_t dev, proc_t* self) {
+	proc_t*	     target;
+	intr_flags_t flags;
+	int	     held;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	held = 0;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(target != self && target->ctty == dev) {
+			held = 1;
+			break;
+		}
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return held;
 }
 
 void proc_post_signal(proc_t* proc, int sig) {

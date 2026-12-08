@@ -23,14 +23,18 @@ typedef struct memblock	 memblock_t;
 #define PROC_ZOMBIE  1
 #define PROC_STOPPED 2
 
+#define MAXLOGNAME 33 /* maximum login name length, including the NUL */
+
 struct file;
 struct rusage;
 
 struct proc {
 	pid_t	pid;
 	pid_t	pgid;
+	pid_t	sid;
 	int	nice;
 	dev_t	ctty;
+	char	login_name[MAXLOGNAME];
 	proc_t* parent;
 	int	state;
 	int	status;
@@ -90,6 +94,9 @@ struct proc {
 
 	int sigdeath;
 	int sig_active;
+
+	unsigned long alarm_deadline;
+	int	      alarm_armed;
 
 	proc_context_t ctx;
 };
@@ -172,6 +179,12 @@ int  sys_getrlimit(int resource, struct rlimit* rlp);
 int  sys_setrlimit(int resource, const struct rlimit* rlp);
 int  sys_getpriority(int which, id_t who);
 int  sys_setpriority(int which, id_t who, int prio);
+int  sys_setsid(void);
+int  sys_setlogin(const char* name);
+int  sys_getlogin(char* buf, size_t size);
+int  sys_alarm(unsigned int seconds);
+void proc_alarm_check(void);
+int  proc_ctty_held(dev_t dev, proc_t* self);
 int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);

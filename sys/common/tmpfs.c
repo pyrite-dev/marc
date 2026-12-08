@@ -798,8 +798,6 @@ static int tmpfs_mount(struct mount* mount, dev_t dev) {
 	struct tmpfs_node* root;
 	struct vnode*	   vnode;
 
-	(void)dev;
-
 	mount->root = NULL;
 	mount->data = NULL;
 

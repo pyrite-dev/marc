@@ -39,18 +39,16 @@
 
 typedef struct utmp UTMP;
 
-int 
-logout (char *line)
-{
-	int fd;
+int logout(char* line) {
+	int  fd;
 	UTMP ut;
-	int rval;
+	int  rval;
 
-	if ((fd = open(_PATH_UTMP, O_RDWR, 0)) < 0)
-		return(0);
+	if((fd = open(_PATH_UTMP, O_RDWR, 0)) < 0)
+		return (0);
 	rval = 0;
-	while (read(fd, &ut, sizeof(UTMP)) == sizeof(UTMP)) {
-		if (!ut.ut_name[0] || strncmp(ut.ut_line, line, UT_LINESIZE))
+	while(read(fd, &ut, sizeof(UTMP)) == sizeof(UTMP)) {
+		if(!ut.ut_name[0] || strncmp(ut.ut_line, line, UT_LINESIZE))
 			continue;
 		bzero(ut.ut_name, UT_NAMESIZE);
 		bzero(ut.ut_host, UT_HOSTSIZE);
@@ -60,5 +58,5 @@ logout (char *line)
 		rval = 1;
 	}
 	(void)close(fd);
-	return(rval);
+	return (rval);
 }

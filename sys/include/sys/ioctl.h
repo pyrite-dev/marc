@@ -41,6 +41,8 @@
 #define TIOCSWINSZ _IOR('t', 6, struct winsize)
 #define TIOCSPGRP  _IOW('t', 7, pid_t)
 #define TIOCGPGRP  _IOR('t', 8, pid_t)
+#define TIOCNOTTY  _IO('t', 9)
+#define TIOCSCTTY  _IO('t', 10)
 
 #include <sys/termios.h>
 #include <sys/types.h>

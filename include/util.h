@@ -8,12 +8,12 @@
 #include <utmp.h>
 
 __BEGIN_EXTERN_C__
-void login(struct utmp *ut);
-int login_tty(int fd);
-int logout(char *line);
-void logwtmp(char *line, char *name, char *host);
-int openpty(int *amaster, int *aslave, char *name, struct termios *termp, struct winsize *winp);
-int forkpty(int *amaster, char *name, struct termios *termp, struct winsize *winp);
+void login(struct utmp* ut);
+int  login_tty(int fd);
+int  logout(char* line);
+void logwtmp(char* line, char* name, char* host);
+int  openpty(int* amaster, int* aslave, char* name, struct termios* termp, struct winsize* winp);
+int  forkpty(int* amaster, char* name, struct termios* termp, struct winsize* winp);
 __END_EXTERN_C__
 
 #endif

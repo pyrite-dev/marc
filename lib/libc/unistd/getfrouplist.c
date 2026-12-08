@@ -35,16 +35,14 @@
 #include <string.h>
 #include <grp.h>
 
-int
-getgrouplist(const char *uname, int agroup, int *groups, int *grpcnt)
-{
-	struct group *grp;
-	struct passwd *pw;
-	int i, ngroups;
-	int ret, maxgroups;
+int getgrouplist(const char* uname, int agroup, int* groups, int* grpcnt) {
+	struct group*  grp;
+	struct passwd* pw;
+	int	       i, ngroups;
+	int	       ret, maxgroups;
 
-	ret = 0;
-	ngroups = 0;
+	ret	  = 0;
+	ngroups	  = 0;
 	maxgroups = *grpcnt;
 	/*
 	 * When installing primary group, duplicate it;
@@ -52,18 +50,18 @@ getgrouplist(const char *uname, int agroup, int *groups, int *grpcnt)
 	 * and will be overwritten when a setgid file is executed.
 	 */
 	groups[ngroups++] = agroup;
-	if (maxgroups > 1)
+	if(maxgroups > 1)
 		groups[ngroups++] = agroup;
 	/*
 	 * Scan the group file to find additional groups.
 	 */
 	setgrent();
-	while (grp = getgrent()) {
-		if (grp->gr_gid == agroup)
+	while(grp = getgrent()) {
+		if(grp->gr_gid == agroup)
 			continue;
-		for (i = 0; grp->gr_mem[i]; i++) {
-			if (!strcmp(grp->gr_mem[i], uname)) {
-				if (ngroups >= maxgroups) {
+		for(i = 0; grp->gr_mem[i]; i++) {
+			if(!strcmp(grp->gr_mem[i], uname)) {
+				if(ngroups >= maxgroups) {
 					ret = -1;
 					break;
 				}
@@ -76,4 +74,3 @@ getgrouplist(const char *uname, int agroup, int *groups, int *grpcnt)
 	*grpcnt = ngroups;
 	return (ret);
 }
-

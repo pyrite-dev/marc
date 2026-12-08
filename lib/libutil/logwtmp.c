@@ -39,23 +39,21 @@
 #include <time.h>
 #include <string.h>
 
-void
-logwtmp(char *line, char *name, char *host)
-{
+void logwtmp(char* line, char* name, char* host) {
 	struct utmp ut;
 	struct stat buf;
-	int fd;
+	int	    fd;
 
-	if ((fd = open(_PATH_WTMP, O_WRONLY|O_APPEND, 0)) < 0)
+	if((fd = open(_PATH_WTMP, O_WRONLY | O_APPEND, 0)) < 0)
 		return;
-	if (fstat(fd, &buf) == 0) {
-		(void) strncpy(ut.ut_line, line, sizeof(ut.ut_line));
-		(void) strncpy(ut.ut_name, name, sizeof(ut.ut_name));
-		(void) strncpy(ut.ut_host, host, sizeof(ut.ut_host));
-		(void) time(&ut.ut_time);
-		if (write(fd, (char *)&ut, sizeof(struct utmp)) !=
-		    sizeof(struct utmp))
-			(void) ftruncate(fd, buf.st_size);
+	if(fstat(fd, &buf) == 0) {
+		(void)strncpy(ut.ut_line, line, sizeof(ut.ut_line));
+		(void)strncpy(ut.ut_name, name, sizeof(ut.ut_name));
+		(void)strncpy(ut.ut_host, host, sizeof(ut.ut_host));
+		(void)time(&ut.ut_time);
+		if(write(fd, (char*)&ut, sizeof(struct utmp)) !=
+		   sizeof(struct utmp))
+			(void)ftruncate(fd, buf.st_size);
 	}
-	(void) close(fd);
+	(void)close(fd);
 }

@@ -1,5 +1,6 @@
 #include <sys/devfs.h>
 #include <sys/device.h>
+#include <sys/file.h>
 #include <sys/bdev.h>
 #include <sys/cdev.h>
 #include <sys/errno.h>
@@ -67,7 +68,11 @@ static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** resu
 	if(dir->type != VNODE_DIR || dir->ops != &devfs_ops) return ENOENT;
 
 	if(strcmp(name, "tty") == 0) {
-		proc_t* proc = proc_current();
+		proc_t* proc;
+
+		file_ensure_std();
+
+		proc = proc_current();
 
 		if(proc == NULL || proc->ctty == DEVICE_ERROR) return ENXIO;
 

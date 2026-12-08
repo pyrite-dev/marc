@@ -41,68 +41,64 @@
 #include <termios.h>
 #include <unistd.h>
 
-int
-openpty(int *amaster, int *aslave, char *name, struct termios *termp, struct winsize *winp)
-{
-	static char line[] = "/dev/ptyXX";
-	const char *cp1, *cp2;
-	int master, slave, ttygid;
-	struct group *gr;
+int openpty(int* amaster, int* aslave, char* name, struct termios* termp, struct winsize* winp) {
+	static char   line[] = "/dev/ptyXX";
+	const char *  cp1, *cp2;
+	int	      master, slave, ttygid;
+	struct group* gr;
 
-	if ((gr = getgrnam("tty")) != NULL)
+	if((gr = getgrnam("tty")) != NULL)
 		ttygid = gr->gr_gid;
 	else
 		ttygid = -1;
 
-	for (cp1 = "pqrs"; *cp1; cp1++) {
+	for(cp1 = "pqrs"; *cp1; cp1++) {
 		line[8] = *cp1;
-		for (cp2 = "0123456789abcdef"; *cp2; cp2++) {
+		for(cp2 = "0123456789abcdef"; *cp2; cp2++) {
 			line[5] = 'p';
 			line[9] = *cp2;
-			if ((master = open(line, O_RDWR, 0)) == -1) {
-				if (errno == ENOENT)
-					return (-1);	/* out of ptys */
+			if((master = open(line, O_RDWR, 0)) == -1) {
+				if(errno == ENOENT)
+					return (-1); /* out of ptys */
 			} else {
 				line[5] = 't';
-				(void) chown(line, getuid(), ttygid);
-				(void) chmod(line, S_IRUSR|S_IWUSR|S_IWGRP);
-				(void) revoke(line);
-				if ((slave = open(line, O_RDWR, 0)) != -1) {
+				(void)chown(line, getuid(), ttygid);
+				(void)chmod(line, S_IRUSR | S_IWUSR | S_IWGRP);
+				(void)revoke(line);
+				if((slave = open(line, O_RDWR, 0)) != -1) {
 					*amaster = master;
-					*aslave = slave;
-					if (name)
+					*aslave	 = slave;
+					if(name)
 						strcpy(name, line);
-					if (termp)
-						(void) tcsetattr(slave, 
-							TCSAFLUSH, termp);
-					if (winp)
-						(void) ioctl(slave, TIOCSWINSZ, 
-							(char *)winp);
+					if(termp)
+						(void)tcsetattr(slave,
+								TCSAFLUSH, termp);
+					if(winp)
+						(void)ioctl(slave, TIOCSWINSZ,
+							    (char*)winp);
 					return (0);
 				}
-				(void) close(master);
+				(void)close(master);
 			}
 		}
 	}
-	errno = ENOENT;	/* out of ptys */
+	errno = ENOENT; /* out of ptys */
 	return (-1);
 }
 
-int 
-forkpty (int *amaster, char *name, struct termios *termp, struct winsize *winp)
-{
+int forkpty(int* amaster, char* name, struct termios* termp, struct winsize* winp) {
 	int master, slave, pid;
 
-	if (openpty(&master, &slave, name, termp, winp) == -1)
+	if(openpty(&master, &slave, name, termp, winp) == -1)
 		return (-1);
-	switch (pid = fork()) {
+	switch(pid = fork()) {
 	case -1:
 		return (-1);
 	case 0:
-		/* 
+		/*
 		 * child
 		 */
-		(void) close(master);
+		(void)close(master);
 		login_tty(slave);
 		return (0);
 	}
@@ -110,6 +106,6 @@ forkpty (int *amaster, char *name, struct termios *termp, struct winsize *winp)
 	 * parent
 	 */
 	*amaster = master;
-	(void) close(slave);
+	(void)close(slave);
 	return (pid);
 }

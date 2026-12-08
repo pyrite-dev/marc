@@ -23,3 +23,23 @@ int execl(const char* path, const char* arg, ...) {
 
 	return execve(path, argv, environ);
 }
+
+int execlp(const char* file, const char* arg, ...) {
+	va_list ap;
+	char*	argv[EXECL_MAXARGS];
+	int	n;
+
+	argv[0] = (char*)arg;
+	va_start(ap, arg);
+	for(n = 1; n < EXECL_MAXARGS; n++) {
+		argv[n] = va_arg(ap, char*);
+		if(argv[n] == NULL) break;
+	}
+	va_end(ap);
+	if(n == EXECL_MAXARGS) {
+		errno = E2BIG;
+		return -1;
+	}
+
+	return execvp(file, argv);
+}
