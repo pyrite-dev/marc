@@ -44,9 +44,11 @@
 #define TIOCNOTTY  _IO('t', 9)
 #define TIOCSCTTY  _IO('t', 10)
 #define TIOCFLUSH  _IOW('t', 11, int)
+#define TIOCSTI	   _IOW('t', 12, char)
 
 #define FIOCLEX	 _IO('f', 1)
 #define FIONCLEX _IO('f', 2)
+#define FIONBIO	 _IOW('f', 3, int)
 
 #include <sys/termios.h>
 #include <sys/types.h>

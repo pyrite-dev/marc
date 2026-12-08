@@ -22,6 +22,13 @@ struct timespec {
 		(tv)->tv_usec = (ts)->tv_nsec / 1000; \
 	}
 
+#define timerclear(tvp)         (tvp)->tv_sec = (tvp)->tv_usec = 0
+#define timerisset(tvp)         ((tvp)->tv_sec || (tvp)->tv_usec)
+#define timercmp(tvp, uvp, cmp)                                         \
+        (((tvp)->tv_sec == (uvp)->tv_sec) ?                             \
+            ((tvp)->tv_usec cmp (uvp)->tv_usec) :                       \
+            ((tvp)->tv_sec cmp (uvp)->tv_sec))
+
 __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__

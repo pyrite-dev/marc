@@ -46,7 +46,18 @@
 
 #define BIGINDEX 9 /* largest desirable job index */
 
-static struct rusage zru;
+struct rusage zru;
+
+struct process proclist;
+bool	       pnoprocesses;
+
+struct process* pholdjob;
+
+struct process* pcurrjob;
+struct process* pcurrent;
+struct process* pprevious;
+
+int pmaxindex;
 
 static void	       pflushall(void);
 static void	       pflush(struct process*);
@@ -624,7 +635,7 @@ static int
 struct process* pp;
 bool		flag;
 {
-	status, reason;
+	int status, reason;
 	struct process* tp;
 	int		jobflags, pstatus;
 	bool		hadnl = 1; /* did we just have a newline */

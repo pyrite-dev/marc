@@ -160,6 +160,12 @@ static void
 	sigprocmask(SIG_BLOCK, &sigset, &osigset);
 	(void)tcgetattr(SHOUT, &tty);
 	tty_normal = tty;
+	/* TODO */
+#ifndef ECHOKE
+#define ECHOKE 0
+#define ECHOPRT 0
+#define ECHOCTL 0
+#endif
 	tty.c_lflag &= ~(ECHOKE | ECHO | ECHOE | ECHOK | ECHONL | ECHOPRT | ECHOCTL);
 	(void)tcsetattr(SHOUT, TCSANOW, &tty);
 
@@ -317,7 +323,8 @@ retype() {
 	struct termios tty;
 
 	(void)tcgetattr(SHOUT, &tty);
-	tty.c_lflag |= PENDIN;
+	//TODO
+	//tty.c_lflag |= PENDIN;
 	(void)tcsetattr(SHOUT, TCSANOW, &tty);
 }
 
@@ -433,8 +440,8 @@ int	max_word_length;
 {
 	static Char** items = NULL;
 	DIR*	      dir_fd;
-	numitems = 0, ignoring = TRUE, nignored = 0;
-	name_length, looking_for_lognames;
+	int numitems = 0, ignoring = TRUE, nignored = 0;
+	int name_length, looking_for_lognames;
 	Char  tilded_dir[MAXPATHLEN + 1], dir[MAXPATHLEN + 1];
 	Char  name[MAXNAMLEN + 1], extended_name[MAXNAMLEN + 1];
 	Char* entry;
@@ -514,7 +521,7 @@ again: /* search for matches */
 		return (numitems);
 	} else { /* LIST */
 		qsort((ptr_t)items, numitems, sizeof(items[0]),
-		      (int (*)(const void*, const void*))) sortscmp;
+		      (int (*)(const void*, const void*)) sortscmp);
 		print_by_column(looking_for_lognames ? NULL : tilded_dir,
 				items, numitems);
 		if(items != NULL)

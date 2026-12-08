@@ -35,7 +35,9 @@
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
-// #include <locale.h>
+#ifdef NLS
+#include <locale.h>
+#endif
 #include <unistd.h>
 #include <vis.h>
 #if __STDC__
@@ -51,6 +53,111 @@
 
 extern bool MapsAreInited;
 extern bool NLSMapsAreInited;
+
+FILE *cshin, *cshout, *csherr;
+
+bool chkstop;
+bool didfds;
+bool doneinp;
+bool exiterr;
+bool child;
+bool haderr;
+bool intty;
+bool intact;
+bool justpr;
+bool loginsh;
+bool neednote;
+bool noexec;
+bool pjobs;
+bool setintr;
+bool timflg;
+bool havhash;
+
+Char* arginp;
+int   onelflg;
+Char* ffile;
+
+Char* shtemp;
+
+struct timeval time0;
+struct rusage  ru0;
+
+Char*  doldol;
+int    backpid;
+int    uid, euid;
+int    gid, egid;
+time_t chktim;
+int    shpgrp;
+int    tpgrp;
+
+int opgrp;
+
+int SHIN;
+int SHOUT;
+int SHERR;
+int OLDSTD;
+
+jmp_buf reslab;
+
+Char* gointr;
+
+sig_t parintr;
+sig_t parterm;
+
+int AsciiOnly;
+
+struct Bin B;
+
+struct Ain lineloc;
+
+bool cantell;
+
+Char* lap;
+
+struct whyle* whyles;
+
+struct varent shvhed, aliases;
+
+struct wordent* alhistp;
+struct wordent* alhistt;
+Char **		alvec;
+
+int gflag;
+
+Char*	      pargs;
+long	      pnleft;
+Char*	      pargcp;
+
+struct Hist Histlist;
+
+struct wordent paraml;
+int	       eventno;
+int	       lastev;
+
+Char HIST;
+Char HISTSUB;
+
+char* bname;
+
+Char*  Vsav;
+Char*  Vdp;
+Char*  Vexpath;
+char** Vt;
+
+Char** evalvec;
+Char*  evalp;
+
+Char* word_chars;
+
+#define WORD_CHARS "*?_-.[]~=" /* default chars besides alnums in words */
+
+Char* STR_SHELLPATH;
+
+#ifdef _PATH_BSHELL
+Char* STR_BSHELL;
+#endif
+Char*  STR_WORD_CHARS;
+Char** STR_environ;
 
 /*
  * C Shell

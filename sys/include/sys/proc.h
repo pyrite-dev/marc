@@ -11,13 +11,14 @@ typedef struct memblock	 memblock_t;
 #include <sys/waiter.h>
 #include <sys/thread.h>
 #include <sys/types.h>
+#include <sys/param.h>
+#include <sys/resource.h>
 #include <machine/regs.h>
 #include <machine/proc.h>
 
 #include <signal.h>
 
 #include <limits.h>
-#include <sys/resource.h>
 
 #define PROC_ALIVE   0
 #define PROC_ZOMBIE  1

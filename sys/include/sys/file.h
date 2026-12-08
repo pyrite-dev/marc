@@ -8,8 +8,6 @@
 
 #include <stddef.h>
 
-#define NFILE 32
-
 struct proc;
 struct vnode;
 struct selinfo;
