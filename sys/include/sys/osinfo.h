@@ -12,6 +12,7 @@ extern const char* os_ident;
 extern const char* os_machine;
 extern const char* os_date;
 extern const char* os_version;
+extern const char* os_copyright;
 #endif
 
 __END_EXTERN_C__

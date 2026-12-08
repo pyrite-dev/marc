@@ -9,6 +9,7 @@ struct utsname {
 	char release[64];
 	char version[64];
 	char machine[64];
+	char copyright[256];
 };
 
 int uname(struct utsname* buf);

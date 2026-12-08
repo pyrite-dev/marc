@@ -38,6 +38,7 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 #include <sys/file.h>
+#include <sys/utsname.h>
 
 #include <err.h>
 #include <errno.h>
@@ -330,10 +331,11 @@ main (int argc, char *argv[])
 			syslog(LOG_NOTICE, "ROOT LOGIN (%s) ON %s", username, tty);
 
 	if (!quietlog) {
-		(void)printf("%s\n\t%s  %s\n\n",
-	    "Copyright (c) 1980, 1983, 1986, 1988, 1990, 1991, 1993, 1994",
-		    "The Regents of the University of California. ",
-		    "All rights reserved.");
+		struct utsname uts;
+
+		uname(&uts);
+
+		(void)printf("%s\n", uts.copyright);
 		motd();
 		(void)snprintf(tbuf,
 		    sizeof(tbuf), "%s/%s", _PATH_MAILDIR, pwd->pw_name);
