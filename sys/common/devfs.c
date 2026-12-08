@@ -1,7 +1,9 @@
 #include <sys/devfs.h>
+#include <sys/device.h>
 #include <sys/bdev.h>
 #include <sys/cdev.h>
 #include <sys/errno.h>
+#include <sys/proc.h>
 #include <sys/vfs.h>
 
 #include <stddef.h>
@@ -64,7 +66,14 @@ static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** resu
 
 	if(dir->type != VNODE_DIR || dir->ops != &devfs_ops) return ENOENT;
 
-	if(cdev_find_device(name, &dev) == 0) {
+	if(strcmp(name, "tty") == 0) {
+		proc_t* proc = proc_current();
+
+		if(proc == NULL || proc->ctty == DEVICE_ERROR) return ENXIO;
+
+		dev  = proc->ctty;
+		type = VNODE_CHR;
+	} else if(cdev_find_device(name, &dev) == 0) {
 		type = VNODE_CHR;
 	} else if(bdev_find_device(name, &dev) == 0) {
 		type = VNODE_BLK;
@@ -98,11 +107,15 @@ static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char
 		strcpy(name, "..");
 		*ino = 1;
 		return 0;
+	case 2:
+		strcpy(name, "tty");
+		*ino = 2;
+		return 0;
 	default:
 		break;
 	}
 
-	index -= 2;
+	index -= 3;
 
 	count = cdev_device_count();
 

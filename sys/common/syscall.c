@@ -168,6 +168,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_setrlimit((int)args->arg1, (const struct rlimit*)args->arg2);
 	case SYS_uname:
 		return sys_uname((struct utsname*)args->arg1);
+	case SYS_getpriority:
+		return sys_getpriority((int)args->arg1, (id_t)args->arg2);
+	case SYS_setpriority:
+		return sys_setpriority((int)args->arg1, (id_t)args->arg2, (int)args->arg3);
 	default:
 		return -ENOSYS;
 	}

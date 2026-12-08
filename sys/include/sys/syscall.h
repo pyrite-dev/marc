@@ -72,6 +72,8 @@
 #define SYS_getrlimit	65
 #define SYS_setrlimit	66
 #define SYS_uname	67
+#define SYS_getpriority 68
+#define SYS_setpriority 69
 
 #define HALLOC_UNIT 4096
 
