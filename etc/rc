@@ -1,1 +1,4 @@
 #!/bin/sh
+/bin/hostname -s marc
+/bin/hostname
+/bin/sh
