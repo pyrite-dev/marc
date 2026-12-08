@@ -113,7 +113,7 @@ void undo(void) {
  * The call to d_do() gets rid of the rest.
  */
 void u_clr_stk(void) {
-	register struct u_layer* l_temp;
+	struct u_layer* l_temp;
 
 	u_current = current;
 	u_top	  = top;
@@ -143,7 +143,7 @@ void u_clr_stk(void) {
  * without keeping a copy of every bleep'n thing.
  */
 void u_add_stk(LINE** in) {
-	register struct u_layer* l_now;
+	struct u_layer* l_now;
 
 	if(in == NULL)
 		return;

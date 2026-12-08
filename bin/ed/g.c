@@ -150,8 +150,8 @@ void g(FILE* inputt, int* errnum) {
 	char*	     l_patt;
 	static int   l_template_flag = 0;
 	int	     l_re_success, l_flag_v = 0, l_err, l_num;
-	register l_gut_cnt, a;
-	register LINE** l_gut = gut;
+	l_gut_cnt, a;
+	LINE** l_gut = gut;
 	FILE*		l_fp;
 #ifdef POSIX
 	LINE* l_posix_cur;
