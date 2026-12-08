@@ -234,7 +234,7 @@ static void adb_irq(void* arg, unsigned char ifr) {
 			via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x10);
 			softc->timeout	  = 0;
 			softc->reply_len  = 0;
-			softc->saw_echo	  = 1;
+			softc->saw_echo	  = 0;
 			softc->poll_state = ADB_FIRST;
 		}
 		break;

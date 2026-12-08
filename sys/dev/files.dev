@@ -14,6 +14,7 @@ cd*		at scsibus? target ? lun ?
 !endif
 
 file dev/pit.c		pit
+file dev/pckbd.c	pckbd
 file dev/ns.c		ns
 file dev/vdp.c		vdp
 file dev/wdc.c		wdc
