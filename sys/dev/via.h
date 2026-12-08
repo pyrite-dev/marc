@@ -1,6 +1,8 @@
 #ifndef __SYS_DEV_VIA_H__
 #define __SYS_DEV_VIA_H__
 
+#include <sys/device.h>
+
 /* 6522 register numbers */
 #define VIA_ORB	 0
 #define VIA_ORA	 1
@@ -32,5 +34,15 @@
 #define VIA_INT_KBRDY  0x04 /* keyboard shift register full */
 #define VIA_INT_VBLANK 0x02 /* vertical retrace (CA1), about 60.15 Hz */
 #define VIA_INT_ONESEC 0x01
+
+struct via_intr_ops {
+	void (*irq)(void* arg, unsigned char ifr);
+	void (*tick)(void* arg);
+};
+
+int via_intr_register(struct device* via, const struct via_intr_ops* ops, void* arg);
+
+unsigned char via_read(struct device* via, int reg);
+void	      via_write(struct device* via, int reg, unsigned char value);
 
 #endif

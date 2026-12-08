@@ -16,6 +16,7 @@ dev_t ttydev_init(struct device* device, struct tty* tty, const char* name, cons
 void  ttydev_detach(struct device* device);
 
 struct tty* ttydev_find(dev_t dev);
+struct tty* ttydev_console(void);
 #endif
 
 __END_EXTERN_C__

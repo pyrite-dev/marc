@@ -27,6 +27,7 @@ struct macfb_softc {
 
 	int x;
 	int y;
+	int cursor_on;
 };
 
 static void macfb_set_pixel(struct macfb_softc* softc, unsigned int x, unsigned int y, int ink) {
@@ -71,6 +72,31 @@ static void macfb_set_pixel(struct macfb_softc* softc, unsigned int x, unsigned 
 	}
 }
 
+static void macfb_invert_pixel(struct macfb_softc* softc, unsigned int x, unsigned int y) {
+	volatile unsigned char* row = softc->screen + y * softc->row_bytes;
+
+	switch(softc->bpp) {
+	case 1:
+		row[x >> 3] ^= 0x80 >> (x & 7);
+		break;
+	case 2:
+		row[x >> 2] ^= 0x3 << (6 - (x & 3) * 2);
+		break;
+	case 4:
+		row[x >> 1] ^= 0xf << ((x & 1) * 4);
+		break;
+	case 8:
+		row[x] ^= 0xff;
+		break;
+	case 16:
+		((volatile unsigned short*)row)[x] ^= 0xffff;
+		break;
+	case 32:
+		((volatile unsigned int*)row)[x] ^= 0xffffffff;
+		break;
+	}
+}
+
 static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const unsigned char* glyph, int row) {
 	unsigned char ink = glyph[row];
 	int	      i;
@@ -109,40 +135,57 @@ static void macfb_newline(struct macfb_softc* softc) {
 	}
 }
 
+static void macfb_cursor_toggle(struct macfb_softc* softc) {
+	int i;
+	int j;
+
+	if(softc->x < 0 || softc->y < 0) return;
+	if(softc->x >= (int)softc->cols || softc->y >= (int)softc->rows) return;
+
+	for(j = 0; j < 8; j++) {
+		for(i = 0; i < 8; i++) {
+			macfb_invert_pixel(softc, softc->x * 8 + i, softc->y * 8 + j);
+		}
+	}
+}
+
+static void macfb_cursor_hide(struct macfb_softc* softc) {
+	if(!softc->cursor_on) return;
+
+	macfb_cursor_toggle(softc);
+	softc->cursor_on = 0;
+}
+
+static void macfb_cursor_show(struct macfb_softc* softc) {
+	macfb_cursor_toggle(softc);
+	softc->cursor_on = 1;
+}
+
 static void macfb_putc(struct tty* tty, int c) {
 	struct macfb_softc* softc = tty->device->softc;
 	intr_flags_t	    flags = spinlock_lock_irqsave(&softc->lock);
 
+	macfb_cursor_hide(softc);
+
 	if(c == '\r') {
 		softc->x = 0;
-		spinlock_unlock_irqrestore(&softc->lock, flags);
-		return;
-	}
-
-	if(c == '\n') {
+	} else if(c == '\n') {
 		macfb_newline(softc);
-		spinlock_unlock_irqrestore(&softc->lock, flags);
-		return;
-	}
-
-	if(c == '\b') {
+	} else if(c == '\t') {
+		softc->x = (softc->x + 8) & ~(8 - 1);
+	} else if(c == '\b') {
 		if(softc->x > 0) {
 			softc->x--;
 			macfb_clear_glyph(softc, softc->x, softc->y);
 		}
-		spinlock_unlock_irqrestore(&softc->lock, flags);
-		return;
+	} else if(c >= ' ' && c <= 126) {
+		macfb_draw_glyph(softc, c);
+
+		softc->x++;
+		if(softc->x >= (int)softc->cols) macfb_newline(softc);
 	}
 
-	if(c < ' ' || c > 126) {
-		spinlock_unlock_irqrestore(&softc->lock, flags);
-		return;
-	}
-
-	macfb_draw_glyph(softc, c);
-
-	softc->x++;
-	if(softc->x >= (int)softc->cols) macfb_newline(softc);
+	macfb_cursor_show(softc);
 
 	spinlock_unlock_irqrestore(&softc->lock, flags);
 }

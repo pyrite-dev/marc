@@ -26,6 +26,7 @@ makeoptions CPPFLAGS="-m68020"
 mainbus0	at root
 nubus0		at root
 via0		at mainbus0 addr 0x50f00000 stride 512 irq 1 speed 200 clock 783360 # TODO: add second via
+adb0		at via0
 macfb0		at mainbus0
 scc0		at mainbus0 addr 0x50f04000 irq 4 clock 3686400 baud 9600
 ncr0		at mainbus0 addr 0x50f10000 stride 16

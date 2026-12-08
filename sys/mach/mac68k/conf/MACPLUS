@@ -1,4 +1,4 @@
-# MACPLUS kernel for mac68k (Macintosh Plus, 512Ke, and SE)
+# MACPLUS kernel for mac68k (Macintosh Plus and 512Ke)
 
 machine	mac68k
 ident	MACPLUS
@@ -25,6 +25,7 @@ makeoptions CPPFLAGS="-m68000"
 
 mainbus0	at root
 via0		at mainbus0 addr 0xefe1fe stride 512 irq 1 speed 200 clock 392000
+mackbd0		at via0
 macfb0		at mainbus0
 scc0		at mainbus0 addr 0x9ffff8 waddr 0xbffff9 irq 2 clock 3672000 baud 9600
 ncr0		at mainbus0 addr 0x580000 waddr 0x580001 stride 16
