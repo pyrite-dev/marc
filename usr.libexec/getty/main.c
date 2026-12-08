@@ -347,7 +347,7 @@ static int
 getname(void) {
 	int   c;
 	char* np;
-	char	       cs;
+	char  cs;
 
 	/*
 	 * Interrupt may happen if we use CBREAK mode
@@ -425,8 +425,8 @@ getname(void) {
 
 static void
 putpad(char* s) {
-	pad = 0;
-	mspc10;
+	int pad = 0;
+	int mspc10;
 
 	if(isdigit(*s)) {
 		while(isdigit(*s)) {
