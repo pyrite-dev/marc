@@ -61,9 +61,7 @@ static void xecho(int, Char**);
 static void Unsetenv(Char*);
 
 struct biltins*
-		isbfunc(t)
-struct command* t;
-{
+isbfunc(struct command* t) {
 	Char*		      cp = t->t_dcom[0];
 	struct biltins *      bp, *bp1, *bp2;
 	static struct biltins label   = {"", dozip, 0, 0};
@@ -102,10 +100,7 @@ struct command* t;
 	return (0);
 }
 
-void
-		func(t, bp) struct command* t;
-struct biltins* bp;
-{
+void func(struct command* t, struct biltins* bp) {
 	int i;
 
 	xechoit(t->t_dcom);
@@ -118,12 +113,7 @@ struct biltins* bp;
 	(*bp->bfunct)(t->t_dcom, t);
 }
 
-void
-    /*ARGSUSED*/
-    doonintr(v, t)
-	Char** v;
-struct command* t;
-{
+void doonintr(Char** v, struct command* t) {
 	Char*	 cp;
 	Char*	 vv = v[1];
 	sigset_t sigset;
@@ -152,12 +142,7 @@ struct command* t;
 	}
 }
 
-void
-    /*ARGSUSED*/
-    donohup(v, t)
-	Char** v;
-struct command* t;
-{
+void donohup(Char** v, struct command* t) {
 	if(intty)
 		stderror(ERR_NAME | ERR_TERMINAL);
 	if(setintr == 0) {
@@ -165,25 +150,15 @@ struct command* t;
 	}
 }
 
-void
-    /*ARGSUSED*/
-    dozip(v, t)
-	Char** v;
-struct command* t;
-{
+void dozip(Char** v, struct command* t) {
 	;
 }
 
-void prvars() {
+void prvars(void) {
 	plist(&shvhed);
 }
 
-void
-    /*ARGSUSED*/
-    doalias(v, t)
-	Char** v;
-struct command* t;
-{
+void doalias(Char** v, struct command* t) {
 	struct varent* vp;
 	Char*	       p;
 
@@ -206,31 +181,16 @@ struct command* t;
 	}
 }
 
-void
-    /*ARGSUSED*/
-    unalias(v, t)
-	Char** v;
-struct command* t;
-{
+void unalias(Char** v, struct command* t) {
 	unset1(v, &aliases);
 }
 
-void
-    /*ARGSUSED*/
-    dologout(v, t)
-	Char** v;
-struct command* t;
-{
+void dologout(Char** v, struct command* t) {
 	islogin();
 	goodbye();
 }
 
-void
-    /*ARGSUSED*/
-    dologin(v, t)
-	Char** v;
-struct command* t;
-{
+void dologin(Char** v, struct command* t) {
 	islogin();
 	rechist();
 	(void)signal(SIGTERM, parterm);
@@ -240,7 +200,7 @@ struct command* t;
 }
 
 static void
-islogin() {
+islogin(void) {
 	if(chkstop == 0 && setintr)
 		panystop(0);
 	if(loginsh)
@@ -248,11 +208,7 @@ islogin() {
 	stderror(ERR_NOTLOGIN);
 }
 
-void
-    doif(v, kp)
-	Char** v;
-struct command* kp;
-{
+void doif(Char** v, struct command* kp) {
 	int    i;
 	Char** vv;
 
@@ -289,8 +245,7 @@ struct command* kp;
  * to redo i/o redirection, which is already set up.
  */
 static void
-    reexecute(kp) struct command* kp;
-{
+reexecute(struct command* kp) {
 	kp->t_dflg &= F_SAVE;
 	kp->t_dflg |= F_REPEAT;
 	/*
@@ -301,31 +256,18 @@ static void
 	execute(kp, (tpgrp > 0 ? tpgrp : -1), NULL, NULL);
 }
 
-void
-    /*ARGSUSED*/
-    doelse(v, t)
-	Char** v;
-struct command* t;
-{
+void doelse(Char** v, struct command* t) {
 	search(T_ELSE, 0, NULL);
 }
 
-void
-    /*ARGSUSED*/
-    dogoto(v, t)
-	Char** v;
-struct command* t;
-{
+void dogoto(Char** v, struct command* t) {
 	Char* lp;
 
 	gotolab(lp = globone(v[1], G_ERROR));
 	xfree((ptr_t)lp);
 }
 
-void
-    gotolab(lab)
-	Char* lab;
-{
+void gotolab(Char* lab) {
 	struct whyle* wp;
 	/*
 	 * While we still can, locate any unknown ends of existing loops. This
@@ -345,12 +287,7 @@ void
 	wfree();
 }
 
-void
-    /*ARGSUSED*/
-    doswitch(v, t)
-	Char** v;
-struct command* t;
-{
+void doswitch(Char** v, struct command* t) {
 	Char *cp, *lp;
 
 	v++;
@@ -365,24 +302,14 @@ struct command* t;
 	xfree((ptr_t)lp);
 }
 
-void
-    /*ARGSUSED*/
-    dobreak(v, t)
-	Char** v;
-struct command* t;
-{
+void dobreak(Char** v, struct command* t) {
 	if(whyles)
 		toend();
 	else
 		stderror(ERR_NAME | ERR_NOTWHILE);
 }
 
-void
-    /*ARGSUSED*/
-    doexit(v, t)
-	Char** v;
-struct command* t;
-{
+void doexit(Char** v, struct command* t) {
 	if(chkstop == 0 && (intty || intact) && evalvec == 0)
 		panystop(0);
 	/*
@@ -399,12 +326,7 @@ struct command* t;
 		(void)close(SHIN);
 }
 
-void
-    /*ARGSUSED*/
-    doforeach(v, t)
-	Char** v;
-struct command* t;
-{
+void doforeach(Char** v, struct command* t) {
 	Char *	      cp, *sp;
 	struct whyle* nwp;
 
@@ -443,12 +365,7 @@ struct command* t;
 	doagain();
 }
 
-void
-    /*ARGSUSED*/
-    dowhile(v, t)
-	Char** v;
-struct command* t;
-{
+void dowhile(Char** v, struct command* t) {
 	int  status;
 	bool again = whyles != 0 && SEEKEQ(&whyles->w_start, &lineloc) &&
 		     whyles->w_fename == 0;
@@ -489,7 +406,7 @@ struct command* t;
 }
 
 static void
-preread() {
+preread(void) {
 	sigset_t sigset;
 
 	whyles->w_end.type = I_SEEK;
@@ -505,31 +422,21 @@ preread() {
 	btell(&whyles->w_end);
 }
 
-void
-    /*ARGSUSED*/
-    doend(v, t)
-	Char** v;
-struct command* t;
-{
+void doend(Char** v, struct command* t) {
 	if(!whyles)
 		stderror(ERR_NAME | ERR_NOTWHILE);
 	btell(&whyles->w_end);
 	doagain();
 }
 
-void
-    /*ARGSUSED*/
-    docontin(v, t)
-	Char** v;
-struct command* t;
-{
+void docontin(Char** v, struct command* t) {
 	if(!whyles)
 		stderror(ERR_NAME | ERR_NOTWHILE);
 	doagain();
 }
 
 static void
-doagain() {
+doagain(void) {
 	/* Repeating a while is simple */
 	if(whyles->w_fename == 0) {
 		bseek(&whyles->w_start);
@@ -548,11 +455,7 @@ doagain() {
 	bseek(&whyles->w_start);
 }
 
-void
-    dorepeat(v, kp)
-	Char** v;
-struct command* kp;
-{
+void dorepeat(Char** v, struct command* kp) {
 	int	 i;
 	sigset_t sigset;
 
@@ -574,18 +477,11 @@ struct command* kp;
 		sigprocmask(SIG_UNBLOCK, &sigset, NULL);
 }
 
-void
-    /*ARGSUSED*/
-    doswbrk(v, t)
-	Char** v;
-struct command* t;
-{
+void doswbrk(Char** v, struct command* t) {
 	search(T_BRKSW, 0, NULL);
 }
 
-int   srchx(cp)
-Char* cp;
-{
+int srchx(Char* cp) {
 	struct srch *sp, *sp1, *sp2;
 	int	     i;
 
@@ -611,10 +507,7 @@ static Char* Sgoal;
 
 /*VARARGS2*/
 static void
-      search(type, level, goal) int type;
-int   level;
-Char* goal;
-{
+search(int type, int level, Char* goal) {
 	Char  wordbuf[BUFSIZ];
 	Char* aword = wordbuf;
 	Char* cp;
@@ -711,9 +604,7 @@ Char* goal;
 }
 
 static int
-      getword(wp)
-Char* wp;
-{
+getword(Char* wp) {
 	int   found = 0;
 	int   c, d;
 	int   kwd = 0;
@@ -801,9 +692,7 @@ past:
  */
 
 static int
-      keyword(wp)
-Char* wp;
-{
+keyword(Char* wp) {
 	static Char STRif[]	= {'i', 'f', '\0'};
 	static Char STRwhile[]	= {'w', 'h', 'i', 'l', 'e', '\0'};
 	static Char STRswitch[] = {'s', 'w', 'i', 't', 'c', 'h', '\0'};
@@ -818,7 +707,7 @@ Char* wp;
 }
 
 static void
-toend() {
+toend(void) {
 	if(whyles->w_end.type == F_SEEK && whyles->w_end.f_seek == 0) {
 		search(T_BREAK, 0, NULL);
 		btell(&whyles->w_end);
@@ -828,7 +717,7 @@ toend() {
 	wfree();
 }
 
-void wfree() {
+void wfree(void) {
 	struct Ain    o;
 	struct whyle* nwp;
 
@@ -862,29 +751,17 @@ void wfree() {
 	}
 }
 
-void
-    /*ARGSUSED*/
-    doecho(v, t)
-	Char** v;
-struct command* t;
-{
+void doecho(Char** v, struct command* t) {
 	xecho(' ', v);
 }
 
-void
-    /*ARGSUSED*/
-    doglob(v, t)
-	Char** v;
-struct command* t;
-{
+void doglob(Char** v, struct command* t) {
 	xecho(0, v);
 	(void)fflush(cshout);
 }
 
 static void
-       xecho(sep, v) int sep;
-Char** v;
-{
+xecho(int sep, Char** v) {
 	Char*	 cp;
 	int	 nonl = 0;
 	sigset_t sigset;
@@ -927,12 +804,7 @@ Char** v;
 		blkfree(gargv), gargv = 0;
 }
 
-void
-    /*ARGSUSED*/
-    dosetenv(v, t)
-	Char** v;
-struct command* t;
-{
+void dosetenv(Char** v, struct command* t) {
 	Char *	 vp, *lp;
 	sigset_t sigset;
 
@@ -970,12 +842,7 @@ struct command* t;
 	xfree((ptr_t)lp);
 }
 
-void
-    /*ARGSUSED*/
-    dounsetenv(v, t)
-	Char** v;
-struct command* t;
-{
+void dounsetenv(Char** v, struct command* t) {
 	Char **	     ep, *p, *n;
 	int	     i, maxi;
 	static Char* name = NULL;
@@ -1026,11 +893,7 @@ struct command* t;
 	name = NULL;
 }
 
-void
-    Setenv(name, val)
-	Char *name,
-    *val;
-{
+void Setenv(Char* name, Char* val) {
 	Char** ep = STR_environ;
 	Char * cp, *dp;
 	Char*  blk[2];
@@ -1060,9 +923,7 @@ void
 }
 
 static void
-    Unsetenv(name)
-	Char* name;
-{
+Unsetenv(Char* name) {
 	Char** ep = STR_environ;
 	Char * cp, *dp;
 	Char** oep = ep;
@@ -1083,12 +944,7 @@ static void
 	}
 }
 
-void
-    /*ARGSUSED*/
-    doumask(v, t)
-	Char** v;
-struct command* t;
-{
+void doumask(Char** v, struct command* t) {
 	Char* cp = v[1];
 	int   i;
 
@@ -1125,16 +981,14 @@ static struct limits {
     {RLIMIT_NOFILE, "openfiles", 1, ""},
     {-1, NULL, 0, NULL}};
 
-static struct limits* findlim();
-static RLIM_TYPE      getval();
-static void	      limtail();
-static void	      plim();
-static int	      setlim();
+static struct limits* findlim(Char* cp);
+static RLIM_TYPE      getval(struct limits* lp, Char** v);
+static void	      limtail(Char* cp, char* str);
+static void	      plim(struct limits* lp, int hard);
+static int	      setlim(struct limits* lp, Char hard, RLIM_TYPE limit);
 
 static struct limits*
-      findlim(cp)
-Char* cp;
-{
+findlim(Char* cp) {
 	struct limits *lp, *res;
 
 	res = (struct limits*)NULL;
@@ -1151,12 +1005,7 @@ Char* cp;
 	return (0);
 }
 
-void
-    /*ARGSUSED*/
-    dolimit(v, t)
-	Char** v;
-struct command* t;
-{
+void dolimit(Char** v, struct command* t) {
 	struct limits* lp;
 	RLIM_TYPE      limit;
 	char	       hard = 0;
@@ -1182,13 +1031,9 @@ struct command* t;
 }
 
 static RLIM_TYPE
-	       getval(lp, v)
-struct limits* lp;
-Char**	       v;
-{
-	float  f;
-	double atof();
-	Char*  cp = *v++;
+getval(struct limits* lp, Char** v) {
+	float f;
+	Char* cp = *v++;
 
 	f = atof(short2str(cp));
 
@@ -1253,10 +1098,7 @@ Char**	       v;
 }
 
 static void
-    limtail(cp, str)
-	Char* cp;
-char* str;
-{
+limtail(Char* cp, char* str) {
 	while(*cp && *cp == *str)
 		cp++, str++;
 	if(*cp)
@@ -1265,9 +1107,7 @@ char* str;
 
 /*ARGSUSED*/
 static void
-     plim(lp, hard) struct limits* lp;
-Char hard;
-{
+plim(struct limits* lp, int hard) {
 	struct rlimit rlim;
 	RLIM_TYPE     limit;
 
@@ -1286,12 +1126,7 @@ Char hard;
 	(void)fputc('\n', cshout);
 }
 
-void
-    /*ARGSUSED*/
-    dounlimit(v, t)
-	Char** v;
-struct command* t;
-{
+void dounlimit(Char** v, struct command* t) {
 	struct limits* lp;
 	int	       lerr = 0;
 	Char	       hard = 0;
@@ -1317,11 +1152,7 @@ struct command* t;
 }
 
 static int
-	       setlim(lp, hard, limit)
-struct limits* lp;
-Char	       hard;
-RLIM_TYPE      limit;
-{
+setlim(struct limits* lp, Char hard, RLIM_TYPE limit) {
 	struct rlimit rlim;
 
 	(void)getrlimit(lp->limconst, &rlim);
@@ -1342,12 +1173,7 @@ RLIM_TYPE      limit;
 	return (0);
 }
 
-void
-    /*ARGSUSED*/
-    dosuspend(v, t)
-	Char** v;
-struct command* t;
-{
+void dosuspend(Char** v, struct command* t) {
 	int ctpgrp;
 
 	void (*old)();
@@ -1386,90 +1212,80 @@ struct command* t;
  *   pgrp, with no way for the shell to get them going again.  -IAN!
  */
 static Char** gv = NULL;
-void
-    /*ARGSUSED*/
-    doeval(v, t)
-	Char** v;
-struct command* t;
-{
-	Char**	oevalvec;
-	Char*	oevalp;
-	int	odidfds;
-	jmp_buf osetexit;
-	int	my_reenter;
-	Char**	savegv = gv;
-	int	saveIN;
-	int	saveOUT;
-	int	saveERR;
-	int	oSHIN;
-	int	oSHOUT;
-	int	oSHERR;
+void	      doeval(Char** v, struct command* t) {
+	 Char**	 oevalvec;
+	 Char*	 oevalp;
+	 int	 odidfds;
+	 jmp_buf osetexit;
+	 int	 my_reenter;
+	 Char**	 savegv = gv;
+	 int	 saveIN;
+	 int	 saveOUT;
+	 int	 saveERR;
+	 int	 oSHIN;
+	 int	 oSHOUT;
+	 int	 oSHERR;
 
-	UNREGISTER(v);
+	 UNREGISTER(v);
 
-	oevalvec = evalvec;
-	oevalp	 = evalp;
-	odidfds	 = didfds;
-	oSHIN	 = SHIN;
-	oSHOUT	 = SHOUT;
-	oSHERR	 = SHERR;
+	 oevalvec = evalvec;
+	 oevalp	  = evalp;
+	 odidfds  = didfds;
+	 oSHIN	  = SHIN;
+	 oSHOUT	  = SHOUT;
+	 oSHERR	  = SHERR;
 
-	v++;
-	if(*v == 0)
-		return;
-	gflag = 0, tglob(v);
-	if(gflag) {
-		gv = v = globall(v);
-		gargv  = 0;
-		if(v == 0)
-			stderror(ERR_NOMATCH);
-		v = copyblk(v);
-	} else {
-		gv = NULL;
-		v  = copyblk(v);
-		trim(v);
-	}
+	 v++;
+	 if(*v == 0)
+		 return;
+	 gflag = 0, tglob(v);
+	 if(gflag) {
+		 gv = v = globall(v);
+		 gargv	= 0;
+		 if(v == 0)
+			 stderror(ERR_NOMATCH);
+		 v = copyblk(v);
+	 } else {
+		 gv = NULL;
+		 v  = copyblk(v);
+		 trim(v);
+	 }
 
-	saveIN	= dcopy(SHIN, -1);
-	saveOUT = dcopy(SHOUT, -1);
-	saveERR = dcopy(SHERR, -1);
+	 saveIN	 = dcopy(SHIN, -1);
+	 saveOUT = dcopy(SHOUT, -1);
+	 saveERR = dcopy(SHERR, -1);
 
-	getexit(osetexit);
+	 getexit(osetexit);
 
-	if((my_reenter = setexit()) == 0) {
-		evalvec = v;
-		evalp	= 0;
-		SHIN	= dcopy(0, -1);
-		SHOUT	= dcopy(1, -1);
-		SHERR	= dcopy(2, -1);
-		didfds	= 0;
-		process(0);
-	}
+	 if((my_reenter = setexit()) == 0) {
+		 evalvec = v;
+		 evalp	 = 0;
+		 SHIN	 = dcopy(0, -1);
+		 SHOUT	 = dcopy(1, -1);
+		 SHERR	 = dcopy(2, -1);
+		 didfds	 = 0;
+		 process(0);
+	 }
 
-	evalvec = oevalvec;
-	evalp	= oevalp;
-	doneinp = 0;
-	didfds	= odidfds;
-	(void)close(SHIN);
-	(void)close(SHOUT);
-	(void)close(SHERR);
-	SHIN  = dmove(saveIN, oSHIN);
-	SHOUT = dmove(saveOUT, oSHOUT);
-	SHERR = dmove(saveERR, oSHERR);
-	if(gv)
-		blkfree(gv), gv = NULL;
-	resexit(osetexit);
-	gv = savegv;
-	if(my_reenter)
-		stderror(ERR_SILENT);
+	 evalvec = oevalvec;
+	 evalp	 = oevalp;
+	 doneinp = 0;
+	 didfds	 = odidfds;
+	 (void)close(SHIN);
+	 (void)close(SHOUT);
+	 (void)close(SHERR);
+	 SHIN  = dmove(saveIN, oSHIN);
+	 SHOUT = dmove(saveOUT, oSHOUT);
+	 SHERR = dmove(saveERR, oSHERR);
+	 if(gv)
+		 blkfree(gv), gv = NULL;
+	 resexit(osetexit);
+	 gv = savegv;
+	 if(my_reenter)
+		 stderror(ERR_SILENT);
 }
 
-void
-    /*ARGSUSED*/
-    doprintf(v, t)
-	Char** v;
-struct command* t;
-{
+void doprintf(Char** v, struct command* t) {
 	char**	   c;
 	extern int progprintf(int, char**);
 	int	   ret;

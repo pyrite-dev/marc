@@ -77,10 +77,7 @@ newwin(int nl, int nc, int by, int bx) {
 }
 
 WINDOW*
-	subwin(orig, nl, nc, by, bx)
-WINDOW* orig;
-int	by, bx, nl, nc;
-{
+subwin(WINDOW* orig, int nl, int nc, int by, int bx) {
 	int	i;
 	__LINE* lp;
 	WINDOW* win;
@@ -111,10 +108,7 @@ int	by, bx, nl, nc;
 /*
  * This code is shared with mvwin().
  */
-void
-    __set_subwin(orig, win) WINDOW *orig,
-    *win;
-{
+void __set_subwin(WINDOW* orig, WINDOW* win) {
 	int	i;
 	__LINE *lp, *olp;
 
@@ -139,10 +133,7 @@ void
  *	Set up a window buffer and returns a pointer to it.
  */
 static WINDOW*
-    __makenew(nl, nc, by, bx, sub)
-int by, bx, nl, nc;
-int sub;
-{
+__makenew(int nl, int nc, int by, int bx, int sub) {
 	WINDOW* win;
 	__LINE* lp;
 	int	i;
@@ -216,9 +207,7 @@ int sub;
 	return (win);
 }
 
-void
-    __swflags(win) WINDOW* win;
-{
+void __swflags(WINDOW* win) {
 	win->flags &= ~(__ENDLINE | __FULLWIN | __SCROLLWIN | __LEAVEOK);
 	if(win->begx + win->maxx == COLS) {
 		win->flags |= __ENDLINE;

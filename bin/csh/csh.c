@@ -200,10 +200,7 @@ static void   srcunit(int, bool, bool);
 static void   mailchk(void);
 static Char** defaultpath(void);
 
-int    main(argc, argv)
-int    argc;
-char** argv;
-{
+int main(int argc, char** argv) {
 	Char*		 cp;
 	char*		 tcp;
 	int		 f;
@@ -680,17 +677,14 @@ char** argv;
 	return (0);
 }
 
-void untty() {
+void untty(void) {
 	if(tpgrp > 0) {
 		(void)setpgid(0, opgrp);
 		(void)tcsetpgrp(FSHTTY, opgrp);
 	}
 }
 
-void
-    importpath(cp)
-	Char* cp;
-{
+void importpath(Char* cp) {
 	int    i = 0;
 	Char*  dp;
 	Char** pv;
@@ -730,9 +724,7 @@ void
  * Source to the file which is the catenation of the argument names.
  */
 static int
-      srccat(cp, dp)
-Char *cp, *dp;
-{
+srccat(Char* cp, Char* dp) {
 	Char* ep  = Strspl(cp, dp);
 	char* ptr = short2str(ep);
 
@@ -744,10 +736,7 @@ Char *cp, *dp;
  * Source to a file putting the file descriptor in a safe place (> 2).
  */
 static int
-      srcfile(f, onlyown, flag)
-char* f;
-bool  onlyown, flag;
-{
+srcfile(char* f, bool onlyown, bool flag) {
 	int unit;
 
 	if((unit = open(f, O_RDONLY)) == -1)
@@ -765,9 +754,7 @@ bool  onlyown, flag;
  */
 int insource;
 static void
-     srcunit(unit, onlyown, hflg) int unit;
-bool onlyown, hflg;
-{
+srcunit(int unit, bool onlyown, bool hflg) {
 	/* We have to push down a lot of state here */
 	/* All this could go into a structure */
 	int	      oSHIN = -1, oldintty = intty, oinsource = insource;
@@ -873,7 +860,7 @@ bool onlyown, hflg;
 	insource = oinsource;
 }
 
-void rechist() {
+void rechist(void) {
 	Char	       buf[BUFSIZ], hbuf[BUFSIZ], *hfile;
 	int	       fp, ftmp, oldidfds;
 	struct varent* shist;
@@ -914,7 +901,7 @@ void rechist() {
 	}
 }
 
-void goodbye() {
+void goodbye(void) {
 	rechist();
 
 	if(loginsh) {
@@ -933,7 +920,7 @@ void goodbye() {
 	exitstat();
 }
 
-void exitstat() {
+void exitstat(void) {
 	Char* s;
 #ifdef PROF
 	monitor(0);
@@ -952,8 +939,7 @@ void exitstat() {
  * in the event of a HUP we want to save the history
  */
 static void
-    phup(sig) int sig;
-{
+phup(int sig) {
 	rechist();
 
 	/*
@@ -999,15 +985,11 @@ Char* jobargv[2] = {STRjobs, 0};
  * gets a chance to make the shell go away.
  */
 /* ARGSUSED */
-void
-    pintr(notused) int notused;
-{
+void pintr(int notused) {
 	pintr1(1);
 }
 
-void
-    pintr1(wantnl) bool wantnl;
-{
+void pintr1(bool wantnl) {
 	Char**	 v;
 	sigset_t sigset, osigset;
 
@@ -1064,144 +1046,138 @@ void
  * If an end-of-file occurs, we return.
  */
 static struct command* savet = NULL;
-void
-    process(catch) bool catch;
-{
-	jmp_buf		osetexit;
-	struct command* t = savet;
-	sigset_t	sigset;
+void		       process(bool catch) {
+	  jmp_buf	  osetexit;
+	  struct command* t = savet;
+	  sigset_t	  sigset;
 
-	savet = NULL;
-	getexit(osetexit);
-	for(;;) {
-		pendjob();
-		paraml.next = paraml.prev = &paraml;
-		paraml.word		  = STRNULL;
-		(void)setexit();
-		justpr = enterhist; /* execute if not entering history */
+	  savet = NULL;
+	  getexit(osetexit);
+	  for(;;) {
+		  pendjob();
+		  paraml.next = paraml.prev = &paraml;
+		  paraml.word		    = STRNULL;
+		  (void)setexit();
+		  justpr = enterhist; /* execute if not entering history */
 
-		/*
-		 * Interruptible during interactive reads
-		 */
-		if(setintr) {
-			sigemptyset(&sigset);
-			sigaddset(&sigset, SIGINT);
-			sigprocmask(SIG_UNBLOCK, &sigset, NULL);
-		}
+		  /*
+		   * Interruptible during interactive reads
+		   */
+		  if(setintr) {
+			  sigemptyset(&sigset);
+			  sigaddset(&sigset, SIGINT);
+			  sigprocmask(SIG_UNBLOCK, &sigset, NULL);
+		  }
 
-		/*
-		 * For the sake of reset()
-		 */
-		freelex(&paraml);
-		if(savet)
-			freesyn(savet), savet = NULL;
+		  /*
+		   * For the sake of reset()
+		   */
+		  freelex(&paraml);
+		  if(savet)
+			  freesyn(savet), savet = NULL;
 
-		if(haderr) {
-			if(!catch) {
-				/* unwind */
-				doneinp = 0;
-				resexit(osetexit);
-				savet = t;
-				reset();
-			}
-			haderr = 0;
-			/*
-			 * Every error is eventually caught here or the shell dies.  It is
-			 * at this point that we clean up any left-over open files, by
-			 * closing all but a fixed number of pre-defined files.  Thus
-			 * routines don't have to worry about leaving files open due to
-			 * deeper errors... they will get closed here.
-			 */
-			closem();
-			continue;
-		}
-		if(doneinp) {
-			doneinp = 0;
-			break;
-		}
-		if(chkstop)
-			chkstop--;
-		if(neednote)
-			pnote();
-		if(intty && prompt && evalvec == 0) {
-			mailchk();
-			/*
-			 * If we are at the end of the input buffer then we are going to
-			 * read fresh stuff. Otherwise, we are rereading input and don't
-			 * need or want to prompt.
-			 */
-			if(aret == F_SEEK && fseekp == feobp)
-				printprompt();
-			(void)fflush(cshout);
-		}
-		if(seterr) {
-			xfree((ptr_t)seterr);
-			seterr = NULL;
-		}
+		  if(haderr) {
+			  if(!catch) {
+				  /* unwind */
+				  doneinp = 0;
+				  resexit(osetexit);
+				  savet = t;
+				  reset();
+			  }
+			  haderr = 0;
+			  /*
+			   * Every error is eventually caught here or the shell dies.  It is
+			   * at this point that we clean up any left-over open files, by
+			   * closing all but a fixed number of pre-defined files.  Thus
+			   * routines don't have to worry about leaving files open due to
+			   * deeper errors... they will get closed here.
+			   */
+			  closem();
+			  continue;
+		  }
+		  if(doneinp) {
+			  doneinp = 0;
+			  break;
+		  }
+		  if(chkstop)
+			  chkstop--;
+		  if(neednote)
+			  pnote();
+		  if(intty && prompt && evalvec == 0) {
+			  mailchk();
+			  /*
+			   * If we are at the end of the input buffer then we are going to
+			   * read fresh stuff. Otherwise, we are rereading input and don't
+			   * need or want to prompt.
+			   */
+			  if(aret == F_SEEK && fseekp == feobp)
+				  printprompt();
+			  (void)fflush(cshout);
+		  }
+		  if(seterr) {
+			  xfree((ptr_t)seterr);
+			  seterr = NULL;
+		  }
 
-		/*
-		 * Echo not only on VERBOSE, but also with history expansion. If there
-		 * is a lexical error then we forego history echo.
-		 */
-		if((lex(&paraml) && !seterr && intty) || adrof(STRverbose)) {
-			prlex(csherr, &paraml);
-		}
+		  /*
+		   * Echo not only on VERBOSE, but also with history expansion. If there
+		   * is a lexical error then we forego history echo.
+		   */
+		  if((lex(&paraml) && !seterr && intty) || adrof(STRverbose)) {
+			  prlex(csherr, &paraml);
+		  }
 
-		/*
-		 * The parser may lose space if interrupted.
-		 */
-		if(setintr)
-			sigprocmask(SIG_BLOCK, &sigset, NULL);
+		  /*
+		   * The parser may lose space if interrupted.
+		   */
+		  if(setintr)
+			  sigprocmask(SIG_BLOCK, &sigset, NULL);
 
-		/*
-		 * Save input text on the history list if reading in old history, or it
-		 * is from the terminal at the top level and not in a loop.
-		 *
-		 * PWP: entry of items in the history list while in a while loop is done
-		 * elsewhere...
-		 */
-		if(enterhist || (catch && intty && !whyles))
-			savehist(&paraml);
+		  /*
+		   * Save input text on the history list if reading in old history, or it
+		   * is from the terminal at the top level and not in a loop.
+		   *
+		   * PWP: entry of items in the history list while in a while loop is done
+		   * elsewhere...
+		   */
+		  if(enterhist || (catch && intty && !whyles))
+			  savehist(&paraml);
 
-		/*
-		 * Print lexical error messages, except when sourcing history lists.
-		 */
-		if(!enterhist && seterr)
-			stderror(ERR_OLD);
+		  /*
+		   * Print lexical error messages, except when sourcing history lists.
+		   */
+		  if(!enterhist && seterr)
+			  stderror(ERR_OLD);
 
-		/*
-		 * If had a history command :p modifier then this is as far as we
-		 * should go
-		 */
-		if(justpr)
-			reset();
+		  /*
+		   * If had a history command :p modifier then this is as far as we
+		   * should go
+		   */
+		  if(justpr)
+			  reset();
 
-		alias(&paraml);
+		  alias(&paraml);
 
-		/*
-		 * Parse the words of the input into a parse tree.
-		 */
-		savet = syntax(paraml.next, &paraml, 0);
-		if(seterr)
-			stderror(ERR_OLD);
+		  /*
+		   * Parse the words of the input into a parse tree.
+		   */
+		  savet = syntax(paraml.next, &paraml, 0);
+		  if(seterr)
+			  stderror(ERR_OLD);
 
-		execute(savet, (tpgrp > 0 ? tpgrp : -1), NULL, NULL);
+		  execute(savet, (tpgrp > 0 ? tpgrp : -1), NULL, NULL);
 
-		/*
-		 * Made it!
-		 */
-		freelex(&paraml);
-		freesyn((struct command*)savet), savet = NULL;
-	}
-	resexit(osetexit);
-	savet = t;
+		  /*
+		   * Made it!
+		   */
+		  freelex(&paraml);
+		  freesyn((struct command*)savet), savet = NULL;
+	  }
+	  resexit(osetexit);
+	  savet = t;
 }
 
-void
-    /*ARGSUSED*/
-    dosource(v, t)
-	Char** v;
-struct command* t;
+void dosource(Char** v, struct command* t)
 
 {
 	Char* f;
@@ -1232,7 +1208,7 @@ struct command* t;
  * "You have mail."
  */
 static void
-mailchk() {
+mailchk(void) {
 	struct varent* v;
 	Char**	       vp;
 	time_t	       t;
@@ -1274,9 +1250,7 @@ mailchk() {
  * user whose home directory is sought is currently.
  * We write the home directory of the user back there.
  */
-int   gethdir(home)
-Char* home;
-{
+int gethdir(Char* home) {
 	Char*	       h;
 	struct passwd* pw;
 
@@ -1306,42 +1280,29 @@ Char* home;
 #define DESC(a) (*((int*)(a)) - (didfds && *((int*)a) >= FSHIN ? FSHIN : 0))
 
 static int
-      readf(oreo, buf, siz) void* oreo;
-char* buf;
-int   siz;
-{
+readf(void* oreo, char* buf, int siz) {
 	return read(DESC(oreo), buf, siz);
 }
 
 static int
-	    writef(oreo, buf, siz) void* oreo;
-const char* buf;
-int	    siz;
-{
+writef(void* oreo, const char* buf, int siz) {
 	return write(DESC(oreo), buf, siz);
 }
 
 static fpos_t
-       seekf(oreo, off, whence) void* oreo;
-fpos_t off;
-int    whence;
-{
+seekf(void* oreo, fpos_t off, int whence) {
 	return lseek(DESC(oreo), off, whence);
 }
 
 static int
-    closef(oreo) void* oreo;
-{
+closef(void* oreo) {
 	return close(DESC(oreo));
 }
 
 /*
  * Print the visible version of a string.
  */
-int   vis_fputc(ch, fp)
-int   ch;
-FILE* fp;
-{
+int vis_fputc(int ch, FILE* fp) {
 	char uenc[5]; /* 4 + NULL */
 
 	if(ch & QUOTE)
@@ -1358,7 +1319,7 @@ FILE* fp;
  * Move the initial descriptors to their eventual
  * resting places, closin all other units.
  */
-void initdesc() {
+void initdesc(void) {
 
 	didfds = 0; /* 0, 1, 2 aren't set up */
 	(void)ioctl(SHIN = dcopy(0, FSHIN), FIOCLEX, NULL);
@@ -1370,18 +1331,17 @@ void initdesc() {
 
 void
 #ifdef PROF
-    done(i)
+done(int i)
 #else
-    xexit(i)
+xexit(int i)
 #endif
-	int i;
 {
 	untty();
 	_exit(i);
 }
 
 static Char**
-defaultpath() {
+defaultpath(void) {
 	char*	    ptr;
 	Char **	    blk, **blkp;
 	struct stat stb;
@@ -1403,7 +1363,7 @@ defaultpath() {
 	return (blk);
 }
 
-void printprompt() {
+void printprompt(void) {
 	Char* cp;
 
 	if(!whyles) {

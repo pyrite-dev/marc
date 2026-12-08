@@ -25,7 +25,7 @@
 #endif /* ! BSD4_2 */
 #endif /* NONBUSINESS */
 
-logical protected()
+logical protected(void)
 {
 #ifndef NONBUSINESS
 

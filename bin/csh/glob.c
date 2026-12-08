@@ -85,9 +85,7 @@ static void   psave(int);
 static void   backeval(Char*, bool);
 
 static Char*
-       globtilde(nv, s)
-Char **nv, *s;
-{
+globtilde(Char** nv, Char* s) {
 	Char gbuf[MAXPATHLEN], *gstart, *b, *u, *e;
 
 	gstart	  = gbuf;
@@ -115,9 +113,7 @@ Char **nv, *s;
 }
 
 static int
-      globbrace(s, p, bl)
-Char *s, *p, ***bl;
-{
+globbrace(Char* s, Char* p, Char*** bl) {
 	int    i, len;
 	Char * pm, *pe, *lm, *pl;
 	Char **nv, **vl;
@@ -206,11 +202,7 @@ Char *s, *p, ***bl;
 }
 
 static void
-    expbrace(nvp, elp, size)
-	Char ***nvp,
-    ***elp;
-int size;
-{
+expbrace(Char*** nvp, Char*** elp, int size) {
 	Char **vl, **el, **nv, *s;
 
 	vl = nv = *nvp;
@@ -273,9 +265,7 @@ int size;
 }
 
 static Char**
-       globexpand(v)
-Char** v;
-{
+globexpand(Char** v) {
 	Char*  s;
 	Char **nv, **vl, **el;
 	int    size = GLOBSPACE;
@@ -336,10 +326,7 @@ Char** v;
 }
 
 static Char*
-      handleone(str, vl, action)
-Char *str, **vl;
-int   action;
-{
+handleone(Char* str, Char** vl, int action) {
 
 	Char *cp, **vlp = vl;
 
@@ -371,9 +358,7 @@ int   action;
 }
 
 static Char**
-       libglob(vl)
-Char** vl;
-{
+libglob(Char** vl) {
 	int    gflgs = GLOB_QUOTE | GLOB_NOMAGIC;
 	glob_t globv;
 	char*  ptr;
@@ -413,10 +398,7 @@ Char** vl;
 	return (vl);
 }
 
-Char* globone(str, action)
-Char* str;
-int   action;
-{
+Char* globone(Char* str, int action) {
 	Char *v[2], **vl, **vo;
 	int   gflg;
 
@@ -473,9 +455,7 @@ int   action;
 }
 
 Char**
-       globall(v)
-Char** v;
-{
+globall(Char** v) {
 	Char **vl, **vo;
 	int    gflg = gflag;
 
@@ -506,18 +486,14 @@ Char** v;
 	return (gargv = vl);
 }
 
-void ginit() {
+void ginit(void) {
 	gargsiz	 = GLOBSPACE;
 	gargv	 = (Char**)xmalloc((size_t)sizeof(Char*) * gargsiz);
 	gargv[0] = 0;
 	gargc	 = 0;
 }
 
-void
-    rscan(t, f)
-	Char** t;
-void (*f)();
-{
+void rscan(Char** t, void (*f)(int)) {
 	Char* p;
 
 	while((p = *t++) != NULL)
@@ -525,10 +501,7 @@ void (*f)();
 			(*f)(*p++);
 }
 
-void
-    trim(t)
-	Char** t;
-{
+void trim(Char** t) {
 	Char* p;
 
 	while((p = *t++) != NULL)
@@ -536,10 +509,7 @@ void
 			*p++ &= TRIM;
 }
 
-void
-    tglob(t)
-	Char** t;
-{
+void tglob(Char** t) {
 	Char *p, c;
 
 	while((p = *t++) != NULL) {
@@ -579,10 +549,7 @@ void
  * words only at newlines.
  */
 Char**
-      dobackp(cp, literal)
-Char* cp;
-bool  literal;
-{
+dobackp(Char* cp, bool literal) {
 	Char *lp, *rp;
 	Char *ep, word[MAXPATHLEN];
 
@@ -625,10 +592,7 @@ bool  literal;
 }
 
 static void
-    backeval(cp, literal)
-	Char* cp;
-bool literal;
-{
+backeval(Char* cp, bool literal) {
 	int	       icnt, c;
 	Char*	       ip;
 	struct command faket;
@@ -763,15 +727,14 @@ bool literal;
 }
 
 static void
-    psave(c) int c;
-{
+psave(int c) {
 	if(--pnleft <= 0)
 		stderror(ERR_WTOOLONG);
 	*pargcp++ = c;
 }
 
 static void
-pword() {
+pword(void) {
 	psave(0);
 	if(pargc == pargsiz - 1) {
 		pargsiz += GLOBSPACE;
@@ -784,9 +747,7 @@ pword() {
 	pnleft	       = MAXPATHLEN - 4;
 }
 
-int   Gmatch(string, pattern)
-Char *string, *pattern;
-{
+int Gmatch(Char* string, Char* pattern) {
 	Char **blk, **p;
 	int    gpol = 1, gres = 0;
 
@@ -809,9 +770,7 @@ Char *string, *pattern;
 }
 
 static int
-      pmatch(string, pattern)
-Char *string, *pattern;
-{
+pmatch(Char* string, Char* pattern) {
 	Char stringc, patternc;
 	int  match, negate_range;
 	Char rangec;
@@ -862,11 +821,7 @@ Char *string, *pattern;
 	}
 }
 
-void
-    Gcat(s1, s2)
-	Char *s1,
-    *s2;
-{
+void Gcat(Char* s1, Char* s2) {
 	Char *p, *q;
 	int   n;
 
@@ -889,11 +844,7 @@ void
 }
 
 #ifdef FILEC
-int
-    sortscmp(a, b)
-	const ptr_t a,
-    b;
-{
+int sortscmp(const ptr_t a, const ptr_t b) {
 #if defined(NLS) && !defined(NOSTRCOLL)
 	char buf[2048];
 #endif

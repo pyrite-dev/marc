@@ -62,10 +62,7 @@ static int dirflag = 0;
 /*
  * dinit - initialize current working directory
  */
-void
-    dinit(hp)
-	Char* hp;
-{
+void dinit(Char* hp) {
 	char*		  tcp;
 	Char*		  cp;
 	struct directory* dp;
@@ -127,9 +124,7 @@ void
 }
 
 static void
-    dset(dp)
-	Char* dp;
-{
+dset(Char* dp) {
 	/*
 	 * Don't call set() directly cause if the directory contains ` or
 	 * other junk characters glob will fail.
@@ -147,10 +142,7 @@ static void
 #define DIR_LINE 4
 
 static void
-    skipargs(v, str)
-	Char*** v;
-char* str;
-{
+skipargs(Char*** v, char* str) {
 	Char **n = *v, *s;
 
 	dirflag = 0;
@@ -176,12 +168,7 @@ char* str;
 /*
  * dodirs - list all directories in directory loop
  */
-void
-    /*ARGSUSED*/
-    dodirs(v, t)
-	Char** v;
-struct command* t;
-{
+void dodirs(Char** v, struct command* t) {
 	skipargs(&v, "");
 
 	if(*v != NULL)
@@ -190,7 +177,7 @@ struct command* t;
 }
 
 static void
-printdirs() {
+printdirs(void) {
 	struct directory* dp;
 	Char *		  s, *hp = value(STRhome);
 	int		  idx, len, cur;
@@ -226,11 +213,7 @@ printdirs() {
 		(void)fprintf(cshout, "\n");
 }
 
-void
-    dtildepr(home, dir)
-	Char *home,
-    *dir;
-{
+void dtildepr(Char* home, Char* dir) {
 
 	if(!eq(home, STRslash) && prefix(home, dir))
 		(void)fprintf(cshout, "~%s", vis_str(dir + Strlen(home)));
@@ -238,7 +221,7 @@ void
 		(void)fprintf(cshout, "%s", vis_str(dir));
 }
 
-void dtilde() {
+void dtilde(void) {
 	struct directory* d = dcwd;
 
 	do {
@@ -254,9 +237,7 @@ void dtilde() {
  *	If the name starts with . or .. then we might need to normalize
  *	it depending on the symbolic link flags
  */
-Char* dnormalize(cp)
-Char* cp;
-{
+Char* dnormalize(Char* cp) {
 
 #define UC	    (unsigned char)
 #define ISDOT(c)    (UC(c)[0] == '.' && ((UC(c)[1] == '\0') || (UC(c)[1] == '/')))
@@ -315,12 +296,7 @@ Char* cp;
 /*
  * dochngd - implement chdir command.
  */
-void
-    /*ARGSUSED*/
-    dochngd(v, t)
-	Char** v;
-struct command* t;
-{
+void dochngd(Char** v, struct command* t) {
 	Char*		  cp;
 	struct directory* dp;
 
@@ -361,9 +337,7 @@ struct command* t;
 }
 
 static Char*
-      dgoto(cp)
-Char* cp;
-{
+dgoto(Char* cp) {
 	Char* dp;
 
 	if(*cp != '/') {
@@ -399,9 +373,7 @@ Char* cp;
  * dfollow - change to arg directory; fall back on cdpath if not valid
  */
 static Char*
-      dfollow(cp)
-Char* cp;
-{
+dfollow(Char* cp) {
 	Char*	       dp;
 	struct varent* c;
 	char	       ebuf[MAXPATHLEN];
@@ -459,12 +431,7 @@ Char* cp;
  *	with no arguments exchange top and second.
  *	with numeric argument (+n) bring it to top.
  */
-void
-    /*ARGSUSED*/
-    dopushd(v, t)
-	Char** v;
-struct command* t;
-{
+void dopushd(Char** v, struct command* t) {
 	struct directory* dp;
 
 	skipargs(&v, " [<dir>|+<n>]");
@@ -512,9 +479,7 @@ struct command* t;
  * dfind - find a directory if specified by numeric (+n) argument
  */
 static struct directory*
-      dfind(cp)
-Char* cp;
-{
+dfind(Char* cp) {
 	struct directory* dp;
 	int		  i;
 	Char*		  ep;
@@ -541,12 +506,7 @@ Char* cp;
  * dopopd - pop a directory out of the directory stack
  *	with a numeric argument just discard it.
  */
-void
-    /*ARGSUSED*/
-    dopopd(v, t)
-	Char** v;
-struct command* t;
-{
+void dopopd(Char** v, struct command* t) {
 	struct directory *dp, *p = NULL;
 
 	skipargs(&v, " [+<n>]");
@@ -582,9 +542,7 @@ struct command* t;
 /*
  * dfree - free the directory (or keep it if it still has ref count)
  */
-void
-    dfree(dp) struct directory* dp;
-{
+void dfree(struct directory* dp) {
 
 	if(dp->di_count != 0) {
 		dp->di_next = dp->di_prev = 0;
@@ -599,9 +557,7 @@ void
  *	we are of course assuming that the file system is standardly
  *	constructed (always have ..'s, directories have links)
  */
-Char* dcanon(cp, p)
-Char *cp, *p;
-{
+Char* dcanon(Char* cp, Char* p) {
 	Char* sp;
 	Char *p1, *p2; /* general purpose */
 	bool  slash;
@@ -877,8 +833,7 @@ Char *cp, *p;
  * dnewcwd - make a new directory in the loop the current one
  */
 static void
-    dnewcwd(dp) struct directory* dp;
-{
+dnewcwd(struct directory* dp) {
 	dcwd = dp;
 	dset(dcwd->di_name);
 	if(printd && !(adrof(STRpushdsilent)))

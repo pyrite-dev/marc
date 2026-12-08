@@ -42,7 +42,7 @@
  */
 static void pdeltat(struct timeval*, struct timeval*);
 
-void settimes() {
+void settimes(void) {
 	struct rusage ruch;
 
 	(void)gettimeofday(&time0, NULL);
@@ -55,12 +55,7 @@ void settimes() {
  * dotime is only called if it is truly a builtin function and not a
  * prefix to another command
  */
-void
-    /*ARGSUSED*/
-    dotime(v, t)
-	Char** v;
-struct command* t;
-{
+void dotime(Char** v, struct command* t) {
 	struct timeval timedol;
 	struct rusage  ru1, ruch;
 
@@ -74,12 +69,7 @@ struct command* t;
 /*
  * donice is only called when it on the line by itself or with a +- value
  */
-void
-    /*ARGSUSED*/
-    donice(v, t)
-	Char** v;
-struct command* t;
-{
+void donice(Char** v, struct command* t) {
 	Char* cp;
 	int   nval = 0;
 
@@ -91,10 +81,7 @@ struct command* t;
 	(void)setpriority(PRIO_PROCESS, 0, nval);
 }
 
-void
-    ruadd(ru, ru2) struct rusage *ru,
-    *ru2;
-{
+void ruadd(struct rusage* ru, struct rusage* ru2) {
 	tvadd(&ru->ru_utime, &ru2->ru_utime);
 	tvadd(&ru->ru_stime, &ru2->ru_stime);
 	if(ru2->ru_maxrss > ru->ru_maxrss)
@@ -115,11 +102,7 @@ void
 	ru->ru_nivcsw += ru2->ru_nivcsw;
 }
 
-void
-    prusage(r0, r1, e, b) struct rusage *r0,
-    *r1;
-struct timeval *e, *b;
-{
+void prusage(struct rusage* r0, struct rusage* r1, struct timeval* e, struct timeval* b) {
 	time_t t =
 	    (r1->ru_utime.tv_sec - r0->ru_utime.tv_sec) * 100 +
 	    (r1->ru_utime.tv_usec - r0->ru_utime.tv_usec) / 10000 +
@@ -223,19 +206,14 @@ struct timeval *e, *b;
 }
 
 static void
-    pdeltat(t1, t0) struct timeval *t1,
-    *t0;
-{
+pdeltat(struct timeval* t1, struct timeval* t0) {
 	struct timeval td;
 
 	tvsub(&td, t1, t0);
 	(void)fprintf(cshout, "%d.%01d", td.tv_sec, td.tv_usec / 100000);
 }
 
-void
-    tvadd(tsum, t0) struct timeval *tsum,
-    *t0;
-{
+void tvadd(struct timeval* tsum, struct timeval* t0) {
 
 	tsum->tv_sec += t0->tv_sec;
 	tsum->tv_usec += t0->tv_usec;
@@ -243,10 +221,7 @@ void
 		tsum->tv_sec++, tsum->tv_usec -= 1000000;
 }
 
-void
-    tvsub(tdiff, t1, t0) struct timeval *tdiff,
-    *t1, *t0;
-{
+void tvsub(struct timeval* tdiff, struct timeval* t1, struct timeval* t0) {
 
 	tdiff->tv_sec  = t1->tv_sec - t0->tv_sec;
 	tdiff->tv_usec = t1->tv_usec - t0->tv_usec;
@@ -256,9 +231,7 @@ void
 
 #define P2DIG(i) (void)fprintf(cshout, "%d%d", (i) / 10, (i) % 10)
 
-void
-    psecs(l) long l;
-{
+void psecs(long l) {
 	int i;
 
 	i = l / 3600;
@@ -276,10 +249,8 @@ minsec:
 	P2DIG(i);
 }
 
-void
-    pcsecs(l) /* PWP: print mm:ss.dd, l is in sec*100 */
-    long l;
-{
+void pcsecs(/* PWP: print mm:ss.dd, l is in sec*100 */
+	    long l) {
 	int i;
 
 	i = l / 360000;

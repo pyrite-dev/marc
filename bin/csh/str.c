@@ -48,9 +48,7 @@
 #ifdef SHORT_STRINGS
 
 Char**
-       blk2short(src)
-char** src;
-{
+blk2short(char** src) {
 	size_t n;
 	Char **sdst, **dst;
 
@@ -68,9 +66,7 @@ char** src;
 }
 
 char**
-       short2blk(src)
-Char** src;
-{
+short2blk(Char** src) {
 	size_t n;
 	char **sdst, **dst;
 
@@ -87,9 +83,7 @@ Char** src;
 	return (sdst);
 }
 
-Char* str2short(src)
-char* src;
-{
+Char* str2short(char* src) {
 	static Char*  sdst;
 	static size_t dstsize = 0;
 	Char *	      dst, *edst;
@@ -118,9 +112,7 @@ char* src;
 	return (sdst);
 }
 
-char* short2str(src)
-Char* src;
-{
+char* short2str(Char* src) {
 	static char*  sdst    = NULL;
 	static size_t dstsize = 0;
 	char *	      dst, *edst;
@@ -148,9 +140,7 @@ Char* src;
 	return (sdst);
 }
 
-Char* s_strcpy(dst, src)
-Char *dst, *src;
-{
+Char* s_strcpy(Char* dst, Char* src) {
 	Char* sdst;
 
 	sdst = dst;
@@ -159,10 +149,7 @@ Char *dst, *src;
 	return (sdst);
 }
 
-Char*  s_strncpy(dst, src, n)
-Char * dst, *src;
-size_t n;
-{
+Char* s_strncpy(Char* dst, Char* src, size_t n) {
 	Char* sdst;
 
 	if(n == 0)
@@ -179,9 +166,7 @@ size_t n;
 	return (sdst);
 }
 
-Char* s_strcat(dst, src)
-Char *dst, *src;
-{
+Char* s_strcat(Char* dst, Char* src) {
 	short* sdst;
 
 	sdst = dst;
@@ -194,10 +179,7 @@ Char *dst, *src;
 }
 
 #ifdef NOTUSED
-Char*  s_strncat(dst, src, n)
-Char * dst, *src;
-size_t n;
-{
+Char* s_strncat(Char* dst, Char* src, size_t n) {
 	Char* sdst;
 
 	if(n == 0)
@@ -220,10 +202,7 @@ size_t n;
 
 #endif
 
-Char* s_strchr(str, ch)
-Char* str;
-int   ch;
-{
+Char* s_strchr(Char* str, int ch) {
 	do
 		if(*str == ch)
 			return (str);
@@ -231,10 +210,7 @@ int   ch;
 	return (NULL);
 }
 
-Char* s_strrchr(str, ch)
-Char* str;
-int   ch;
-{
+Char* s_strrchr(Char* str, int ch) {
 	Char* rstr;
 
 	rstr = NULL;
@@ -246,9 +222,7 @@ int   ch;
 }
 
 size_t
-      s_strlen(str)
-Char* str;
-{
+s_strlen(Char* str) {
 	size_t n;
 
 	for(n = 0; *str++; n++)
@@ -256,9 +230,7 @@ Char* str;
 	return (n);
 }
 
-int   s_strcmp(str1, str2)
-Char *str1, *str2;
-{
+int s_strcmp(Char* str1, Char* str2) {
 	for(; *str1 && *str1 == *str2; str1++, str2++)
 		continue;
 	/*
@@ -276,10 +248,7 @@ Char *str1, *str2;
 		return (*str1 - *str2);
 }
 
-int    s_strncmp(str1, str2, n)
-Char * str1, *str2;
-size_t n;
-{
+int s_strncmp(Char* str1, Char* str2, size_t n) {
 	if(n == 0)
 		return (0);
 	do {
@@ -304,9 +273,7 @@ size_t n;
 	return (0);
 }
 
-Char* s_strsave(s)
-Char* s;
-{
+Char* s_strsave(Char* s) {
 	Char* n;
 	Char* p;
 
@@ -320,9 +287,7 @@ Char* s;
 	return (n);
 }
 
-Char* s_strspl(cp, dp)
-Char *cp, *dp;
-{
+Char* s_strspl(Char* cp, Char* dp) {
 	Char* ep;
 	Char *p, *q;
 
@@ -342,9 +307,7 @@ Char *cp, *dp;
 	return (ep);
 }
 
-Char* s_strend(cp)
-Char* cp;
-{
+Char* s_strend(Char* cp) {
 	if(!cp)
 		return (cp);
 	while(*cp)
@@ -352,9 +315,7 @@ Char* cp;
 	return (cp);
 }
 
-Char* s_strstr(s, t)
-Char *s, *t;
-{
+Char* s_strstr(Char* s, Char* t) {
 	do {
 		Char* ss = s;
 		Char* tt = t;
@@ -368,9 +329,7 @@ Char *s, *t;
 }
 #endif /* SHORT_STRINGS */
 
-char* short2qstr(src)
-Char* src;
-{
+char* short2qstr(Char* src) {
 	static char*  sdst    = NULL;
 	static size_t dstsize = 0;
 	char *	      dst, *edst;
@@ -411,9 +370,7 @@ Char* src;
 /*
  * XXX: Should we worry about QUOTE'd chars?
  */
-char* vis_str(cp)
-Char* cp;
-{
+char* vis_str(Char* cp) {
 	static char*  sdst    = NULL;
 	static size_t dstsize = 0;
 	size_t	      n;

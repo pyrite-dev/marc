@@ -56,12 +56,7 @@ static void	      balance(struct varent*, int, int);
  * C Shell
  */
 
-void
-    /*ARGSUSED*/
-    doset(v, t)
-	Char** v;
-struct command* t;
-{
+void doset(Char** v, struct command* t) {
 	Char*  p;
 	Char * vp, op;
 	Char** vecp;
@@ -164,10 +159,7 @@ struct command* t;
 }
 
 static Char*
-      getinx(cp, ip)
-Char* cp;
-int*  ip;
-{
+getinx(Char* cp, int* ip) {
 
 	*ip   = 0;
 	*cp++ = 0;
@@ -179,11 +171,7 @@ int*  ip;
 }
 
 static void
-    asx(vp, subscr, p)
-	Char* vp;
-int   subscr;
-Char* p;
-{
+asx(Char* vp, int subscr, Char* p) {
 	struct varent* v = getvx(vp, subscr);
 
 	xfree((ptr_t)v->vec[subscr - 1]);
@@ -191,10 +179,7 @@ Char* p;
 }
 
 static struct varent*
-      getvx(vp, subscr)
-Char* vp;
-int   subscr;
-{
+getvx(Char* vp, int subscr) {
 	struct varent* v = adrof(vp);
 
 	if(v == 0)
@@ -204,12 +189,7 @@ int   subscr;
 	return (v);
 }
 
-void
-    /*ARGSUSED*/
-    dolet(v, t)
-	Char** v;
-struct command* t;
-{
+void dolet(Char** v, struct command* t) {
 	Char* p;
 	Char *vp, c, op;
 	bool  hadsub;
@@ -289,9 +269,7 @@ struct command* t;
 }
 
 static Char*
-      xset(cp, vp)
-Char *cp, ***vp;
-{
+xset(Char* cp, Char*** vp) {
 	Char* dp;
 
 	if(*cp) {
@@ -304,10 +282,7 @@ Char *cp, ***vp;
 }
 
 static Char*
-      operate(op, vp, p)
-int   op;
-Char *vp, *p;
-{
+operate(int op, Char* vp, Char* p) {
 	Char   opr[2];
 	Char*  vec[5];
 	Char** v    = vec;
@@ -333,9 +308,7 @@ Char *vp, *p;
 
 static Char* putp;
 
-Char* putn(n)
-int   n;
-{
+Char* putn(int n) {
 	int	    num;
 	static Char number[15];
 
@@ -365,16 +338,13 @@ int   n;
 }
 
 static void
-    putn1(n) int n;
-{
+putn1(int n) {
 	if(n > 9)
 		putn1(n / 10);
 	*putp++ = n % 10 + '0';
 }
 
-int   getn(cp)
-Char* cp;
-{
+int getn(Char* cp) {
 	int n;
 	int sign;
 
@@ -395,10 +365,7 @@ Char* cp;
 	return (sign ? -n : n);
 }
 
-Char*	       value1(var, head)
-Char*	       var;
-struct varent* head;
-{
+Char* value1(Char* var, struct varent* head) {
 	struct varent* vp;
 
 	vp = adrof1(var, head);
@@ -406,10 +373,7 @@ struct varent* head;
 }
 
 static struct varent*
-	       madrof(pat, vp)
-Char*	       pat;
-struct varent* vp;
-{
+madrof(Char* pat, struct varent* vp) {
 	struct varent* vp1;
 
 	for(; vp; vp = vp->v_right) {
@@ -422,10 +386,7 @@ struct varent* vp;
 }
 
 struct varent*
-	       adrof1(name, v)
-Char*	       name;
-struct varent* v;
-{
+adrof1(Char* name, struct varent* v) {
 	int cmp;
 
 	v = v->v_left;
@@ -441,11 +402,7 @@ struct varent* v;
 /*
  * The caller is responsible for putting value in a safe place
  */
-void
-    set(var, val)
-	Char *var,
-    *val;
-{
+void set(Char* var, Char* val) {
 	Char** vec = (Char**)xmalloc((size_t)(2 * sizeof(Char**)));
 
 	vec[0] = val;
@@ -453,12 +410,7 @@ void
 	set1(var, vec, &shvhed);
 }
 
-void
-    set1(var, vec, head)
-	Char *var,
-    **vec;
-struct varent* head;
-{
+void set1(Char* var, Char** vec, struct varent* head) {
 	Char** oldv = vec;
 
 	gflag = 0;
@@ -476,12 +428,7 @@ struct varent* head;
 	setq(var, vec, head);
 }
 
-void
-    setq(name, vec, p)
-	Char *name,
-    **vec;
-struct varent* p;
-{
+void setq(Char* name, Char** vec, struct varent* p) {
 	struct varent* c;
 	int	       f;
 
@@ -505,12 +452,7 @@ found:
 	trim(c->vec = vec);
 }
 
-void
-    /*ARGSUSED*/
-    unset(v, t)
-	Char** v;
-struct command* t;
-{
+void unset(Char** v, struct command* t) {
 	unset1(v, &shvhed);
 #ifdef FILEC
 	if(adrof(STRfilec) == 0)
@@ -524,11 +466,7 @@ struct command* t;
 		word_chars = STR_WORD_CHARS;
 }
 
-void
-    unset1(v, head)
-	Char* v[];
-struct varent* head;
-{
+void unset1(Char* v[], struct varent* head) {
 	struct varent* vp;
 	int	       cnt;
 
@@ -541,10 +479,7 @@ struct varent* head;
 	}
 }
 
-void
-    unsetv(var)
-	Char* var;
-{
+void unsetv(Char* var) {
 	struct varent* vp;
 
 	if((vp = adrof1(var, &shvhed)) == 0)
@@ -553,8 +488,7 @@ void
 }
 
 static void
-    unsetv1(p) struct varent* p;
-{
+unsetv1(struct varent* p) {
 	struct varent *c, *pp;
 	int	       f;
 
@@ -594,19 +528,11 @@ static void
 	balance(pp, f, 1);
 }
 
-void
-    setNS(cp)
-	Char* cp;
-{
+void setNS(Char* cp) {
 	set(cp, Strsave(STRNULL));
 }
 
-void
-    /*ARGSUSED*/
-    shift(v, t)
-	Char** v;
-struct command* t;
-{
+void shift(Char** v, struct command* t) {
 	struct varent* argv;
 	Char*	       name;
 
@@ -625,9 +551,7 @@ struct command* t;
 }
 
 static void
-    exportpath(val)
-	Char** val;
-{
+exportpath(Char** val) {
 	Char exppath[BUFSIZ];
 
 	exppath[0] = 0;
@@ -688,9 +612,7 @@ struct varent* p;
  * D == 1 means we've just done a delete, otherwise an insert.
  */
 static void
-    balance(p, f, d) struct varent* p;
-int f, d;
-{
+balance(struct varent* p, int f, int d) {
 	struct varent* pp;
 
 #ifndef lint
@@ -780,9 +702,7 @@ int f, d;
 	}
 }
 
-void
-    plist(p) struct varent* p;
-{
+void plist(struct varent* p) {
 	struct varent* c;
 	int	       len;
 	sigset_t       sigset;

@@ -100,8 +100,7 @@ static int   ignored(Char*);
 bool filec = 0;
 
 static void
-    setup_tty(on) int on;
-{
+setup_tty(int on) {
 	static struct termios tchars;
 
 	(void)tcgetattr(SHIN, &tchars);
@@ -126,7 +125,7 @@ static void
  * Move back to beginning of current line
  */
 static void
-back_to_col_1() {
+back_to_col_1(void) {
 	struct termios tty, tty_normal;
 	sigset_t       sigset, osigset;
 
@@ -147,9 +146,7 @@ back_to_col_1() {
  * Push string contents back into tty queue
  */
 static void
-    pushback(string)
-	Char* string;
-{
+pushback(Char* string) {
 	Char*	       p;
 	struct termios tty, tty_normal;
 	sigset_t       sigset, osigset;
@@ -181,11 +178,7 @@ static void
  * Always null terminate.
  */
 static void
-    catn(des, src, count)
-	Char *des,
-    *src;
-int count;
-{
+catn(Char* des, Char* src, int count) {
 	while(--count >= 0 && *des)
 		des++;
 	while(--count >= 0)
@@ -199,11 +192,7 @@ int count;
  * and always null terminate.
  */
 static void
-    copyn(des, src, count)
-	Char *des,
-    *src;
-int count;
-{
+copyn(Char* des, Char* src, int count) {
 	while(--count >= 0)
 		if((*des++ = *src++) == 0)
 			return;
@@ -211,9 +200,7 @@ int count;
 }
 
 static Char
-      filetype(dir, file)
-Char *dir, *file;
-{
+filetype(Char* dir, Char* file) {
 	Char	    path[MAXPATHLEN];
 	struct stat statb;
 
@@ -247,11 +234,7 @@ static struct winsize win;
  * Print sorted down columns
  */
 static void
-    print_by_column(dir, items, count)
-	Char *dir,
-    *items[];
-int count;
-{
+print_by_column(Char* dir, Char* items[], int count) {
 	int i, rows, r, c, maxwidth = 0, columns;
 
 	if(ioctl(SHOUT, TIOCGWINSZ, (ioctl_t)&win) < 0 || win.ws_col == 0)
@@ -290,9 +273,7 @@ int count;
  *	home_directory_of_person/mumble
  */
 static Char*
-    tilde(new, old)
-Char* new, *old;
-{
+tilde(Char* new, Char* old) {
 	Char *	       o, *p;
 	struct passwd* pw;
 	static Char    person[40];
@@ -319,7 +300,7 @@ Char* new, *old;
  * Cause pending line to be printed
  */
 static void
-retype() {
+retype(void) {
 	struct termios tty;
 
 	(void)tcgetattr(SHOUT, &tty);
@@ -329,7 +310,7 @@ retype() {
 }
 
 static void
-beep() {
+beep(void) {
 	if(adrof(STRnobeep) == 0)
 		(void)write(SHOUT, "\007", 1);
 }
@@ -339,9 +320,7 @@ beep() {
  * print the recognized part of the string
  */
 static void
-    print_recognized_stuff(recognized_part)
-	Char* recognized_part;
-{
+print_recognized_stuff(Char* recognized_part) {
 	/* An optimized erasing of that silly ^[ */
 	(void)fputc('\b', cshout);
 	(void)fputc('\b', cshout);
@@ -372,10 +351,7 @@ static void
  * Should leave final slash (/) at end of dir.
  */
 static void
-    extract_dir_and_name(path, dir, name)
-	Char *path,
-    *dir, *name;
-{
+extract_dir_and_name(Char* path, Char* dir, Char* name) {
 	Char* p;
 
 	p = Strrchr(path, '/');
@@ -389,10 +365,7 @@ static void
 }
 
 static Char*
-     getentry(dir_fd, looking_for_lognames)
-DIR* dir_fd;
-int  looking_for_lognames;
-{
+getentry(DIR* dir_fd, int looking_for_lognames) {
 	struct passwd* pw;
 	struct dirent* dirp;
 
@@ -407,9 +380,7 @@ int  looking_for_lognames;
 }
 
 static void
-    free_items(items)
-	Char** items;
-{
+free_items(Char** items) {
 	int i;
 
 	for(i = 0; items[i]; i++)
@@ -433,11 +404,7 @@ static void
  * Perform a RECOGNIZE or LIST command on string "word".
  */
 static int
-	tsearch(word, command, max_word_length)
-Char*	word;
-COMMAND command;
-int	max_word_length;
-{
+tsearch(Char* word, COMMAND command, int max_word_length) {
 	static Char** items = NULL;
 	DIR*	      dir_fd;
 	int	      numitems = 0, ignoring = TRUE, nignored = 0;
@@ -539,10 +506,7 @@ again: /* search for matches */
  * If we shorten it back to the prefix length, stop searching.
  */
 static int
-      recognize(extended_name, entry, name_length, numitems)
-Char *extended_name, *entry;
-int   name_length, numitems;
-{
+recognize(Char* extended_name, Char* entry, int name_length, int numitems) {
 	if(numitems == 1) /* 1st match */
 		copyn(extended_name, entry, MAXNAMLEN);
 	else { /* 2nd & subsequent matches */
@@ -565,10 +529,7 @@ int   name_length, numitems;
  * it matches anything.
  */
 static int
-    is_prefix(check, template)
-	Char *check,
-    *template;
-{
+is_prefix(Char* check, Char* template) {
 	do
 		if(*check == 0)
 			return (TRUE);
@@ -581,10 +542,7 @@ static int
  *  end of check, I.e., are it's suffix.
  */
 static int
-    is_suffix(check, template)
-	Char *check,
-    *template;
-{
+is_suffix(Char* check, Char* template) {
 	Char *c, *t;
 
 	for(c = check; *c++;)
@@ -599,10 +557,7 @@ static int
 	}
 }
 
-int   tenex(inputline, inputline_size)
-Char* inputline;
-int   inputline_size;
-{
+int tenex(Char* inputline, int inputline_size) {
 	int  numitems, num_read;
 	char tinputline[BUFSIZ];
 
@@ -669,9 +624,7 @@ int   inputline_size;
 }
 
 static int
-      ignored(entry)
-Char* entry;
-{
+ignored(Char* entry) {
 	struct varent* vp;
 	Char**	       cp;
 

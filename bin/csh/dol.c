@@ -92,9 +92,7 @@ static void  Dtestq(int);
  * Fix up the $ expansions and quotations in the
  * argument list to command t.
  */
-void
-    Dfix(t) struct command* t;
-{
+void Dfix(struct command* t) {
 	Char** pp;
 	Char*  p;
 
@@ -116,9 +114,7 @@ void
 /*
  * $ substitute one word, for i/o redirection
  */
-Char* Dfix1(cp)
-Char* cp;
-{
+Char* Dfix1(Char* cp) {
 	Char* Dv[2];
 
 	if(noexec)
@@ -139,9 +135,7 @@ Char* cp;
  * Subroutine to do actual fixing after state initialization.
  */
 static void
-    Dfix2(v)
-	Char** v;
-{
+Dfix2(Char** v) {
 	ginit(); /* Initialize glob's area pointers */
 	Dvp = v;
 	Dcp = STRNULL; /* Setup input vector for Dreadc */
@@ -157,9 +151,7 @@ static void
  * Pack up more characters in this word
  */
 static Char*
-      Dpack(wbuf, wp)
-Char *wbuf, *wp;
-{
+Dpack(Char* wbuf, Char* wp) {
 	int c;
 	int i = MAXWLEN - (wp - wbuf);
 
@@ -205,7 +197,7 @@ Char *wbuf, *wp;
  * Rather, DgetC will return a DEOF when we hit the end-of-input.
  */
 static int
-Dword() {
+Dword(void) {
 	int   c, c1;
 	Char  wbuf[BUFSIZ];
 	Char* wp = wbuf;
@@ -324,9 +316,7 @@ Dword() {
  * QUOTEd so that it will not be recognized above.
  */
 static int
-    DgetC(flag)
-int flag;
-{
+DgetC(int flag) {
 	int c;
 
 top:
@@ -372,9 +362,7 @@ static Char*	     nulvec[] = {0};
 static struct varent nulargv  = {nulvec, STRargv, {NULL, NULL, NULL}, 0};
 
 static void
-    dolerror(s)
-	Char* s;
-{
+dolerror(Char* s) {
 	setname(vis_str(s));
 	stderror(ERR_NAME | ERR_RANGE);
 }
@@ -384,7 +372,7 @@ static void
  * Ugh.
  */
 static void
-Dgetdol() {
+Dgetdol(void) {
 	Char*	       np;
 	struct varent* vp = NULL;
 	Char	       name[4 * MAXVARLEN + 1];
@@ -612,7 +600,7 @@ eatbrac:
 }
 
 static void
-fixDolMod() {
+fixDolMod(void) {
 	int c;
 
 	c = DgetC(0);
@@ -668,9 +656,7 @@ fixDolMod() {
 }
 
 static void
-    setDolp(cp)
-	Char* cp;
-{
+setDolp(Char* cp) {
 	Char* dp;
 	int   i;
 
@@ -765,14 +751,13 @@ static void
 }
 
 static void
-    unDredc(c) int c;
-{
+unDredc(int c) {
 
 	Dpeekrd = c;
 }
 
 static int
-Dredc() {
+Dredc(void) {
 	int c;
 
 	if((c = Dpeekrd) != '\0') {
@@ -790,8 +775,7 @@ Dredc() {
 }
 
 static void
-    Dtestq(c) int c;
-{
+Dtestq(int c) {
 
 	if(cmap(c, QUOTES))
 		gflag = 1;
@@ -802,11 +786,7 @@ static void
  * of the shell input up to EOF or a line the same as "term".
  * Unit 0 should have been closed before this call.
  */
-void
-    /*ARGSUSED*/
-    heredoc(term)
-	Char* term;
-{
+void heredoc(Char* term) {
 	int    c;
 	Char*  Dv[2];
 	Char   obuf[BUFSIZ], lbuf[BUFSIZ], mbuf[BUFSIZ];

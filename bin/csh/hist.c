@@ -42,9 +42,7 @@ static void hfree(struct Hist*);
 static void dohist1(struct Hist*, int*, int, int);
 static void phist(struct Hist*, int);
 
-void
-    savehist(sp) struct wordent* sp;
-{
+void savehist(struct wordent* sp) {
 	struct Hist *hp, *np;
 	int	     histlen = 0;
 	Char*	     cp;
@@ -73,11 +71,7 @@ void
 }
 
 struct Hist*
-		enthist(event, lp, docopy)
-int		event;
-struct wordent* lp;
-bool		docopy;
-{
+enthist(int event, struct wordent* lp, bool docopy) {
 	struct Hist* np;
 
 	np	 = (struct Hist*)xmalloc((size_t)sizeof(*np));
@@ -96,19 +90,13 @@ bool		docopy;
 }
 
 static void
-    hfree(hp) struct Hist* hp;
-{
+hfree(struct Hist* hp) {
 
 	freelex(&hp->Hlex);
 	xfree((ptr_t)hp);
 }
 
-void
-    /*ARGSUSED*/
-    dohist(v, t)
-	Char** v;
-struct command* t;
-{
+void dohist(Char** v, struct command* t) {
 	int	 n, rflg = 0, hflg = 0;
 	sigset_t sigset;
 
@@ -146,9 +134,7 @@ struct command* t;
 }
 
 static void
-     dohist1(hp, np, rflg, hflg) struct Hist* hp;
-int *np, rflg, hflg;
-{
+dohist1(struct Hist* hp, int* np, int rflg, int hflg) {
 	bool print = (*np) > 0;
 
 	for(; hp != 0; hp = hp->Hnext) {
@@ -166,9 +152,7 @@ int *np, rflg, hflg;
 }
 
 static void
-    phist(hp, hflg) struct Hist* hp;
-int hflg;
-{
+phist(struct Hist* hp, int hflg) {
 	if(hflg == 0)
 		(void)fprintf(cshout, "%6d\t", hp->Hnum);
 	prlex(cshout, &hp->Hlex);
