@@ -45,6 +45,9 @@
 #define TIOCSCTTY  _IO('t', 10)
 #define TIOCFLUSH  _IOW('t', 11, int)
 
+#define FIOCLEX	 _IO('f', 1)
+#define FIONCLEX _IO('f', 2)
+
 #include <sys/termios.h>
 #include <sys/types.h>
 #include <sys/cdefs.h>

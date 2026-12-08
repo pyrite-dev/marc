@@ -226,6 +226,8 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		new_envp[envc] = NULL;
 	}
 
+	file_close_cloexec(proc);
+
 	proc_hchunk_free_all(proc);
 
 	if(proc->group != NULL) proc_group_leave(proc);

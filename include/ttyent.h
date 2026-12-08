@@ -29,8 +29,8 @@
  *	@(#)ttyent.h	8.1 (Berkeley) 6/2/93
  */
 
-#ifndef _TTYENT_H_
-#define _TTYENT_H_
+#ifndef __TTYENT_H__
+#define __TTYENT_H__
 
 #define _PATH_TTYS "/etc/ttys"
 
