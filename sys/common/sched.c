@@ -324,6 +324,32 @@ static void timeout_check(void) {
 	}
 }
 
+void sched_timeout_arm(unsigned long deadline) {
+	thread_t*    thread = current_thread;
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	flags = _intr_save();
+
+	thread->twhen = deadline;
+	thread->tnext = timeout_head;
+	timeout_head  = thread;
+
+	_intr_restore(flags);
+}
+
+void sched_timeout_disarm(void) {
+	thread_t*    thread = current_thread;
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	flags = _intr_save();
+	timeout_remove(thread);
+	_intr_restore(flags);
+}
+
 void sched_sleep_until(unsigned long deadline) {
 	thread_t*    thread = current_thread;
 	intr_flags_t flags;

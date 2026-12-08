@@ -1,6 +1,7 @@
 #include <sys/syscall.h>
 #include <sys/errno.h>
 #include <sys/file.h>
+#include <sys/select.h>
 #include <sys/interrupt.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
@@ -187,6 +188,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_gettimeofday((struct timeval*)args->arg1, (void*)args->arg2);
 	case SYS_sethostname:
 		return sys_sethostname((const char*)args->arg1, (size_t)args->arg2);
+	case SYS_select:
+		return sys_select((int)args->arg1, (fd_set*)args->arg2, (fd_set*)args->arg3, (fd_set*)args->arg4, (struct timeval*)args->arg5);
 	default:
 		return -ENOSYS;
 	}
