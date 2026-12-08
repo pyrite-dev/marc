@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-int main() {
+int main(int argc, char** argv) {
 	printf("This account is currently not available.\n");
 	return 1;
 }

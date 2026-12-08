@@ -41,10 +41,7 @@
 
 static int renum(int, int);
 
-int   any(s, c)
-char* s;
-int   c;
-{
+int any(char* s, int c) {
 	if(!s)
 		return (0); /* Check for nil pointer */
 	while(*s)
@@ -53,19 +50,14 @@ int   c;
 	return (0);
 }
 
-void
-    setzero(cp, i) char* cp;
-int i;
-{
+void setzero(char* cp, int i) {
 	if(i != 0)
 		do
 			*cp++ = 0;
 		while(--i);
 }
 
-char* strsave(s)
-char* s;
-{
+char* strsave(char* s) {
 	char* n;
 	char* p;
 
@@ -80,9 +72,7 @@ char* s;
 }
 
 Char**
-       blkend(up)
-Char** up;
-{
+blkend(Char** up) {
 
 	while(*up)
 		up++;
@@ -102,9 +92,7 @@ Char** av;
 	}
 }
 
-int    blklen(av)
-Char** av;
-{
+int blklen(Char** av) {
 	int i = 0;
 
 	while(*av++)
@@ -113,10 +101,7 @@ Char** av;
 }
 
 Char**
-       blkcpy(oav, bv)
-Char** oav;
-Char** bv;
-{
+blkcpy(Char** oav, Char** bv) {
 	Char** av = oav;
 
 	while((*av++ = *bv++) != NULL)
@@ -125,18 +110,13 @@ Char** bv;
 }
 
 Char**
-       blkcat(up, vp)
-Char **up, **vp;
-{
+blkcat(Char** up, Char** vp) {
 
 	(void)blkcpy(blkend(up), vp);
 	return (up);
 }
 
-void
-    blkfree(av0)
-	Char** av0;
-{
+void blkfree(Char** av0) {
 	Char** av = av0;
 
 	if(!av0)
@@ -147,9 +127,7 @@ void
 }
 
 Char**
-       saveblk(v)
-Char** v;
-{
+saveblk(Char** v) {
 	Char** newv =
 	    (Char**)xcalloc((size_t)(blklen(v) + 1), sizeof(Char**));
 	Char** onewv = newv;
@@ -160,9 +138,7 @@ Char** v;
 }
 
 #ifdef NOTUSED
-char* strstr(s, t)
-char *s, *t;
-{
+char* strstr(char* s, char* t) {
 	do {
 		char* ss = s;
 		char* tt = t;
@@ -178,9 +154,7 @@ char *s, *t;
 #endif /* NOTUSED */
 
 #ifndef SHORT_STRINGS
-char* strspl(cp, dp)
-char *cp, *dp;
-{
+char* strspl(char* cp, char* dp) {
 	char* ep;
 	char *p, *q;
 
@@ -203,9 +177,7 @@ char *cp, *dp;
 #endif
 
 Char**
-       blkspl(up, vp)
-Char **up, **vp;
-{
+blkspl(Char** up, Char** vp) {
 	Char** wp =
 	    (Char**)xcalloc((size_t)(blklen(up) + blklen(vp) + 1),
 			    sizeof(Char**));
@@ -214,9 +186,7 @@ Char **up, **vp;
 	return (blkcat(wp, vp));
 }
 
-Char  lastchr(cp)
-Char* cp;
-{
+Char lastchr(Char* cp) {
 
 	if(!cp)
 		return (0);
@@ -231,7 +201,7 @@ Char* cp;
  * This routine is called after an error to close up
  * any units which may have been left open accidentally.
  */
-void closem() {
+void closem(void) {
 	int f;
 
 	for(f = 0; f < NOFILE; f++)
@@ -240,7 +210,7 @@ void closem() {
 			(void)close(f);
 }
 
-void donefds() {
+void donefds(void) {
 	(void)close(0);
 	(void)close(1);
 	(void)close(2);
@@ -253,9 +223,7 @@ void donefds() {
  * If j is -1 then we just want to get i to a safe place,
  * i.e. to a unit > 2.  This also happens in dcopy.
  */
-int dmove(i, j)
-int i, j;
-{
+int dmove(int i, int j) {
 
 	if(i == j || i < 0)
 		return (i);
@@ -271,9 +239,7 @@ int i, j;
 	return (j);
 }
 
-int dcopy(i, j)
-int i, j;
-{
+int dcopy(int i, int j) {
 
 	if(i == j || i < 0 || (j < 0 && i > 2))
 		return (i);
@@ -286,9 +252,7 @@ int i, j;
 }
 
 static int
-    renum(i, j)
-int i, j;
-{
+renum(int i, int j) {
 	int k = dup(i);
 
 	if(k < 0)
@@ -308,11 +272,7 @@ int i, j;
  * the first c arguments.  Used in "shift" commands
  * as well as by commands like "repeat".
  */
-void
-    lshift(v, c)
-	Char** v;
-int c;
-{
+void lshift(Char** v, int c) {
 	Char** u;
 
 	for(u = v; *u && --c >= 0; u++)
@@ -320,9 +280,7 @@ int c;
 	(void)blkcpy(v, u);
 }
 
-int   number(cp)
-Char* cp;
-{
+int number(Char* cp) {
 	if(!cp)
 		return (0);
 	if(*cp == '-') {
@@ -337,18 +295,14 @@ Char* cp;
 }
 
 Char**
-       copyblk(v)
-Char** v;
-{
+copyblk(Char** v) {
 	Char** nv = (Char**)xcalloc((size_t)(blklen(v) + 1), sizeof(Char**));
 
 	return (blkcpy(nv, v));
 }
 
 #ifndef SHORT_STRINGS
-char* strend(cp)
-char* cp;
-{
+char* strend(char* cp) {
 	if(!cp)
 		return (cp);
 	while(*cp)
@@ -358,9 +312,7 @@ char* cp;
 
 #endif /* SHORT_STRINGS */
 
-Char* strip(cp)
-Char* cp;
-{
+Char* strip(Char* cp) {
 	Char* dp = cp;
 
 	if(!cp)
@@ -370,18 +322,13 @@ Char* cp;
 	return (cp);
 }
 
-void
-    udvar(name)
-	Char* name;
-{
+void udvar(Char* name) {
 
 	setname(vis_str(name));
 	stderror(ERR_NAME | ERR_UNDVAR);
 }
 
-int   prefix(sub, str)
-Char *sub, *str;
-{
+int prefix(Char* sub, Char* str) {
 
 	for(;;) {
 		if(*sub == 0)

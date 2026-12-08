@@ -156,7 +156,7 @@ Char*  globone(Char*, int);
 int    Gmatch(Char*, Char*);
 void   ginit(void);
 Char** globall(Char**);
-void   rscan(Char**, void (*)());
+void   rscan(Char**, void (*)(int));
 void   tglob(Char**);
 void   trim(Char**);
 #ifdef FILEC

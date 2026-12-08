@@ -78,9 +78,7 @@ static void	       okpcntl(void);
  *	to mask interrupts when playing with the proclist data structures!
  */
 /* ARGUSED */
-void
-    pchild(notused) int notused;
-{
+void pchild(int notused) {
 	struct process* pp;
 	struct process* fp;
 	int		pid;
@@ -191,7 +189,7 @@ found:
 	goto loop;
 }
 
-void pnote() {
+void pnote(void) {
 	struct process* pp;
 	int		flags;
 	sigset_t	sigset, osigset;
@@ -215,7 +213,7 @@ void pnote() {
  * pwait - wait for current job to terminate, maintaining integrity
  *	of current and previous job indicators.
  */
-void pwait() {
+void pwait(void) {
 	struct process *fp, *pp;
 	sigset_t	sigset, osigset;
 
@@ -243,9 +241,7 @@ void pwait() {
  * pjwait - wait for a job to finish or become stopped
  *	It is assumed to be in the foreground state (PFOREGND)
  */
-void
-    pjwait(pp) struct process* pp;
-{
+void pjwait(struct process* pp) {
 	struct process* fp;
 	int		jobflags, reason;
 	sigset_t	sigset, osigset;
@@ -333,12 +329,7 @@ void
 /*
  * dowait - wait for all processes to finish
  */
-void
-    /*ARGSUSED*/
-    dowait(v, t)
-	Char** v;
-struct command* t;
-{
+void dowait(Char** v, struct command* t) {
 	struct process* pp;
 	sigset_t	sigset, osigset;
 
@@ -362,7 +353,7 @@ loop:
  * pflushall - flush all jobs from list (e.g. at fork())
  */
 static void
-pflushall() {
+pflushall(void) {
 	struct process* pp;
 
 	for(pp = proclist.p_next; pp != NULL; pp = pp->p_next)
@@ -376,8 +367,7 @@ pflushall() {
  *	space is not done here since pflush is called at interrupt level.
  */
 static void
-    pflush(pp) struct process* pp;
-{
+pflush(struct process* pp) {
 	struct process* np;
 	int		idx;
 
@@ -409,8 +399,7 @@ static void
  *	pp MUST be the job leader
  */
 static void
-    pclrcurr(pp) struct process* pp;
-{
+pclrcurr(struct process* pp) {
 
 	if(pp == pcurrent)
 		if(pprevious != NULL) {
@@ -433,10 +422,7 @@ static Char* cmdp;
  * palloc - allocate a process structure and fill it up.
  *	an important assumption is made that the process is running.
  */
-void
-		palloc(pid, t) int pid;
-struct command* t;
-{
+void palloc(int pid, struct command* t) {
 	struct process* pp;
 	int		i;
 
@@ -499,8 +485,7 @@ struct command* t;
 }
 
 static void
-    padd(t) struct command* t;
-{
+padd(struct command* t) {
 	Char** argp;
 
 	if(t == 0)
@@ -557,9 +542,7 @@ static void
 }
 
 static void
-    pads(cp)
-	Char* cp;
-{
+pads(Char* cp) {
 	int i;
 
 	/*
@@ -589,7 +572,7 @@ static void
  *	so another job can be created.  Used for { } in exp6
  *	and `` in globbing.
  */
-void psavejob() {
+void psavejob(void) {
 
 	pholdjob = pcurrjob;
 	pcurrjob = NULL;
@@ -599,7 +582,7 @@ void psavejob() {
  * prestjob - opposite of psavejob.  This may be missed if we are interrupted
  *	somewhere, but pendjob cleans up anyway.
  */
-void prestjob() {
+void prestjob(void) {
 
 	pcurrjob = pholdjob;
 	pholdjob = NULL;
@@ -609,7 +592,7 @@ void prestjob() {
  * pendjob - indicate that a job (set of commands) has been completed
  *	or is about to begin.
  */
-void pendjob() {
+void pendjob(void) {
 	struct process *pp, *tp;
 
 	if(pcurrjob && (pcurrjob->p_flags & (PFOREGND | PSTOPPED)) == 0) {
@@ -631,10 +614,7 @@ void pendjob() {
  * pprint - print a job
  */
 static int
-		pprint(pp, flag)
-struct process* pp;
-bool		flag;
-{
+pprint(struct process* pp, bool flag) {
 	int		status, reason;
 	struct process* tp;
 	int		jobflags, pstatus;
@@ -790,8 +770,7 @@ bool		flag;
 }
 
 static void
-    ptprint(tp) struct process* tp;
-{
+ptprint(struct process* tp) {
 	struct timeval	      tetime, diff;
 	static struct timeval ztime;
 	struct rusage	      ru;
@@ -812,12 +791,7 @@ static void
 /*
  * dojobs - print all jobs
  */
-void
-    /*ARGSUSED*/
-    dojobs(v, t)
-	Char** v;
-struct command* t;
-{
+void dojobs(Char** v, struct command* t) {
 	struct process* pp;
 	int		flag = NUMBER | NAME | REASON;
 	int		i;
@@ -842,12 +816,7 @@ struct command* t;
 /*
  * dofg - builtin - put the job into the foreground
  */
-void
-    /*ARGSUSED*/
-    dofg(v, t)
-	Char** v;
-struct command* t;
-{
+void dofg(Char** v, struct command* t) {
 	struct process* pp;
 
 	okpcntl();
@@ -862,12 +831,7 @@ struct command* t;
 /*
  * %... - builtin - put the job into the foreground
  */
-void
-    /*ARGSUSED*/
-    dofg1(v, t)
-	Char** v;
-struct command* t;
-{
+void dofg1(Char** v, struct command* t) {
 	struct process* pp;
 
 	okpcntl();
@@ -879,12 +843,7 @@ struct command* t;
 /*
  * dobg - builtin - put the job into the background
  */
-void
-    /*ARGSUSED*/
-    dobg(v, t)
-	Char** v;
-struct command* t;
-{
+void dobg(Char** v, struct command* t) {
 	struct process* pp;
 
 	okpcntl();
@@ -898,12 +857,7 @@ struct command* t;
 /*
  * %... & - builtin - put the job into the background
  */
-void
-    /*ARGSUSED*/
-    dobg1(v, t)
-	Char** v;
-struct command* t;
-{
+void dobg1(Char** v, struct command* t) {
 	struct process* pp;
 
 	pp = pfind(v[0]);
@@ -913,24 +867,14 @@ struct command* t;
 /*
  * dostop - builtin - stop the job
  */
-void
-    /*ARGSUSED*/
-    dostop(v, t)
-	Char** v;
-struct command* t;
-{
+void dostop(Char** v, struct command* t) {
 	pkill(++v, SIGSTOP);
 }
 
 /*
  * dokill - builtin - superset of kill (1)
  */
-void
-    /*ARGSUSED*/
-    dokill(v, t)
-	Char** v;
-struct command* t;
-{
+void dokill(Char** v, struct command* t) {
 	int   signum = SIGTERM;
 	char* name;
 
@@ -969,10 +913,7 @@ struct command* t;
 }
 
 static void
-    pkill(v, signum)
-	Char** v;
-int signum;
-{
+pkill(Char** v, int signum) {
 	struct process *pp, *np;
 	int		jobflags = 0;
 	int		pid, err1 = 0;
@@ -1053,10 +994,7 @@ int signum;
 /*
  * pstart - start the job in foreground/background
  */
-void
-    pstart(pp, foregnd) struct process* pp;
-int foregnd;
-{
+void pstart(struct process* pp, int foregnd) {
 	struct process* np;
 	sigset_t	sigset, osigset;
 	long		jobflags = 0;
@@ -1086,9 +1024,7 @@ int foregnd;
 	sigprocmask(SIG_SETMASK, &osigset, NULL);
 }
 
-void
-    panystop(neednl) bool neednl;
-{
+void panystop(bool neednl) {
 	struct process* pp;
 
 	chkstop = 2;
@@ -1098,9 +1034,7 @@ void
 }
 
 struct process*
-      pfind(cp)
-Char* cp;
-{
+pfind(Char* cp) {
 	struct process *pp, *np;
 
 	if(cp == 0 || cp[1] == 0 || eq(cp, STRcent2) || eq(cp, STRcentplus)) {
@@ -1151,9 +1085,7 @@ Char* cp;
  * pgetcurr - find most recent job that is not pp, preferably stopped
  */
 static struct process*
-		pgetcurr(pp)
-struct process* pp;
-{
+pgetcurr(struct process* pp) {
 	struct process* np;
 	struct process* xp = NULL;
 
@@ -1171,12 +1103,7 @@ struct process* pp;
 /*
  * donotify - flag the job so as to report termination asynchronously
  */
-void
-    /*ARGSUSED*/
-    donotify(v, t)
-	Char** v;
-struct command* t;
-{
+void donotify(Char** v, struct command* t) {
 	struct process* pp;
 
 	pp = pfind(*++v);
@@ -1195,10 +1122,9 @@ struct command* t;
  * It is usually just the value of tpgrp.
  */
 
-int		pfork(t, wanttty)
-struct command* t; /* command we are forking for */
-int		wanttty;
-{
+int pfork(
+    struct command* t, /* command we are forking for */
+    int		    wanttty) {
 	int	 pid;
 	bool	 ignint = 0;
 	int	 pgrp;
@@ -1278,7 +1204,7 @@ int		wanttty;
 }
 
 static void
-okpcntl() {
+okpcntl(void) {
 	if(tpgrp == -1)
 		stderror(ERR_JOBCONTROL);
 	if(tpgrp == 0)
@@ -1293,10 +1219,7 @@ okpcntl() {
  * than hang the shell!
  * I am open to suggestions how to fix that.
  */
-void
-    pgetty(wanttty, pgrp) int wanttty,
-    pgrp;
-{
+void pgetty(int wanttty, int pgrp) {
 	sigset_t sigset, osigset;
 
 	/*

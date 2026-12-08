@@ -60,29 +60,25 @@ static struct command* syn3(struct wordent*, struct wordent*, int);
  */
 static int aleft;
 extern int hleft;
-void
-    alias(lex) struct wordent* lex;
-{
-	jmp_buf osetexit;
+void	   alias(struct wordent* lex) {
+	      jmp_buf osetexit;
 
-	aleft = ALEFT;
-	hleft = HLEFT;
-	getexit(osetexit);
-	(void)setexit();
-	if(haderr) {
-		resexit(osetexit);
-		reset();
-	}
-	if(--aleft == 0)
-		stderror(ERR_ALIASLOOP);
-	asyntax(lex->next, lex);
-	resexit(osetexit);
+	      aleft = ALEFT;
+	      hleft = HLEFT;
+	      getexit(osetexit);
+	      (void)setexit();
+	      if(haderr) {
+		      resexit(osetexit);
+		      reset();
+	      }
+	      if(--aleft == 0)
+		      stderror(ERR_ALIASLOOP);
+	      asyntax(lex->next, lex);
+	      resexit(osetexit);
 }
 
 static void
-    asyntax(p1, p2) struct wordent *p1,
-    *p2;
-{
+asyntax(struct wordent* p1, struct wordent* p2) {
 	while(p1 != p2)
 		if(any(";&\n", p1->word[0]))
 			p1 = p1->next;
@@ -93,9 +89,7 @@ static void
 }
 
 static void
-		asyn0(p1, p2) struct wordent* p1;
-struct wordent* p2;
-{
+asyn0(struct wordent* p1, struct wordent* p2) {
 	struct wordent* p;
 	int		l = 0;
 
@@ -132,9 +126,7 @@ struct wordent* p2;
 }
 
 static void
-		asyn3(p1, p2) struct wordent* p1;
-struct wordent* p2;
-{
+asyn3(struct wordent* p1, struct wordent* p2) {
 	struct varent* ap;
 	struct wordent alout;
 	bool	       redid;
@@ -182,9 +174,7 @@ struct wordent* p2;
 }
 
 static struct wordent*
-		freenod(p1, p2)
-struct wordent *p1, *p2;
-{
+freenod(struct wordent* p1, struct wordent* p2) {
 	struct wordent* retp = p1->prev;
 
 	while(p1 != p2) {
@@ -208,10 +198,7 @@ struct wordent *p1, *p2;
  *	syn0
  */
 struct command*
-		syntax(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syntax(struct wordent* p1, struct wordent* p2, int flags) {
 
 	while(p1 != p2)
 		if(any(";&\n", p1->word[0]))
@@ -227,10 +214,7 @@ int		flags;
  *	syn1 & syntax
  */
 static struct command*
-		syn0(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn0(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent* p;
 	struct command *t, *t1;
 	int		l;
@@ -294,10 +278,7 @@ int		flags;
  *	syn1a ; syntax
  */
 static struct command*
-		syn1(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn1(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent* p;
 	struct command* t;
 	int		l;
@@ -335,10 +316,7 @@ int		flags;
  *	syn1b || syn1a
  */
 static struct command*
-		syn1a(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn1a(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent* p;
 	struct command* t;
 	int		l = 0;
@@ -376,10 +354,7 @@ int		flags;
  *	syn2 && syn1b
  */
 static struct command*
-		syn1b(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn1b(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent* p;
 	struct command* t;
 	int		l = 0;
@@ -416,10 +391,7 @@ int		flags;
  *	syn3 |& syn2
  */
 static struct command*
-		syn2(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn2(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent *p, *pn;
 	struct command* t;
 	int		l = 0;
@@ -467,10 +439,7 @@ static char RELPAR[] = {'<', '>', '(', ')', '\0'};
  *	KEYWORD = (@ exit foreach if set switch test while)
  */
 static struct command*
-		syn3(p1, p2, flags)
-struct wordent *p1, *p2;
-int		flags;
-{
+syn3(struct wordent* p1, struct wordent* p2, int flags) {
 	struct wordent* p;
 	struct wordent *lp, *rp;
 	struct command* t;
@@ -644,9 +613,7 @@ int		flags;
 	return (t);
 }
 
-void
-    freesyn(t) struct command* t;
-{
+void freesyn(struct command* t) {
 	Char** v;
 
 	if(t == 0)

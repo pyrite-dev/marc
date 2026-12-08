@@ -96,12 +96,7 @@ static void tellmewhat(struct wordent*);
 static int  executable(Char*, Char*, bool);
 static int  iscommand(Char*);
 
-void
-    /*ARGSUSED*/
-    doexec(v, t)
-	Char** v;
-struct command* t;
-{
+void doexec(Char** v, struct command* t) {
 	Char *	       dp, **pv, **av, *sav;
 	struct varent* pathv;
 	bool	       slash;
@@ -230,7 +225,7 @@ struct command* t;
 }
 
 static void
-pexerr() {
+pexerr(void) {
 	/* Couldn't find the damn thing */
 	if(expath) {
 		setname(vis_str(expath));
@@ -250,10 +245,7 @@ pexerr() {
  * Also do shell scripts here.
  */
 static void
-    texec(sf, st)
-	Char* sf;
-Char** st;
-{
+texec(Char* sf, Char** st) {
 	char**	       t;
 	char*	       f;
 	struct varent* v;
@@ -344,11 +336,7 @@ Char** st;
 }
 
 /*ARGSUSED*/
-void
-    execash(t, kp)
-	Char** t;
-struct command* kp;
-{
+void execash(Char** t, struct command* kp) {
 	int	saveIN, saveOUT, saveDIAG, saveSTD;
 	int	oSHIN;
 	int	oSHOUT;
@@ -414,10 +402,7 @@ struct command* kp;
 		stderror(ERR_SILENT);
 }
 
-void
-    xechoit(t)
-	Char** t;
-{
+void xechoit(Char** t) {
 	if(adrof(STRecho)) {
 		(void)fflush(csherr);
 		blkpr(csherr, t);
@@ -425,12 +410,7 @@ void
 	}
 }
 
-void
-    /*ARGSUSED*/
-    dohash(v, t)
-	Char** v;
-struct command* t;
-{
+void dohash(Char** v, struct command* t) {
 	DIR*	       dirp;
 	struct dirent* dp;
 	int	       cnt;
@@ -465,21 +445,11 @@ struct command* t;
 	}
 }
 
-void
-    /*ARGSUSED*/
-    dounhash(v, t)
-	Char** v;
-struct command* t;
-{
+void dounhash(Char** v, struct command* t) {
 	havhash = 0;
 }
 
-void
-    /*ARGSUSED*/
-    hashstat(v, t)
-	Char** v;
-struct command* t;
-{
+void hashstat(Char** v, struct command* t) {
 	if(hits + misses)
 		(void)fprintf(cshout, "%d hits, %d misses, %d%%\n",
 			      hits, misses, 100 * hits / (hits + misses));
@@ -489,9 +459,7 @@ struct command* t;
  * Hash a command name.
  */
 static int
-      hashname(cp)
-Char* cp;
-{
+hashname(Char* cp) {
 	long h = 0;
 
 	while(*cp)
@@ -500,9 +468,7 @@ Char* cp;
 }
 
 static int
-      iscommand(name)
-Char* name;
-{
+iscommand(Char* name) {
 	Char**	       pv;
 	Char*	       sav;
 	struct varent* v;
@@ -560,10 +526,7 @@ Char* name;
  * This is a bit kludgy, but in the name of optimization...
  */
 static int
-      executable(dir, name, dir_ok)
-Char *dir, *name;
-bool  dir_ok;
-{
+executable(Char* dir, Char* name, bool dir_ok) {
 	struct stat stbuf;
 	Char	    path[MAXPATHLEN + 1], *dp, *sp;
 	char*	    strname;
@@ -600,11 +563,7 @@ bool  dir_ok;
  * Thanks!!
  */
 /*ARGSUSED*/
-void
-    dowhich(v, c)
-	Char** v;
-struct command* c;
-{
+void dowhich(Char** v, struct command* c) {
 	struct wordent lex[3];
 	struct varent* vp;
 
@@ -632,8 +591,7 @@ struct command* c;
 }
 
 static void
-    tellmewhat(lex) struct wordent* lex;
-{
+tellmewhat(struct wordent* lex) {
 	int		i;
 	struct biltins* bptr;
 	struct wordent* sp	= lex->next;
