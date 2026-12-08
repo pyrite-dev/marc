@@ -38,6 +38,14 @@
 
 #define _PATH_PASSWD "/etc/passwd"
 
+#define _PW_KEYBYNAME '1' /* stored by name */
+#define _PW_KEYBYNUM  '2' /* stored by entry in the "file" */
+#define _PW_KEYBYUID  '3' /* stored by uid */
+
+#define _PASSWORD_EFMT1 '_' /* extended encryption format */
+
+#define _PASSWORD_LEN 128 /* max length, not counting NULL */
+
 struct passwd {
 	char*  pw_name;	  /* user name */
 	char*  pw_passwd; /* encrypted password */
