@@ -88,7 +88,7 @@ static void vga_putc(struct tty* tty, int c) {
 
 	if(softc->y >= VGA_HEIGHT) {
 		int	      line = softc->y - VGA_HEIGHT - 1;
-		unsigned char screen[VGA_WIDTH * VGA_HEIGHT];
+		unsigned short screen[VGA_WIDTH * VGA_HEIGHT];
 		int	      i;
 
 		memset(screen, 0, VGA_WIDTH * VGA_HEIGHT);
