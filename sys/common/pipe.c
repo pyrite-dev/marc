@@ -11,17 +11,17 @@
 #include <string.h>
 
 struct pipe {
-	spinlock_t    lock;
-	waiter_t      rwait;
-	waiter_t      wwait;
+	spinlock_t     lock;
+	waiter_t       rwait;
+	waiter_t       wwait;
 	struct selinfo sel_read;
 	struct selinfo sel_write;
-	unsigned int  readers;
-	unsigned int  writers;
-	unsigned int  head;
-	unsigned int  tail;
-	unsigned int  count;
-	unsigned char buf[PIPE_SIZE];
+	unsigned int   readers;
+	unsigned int   writers;
+	unsigned int   head;
+	unsigned int   tail;
+	unsigned int   count;
+	unsigned char  buf[PIPE_SIZE];
 };
 
 int pipe_create(pipe_t** result) {
