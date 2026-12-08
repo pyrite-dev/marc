@@ -81,6 +81,7 @@
 #define SYS_gettimeofday 74
 #define SYS_sethostname	 75
 #define SYS_select	 76
+#define SYS_getrusage	 77
 
 #define HALLOC_UNIT 4096
 

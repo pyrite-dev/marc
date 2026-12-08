@@ -89,8 +89,8 @@ struct process {
 #define JOBDIR	  0100 /* print job's dir if not the same */
 #define AREASON	  0200
 
-extern struct process proclist;     /* list head of all processes */
-extern bool	       pnoprocesses; /* pchild found nothing to wait for */
+extern struct process proclist;	    /* list head of all processes */
+extern bool	      pnoprocesses; /* pchild found nothing to wait for */
 
 extern struct process* pholdjob; /* one level stack of current jobs */
 

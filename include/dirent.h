@@ -10,6 +10,7 @@ __BEGIN_EXTERN_C__
 
 DIR*	       opendir(const char* path);
 struct dirent* readdir(DIR* dir);
+void	       rewinddir(DIR* dir);
 int	       closedir(DIR* dir);
 int	       dirfd(DIR* dir);
 

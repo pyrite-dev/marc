@@ -120,13 +120,13 @@ struct varent shvhed, aliases;
 
 struct wordent* alhistp;
 struct wordent* alhistt;
-Char **		alvec;
+Char**		alvec;
 
 int gflag;
 
-Char*	      pargs;
-long	      pnleft;
-Char*	      pargcp;
+Char* pargs;
+long  pnleft;
+Char* pargcp;
 
 struct Hist Histlist;
 
