@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,16 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char copyright[] =
-"@(#) Copyright (c) 1980, 1993\n\
-	The Regents of the University of California.  All rights reserved.\n";
-#endif /* not lint */
-
-#ifndef lint
-static char sccsid[] = "@(#)main.c	8.1 (Berkeley) 6/20/93";
-#endif /* not lint */
-
 #include <sys/param.h>
 #include <sys/stat.h>
 #include <sys/resource.h>
@@ -49,6 +35,7 @@ static char sccsid[] = "@(#)main.c	8.1 (Berkeley) 6/20/93";
 #include <ctype.h>
 #include <fcntl.h>
 #include <setjmp.h>
+#include <stdio.h>
 #include <termios.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -67,17 +54,45 @@ static char sccsid[] = "@(#)main.c	8.1 (Berkeley) 6/20/93";
  */
 #define GETTY_TIMEOUT	60 /* seconds */
 
-struct	sgttyb tmode = {
-	0, 0, CERASE, CKILL, 0
+/*
+ * Default special characters, from 4.4BSD <sys/ttydefaults.h>;
+ * Marc has no such header, so the values live here.  CBRK is
+ * CEOL (unset).  Marc's termios has no VDSUSP, VREPRINT or
+ * VDISCARD slots: the ds/rp/fl characters are kept in the dummy
+ * cells below so init.c's tables keep their shape, and never
+ * reach the tty.
+ */
+#define	CEOF	((char)4)	/* ^D */
+#define	CEOL	((char)0)
+#define	CERASE	((char)0177)	/* DEL */
+#define	CINTR	((char)3)	/* ^C */
+#define	CKILL	((char)025)	/* ^U */
+#define	CQUIT	((char)034)	/* ^\ */
+#define	CSUSP	((char)032)	/* ^Z */
+#define	CDSUSP	((char)031)	/* ^Y */
+#define	CSTART	((char)021)	/* ^Q */
+#define	CSTOP	((char)023)	/* ^S */
+#define	CLNEXT	((char)026)	/* ^V */
+#define	CDISCARD ((char)017)	/* ^O */
+#define	CWERASE	((char)027)	/* ^W */
+#define	CREPRINT ((char)022)	/* ^R */
+#define	CBRK	CEOL
+#define	CRPRNT	CREPRINT
+#define	CFLUSH	CDISCARD
+
+struct	termios tmode = {
+	0, 0, 0, 0,
+	{
+		CINTR, CQUIT, CERASE, CKILL, CEOF, 0, 1, CSTART,
+		CSTOP, CBRK, CSUSP, CWERASE, CLNEXT, 0, 0, 0,
+	},
+	0, 0,
 };
-struct	tchars tc = {
-	CINTR, CQUIT, CSTART,
-	CSTOP, CEOF, CBRK,
-};
-struct	ltchars ltc = {
-	CSUSP, CDSUSP, CRPRNT,
-	CFLUSH, CWERASE, CLNEXT
-};
+struct	termios omode;
+
+char	dschar = CDSUSP;
+char	rpchar = CRPRNT;
+char	flchar = CFLUSH;
 
 int crmod, digit, lower, upper;
 
@@ -115,14 +130,14 @@ char partab[] = {
 	0000,0200,0200,0000,0200,0000,0000,0201
 };
 
-#define	ERASE	tmode.sg_erase
-#define	KILL	tmode.sg_kill
-#define	EOT	tc.t_eofc
+#define	ERASE	tmode.c_cc[VERASE]
+#define	KILL	tmode.c_cc[VKILL]
+#define	EOT	tmode.c_cc[VEOF]
 
 jmp_buf timeout;
 
-static void
-dingdong()
+static void 
+dingdong (int signo)
 {
 
 	alarm(0);
@@ -133,7 +148,7 @@ dingdong()
 jmp_buf	intrupt;
 
 static void
-interrupt()
+interrupt(int signo)
 {
 
 	signal(SIGINT, interrupt);
@@ -143,31 +158,27 @@ interrupt()
 /*
  * Action to take when getty is running too long.
  */
-void
-timeoverrun(signo)
-	int signo;
+void 
+timeoverrun (int signo)
 {
 
 	syslog(LOG_ERR, "getty exiting due to excessive running time\n");
 	exit(1);
 }
 
-static int	getname __P((void));
-static void	oflush __P((void));
-static void	prompt __P((void));
-static void	putchr __P((int));
-static void	putf __P((char *));
-static void	putpad __P((char *));
-static void	puts __P((char *));
+static int	getname (void);
+static void	oflush (void);
+static void	prompt (void);
+static void	putchr (int);
+static void	putf (char *);
+static void	putpad (char *);
+static void	xputs (char *);
 
-int
-main(argc, argv)
-	int argc;
-	char *argv[];
+int 
+main (int argc, char *argv[])
 {
 	extern char **environ;
 	char *tname;
-	long allflags;
 	int repcnt = 0;
 	struct rlimit limit;
 
@@ -205,7 +216,7 @@ main(argc, argv)
 	    if (strcmp(argv[0], "+") != 0) {
 		chown(ttyn, 0, 0);
 		chmod(ttyn, 0600);
-		revoke(ttyn);
+		/* TODO; revoke
 		/*
 		 * Delay the open so DTR stays down long enough to be detected.
 		 */
@@ -222,6 +233,10 @@ main(argc, argv)
 	    }
 	}
 
+	tcgetattr(0, &omode);
+	tmode.c_ispeed = omode.c_ispeed;
+	tmode.c_ospeed = omode.c_ospeed;
+
 	gettable("default", defent);
 	gendefaults();
 	tname = "default";
@@ -236,22 +251,18 @@ main(argc, argv)
 		setdefaults();
 		off = 0;
 		ioctl(0, TIOCFLUSH, &off);	/* clear out the crap */
-		ioctl(0, FIONBIO, &off);	/* turn off non-blocking mode */
-		ioctl(0, FIOASYNC, &off);	/* ditto for async mode */
+		(void)fcntl(0, F_SETFL, 0);	/* turn off non-blocking mode */
 		if (IS)
-			tmode.sg_ispeed = speed(IS);
+			tmode.c_ispeed = speed(IS);
 		else if (SP)
-			tmode.sg_ispeed = speed(SP);
+			tmode.c_ispeed = speed(SP);
 		if (OS)
-			tmode.sg_ospeed = speed(OS);
+			tmode.c_ospeed = speed(OS);
 		else if (SP)
-			tmode.sg_ospeed = speed(SP);
-		tmode.sg_flags = setflags(0);
-		ioctl(0, TIOCSETP, &tmode);
+			tmode.c_ospeed = speed(SP);
+		setflags(0);
 		setchars();
-		ioctl(0, TIOCSETC, &tc);
-		if (HC)
-			ioctl(0, TIOCHPCL, 0);
+		tcsetattr(0, TCSANOW, &tmode);
 		if (AB) {
 			extern char *autobaud();
 
@@ -268,8 +279,8 @@ main(argc, argv)
 		if (IM && *IM)
 			putf(IM);
 		if (setjmp(timeout)) {
-			tmode.sg_ispeed = tmode.sg_ospeed = 0;
-			ioctl(0, TIOCSETP, &tmode);
+			tmode.c_ispeed = tmode.c_ospeed = 0;
+			tcsetattr(0, TCSANOW, &tmode);
 			exit(1);
 		}
 		if (TO) {
@@ -283,23 +294,18 @@ main(argc, argv)
 			alarm(0);
 			signal(SIGALRM, SIG_DFL);
 			if (name[0] == '-') {
-				puts("user names may not start with '-'.");
+				xputs("user names may not start with '-'.");
 				continue;
 			}
 			if (!(upper || lower || digit))
 				continue;
-			allflags = setflags(2);
-			tmode.sg_flags = allflags & 0xffff;
-			allflags >>= 16;
-			if (crmod || NL)
-				tmode.sg_flags |= CRMOD;
-			if (upper || UC)
-				tmode.sg_flags |= LCASE;
-			if (lower || LC)
-				tmode.sg_flags &= ~LCASE;
-			ioctl(0, TIOCSETP, &tmode);
-			ioctl(0, TIOCSLTC, &ltc);
-			ioctl(0, TIOCLSET, &allflags);
+			setflags(2);
+			if (crmod || NL) {
+				tmode.c_iflag |= ICRNL;
+				tmode.c_oflag |= ONLCR;
+			}
+			/* LCASE has no termios equivalent... */
+			tcsetattr(0, TCSANOW, &tmode);
 			signal(SIGINT, SIG_DFL);
 			for (i = 0; environ[i] != (char *)0; i++)
 				env[i] = environ[i];
@@ -313,7 +319,9 @@ main(argc, argv)
 			limit.rlim_max = RLIM_INFINITY;
 			limit.rlim_cur = RLIM_INFINITY;
 			(void)setrlimit(RLIMIT_CPU, &limit);
-			execle(LO, "login", "-p", name, (char *) 0, env);
+			/* TODO: execle */
+			environ = env;
+			execl(LO, "login", "-p", name, (char *) 0);
 			syslog(LOG_ERR, "%s: %m", LO);
 			exit(1);
 		}
@@ -325,8 +333,8 @@ main(argc, argv)
 	}
 }
 
-static int
-getname()
+static int 
+getname (void)
 {
 	register int c;
 	register char *np;
@@ -340,16 +348,16 @@ getname()
 		return (0);
 	}
 	signal(SIGINT, interrupt);
-	tmode.sg_flags = setflags(0);
-	ioctl(0, TIOCSETP, &tmode);
-	tmode.sg_flags = setflags(1);
+	setflags(0);
+	tcsetattr(0, TCSANOW, &tmode);
+	setflags(1);
 	prompt();
 	if (PF > 0) {
 		oflush();
 		sleep(PF);
 		PF = 0;
 	}
-	ioctl(0, TIOCSETP, &tmode);
+	tcsetattr(0, TCSANOW, &tmode);
 	crmod = digit = lower = upper = 0;
 	np = name;
 	for (;;) {
@@ -371,8 +379,8 @@ getname()
 		else if (c == ERASE || c == '#' || c == '\b') {
 			if (np > name) {
 				np--;
-				if (tmode.sg_ospeed >= B1200)
-					puts("\b \b");
+				if (tmode.c_ospeed >= B1200)
+					xputs("\b \b");
 				else
 					putchr(cs);
 			}
@@ -380,11 +388,11 @@ getname()
 		} else if (c == KILL || c == '@') {
 			putchr(cs);
 			putchr('\r');
-			if (tmode.sg_ospeed < B1200)
+			if (tmode.c_ospeed < B1200)
 				putchr('\n');
 			/* this is the way they do it down under ... */
 			else if (np > name)
-				puts("                                     \r");
+				xputs("                                     \r");
 			prompt();
 			np = name;
 			continue;
@@ -406,14 +414,8 @@ getname()
 	return (1);
 }
 
-static
-short	tmspc10[] = {
-	0, 2000, 1333, 909, 743, 666, 500, 333, 166, 83, 55, 41, 20, 10, 5, 15
-};
-
-static void
-putpad(s)
-	register char *s;
+static void 
+putpad (register char *s)
 {
 	register pad = 0;
 	register mspc10;
@@ -430,15 +432,14 @@ putpad(s)
 		}
 	}
 
-	puts(s);
+	xputs(s);
 	/*
 	 * If no delay needed, or output speed is
 	 * not comprehensible, then don't try to delay.
 	 */
 	if (pad == 0)
 		return;
-	if (tmode.sg_ospeed <= 0 ||
-	    tmode.sg_ospeed >= (sizeof tmspc10 / sizeof tmspc10[0]))
+	if (tmode.c_ospeed == 0)
 		return;
 
 	/*
@@ -446,16 +447,19 @@ putpad(s)
 	 * Too bad there are no user program accessible programmed delays.
 	 * Transmitting pad characters slows many terminals down and also
 	 * loads the system.
+	 *
+	 * Replaced with calculation since Marc stores speed in termios.
 	 */
-	mspc10 = tmspc10[tmode.sg_ospeed];
+	mspc10 = 100000 / (int)tmode.c_ospeed;
+	if (mspc10 == 0)
+		return;
 	pad += mspc10 / 2;
 	for (pad /= mspc10; pad > 0; pad--)
 		putchr(*PC);
 }
 
-static void
-puts(s)
-	register char *s;
+static void 
+xputs (register char *s)
 {
 	while (*s)
 		putchr(*s++);
@@ -464,9 +468,8 @@ puts(s)
 char	outbuf[OBUFSIZ];
 int	obufcnt = 0;
 
-static void
-putchr(cc)
-	int cc;
+static void 
+putchr (int cc)
 {
 	char c;
 
@@ -484,16 +487,16 @@ putchr(cc)
 		write(STDOUT_FILENO, &c, 1);
 }
 
-static void
-oflush()
+static void 
+oflush (void)
 {
 	if (obufcnt)
 		write(STDOUT_FILENO, outbuf, obufcnt);
 	obufcnt = 0;
 }
 
-static void
-prompt()
+static void 
+prompt (void)
 {
 
 	putf(LM);
@@ -501,9 +504,8 @@ prompt()
 		putchr('\n');
 }
 
-static void
-putf(cp)
-	register char *cp;
+static void 
+putf (register char *cp)
 {
 	extern char editedhost[];
 	time_t t;
@@ -519,22 +521,46 @@ putf(cp)
 		case 't':
 			slash = strrchr(ttyn, '/');
 			if (slash == (char *) 0)
-				puts(ttyn);
+				xputs(ttyn);
 			else
-				puts(&slash[1]);
+				xputs(&slash[1]);
 			break;
 
 		case 'h':
-			puts(editedhost);
+			xputs(editedhost);
 			break;
 
 		case 'd': {
-			static char fmt[] = "%l:% %P on %A, %d %B %Y";
+			/*
+			 * The Lite2 code ran strftime over the fixed
+			 * format "%l:%M%P on %A, %d %B %Y"; Marc libc
+			 * has no strftime, so expand that one format
+			 * by hand.
+			 */
+			static char *days[] = {
+				"Sunday", "Monday", "Tuesday", "Wednesday",
+				"Thursday", "Friday", "Saturday"
+			};
+			static char *months[] = {
+				"January", "February", "March", "April",
+				"May", "June", "July", "August",
+				"September", "October", "November", "December"
+			};
+			struct tm *tm;
+			int hour;
 
-			fmt[4] = 'M';		/* I *hate* SCCS... */
 			(void)time(&t);
-			(void)strftime(db, sizeof(db), fmt, localtime(&t));
-			puts(db);
+			tm = localtime(&t);
+			hour = tm->tm_hour % 12;
+			if (hour == 0)
+				hour = 12;
+			(void)snprintf(db, sizeof(db),
+			    "%2d:%02d%s on %s, %02d %s %d",
+			    hour, tm->tm_min,
+			    tm->tm_hour < 12 ? "am" : "pm",
+			    days[tm->tm_wday], tm->tm_mday,
+			    months[tm->tm_mon], tm->tm_year + 1900);
+			xputs(db);
 			break;
 		}
 

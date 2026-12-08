@@ -13,4 +13,7 @@
 #define F_GETFL 3
 #define F_SETFL 4
 
+#define FREAD  0x01
+#define FWRITE 0x02
+
 #endif

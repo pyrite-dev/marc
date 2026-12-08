@@ -445,12 +445,13 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		proc_t* proc = proc_current();
 
 		if(proc == NULL) return ENXIO;
-		if(proc->ctty == tty->dev) return 0;
+		if(proc->ctty == tty->dev && proc->ctty_acquired) return 0;
 		if(proc->sid != proc->pid) return EPERM;
-		if(proc->ctty != DEVICE_ERROR) return EPERM;
+		if(proc->ctty_acquired) return EPERM;
 		if(proc_ctty_held(tty->dev, proc)) return EPERM;
 
-		proc->ctty = tty->dev;
+		proc->ctty	    = tty->dev;
+		proc->ctty_acquired = 1;
 
 		irq	    = spinlock_lock_irqsave(&tty->lock);
 		tty->t_pgrp = proc->pgid;
@@ -466,7 +467,21 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		if(proc == NULL) return ENXIO;
 		if(proc->ctty != tty->dev) return ENOTTY;
 
-		proc->ctty = DEVICE_ERROR;
+		proc->ctty	    = DEVICE_ERROR;
+		proc->ctty_acquired = 0;
+
+		return 0;
+	}
+
+	case TIOCFLUSH:
+	{
+		int rw	  = *(int*)data;
+		int flush = 0;
+
+		if(rw == 0 || (rw & FREAD)) flush |= TTY_FLUSH_INPUT;
+		if(rw == 0 || (rw & FWRITE)) flush |= TTY_FLUSH_OUTPUT;
+
+		tty_flush(tty, flush);
 
 		return 0;
 	}

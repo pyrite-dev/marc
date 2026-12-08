@@ -1,2 +1,2 @@
 #!/bin/sh
-/usr/libexec/getty
+/bin/sh
