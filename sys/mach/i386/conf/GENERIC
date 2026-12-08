@@ -23,7 +23,7 @@ makeoptions CPPFLAGS=""
 mainbus0	at root
 pit0		at mainbus0 port 0x40 irq 0
 vga0		at mainbus0 addr 0xb8000
-ns0		at mainbus0 port 0x3f8 irq 4 clock 1843200
+ns0		at mainbus0 port 0x3f8 irq 4
 wdc0		at mainbus0 port 0x1f0
 wdc1		at mainbus0 port 0x170
 

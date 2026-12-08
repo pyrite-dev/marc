@@ -28,7 +28,7 @@ struct ns_softc {
 };
 
 static unsigned int baud_to_div(int clock, int baud) {
-	return clock / (16 * baud);
+	return clock / baud;
 }
 
 static void ns_start(struct tty* tty) {
