@@ -1,4 +1,5 @@
 #include <sys/proc.h>
+#include <sys/device.h>
 #include <sys/errno.h>
 #include <sys/syscall.h>
 #include <sys/file.h>
@@ -53,6 +54,8 @@ static proc_t* proc_alloc(void) {
 
 	proc->state = PROC_ALIVE;
 	proc->umask = 022;
+	proc->nice  = 0;
+	proc->ctty  = DEVICE_ERROR;
 	strcpy(proc->cwd, "/");
 
 	for(i = 0; i < RLIM_NLIMITS; i++) {
@@ -678,6 +681,8 @@ int sys_vfork(struct iregs* iregs) {
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	child->pgid = parent->pgid;
+	child->nice = parent->nice;
+	child->ctty = parent->ctty;
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
@@ -819,6 +824,8 @@ int sys_fork(struct iregs* iregs) {
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
 	child->pgid = parent->pgid;
+	child->nice = parent->nice;
+	child->ctty = parent->ctty;
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	proc_insert(child);
@@ -1346,6 +1353,90 @@ int sys_setrlimit(int resource, const struct rlimit* rlp) {
 	proc->rlimit[resource] = lim;
 
 	return 0;
+}
+
+static int priority_match(proc_t* self, proc_t* target, int which, id_t who) {
+	switch(which) {
+	case PRIO_PROCESS:
+		return target->pid == (who == 0 ? self->pid : who);
+	case PRIO_PGRP:
+		return target->pgid == (who == 0 ? self->pgid : who);
+	case PRIO_USER:
+		return target->ruid == (who == 0 ? self->ruid : who);
+	}
+
+	return 0;
+}
+
+int sys_getpriority(int which, id_t who) {
+	proc_t*	     self = proc_current();
+	proc_t*	     target;
+	intr_flags_t flags;
+	int	     best;
+	int	     found;
+
+	if(self == NULL) return -ESRCH;
+	if(which < 0 || which > PRIO_USER) return -EINVAL;
+	if(who < 0) return -EINVAL;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	best  = PRIO_MAX + 1;
+	found = 0;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(!priority_match(self, target, which, who)) continue;
+
+		found = 1;
+		if(target->nice < best) best = target->nice;
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(!found) return -ESRCH;
+
+	/* add 20 so it does not collide with error */
+	return best + 20;
+}
+
+int sys_setpriority(int which, id_t who, int prio) {
+	proc_t*	     self = proc_current();
+	proc_t*	     target;
+	intr_flags_t flags;
+	int	     error;
+
+	if(self == NULL) return -ESRCH;
+	if(which < 0 || which > PRIO_USER) return -EINVAL;
+	if(who < 0) return -EINVAL;
+	if(prio < PRIO_MIN || prio > PRIO_MAX) return -EINVAL;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+
+	error = -ESRCH;
+	for(target = proc_list; target != NULL; target = target->next) {
+		if(!priority_match(self, target, which, who)) continue;
+
+		if(error == -ESRCH) error = 0;
+
+		if(self->euid != 0 && self->euid != target->ruid && self->euid != target->euid) {
+			error = -EPERM;
+			break;
+		}
+
+		if(prio < target->nice && self->euid != 0) {
+			error = -EACCES;
+			break;
+		}
+	}
+
+	if(error == 0) {
+		for(target = proc_list; target != NULL; target = target->next) {
+			if(priority_match(self, target, which, who)) target->nice = prio;
+		}
+	}
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return error;
 }
 
 void proc_post_signal(proc_t* proc, int sig) {

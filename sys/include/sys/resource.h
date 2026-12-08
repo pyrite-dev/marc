@@ -50,8 +50,17 @@ struct rlimit {
 	rlim_t rlim_max; /* maximum value for rlim_cur */
 };
 
+#define PRIO_PROCESS 0
+#define PRIO_PGRP    1
+#define PRIO_USER    2
+
+#define PRIO_MIN (-20)
+#define PRIO_MAX 19
+
 __BEGIN_EXTERN_C__
 
+int getpriority(int which, id_t who);
+int setpriority(int which, id_t who, int prio);
 int getrlimit(int resource, struct rlimit* rlp);
 int setrlimit(int resource, const struct rlimit* rlp);
 int getrusage(int who, struct rusage* rusage);

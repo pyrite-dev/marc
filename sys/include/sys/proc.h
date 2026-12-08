@@ -29,6 +29,8 @@ struct rusage;
 struct proc {
 	pid_t	pid;
 	pid_t	pgid;
+	int	nice;
+	dev_t	ctty;
 	proc_t* parent;
 	int	state;
 	int	status;
@@ -168,6 +170,8 @@ int  sys_setpgid(pid_t pid, pid_t pgid);
 int  sys_getpgid(pid_t pid);
 int  sys_getrlimit(int resource, struct rlimit* rlp);
 int  sys_setrlimit(int resource, const struct rlimit* rlp);
+int  sys_getpriority(int which, id_t who);
+int  sys_setpriority(int which, id_t who, int prio);
 int  sys_sigreturn(struct iregs* iregs);
 void signal_deliver(struct iregs* iregs);
 int  signal_pending_eintr(proc_t* proc);

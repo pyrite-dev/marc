@@ -56,6 +56,8 @@ static void file_bind_std(proc_t* proc) {
 
 	if(!file_std_valid) return;
 
+	if(proc->ctty == DEVICE_ERROR) proc->ctty = file_std_dev;
+
 	for(fd = 0; fd < 3; fd++) {
 		int error;
 
