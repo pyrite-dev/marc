@@ -317,12 +317,14 @@ static void pckbd_init(struct pckbd_softc* softc) {
 		pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2);
 		softc->scancode_set = 1;
 	} else {
-		if(pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2) == 0) {
-			softc->scancode_set = 2;
-		} else if(pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 1) == 0) {
-			softc->scancode_set = 1;
-		} else {
-			/* Most keyboards power up in set 2. */
+		unsigned char resp;
+
+		if(pckbd_keyboard_command(softc, PCKBD_KBD_SET_SCAN) == 0 &&
+			pckbd_write_data(softc, 0) == 0 &&
+			pckbd_read_data(softc, &resp) == 0 && resp == PCKBD_KBD_ACK &&
+			pckbd_read_data(softc, &resp) == 0 && (resp == 1 || resp == 2)){
+			softc->scancode_set = resp;
+		}else{
 			softc->scancode_set = 2;
 		}
 	}
