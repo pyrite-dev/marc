@@ -30,6 +30,8 @@ static void swap_entry(void* arg);
 static unsigned int resched_pending;
 int		    sched_started = 0;
 
+static unsigned long last_tick;
+
 thread_t* thread_current(void) {
 	return current_thread;
 }
@@ -407,6 +409,7 @@ void sched_preempt(thread_context_t* context) {
 
 		current_thread	= next;
 		resched_pending = 0;
+		last_tick	= ticks;
 
 		*context = next->context;
 		return;
@@ -443,6 +446,9 @@ void sched_preempt(thread_context_t* context) {
 		return;
 	}
 
+	if(old->proc != NULL) old->proc->uticks += ticks - last_tick;
+	last_tick = ticks;
+
 	next->state	= THREAD_RUNNING;
 	next->quantum	= SCHED_QUANTUM;
 	current_thread	= next;
@@ -477,6 +483,14 @@ void sched_wakeup(thread_t* thread) {
 	}
 
 	_intr_restore(flags);
+}
+
+unsigned long sched_proc_ticks(proc_t* proc) {
+	unsigned long total = proc->uticks;
+
+	if(current_thread != NULL && current_thread->proc == proc) total += ticks - last_tick;
+
+	return total;
 }
 
 void sched_preempt_disable(void) {

@@ -59,6 +59,7 @@ FILE* funopen(const void* cookie, int (*readfn)(void*, char*, int), int (*writef
 FILE* freopen(const char* path, const char* mode, FILE* stream);
 int   fclose(FILE* stream);
 int   fflush(FILE* stream);
+int   fpurge(FILE* stream);
 void  rewind(FILE* stream);
 void  setbuf(FILE* stream, char* buf);
 int   fileno(FILE* stream);

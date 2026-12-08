@@ -144,13 +144,13 @@ extern struct rusage  ru0;
 /*
  * Miscellany
  */
-extern Char*  doldol;	  /* Character pid for $$ */
-extern int    backpid;	  /* Pid of the last background process */
+extern Char*  doldol;	 /* Character pid for $$ */
+extern int    backpid;	 /* Pid of the last background process */
 extern int    uid, euid; /* Invokers uid */
 extern int    gid, egid; /* Invokers gid */
-extern time_t chktim;	  /* Time mail last checked */
-extern int    shpgrp;	  /* Pgrp of shell */
-extern int    tpgrp;	  /* Terminal process group */
+extern time_t chktim;	 /* Time mail last checked */
+extern int    shpgrp;	 /* Pgrp of shell */
+extern int    tpgrp;	 /* Terminal process group */
 
 /* If tpgrp is -1, leave tty alone! */
 extern int opgrp; /* Initial pgrp and tty pgrp */
@@ -423,9 +423,9 @@ extern struct varent* adrof1(Char*, struct varent*);
  * The following are for interfacing redo substitution in
  * aliases to the lexical routines.
  */
-extern struct wordent* alhistp;	/* Argument list (first) */
-extern struct wordent* alhistt;	/* Node after last in arg list */
-extern Char **		alvec, *alvecp; /* The (remnants of) alias vector */
+extern struct wordent* alhistp;	       /* Argument list (first) */
+extern struct wordent* alhistt;	       /* Node after last in arg list */
+extern Char **	       alvec, *alvecp; /* The (remnants of) alias vector */
 
 /*
  * Filename/command name expansion variables
@@ -445,9 +445,9 @@ extern long   gargc; /* Number args in gargv */
  */
 extern Char** pargv;  /* Pointer to the argv list space */
 extern long   pargc;  /* Count of arguments in pargv */
-extern Char*	      pargs;  /* Pointer to start current word */
-extern long	      pnleft; /* Number of chars left in pargs */
-extern Char*	      pargcp; /* Current index into pargs */
+extern Char*  pargs;  /* Pointer to start current word */
+extern long   pnleft; /* Number of chars left in pargs */
+extern Char*  pargcp; /* Current index into pargs */
 
 /*
  * History list
@@ -467,9 +467,9 @@ extern struct Hist {
 	struct Hist*   Hnext;
 } Histlist;
 
-extern struct wordent paraml;	/* Current lexical word list */
-extern int	       eventno; /* Next events number */
-extern int	       lastev;	/* Last event reference (default) */
+extern struct wordent paraml;  /* Current lexical word list */
+extern int	      eventno; /* Next events number */
+extern int	      lastev;  /* Last event reference (default) */
 
 extern Char HIST;    /* history invocation character */
 extern Char HISTSUB; /* auto-substitute character */
