@@ -3,6 +3,9 @@
 #include <sys/buf.h>
 #include <sys/cdev.h>
 #include <sys/pipe.h>
+#include <sys/select.h>
+#include <sys/tty.h>
+#include <sys/ttydev.h>
 #include <sys/device.h>
 #include <sys/errno.h>
 #include <sys/fcntl.h>
@@ -617,6 +620,51 @@ int sys_pipe(int* fds) {
 	}
 
 	return 0;
+}
+
+int file_poll(int fd, int events, int* ready) {
+	struct file* file = file_get(fd);
+
+	*ready = 0;
+
+	if(file == NULL) return EBADF;
+
+	if(file->pipe != NULL) {
+		*ready = pipe_poll(file->pipe, (file->flags & 3) == O_RDONLY, events);
+	} else if(file->vnode != NULL && (file->vnode->type == VNODE_REG || file->vnode->type == VNODE_DIR)) {
+		*ready = events;
+	} else if(file->is_block) {
+		*ready = events;
+	} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_TTY) {
+		struct tty* tty = ttydev_find(file->dev);
+
+		*ready = tty != NULL ? tty_poll(tty, events) : events;
+	} else {
+		*ready = events;
+	}
+
+	file_put(file);
+
+	return 0;
+}
+
+struct selinfo* file_selinfo(int fd, int write) {
+	struct file*	file = file_get(fd);
+	struct selinfo* si   = NULL;
+
+	if(file == NULL) return NULL;
+
+	if(file->pipe != NULL) {
+		si = pipe_selinfo(file->pipe, write);
+	} else if(!file->is_block && DEVICE_MAJOR(file->dev) == CDEV_MAJOR_TTY) {
+		struct tty* tty = ttydev_find(file->dev);
+
+		if(tty != NULL) si = write ? &tty->sel_write : &tty->sel_read;
+	}
+
+	file_put(file);
+
+	return si;
 }
 
 int sys_read(int fd, void* buffer, size_t count) {

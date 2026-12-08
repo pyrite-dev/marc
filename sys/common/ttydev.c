@@ -28,6 +28,10 @@ static struct tty* ttydev_lookup(dev_t dev) {
 	return NULL;
 }
 
+struct tty* ttydev_find(dev_t dev) {
+	return ttydev_lookup(dev);
+}
+
 static int ttydev_open(dev_t dev, int flags, int mode) {
 	struct tty* tty;
 

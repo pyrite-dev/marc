@@ -1,5 +1,6 @@
 #include <sys/pipe.h>
 #include <sys/proc.h>
+#include <sys/select.h>
 #include <sys/errno.h>
 #include <sys/spinlock.h>
 #include <sys/uio.h>
@@ -13,6 +14,8 @@ struct pipe {
 	spinlock_t    lock;
 	waiter_t      rwait;
 	waiter_t      wwait;
+	struct selinfo sel_read;
+	struct selinfo sel_write;
 	unsigned int  readers;
 	unsigned int  writers;
 	unsigned int  head;
@@ -69,8 +72,10 @@ void pipe_detach(pipe_t* pipe, int is_read) {
 
 	if(is_read) {
 		waiter_wakeup(&pipe->wwait);
+		selwakeup(&pipe->sel_write);
 	} else {
 		waiter_wakeup(&pipe->rwait);
+		selwakeup(&pipe->sel_read);
 	}
 
 	if(free_pipe) free(pipe);
@@ -117,6 +122,7 @@ int pipe_read(pipe_t* pipe, struct uio* uio, int nonblock) {
 	spinlock_unlock_irqrestore(&pipe->lock, flags);
 
 	waiter_wakeup(&pipe->wwait);
+	selwakeup(&pipe->sel_write);
 
 	return error;
 }
@@ -164,11 +170,35 @@ int pipe_write(pipe_t* pipe, struct uio* uio, int nonblock) {
 		spinlock_unlock_irqrestore(&pipe->lock, flags);
 
 		waiter_wakeup(&pipe->rwait);
+		selwakeup(&pipe->sel_read);
 
 		if(error != 0) return error;
 	}
 
 	return 0;
+}
+
+int pipe_poll(pipe_t* pipe, int is_read, int events) {
+	intr_flags_t flags;
+	int	     ready;
+
+	ready = 0;
+
+	flags = spinlock_lock_irqsave(&pipe->lock);
+
+	if(is_read) {
+		if((events & SEL_READ) && (pipe->count > 0 || pipe->writers == 0)) ready |= SEL_READ;
+	} else {
+		if((events & SEL_WRITE) && (pipe->count < PIPE_SIZE || pipe->readers == 0)) ready |= SEL_WRITE;
+	}
+
+	spinlock_unlock_irqrestore(&pipe->lock, flags);
+
+	return ready;
+}
+
+struct selinfo* pipe_selinfo(pipe_t* pipe, int write) {
+	return write ? &pipe->sel_write : &pipe->sel_read;
 }
 
 int pipe_size(pipe_t* pipe) {
