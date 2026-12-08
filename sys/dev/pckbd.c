@@ -1,3 +1,4 @@
+#include <sys/cons.h>
 #include <sys/device.h>
 #include <sys/interrupt.h>
 #include <sys/io.h>
@@ -288,49 +289,25 @@ static int pckbd_keyboard_command_data(struct pckbd_softc* softc, unsigned char 
 
 static void pckbd_init(struct pckbd_softc* softc) {
 	unsigned char config;
-	int	      translate;
 
-	/* Take the keyboard off the bus while the controller is set up. */
 	pckbd_write_command(softc, PCKBD_CMD_DISABLE_KBD);
 	pckbd_flush(softc);
 
-	translate = 0;
-
 	if(pckbd_write_command(softc, PCKBD_CMD_READ_CONFIG) == 0 && pckbd_read_data(softc, &config) == 0) {
-		/* Prefer raw set 2; only translate if the controller insists. */
-		config |= PCKBD_CONFIG_IRQ1 | PCKBD_CONFIG_DISABLE_AUX;
-		config &= ~(PCKBD_CONFIG_IRQ12 | PCKBD_CONFIG_DISABLE_KBD | PCKBD_CONFIG_TRANSLATE);
+		config |= PCKBD_CONFIG_IRQ1 | PCKBD_CONFIG_DISABLE_AUX | PCKBD_CONFIG_TRANSLATE;
+		config &= ~(PCKBD_CONFIG_IRQ12 | PCKBD_CONFIG_DISABLE_KBD);
 
 		pckbd_write_command(softc, PCKBD_CMD_WRITE_CONFIG);
 		pckbd_write_data(softc, config);
 
 		pckbd_flush(softc);
-		if(pckbd_write_command(softc, PCKBD_CMD_READ_CONFIG) == 0 && pckbd_read_data(softc, &config) == 0) {
-			translate = (config & PCKBD_CONFIG_TRANSLATE) != 0;
-		}
 	}
 
 	pckbd_write_command(softc, PCKBD_CMD_ENABLE_KBD);
 	pckbd_flush(softc);
 
-	if(translate) {
-		pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2);
-		softc->scancode_set = 1;
-	} else {
-		unsigned char resp;
-
-		pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2);
-		pckbd_flush(softc);
-
-		if(pckbd_keyboard_command(softc, PCKBD_KBD_SET_SCAN) == 0 &&
-			pckbd_write_data(softc, 0) == 0 &&
-			pckbd_read_data(softc, &resp) == 0 && resp == PCKBD_KBD_ACK &&
-			pckbd_read_data(softc, &resp) == 0 && (resp == 1 || resp == 2)){
-			softc->scancode_set = resp;
-		}else{
-			softc->scancode_set = 2;
-		}
-	}
+	pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2);
+	softc->scancode_set = 1;
 
 	pckbd_keyboard_command(softc, PCKBD_KBD_ENABLE);
 	pckbd_flush(softc);
