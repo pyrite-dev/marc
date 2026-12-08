@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,13 +27,10 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)subr.c	8.1 (Berkeley) 6/4/93";
-#endif /* not lint */
-
 /*
  * Melbourne getty.
  */
+#include <stdio.h>
 #include <stdlib.h>
 #include <termios.h>
 #include <string.h>
@@ -47,16 +40,14 @@ static char sccsid[] = "@(#)subr.c	8.1 (Berkeley) 6/4/93";
 #include "extern.h"
 #include "pathnames.h"
 
-extern	struct sgttyb tmode;
-extern	struct tchars tc;
-extern	struct ltchars ltc;
+extern	struct termios tmode, omode;
+extern	char dschar, rpchar, flchar;
 
 /*
  * Get a table entry.
  */
-void
-gettable(name, buf)
-	char *name, *buf;
+void 
+gettable (char *name, char *buf)
 {
 	register struct gettystrs *sp;
 	register struct gettynums *np;
@@ -100,8 +91,8 @@ gettable(name, buf)
 #endif /* DEBUG */
 }
 
-void
-gendefaults()
+void 
+gendefaults (void)
 {
 	register struct gettystrs *sp;
 	register struct gettynums *np;
@@ -120,8 +111,8 @@ gendefaults()
 			fp->defalt = fp->invrt;
 }
 
-void
-setdefaults()
+void 
+setdefaults (void)
 {
 	register struct gettystrs *sp;
 	register struct gettynums *np;
@@ -144,17 +135,17 @@ charnames[] = {
 	&SU, &DS, &RP, &FL, &WE, &LN, 0
 };
 
-static char *
+static cc_t *
 charvars[] = {
-	&tmode.sg_erase, &tmode.sg_kill, &tc.t_intrc,
-	&tc.t_quitc, &tc.t_startc, &tc.t_stopc,
-	&tc.t_eofc, &tc.t_brkc, &ltc.t_suspc,
-	&ltc.t_dsuspc, &ltc.t_rprntc, &ltc.t_flushc,
-	&ltc.t_werasc, &ltc.t_lnextc, 0
+	&tmode.c_cc[VERASE], &tmode.c_cc[VKILL], &tmode.c_cc[VINTR],
+	&tmode.c_cc[VQUIT], &tmode.c_cc[VSTART], &tmode.c_cc[VSTOP],
+	&tmode.c_cc[VEOF], &tmode.c_cc[VEOL], &tmode.c_cc[VSUSP],
+	(cc_t *)&dschar, (cc_t *)&rpchar, (cc_t *)&flchar,
+	&tmode.c_cc[VWERASE], &tmode.c_cc[VLNEXT], 0
 };
 
-void
-setchars()
+void 
+setchars (void)
 {
 	register int i;
 	register char *p;
@@ -164,86 +155,156 @@ setchars()
 		if (p && *p)
 			*charvars[i] = *p;
 		else
-			*charvars[i] = '\377';
+			*charvars[i] = _POSIX_VDISABLE;
 	}
 }
 
-long
-setflags(n)
-	int n;
+/* Macros to clear/set/test flags. */
+#define	SET(t, f)	(t) |= (f)
+#define	CLR(t, f)	(t) &= ~(f)
+#define	ISSET(t, f)	((t) & (f))
+
+void 
+setflags (int n)
 {
-	register long f;
+	tcflag_t iflag, oflag, cflag, lflag;
 
 	switch (n) {
 	case 0:
-		if (F0set)
-			return(F0);
+		if (C0set && I0set && L0set && O0set) {
+			tmode.c_cflag = C0;
+			tmode.c_iflag = I0;
+			tmode.c_lflag = L0;
+			tmode.c_oflag = O0;
+			return;
+		}
 		break;
 	case 1:
-		if (F1set)
-			return(F1);
+		if (C1set && I1set && L1set && O1set) {
+			tmode.c_cflag = C1;
+			tmode.c_iflag = I1;
+			tmode.c_lflag = L1;
+			tmode.c_oflag = O1;
+			return;
+		}
 		break;
 	default:
-		if (F2set)
-			return(F2);
+		if (C2set && I2set && L2set && O2set) {
+			tmode.c_cflag = C2;
+			tmode.c_iflag = I2;
+			tmode.c_lflag = L2;
+			tmode.c_oflag = O2;
+			return;
+		}
 		break;
 	}
 
-	f = 0;
+	iflag = omode.c_iflag;
+	oflag = omode.c_oflag;
+	cflag = omode.c_cflag;
+	lflag = omode.c_lflag;
 
-	if (AP)
-		f |= ANYP;
-	else if (OP)
-		f |= ODDP;
-	else if (EP)
-		f |= EVENP;
+	if (NP) {
+		CLR(cflag, CSIZE|PARENB);
+		SET(cflag, CS8);
+		CLR(iflag, ISTRIP|INPCK|IGNPAR);
+	} else if (AP && !EP && !OP) {
+		CLR(cflag, CSIZE|PARENB);
+		SET(cflag, CS8);
+		CLR(iflag, INPCK|IGNPAR|PARMRK);
+	} else if (EP || OP) {
+		CLR(cflag, CSIZE);
+		SET(cflag, CS7|PARENB);
+		SET(iflag, ISTRIP);
+		if (OP && !EP) {
+			SET(iflag, INPCK|IGNPAR);
+			SET(cflag, PARODD);
+		} else if (EP && !OP) {
+			SET(iflag, INPCK|IGNPAR);
+			CLR(cflag, PARODD);
+		} else {
+			CLR(iflag, INPCK|IGNPAR);
+			CLR(cflag, PARODD);
+		}
+		if (AP)
+			CLR(iflag, INPCK);
+	} /* else, leave as is */
 
-	if (UC)
-		f |= LCASE;
+	/* UC (LCASE) has no termios equivalent... */
 
-	if (NL)
-		f |= CRMOD;
+	if (HC)
+		SET(cflag, HUPCL);
+	else
+		CLR(cflag, HUPCL);
 
-	f |= delaybits();
-
-	if (n == 1) {		/* read mode flags */
-		if (RW)
-			f |= RAW;
-		else
-			f |= CBREAK;
-		return (f);
+	if (NL) {
+		SET(iflag, ICRNL);
+		SET(oflag, ONLCR|OPOST);
+	} else {
+		CLR(iflag, ICRNL);
+		CLR(oflag, ONLCR);
 	}
 
 	if (!HT)
-		f |= XTABS;
+		SET(oflag, TAB3|OPOST);
+	else
+		CLR(oflag, TAB3);
+
+#ifdef XXX_DELAY
+	oflag |= delaybits();
+#endif
+
+	if (n == 1) {		/* read mode flags */
+		if (RW) {
+			iflag = 0;
+			CLR(oflag, OPOST);
+			CLR(cflag, CSIZE|PARENB);
+			SET(cflag, CS8);
+			lflag = 0;
+		} else {
+			CLR(lflag, ICANON);
+		}
+		goto out;
+	}
 
 	if (n == 0)
-		return (f);
+		goto out;
 
-	if (CB)
-		f |= CRTBS;
+	/* CB (CRTBS) has no termios equivalent... */
 
 	if (CE)
-		f |= CRTERA;
+		SET(lflag, ECHOE);
+	else
+		CLR(lflag, ECHOE);
 
 	if (CK)
-		f |= CRTKIL;
+		SET(lflag, ECHOK);
+	else
+		CLR(lflag, ECHOK);
 
-	if (PE)
-		f |= PRTERA;
+	/* PE (PRTERA) has no equivalent: TODO: ECHOPRT. */
 
 	if (EC)
-		f |= ECHO;
+		SET(lflag, ECHO);
+	else
+		CLR(lflag, ECHO);
 
-	if (XC)
-		f |= CTLECH;
+	/* XC (CTLECH) has no equivalent: TODO: ECHOCTL. */
 
 	if (DX)
-		f |= DECCTQ;
+		CLR(iflag, IXANY);
 
-	return (f);
+out:
+	tmode.c_iflag = iflag;
+	tmode.c_oflag = oflag;
+	tmode.c_cflag = cflag;
+	tmode.c_lflag = lflag;
 }
 
+#ifdef XXX_DELAY
+/*
+ * The delay tables are kept for reference only
+ */
 struct delayval {
 	unsigned	delay;		/* delay in ms */
 	int		bits;
@@ -289,8 +350,8 @@ struct delayval	tbdelay[] = {
 	{ 0,		 TAB2 },
 };
 
-int
-delaybits()
+int 
+delaybits (void)
 {
 	register int f;
 
@@ -302,10 +363,8 @@ delaybits()
 	return (f);
 }
 
-int
-adelay(ms, dp)
-	register ms;
-	register struct delayval *dp;
+int 
+adelay (register ms, register struct delayval *dp)
 {
 	if (ms == 0)
 		return (0);
@@ -313,12 +372,12 @@ adelay(ms, dp)
 		dp++;
 	return (dp->bits);
 }
+#endif /* XXX_DELAY */
 
 char	editedhost[32];
 
-void
-edithost(pat)
-	register char *pat;
+void 
+edithost (register char *pat)
 {
 	register char *host = HN;
 	register char *res = editedhost;
@@ -356,34 +415,36 @@ edithost(pat)
 	editedhost[sizeof editedhost - 1] = '\0';
 }
 
+/*
+ * Marc's speed_t values are the baud rates themselves
+ */
 struct speedtab {
 	int	speed;
 	int	uxname;
 } speedtab[] = {
-	{ 50,	  B50 },
-	{ 75,	  B75 },
-	{ 110,	 B110 },
-	{ 134,	 B134 },
-	{ 150,	 B150 },
-	{ 200,	 B200 },
+	{ 50,	  50 },
+	{ 75,	  75 },
+	{ 110,	 110 },
+	{ 134,	 134 },
+	{ 150,	 150 },
+	{ 200,	 200 },
 	{ 300,	 B300 },
 	{ 600,	 B600 },
 	{ 1200,	B1200 },
-	{ 1800,	B1800 },
+	{ 1800,	1800 },
 	{ 2400,	B2400 },
 	{ 4800,	B4800 },
 	{ 9600,	B9600 },
-	{ 19200, EXTA },
-	{ 19,	 EXTA },	/* for people who say 19.2K */
-	{ 38400, EXTB },
-	{ 38,	 EXTB },
-	{ 7200,	 EXTB },	/* alternative */
+	{ 19200, B19200 },
+	{ 19,	 B19200 },	/* for people who say 19.2K */
+	{ 38400, B38400 },
+	{ 38,	 B38400 },
+	{ 7200,	 B38400 },	/* alternative */
 	{ 0 }
 };
 
-int
-speed(val)
-	int val;
+int 
+speed (int val)
 {
 	register struct speedtab *sp;
 
@@ -397,9 +458,8 @@ speed(val)
 	return (B300);		/* default in impossible cases */
 }
 
-void
-makeenv(env)
-	char *env[];
+void 
+makeenv (char *env[])
 {
 	static char termbuf[128] = "TERM=";
 	register char *p, *q;
@@ -447,7 +507,7 @@ struct	portselect {
 };
 
 char *
-portselector()
+portselector (void)
 {
 	char c, baud[20], *type = "default";
 	register struct portselect *ps;
@@ -478,30 +538,18 @@ portselector()
  * This auto-baud speed select mechanism is written for the Micom 600
  * portselector. Selection is done by looking at how the character '\r'
  * is garbled at the different speeds.
+ *
+ * TODO: select(2), but do people own this nowadays?
  */
-#include <sys/time.h>
-
 char *
-autobaud()
+autobaud (void)
 {
-	int rfds;
-	struct timeval timeout;
 	char c, *type = "9600-baud";
 	int null = 0;
 
 	ioctl(0, TIOCFLUSH, &null);
-	rfds = 1 << 0;
-	timeout.tv_sec = 5;
-	timeout.tv_usec = 0;
-	if (select(32, (fd_set *)&rfds, (fd_set *)NULL,
-	    (fd_set *)NULL, &timeout) <= 0)
-		return (type);
 	if (read(STDIN_FILENO, &c, sizeof(char)) != sizeof(char))
 		return (type);
-	timeout.tv_sec = 0;
-	timeout.tv_usec = 20;
-	(void) select(32, (fd_set *)NULL, (fd_set *)NULL,
-	    (fd_set *)NULL, &timeout);
 	ioctl(0, TIOCFLUSH, &null);
 	switch (c & 0377) {
 

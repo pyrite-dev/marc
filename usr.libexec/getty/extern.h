@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -33,11 +29,13 @@
  *	@(#)extern.h	8.1 (Berkeley) 6/4/93
  */
 
-struct delayval;
+#include <sys/ioctl.h>
 
-int	 adelay (int, struct delayval *);
+#ifndef TIOCFLUSH
+#define	TIOCFLUSH _IOW('t', 11, int)	/* kernel side: patch 146 */
+#endif
+
 char	*autobaud (void);
-int	 delaybits (void);
 void	 edithost (char *);
 void	 gendefaults (void);
 int	 getent (char *, char *);
@@ -50,7 +48,7 @@ char	*portselector (void);
 void	 set_ttydefaults (int);
 void	 setchars (void);
 void	 setdefaults (void);
-long	 setflags (int);
+void	 setflags (int);
 int	 speed (int);
 
 int	 login_tty (int);			/* From libutil. */

@@ -683,10 +683,11 @@ int sys_vfork(struct iregs* iregs) {
 	child->ngroups = parent->ngroups;
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
-	child->pgid = parent->pgid;
-	child->sid  = parent->sid;
-	child->nice = parent->nice;
-	child->ctty = parent->ctty;
+	child->pgid	     = parent->pgid;
+	child->sid	     = parent->sid;
+	child->nice	     = parent->nice;
+	child->ctty	     = parent->ctty;
+	child->ctty_acquired = parent->ctty_acquired;
 	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
@@ -828,10 +829,11 @@ int sys_fork(struct iregs* iregs) {
 	child->ngroups = parent->ngroups;
 	memcpy(child->groups, parent->groups, sizeof(child->groups));
 
-	child->pgid = parent->pgid;
-	child->sid  = parent->sid;
-	child->nice = parent->nice;
-	child->ctty = parent->ctty;
+	child->pgid	     = parent->pgid;
+	child->sid	     = parent->sid;
+	child->nice	     = parent->nice;
+	child->ctty	     = parent->ctty;
+	child->ctty_acquired = parent->ctty_acquired;
 	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
@@ -1399,6 +1401,7 @@ int sys_setsid(void) {
 
 	/* a new session starts with no controlling terminal and no login name */
 	self->ctty	    = DEVICE_ERROR;
+	self->ctty_acquired = 0;
 	self->login_name[0] = '\0';
 
 	sid = self->pid;
@@ -1587,10 +1590,13 @@ int proc_ctty_held(dev_t dev, proc_t* self) {
 
 	held = 0;
 	for(target = proc_list; target != NULL; target = target->next) {
-		if(target != self && target->ctty == dev) {
-			held = 1;
-			break;
-		}
+		if(target == self) continue;
+		if(target->ctty != dev) continue;
+		if(!target->ctty_acquired) continue;
+		if(target->sid == self->sid) continue;
+
+		held = 1;
+		break;
 	}
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);

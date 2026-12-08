@@ -34,6 +34,7 @@ struct proc {
 	pid_t	sid;
 	int	nice;
 	dev_t	ctty;
+	int	ctty_acquired;
 	char	login_name[MAXLOGNAME];
 	proc_t* parent;
 	int	state;
