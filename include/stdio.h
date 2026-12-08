@@ -15,6 +15,10 @@
 #define STDOUT_FILENO 1
 #define STDERR_FILENO 2
 
+#define _IOFBF 0
+#define _IOLBF 1
+#define _IONBF 2
+
 typedef struct _iobuf FILE;
 
 struct _iobuf {
@@ -98,6 +102,11 @@ int sscanf(const char* str, const char* format, ...);
 int vscanf(const char* format, va_list ap);
 int vfscanf(FILE* stream, const char* format, va_list ap);
 int vsscanf(const char* str, const char* format, va_list ap);
+
+int  setvbuf(FILE* stream, char* buf, int mode, size_t size);
+void setbuf(FILE* stream, char* buf);
+void setbuffer(FILE* stream, char* buf, size_t size);
+void setlinebuf(FILE* stream);
 
 __END_EXTERN_C__
 
