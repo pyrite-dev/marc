@@ -129,6 +129,24 @@ out:
 	return result;
 }
 
+static int atapi_present(bus_space_t* space, unsigned int drive) {
+	bus_space_write8(space, WD_DHR, (drive ? WD_DH_SLAVE : WD_DH_MASTER) | ATAPI_DH_ALWAYS);
+
+	if(bus_space_read8(space, WD_SR) == 0xff) return 0;
+
+	bus_space_write8(space, WD_SCR, 0x55);
+	bus_space_write8(space, WD_LBALR, 0xaa);
+	if(bus_space_read8(space, WD_SCR) != 0x55) return 0;
+	if(bus_space_read8(space, WD_LBALR) != 0xaa) return 0;
+
+	if(wait_bsy(space) != 0) return 0;
+
+	if(bus_space_read8(space, WD_LBAMR) != ATAPI_SIG_MID) return 0;
+	if(bus_space_read8(space, WD_LBAHR) != ATAPI_SIG_HIGH) return 0;
+
+	return 1;
+}
+
 static int atapi_probe(struct wdc_softc* wdc, unsigned int drive) {
 	bus_space_t*  space = &wdc->space;
 	unsigned char ident[512];
@@ -137,12 +155,7 @@ static int atapi_probe(struct wdc_softc* wdc, unsigned int drive) {
 
 	spinlock_lock(&wdc->lock);
 
-	bus_space_write8(space, WD_DHR, (drive ? WD_DH_SLAVE : WD_DH_MASTER) | ATAPI_DH_ALWAYS);
-
-	if(wait_bsy(space) != 0) goto out;
-
-	if(bus_space_read8(space, WD_LBAMR) != ATAPI_SIG_MID) goto out;
-	if(bus_space_read8(space, WD_LBAHR) != ATAPI_SIG_HIGH) goto out;
+	if(!atapi_present(space, drive)) goto out;
 
 	bus_space_write8(space, WD_LBAMR, 0);
 	bus_space_write8(space, WD_LBAHR, 0);

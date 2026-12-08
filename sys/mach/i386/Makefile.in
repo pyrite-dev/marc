@@ -1,3 +1,6 @@
 $(ROOT)/kernel.bin: $(ROOT)/kernel
 	$(OBJCOPY) $(OCFLAGS) $(ROOT)/kernel $@
 
+$(ROOT)/boot: $(shell find $(TOP)/sys/mach/i386/boot)
+	rm -rf $(ROOT)/boot
+	cp -rf $(TOP)/sys/mach/i386/boot $(ROOT)/boot

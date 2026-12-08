@@ -1,4 +1,4 @@
 $(CDROM):
 	$(TOP)/tools/mkfs.sh
-	grub-mkrescue -o $(CDROM) fs
+	grub-mkrescue -gid 0 -uid 0 -o $(CDROM) fs
 	rm -rf fs
