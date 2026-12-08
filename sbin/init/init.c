@@ -6,6 +6,7 @@
 #include <signal.h>
 #include <unistd.h>
 #include <ttyent.h>
+#include <dyntypes.h>
 
 #include <sys/wait.h>
 
@@ -135,11 +136,46 @@ state_func_t runcom(void){
 	return (state_func_t)read_ttys;
 }
 
+void start_tty(const char* name, const char* getty){
+	pid_t pid;
+	char** args = NULL;
+	int i;
+	int last = 0;
+	char* g;
+
+	if((pid = fork()) < 0){
+		/* TODO */
+		return;
+	}
+
+	g = strdup(getty);
+
+	for(i = 0;; i++){
+		if(g[i] == 0 || g[i] == ' '){
+			char old = g[i];
+
+			g[i] = 0;
+
+			arrput(args, g + last);
+
+			last = i + 1;
+
+			if(old == 0) break;
+		}
+	}
+
+	arrput(args, (char*)name);
+	arrput(args, NULL);
+
+	execvp(args[0], args);
+}
+
 state_func_t read_ttys(void){
 	struct ttyent* ent;
 
 	setttyent();
 	while((ent = getttyent()) != NULL){
+		start_tty(ent->ty_name, ent->ty_getty);
 	}
 	endttyent();
 
