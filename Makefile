@@ -35,6 +35,7 @@ depend:
 	mkdir -p compile/usr/bin
 	mkdir -p compile/usr/sbin
 	mkdir -p compile/usr/games
+	mkdir -p compile/usr/libexec
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > compile/usr/obj/Makefile
 	for i in kernel libc libm libterm libcurses libutil csu floppy hdd include; do \
@@ -46,6 +47,7 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh usr.bin
 	$(INHERIT) ./tools/mkmake.sh usr.sbin
 	$(INHERIT) ./tools/mkmake.sh usr.games
+	$(INHERIT) ./tools/mkmake.sh usr.libexec
 	$(INHERIT) $(MAKE) copy
 
 copy:
