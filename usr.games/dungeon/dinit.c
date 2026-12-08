@@ -87,8 +87,8 @@ init_ (void)
     /* Local variables */
     integer xmax, r2max, dirmax, recno;
     integer i, j, k;
-    register integer ch;
-    register FILE *indxfile;
+    integer ch;
+    FILE *indxfile;
     integer mmax, omax, rmax, vmax, amax, cmax, fmax, smax;
 
     more_init();

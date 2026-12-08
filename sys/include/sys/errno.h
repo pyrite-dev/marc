@@ -78,7 +78,7 @@
 #define ENOLCK	  65
 #define ENOSYS	  66
 #define ENOTEMPTY 67
-#define EFTYPE 68
+#define EFTYPE	  68
 
 /* SysV IPC */
 #define EIDRM	  69

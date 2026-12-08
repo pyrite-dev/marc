@@ -79,6 +79,18 @@ int undelete(const char* path);
 void*  setmode(const char* mode_str);
 mode_t getmode(const void* set, mode_t mode);
 
+char* crypt(const char* key, const char* setting);
+int   des_setkey(const char* key);
+int   des_cipher(const char* in, char* out, long salt, int num_iter);
+int   setkey(const char* key);
+int   encrypt(char* block, int flag);
+
+char* getpass(const char* prompt);
+
+char* getusershell(void);
+void  setusershell(void);
+void  endusershell(void);
+
 __END_EXTERN_C__
 
 #endif

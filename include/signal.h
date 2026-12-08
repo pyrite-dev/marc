@@ -25,6 +25,11 @@ int sigaddset(sigset_t* set, int sig);
 int sigdelset(sigset_t* set, int sig);
 int sigismember(const sigset_t* set, int sig);
 
+int sigblock(int mask);
+int siginterrupt(int sig, int flag);
+int sigpause(int mask);
+int sigsetmask(int mask);
+
 __END_EXTERN_C__
 
 #endif

@@ -27,8 +27,8 @@ typedef unsigned long long u_quad_t;
 #define major(dev) (((dev) >> 16) & 0xffff)
 #define minor(dev) (((dev) >> 0) & 0xffff)
 
-typedef unsigned char u_int8_t;
+typedef unsigned char  u_int8_t;
 typedef unsigned short u_int16_t;
-typedef unsigned int u_int32_t;
+typedef unsigned int   u_int32_t;
 
 #endif
