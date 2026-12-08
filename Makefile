@@ -1,4 +1,4 @@
-.PHONY: all depend format clean floppy hdd
+.PHONY: all depend copy format clean floppy hdd
 
 MACH = micro960
 ifeq ($(MACH), mac68k)
@@ -46,6 +46,9 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh usr.bin
 	$(INHERIT) ./tools/mkmake.sh usr.sbin
 	$(INHERIT) ./tools/mkmake.sh usr.games
+	$(INHERIT) $(MAKE) copy
+
+copy:
 	rm -rf compile/etc
 	cp -rf etc compile/etc
 	rm -rf compile/usr/share
