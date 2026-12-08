@@ -54,7 +54,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
 	mkdir -p compile/usr/obj/sys
-	./tools/prelude.sh sys "\$(KERNEL)"
+	./tools/prelude.sh sys "\$(KERNEL)" sys/mach/$MACH
 	(
 		eval find \
 			sys/mach/$MACH/$MACH \
@@ -68,7 +68,9 @@ elif [ "$1" = "kernel" ]; then
 	echo "REQS += \$(ROOT)/lib/libc.a"
 	echo "REQS += \$(shell \$(CC) -print-libgcc-file-name)"
 	echo ""
-	cat sys/mach/$MACH/Makefile.in
+	if [ -f sys/mach/$MACH/Makefile.in ]; then
+		cat sys/mach/$MACH/Makefile.in
+	fi
 	cat sys/Makefile.in
 elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" ]; then
 	mkdir -p compile/usr/obj/lib/$1
