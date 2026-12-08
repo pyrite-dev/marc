@@ -38,26 +38,24 @@
 
 #include "extern.h"
 
-static int	backslash (STR *);
-static int	bracket (STR *);
-static int	c_class (const void *, const void *);
-static void	genclass (STR *);
-static void	genequiv (STR *);
-static int	genrange (STR *);
-static void	genseq (STR *);
+static int  backslash(STR*);
+static int  bracket(STR*);
+static int  c_class(const void*, const void*);
+static void genclass(STR*);
+static void genequiv(STR*);
+static int  genrange(STR*);
+static void genseq(STR*);
 
-int
-next(STR *s)
-{
+int next(STR* s) {
 	int ch;
 
-	switch (s->state) {
+	switch(s->state) {
 	case EOS:
 		return (0);
 	case INFINITE:
 		return (1);
 	case NORMAL:
-		switch (ch = *s->str) {
+		switch(ch = *s->str) {
 		case '\0':
 			s->state = EOS;
 			return (0);
@@ -65,7 +63,7 @@ next(STR *s)
 			s->lastch = backslash(s);
 			break;
 		case '[':
-			if (bracket(s))
+			if(bracket(s))
 				return (next(s));
 			/* FALLTHROUGH */
 		default:
@@ -75,24 +73,24 @@ next(STR *s)
 		}
 
 		/* We can start a range at any time. */
-		if (s->str[0] == '-' && genrange(s))
+		if(s->str[0] == '-' && genrange(s))
 			return (next(s));
 		return (1);
 	case RANGE:
-		if (s->cnt-- == 0) {
+		if(s->cnt-- == 0) {
 			s->state = NORMAL;
 			return (next(s));
 		}
 		++s->lastch;
 		return (1);
 	case SEQUENCE:
-		if (s->cnt-- == 0) {
+		if(s->cnt-- == 0) {
 			s->state = NORMAL;
 			return (next(s));
 		}
 		return (1);
 	case SET:
-		if ((s->lastch = s->set[s->cnt++]) == OOBCH) {
+		if((s->lastch = s->set[s->cnt++]) == OOBCH) {
 			s->state = NORMAL;
 			return (next(s));
 		}
@@ -102,29 +100,28 @@ next(STR *s)
 }
 
 static int
-bracket(STR *s)
-{
-	char *p;
+bracket(STR* s) {
+	char* p;
 
-	switch (s->str[1]) {
-	case ':':				/* "[:class:]" */
-		if ((p = strstr(s->str + 2, ":]")) == NULL)
+	switch(s->str[1]) {
+	case ':': /* "[:class:]" */
+		if((p = strstr(s->str + 2, ":]")) == NULL)
 			return (0);
 		*p = '\0';
 		s->str += 2;
 		genclass(s);
 		s->str = p + 2;
 		return (1);
-	case '=':				/* "[=equiv=]" */
-		if ((p = strstr(s->str + 2, "=]")) == NULL)
+	case '=': /* "[=equiv=]" */
+		if((p = strstr(s->str + 2, "=]")) == NULL)
 			return (0);
 		s->str += 2;
 		genequiv(s);
 		return (1);
-	default:				/* "[\###*n]" or "[#*n]" */
-		if ((p = strpbrk(s->str + 2, "*]")) == NULL)
+	default: /* "[\###*n]" or "[#*n]" */
+		if((p = strpbrk(s->str + 2, "*]")) == NULL)
 			return (0);
-		if (p[0] != '*' || index(p, ']') == NULL)
+		if(p[0] != '*' || index(p, ']') == NULL)
 			return (0);
 		s->str += 1;
 		genseq(s);
@@ -133,69 +130,102 @@ bracket(STR *s)
 	/* NOTREACHED */
 }
 
-int isalnum (int),
-    isalpha (int),
-    isblank (int),
-    isspace (int),
-    iscntrl (int),
-    isdigit (int),
-    isgraph (int),
-    islower (int),
-    isprint (int),
-    ispunct (int),
-    isupper (int),
-    isxdigit (int);
+int isalnum(int),
+    isalpha(int),
+    isblank(int),
+    isspace(int),
+    iscntrl(int),
+    isdigit(int),
+    isgraph(int),
+    islower(int),
+    isprint(int),
+    ispunct(int),
+    isupper(int),
+    isxdigit(int);
 
 typedef struct {
-	char *name;
-	int (*func) (int);
-	int *set;
+	char* name;
+	int (*func)(int);
+	int* set;
 } CLASS;
 
 static CLASS classes[] = {
-	{ "alnum",  isalnum,  },
-	{ "alpha",  isalpha,  },
-	{ "blank",  isblank,  },
-	{ "cntrl",  iscntrl,  },
-	{ "digit",  isdigit,  },
-	{ "graph",  isgraph,  },
-	{ "lower",  islower,  },
-	{ "print",  isupper,  },
-	{ "punct",  ispunct,  },
-	{ "space",  isspace,  },
-	{ "upper",  isupper,  },
-	{ "xdigit", isxdigit, },
+    {
+	"alnum",
+	isalnum,
+    },
+    {
+	"alpha",
+	isalpha,
+    },
+    {
+	"blank",
+	isblank,
+    },
+    {
+	"cntrl",
+	iscntrl,
+    },
+    {
+	"digit",
+	isdigit,
+    },
+    {
+	"graph",
+	isgraph,
+    },
+    {
+	"lower",
+	islower,
+    },
+    {
+	"print",
+	isupper,
+    },
+    {
+	"punct",
+	ispunct,
+    },
+    {
+	"space",
+	isspace,
+    },
+    {
+	"upper",
+	isupper,
+    },
+    {
+	"xdigit",
+	isxdigit,
+    },
 };
 
 static void
-genclass(STR *s)
-{
-	int cnt, (*func) (int);
+genclass(STR* s) {
+	int    cnt, (*func)(int);
 	CLASS *cp, tmp;
-	int *p;
+	int*   p;
 
 	tmp.name = s->str;
-	if ((cp = (CLASS *)bsearch(&tmp, classes, sizeof(classes) /
-	    sizeof(CLASS), sizeof(CLASS), c_class)) == NULL)
+	if((cp = (CLASS*)bsearch(&tmp, classes, sizeof(classes) / sizeof(CLASS), sizeof(CLASS), c_class)) == NULL)
 		err("unknown class %s", s->str);
 
-	if ((cp->set = p = malloc((NCHARS + 1) * sizeof(int))) == NULL)
+	if((cp->set = p = malloc((NCHARS + 1) * sizeof(int))) == NULL)
 		err("%s", strerror(errno));
 	bzero(p, (NCHARS + 1) * sizeof(int));
-	for (cnt = 0, func = cp->func; cnt < NCHARS; ++cnt)
-		if ((func)(cnt))
+	for(cnt = 0, func = cp->func; cnt < NCHARS; ++cnt)
+		if((func)(cnt))
 			*p++ = cnt;
 	*p = OOBCH;
 
-	s->cnt = 0;
+	s->cnt	 = 0;
 	s->state = SET;
-	s->set = cp->set;
+	s->set	 = cp->set;
 }
 
-static int 
-c_class (const void *a, const void *b)
-{
-	return (strcmp(((CLASS *)a)->name, ((CLASS *)b)->name));
+static int
+c_class(const void* a, const void* b) {
+	return (strcmp(((CLASS*)a)->name, ((CLASS*)b)->name));
 }
 
 /*
@@ -203,57 +233,54 @@ c_class (const void *a, const void *b)
  * we just syntax check and grab the character.
  */
 static void
-genequiv(STR *s)
-{
-	if (*s->str == '\\') {
+genequiv(STR* s) {
+	if(*s->str == '\\') {
 		s->equiv[0] = backslash(s);
-		if (*s->str != '=')
+		if(*s->str != '=')
 			err("misplaced equivalence equals sign");
 	} else {
 		s->equiv[0] = s->str[0];
-		if (s->str[1] != '=')
+		if(s->str[1] != '=')
 			err("misplaced equivalence equals sign");
 	}
 	s->str += 2;
-	s->cnt = 0;
+	s->cnt	 = 0;
 	s->state = SET;
-	s->set = s->equiv;
+	s->set	 = s->equiv;
 }
 
 static int
-genrange(STR *s)
-{
-	int stopval;
-	char *savestart;
+genrange(STR* s) {
+	int   stopval;
+	char* savestart;
 
 	savestart = s->str;
-	stopval = *++s->str == '\\' ? backslash(s) : *s->str++;
-	if (stopval < (u_char)s->lastch) {
+	stopval	  = *++s->str == '\\' ? backslash(s) : *s->str++;
+	if(stopval < (u_char)s->lastch) {
 		s->str = savestart;
 		return (0);
 	}
-	s->cnt = stopval - s->lastch + 1;
+	s->cnt	 = stopval - s->lastch + 1;
 	s->state = RANGE;
 	--s->lastch;
 	return (1);
 }
 
 static void
-genseq(STR *s)
-{
-	char *ep;
+genseq(STR* s) {
+	char* ep;
 
-	if (s->which == STRING1)
+	if(s->which == STRING1)
 		err("sequences only valid in string2");
 
-	if (*s->str == '\\')
+	if(*s->str == '\\')
 		s->lastch = backslash(s);
 	else
 		s->lastch = *s->str++;
-	if (*s->str != '*')
+	if(*s->str != '*')
 		err("misplaced sequence asterisk");
 
-	switch (*++s->str) {
+	switch(*++s->str) {
 	case '\\':
 		s->cnt = backslash(s);
 		break;
@@ -262,9 +289,9 @@ genseq(STR *s)
 		++s->str;
 		break;
 	default:
-		if (isdigit(*s->str)) {
+		if(isdigit(*s->str)) {
 			s->cnt = strtol(s->str, &ep, 0);
-			if (*ep == ']') {
+			if(*ep == ']') {
 				s->str = ep + 1;
 				break;
 			}
@@ -284,43 +311,42 @@ genseq(STR *s)
  * an escape code or a literal character.
  */
 static int
-backslash(STR *s)
-{
+backslash(STR* s) {
 	int ch, cnt, val;
 
-	for (cnt = val = 0;;) {
+	for(cnt = val = 0;;) {
 		ch = *++s->str;
-		if (!isascii(ch) || !isdigit(ch))
+		if(!isascii(ch) || !isdigit(ch))
 			break;
 		val = val * 8 + ch - '0';
-		if (++cnt == 3) {
+		if(++cnt == 3) {
 			++s->str;
 			break;
 		}
 	}
-	if (cnt)
+	if(cnt)
 		return (val);
-	if (ch != '\0')
+	if(ch != '\0')
 		++s->str;
-	switch (ch) {
-		case 'a':			/* escape characters */
-			return ('\7');
-		case 'b':
-			return ('\b');
-		case 'f':
-			return ('\f');
-		case 'n':
-			return ('\n');
-		case 'r':
-			return ('\r');
-		case 't':
-			return ('\t');
-		case 'v':
-			return ('\13');
-		case '\0':			/*  \" -> \ */
-			s->state = EOS;
-			return ('\\');
-		default:			/* \x" -> x */
-			return (ch);
+	switch(ch) {
+	case 'a': /* escape characters */
+		return ('\7');
+	case 'b':
+		return ('\b');
+	case 'f':
+		return ('\f');
+	case 'n':
+		return ('\n');
+	case 'r':
+		return ('\r');
+	case 't':
+		return ('\t');
+	case 'v':
+		return ('\13');
+	case '\0': /*  \" -> \ */
+		s->state = EOS;
+		return ('\\');
+	default: /* \x" -> x */
+		return (ch);
 	}
 }

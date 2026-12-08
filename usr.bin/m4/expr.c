@@ -77,36 +77,36 @@
  *                      Bob Harper
  */
 
-#define TRUE    1
-#define FALSE   0
-#define EOS     (char) 0
-#define EQL     0
-#define NEQ     1
-#define LSS     2
-#define LEQ     3
-#define GTR     4
-#define GEQ     5
-#define OCTAL   8
+#define TRUE	1
+#define FALSE	0
+#define EOS	(char)0
+#define EQL	0
+#define NEQ	1
+#define LSS	2
+#define LEQ	3
+#define GTR	4
+#define GEQ	5
+#define OCTAL	8
 #define DECIMAL 10
 
-static char *nxtch;		       /* Parser scan pointer */
+static char* nxtch; /* Parser scan pointer */
 
-static int query (void);
-static int lor (void);
-static int land (void);
-static int not (void);
-static int eqrel (void);
-static int shift (void);
-static int primary (void);
-static int term (void);
-static int exp (void);
-static int unary (void);
-static int factor (void);
-static int constant (void);
-static int num (void);
-static int geteqrel (void);
-static int skipws (void);
-static void experr (char *);
+static int query(void);
+static int lor(void);
+static int land(void);
+static int not(void);
+static int  eqrel(void);
+static int  shift(void);
+static int  primary(void);
+static int  term(void);
+static int  exp(void);
+static int  unary(void);
+static int  factor(void);
+static int  constant(void);
+static int  num(void);
+static int  geteqrel(void);
+static int  skipws(void);
+static void experr(char*);
 
 /*
  * For longjmp
@@ -119,20 +119,18 @@ static jmp_buf expjump;
  *      ungetch - Put back the last character examined.
  *      getch   - return the next character from expr string.
  */
-#define ungetch()       nxtch--
-#define getch()         *nxtch++
+#define ungetch() nxtch--
+#define getch()	  *nxtch++
 
-int 
-expr (char *expbuf)
-{
+int expr(char* expbuf) {
 	int rval;
 
 	nxtch = expbuf;
-	if (setjmp(expjump) != 0)
+	if(setjmp(expjump) != 0)
 		return FALSE;
 
 	rval = query();
-	if (skipws() == EOS)
+	if(skipws() == EOS)
 		return rval;
 
 	printf("m4: ill-formed expression.\n");
@@ -142,19 +140,18 @@ expr (char *expbuf)
 /*
  * query : lor | lor '?' query ':' query
  */
-static int 
-query (void)
-{
+static int
+query(void) {
 	int bool, true_val, false_val;
 
 	bool = lor();
-	if (skipws() != '?') {
+	if(skipws() != '?') {
 		ungetch();
 		return bool;
 	}
 
 	true_val = query();
-	if (skipws() != ':')
+	if(skipws() != ':')
 		experr("bad query");
 
 	false_val = query();
@@ -164,14 +161,13 @@ query (void)
 /*
  * lor : land { '||' land }
  */
-static int 
-lor (void)
-{
+static int
+lor(void) {
 	int c, vl, vr;
 
 	vl = land();
-	while ((c = skipws()) == '|') {
-		if (getch() != '|')
+	while((c = skipws()) == '|') {
+		if(getch() != '|')
 			ungetch();
 		vr = land();
 		vl = vl || vr;
@@ -184,14 +180,13 @@ lor (void)
 /*
  * land : not { '&&' not }
  */
-static int 
-land (void)
-{
+static int
+land(void) {
 	int c, vl, vr;
 
 	vl = not();
-	while ((c = skipws()) == '&') {
-		if (getch() != '&')
+	while((c = skipws()) == '&') {
+		if(getch() != '&')
 			ungetch();
 		vr = not();
 		vl = vl && vr;
@@ -204,18 +199,16 @@ land (void)
 /*
  * not : eqrel | '!' not
  */
-static int 
-not (void)
-{
+static int not(void) {
 	int val, c;
 
-	if ((c = skipws()) == '!' && getch() != '=') {
+	if((c = skipws()) == '!' && getch() != '=') {
 		ungetch();
 		val = not();
 		return !val;
 	}
 
-	if (c == '!')
+	if(c == '!')
 		ungetch();
 	ungetch();
 	return eqrel();
@@ -224,16 +217,15 @@ not (void)
 /*
  * eqrel : shift { eqrelop shift }
  */
-static int 
-eqrel (void)
-{
+static int
+eqrel(void) {
 	int vl, vr, eqrel;
 
 	vl = shift();
-	while ((eqrel = geteqrel()) != -1) {
+	while((eqrel = geteqrel()) != -1) {
 		vr = shift();
 
-		switch (eqrel) {
+		switch(eqrel) {
 
 		case EQL:
 			vl = (vl == vr);
@@ -262,22 +254,21 @@ eqrel (void)
 /*
  * shift : primary { shop primary }
  */
-static int 
-shift (void)
-{
+static int
+shift(void) {
 	int vl, vr, c;
 
 	vl = primary();
-	while (((c = skipws()) == '<' || c == '>') && getch() == c) {
+	while(((c = skipws()) == '<' || c == '>') && getch() == c) {
 		vr = primary();
 
-		if (c == '<')
+		if(c == '<')
 			vl <<= vr;
 		else
 			vl >>= vr;
 	}
 
-	if (c == '<' || c == '>')
+	if(c == '<' || c == '>')
 		ungetch();
 	ungetch();
 	return vl;
@@ -286,16 +277,15 @@ shift (void)
 /*
  * primary : term { addop term }
  */
-static int 
-primary (void)
-{
+static int
+primary(void) {
 	int c, vl, vr;
 
 	vl = term();
-	while ((c = skipws()) == '+' || c == '-') {
+	while((c = skipws()) == '+' || c == '-') {
 		vr = term();
 
-		if (c == '+')
+		if(c == '+')
 			vl += vr;
 		else
 			vl -= vr;
@@ -308,16 +298,15 @@ primary (void)
 /*
  * <term> := <exp> { <mulop> <exp> }
  */
-static int 
-term (void)
-{
+static int
+term(void) {
 	int c, vl, vr;
 
 	vl = exp();
-	while ((c = skipws()) == '*' || c == '/' || c == '%') {
+	while((c = skipws()) == '*' || c == '/' || c == '%') {
 		vr = exp();
 
-		switch (c) {
+		switch(c) {
 		case '*':
 			vl *= vr;
 			break;
@@ -336,24 +325,23 @@ term (void)
 /*
  * <term> := <unary> { <expop> <unary> }
  */
-static int 
-exp (void)
-{
+static int
+exp(void) {
 	int c, vl, vr, n;
 
 	vl = unary();
-	switch (c = skipws()) {
+	switch(c = skipws()) {
 
 	case '*':
-		if (getch() != '*') {
+		if(getch() != '*') {
 			ungetch();
 			break;
 		}
 
 	case '^':
 		vr = exp();
-		n = 1;
-		while (vr-- > 0)
+		n  = 1;
+		while(vr-- > 0)
 			n *= vl;
 		return n;
 	}
@@ -365,15 +353,14 @@ exp (void)
 /*
  * unary : factor | unop unary
  */
-static int 
-unary (void)
-{
+static int
+unary(void) {
 	int val, c;
 
-	if ((c = skipws()) == '+' || c == '-' || c == '~') {
+	if((c = skipws()) == '+' || c == '-' || c == '~') {
 		val = unary();
 
-		switch (c) {
+		switch(c) {
 		case '+':
 			return val;
 		case '-':
@@ -390,14 +377,13 @@ unary (void)
 /*
  * factor : constant | '(' query ')'
  */
-static int 
-factor (void)
-{
+static int
+factor(void) {
 	int val;
 
-	if (skipws() == '(') {
+	if(skipws() == '(') {
 		val = query();
-		if (skipws() != ')')
+		if(skipws() != ')')
 			experr("bad factor");
 		return val;
 	}
@@ -410,25 +396,24 @@ factor (void)
  * constant: num | 'char'
  * Note: constant() handles multi-byte constants
  */
-static int 
-constant (void)
-{
-	int i;
-	int value;
+static int
+constant(void) {
+	int  i;
+	int  value;
 	char c;
-	int v[sizeof(int)];
+	int  v[sizeof(int)];
 
-	if (skipws() != '\'') {
+	if(skipws() != '\'') {
 		ungetch();
 		return num();
 	}
-	for (i = 0; i < sizeof(int); i++) {
-		if ((c = getch()) == '\'') {
+	for(i = 0; i < sizeof(int); i++) {
+		if((c = getch()) == '\'') {
 			ungetch();
 			break;
 		}
-		if (c == '\\') {
-			switch (c = getch()) {
+		if(c == '\\') {
+			switch(c = getch()) {
 			case '0':
 			case '1':
 			case '2':
@@ -459,9 +444,9 @@ constant (void)
 		}
 		v[i] = c;
 	}
-	if (i == 0 || getch() != '\'')
+	if(i == 0 || getch() != '\'')
 		experr("illegal character constant");
-	for (value = 0; --i >= 0;) {
+	for(value = 0; --i >= 0;) {
 		value <<= 8;
 		value += v[i];
 	}
@@ -471,63 +456,60 @@ constant (void)
 /*
  * num : digit | num digit
  */
-static int 
-num (void)
-{
+static int
+num(void) {
 	int rval, c, base;
 	int ndig;
 
 	base = ((c = skipws()) == '0') ? OCTAL : DECIMAL;
 	rval = 0;
 	ndig = 0;
-	while (c >= '0' && c <= (base == OCTAL ? '7' : '9')) {
+	while(c >= '0' && c <= (base == OCTAL ? '7' : '9')) {
 		rval *= base;
 		rval += (c - '0');
 		c = getch();
 		ndig++;
 	}
 	ungetch();
-	
-	if (ndig == 0)
-		experr("bad constant");
-	
-	return rval;
 
+	if(ndig == 0)
+		experr("bad constant");
+
+	return rval;
 }
 
 /*
  * eqrel : '=' | '==' | '!=' | '<' | '>' | '<=' | '>='
  */
-static int 
-geteqrel (void)
-{
+static int
+geteqrel(void) {
 	int c1, c2;
 
 	c1 = skipws();
 	c2 = getch();
 
-	switch (c1) {
+	switch(c1) {
 
 	case '=':
-		if (c2 != '=')
+		if(c2 != '=')
 			ungetch();
 		return EQL;
 
 	case '!':
-		if (c2 == '=')
+		if(c2 == '=')
 			return NEQ;
 		ungetch();
 		ungetch();
 		return -1;
 
 	case '<':
-		if (c2 == '=')
+		if(c2 == '=')
 			return LEQ;
 		ungetch();
 		return LSS;
 
 	case '>':
-		if (c2 == '=')
+		if(c2 == '=')
 			return GEQ;
 		ungetch();
 		return GTR;
@@ -542,23 +524,20 @@ geteqrel (void)
 /*
  * Skip over any white space and return terminating char.
  */
-static int 
-skipws (void)
-{
+static int
+skipws(void) {
 	char c;
 
-	while ((c = getch()) <= ' ' && c > EOS)
-		;
+	while((c = getch()) <= ' ' && c > EOS);
 	return c;
 }
 
 /*
- * resets environment to eval(), prints an error 
+ * resets environment to eval(), prints an error
  * and forces eval to return FALSE.
  */
-static void 
-experr (char *msg)
-{
+static void
+experr(char* msg) {
 	printf("m4: %s in expr.\n", msg);
 	longjmp(expjump, -1);
 }

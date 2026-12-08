@@ -36,22 +36,20 @@
 #include <unistd.h>
 #include <string.h>
 
-static void   prlongname (char *);
-static void   setospeed (void);
-static void   outc (int);
-static void   usage (void);
-static char **process (char *, char *, char **);
+static void   prlongname(char*);
+static void   setospeed(void);
+static void   outc(int);
+static void   usage(void);
+static char** process(char*, char*, char**);
 
-int
-main(int argc, char **argv)
-{
-	extern char *optarg;
-	extern int optind;
-	int ch, exitval, n;
-	char *cptr, *p, *term, buf[1024], tbuf[1024];
+int main(int argc, char** argv) {
+	extern char* optarg;
+	extern int   optind;
+	int	     ch, exitval, n;
+	char *	     cptr, *p, *term, buf[1024], tbuf[1024];
 
 	term = NULL;
-	while ((ch = getopt(argc, argv, "T:")) != EOF)
+	while((ch = getopt(argc, argv, "T:")) != EOF)
 		switch(ch) {
 		case 'T':
 			term = optarg;
@@ -63,34 +61,34 @@ main(int argc, char **argv)
 	argc -= optind;
 	argv += optind;
 
-	if (!term && !(term = getenv("TERM")))
-errx(2, "no terminal type specified and no TERM environmental variable.");
-	if (tgetent(tbuf, term) != 1)
+	if(!term && !(term = getenv("TERM")))
+		errx(2, "no terminal type specified and no TERM environmental variable.");
+	if(tgetent(tbuf, term) != 1)
 		err(2, "tgetent failure");
 	setospeed();
-	for (exitval = 0; (p = *argv) != NULL; ++argv) {
-		switch (*p) {
+	for(exitval = 0; (p = *argv) != NULL; ++argv) {
+		switch(*p) {
 		case 'c':
-			if (!strcmp(p, "clear"))
+			if(!strcmp(p, "clear"))
 				p = "cl";
 			break;
 		case 'i':
-			if (!strcmp(p, "init"))
+			if(!strcmp(p, "init"))
 				p = "is";
 			break;
 		case 'l':
-			if (!strcmp(p, "longname"))
+			if(!strcmp(p, "longname"))
 				prlongname(tbuf);
 			continue;
 		case 'r':
-			if (!strcmp(p, "reset"))
+			if(!strcmp(p, "reset"))
 				p = "rs";
 			break;
 		}
 		cptr = buf;
-		if (tgetstr(p, &cptr))
+		if(tgetstr(p, &cptr))
 			argv = process(p, buf, argv);
-		else if ((n = tgetnum(p)) != -1)
+		else if((n = tgetnum(p)) != -1)
 			(void)printf("%d\n", n);
 		else
 			exitval = !tgetflag(p);
@@ -99,80 +97,78 @@ errx(2, "no terminal type specified and no TERM environmental variable.");
 }
 
 static void
-prlongname(char *buf)
-{
-	int savech;
+prlongname(char* buf) {
+	int   savech;
 	char *p, *savep;
 
-	for (p = buf; *p && *p != ':'; ++p);
+	for(p = buf; *p && *p != ':'; ++p);
 	savech = *(savep = p);
-	for (*p = '\0'; p >= buf && *p != '|'; --p);
+	for(*p = '\0'; p >= buf && *p != '|'; --p);
 	(void)printf("%s\n", p + 1);
 	*savep = savech;
 }
 
-static char **
-process(char *cap, char *str, char **argv)
-{
+static char**
+process(char* cap, char* str, char** argv) {
 	static char errfew[] =
 	    "not enough arguments (%d) for capability `%s'";
 	static char errmany[] =
 	    "too many arguments (%d) for capability `%s'";
 	static char erresc[] =
 	    "unknown %% escape `%c' for capability `%s'";
-	char *cp;
-	int arg_need, arg_rows, arg_cols;
+	char* cp;
+	int   arg_need, arg_rows, arg_cols;
 
 	/* Count how many values we need for this capability. */
-	for (cp = str, arg_need = 0; *cp != '\0'; cp++)
-		if (*cp == '%')
-			    switch (*++cp) {
-			    case 'd':
-			    case '2':
-			    case '3':
-			    case '.':
-			    case '+':
-				    arg_need++;
-				    break;
-			    case '%':
-			    case '>':
-			    case 'i':
-			    case 'r':
-			    case 'n':
-			    case 'B':
-			    case 'D':
-				    break;
-			    default:
+	for(cp = str, arg_need = 0; *cp != '\0'; cp++)
+		if(*cp == '%')
+			switch(*++cp) {
+			case 'd':
+			case '2':
+			case '3':
+			case '.':
+			case '+':
+				arg_need++;
+				break;
+			case '%':
+			case '>':
+			case 'i':
+			case 'r':
+			case 'n':
+			case 'B':
+			case 'D':
+				break;
+			default:
 				/*
 				 * hpux has lot's of them, but we complain
 				 */
-				 errx(2, erresc, *cp, cap);
-			    }
+				errx(2, erresc, *cp, cap);
+			}
 
 	/* And print them. */
-	switch (arg_need) {
+	switch(arg_need) {
 	case 0:
 		(void)tputs(str, 1, outc);
 		break;
 	case 1:
 		arg_cols = 0;
 
-		if (*++argv == NULL || *argv[0] == '\0')
+		if(*++argv == NULL || *argv[0] == '\0')
 			errx(2, errfew, 1, cap);
 		arg_rows = atoi(*argv);
 
 		(void)tputs(tgoto(str, arg_cols, arg_rows), 1, outc);
 		break;
 	case 2:
-		if (*++argv == NULL || *argv[0] == '\0')
+		if(*++argv == NULL || *argv[0] == '\0')
 			errx(2, errfew, 2, cap);
 		arg_rows = atoi(*argv);
 
-		if (*++argv == NULL || *argv[0] == '\0')
+		if(*++argv == NULL || *argv[0] == '\0')
 			errx(2, errfew, 2, cap);
 		arg_cols = atoi(*argv);
 
-		(void) tputs(tgoto(str, arg_cols, arg_rows), arg_rows, outc);
+		(void)tputs(tgoto(str, arg_cols, arg_rows), arg_rows, outc);
 		break;
 
 	default:
@@ -182,27 +178,24 @@ process(char *cap, char *str, char **argv)
 }
 
 static void
-setospeed(void)
-{
+setospeed(void) {
 #undef ospeed
-	extern short ospeed;
+	extern short   ospeed;
 	struct termios t;
 
-	if (tcgetattr(STDOUT_FILENO, &t) != -1)
+	if(tcgetattr(STDOUT_FILENO, &t) != -1)
 		ospeed = 0;
 	else
 		ospeed = cfgetospeed(&t);
 }
 
 static void
-outc(int c)
-{
+outc(int c) {
 	(void)putchar(c);
 }
 
 static void
-usage(void)
-{
+usage(void) {
 	(void)fprintf(stderr, "usage: tput [-T term] attribute ...\n");
 	exit(1);
 }

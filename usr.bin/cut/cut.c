@@ -38,28 +38,26 @@
 #include <string.h>
 #include <unistd.h>
 
-int	cflag;
-char	dchar;
-int	dflag;
-int	fflag;
-int	sflag;
+int  cflag;
+char dchar;
+int  dflag;
+int  fflag;
+int  sflag;
 
-void	c_cut (FILE *, char *);
-void	err (const char *, ...);
-void	f_cut (FILE *, char *);
-void	get_list (char *);
-void	usage (void);
+void c_cut(FILE*, char*);
+void err(const char*, ...);
+void f_cut(FILE*, char*);
+void get_list(char*);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
-	FILE *fp;
-	void (*fcn) (FILE *, char *);
+int main(int argc, char* argv[]) {
+	FILE* fp;
+	void (*fcn)(FILE*, char*);
 	int ch;
 
-	dchar = '\t';			/* default delimiter is \t */
+	dchar = '\t'; /* default delimiter is \t */
 
-	while ((ch = getopt(argc, argv, "c:d:f:s")) != EOF)
+	while((ch = getopt(argc, argv, "c:d:f:s")) != EOF)
 		switch(ch) {
 		case 'c':
 			fcn = c_cut;
@@ -72,7 +70,7 @@ main (int argc, char *argv[])
 			break;
 		case 'f':
 			get_list(optarg);
-			fcn = f_cut;
+			fcn   = f_cut;
 			fflag = 1;
 			break;
 		case 's':
@@ -85,15 +83,15 @@ main (int argc, char *argv[])
 	argc -= optind;
 	argv += optind;
 
-	if (fflag) {
-		if (cflag)
+	if(fflag) {
+		if(cflag)
 			usage();
-	} else if (!cflag || dflag || sflag)
+	} else if(!cflag || dflag || sflag)
 		usage();
 
-	if (*argv)
-		for (; *argv; ++argv) {
-			if (!(fp = fopen(*argv, "r")))
+	if(*argv)
+		for(; *argv; ++argv) {
+			if(!(fp = fopen(*argv, "r")))
 				err("%s: %s\n", *argv, strerror(errno));
 			fcn(fp, *argv);
 			(void)fclose(fp);
@@ -107,12 +105,10 @@ int autostart, autostop, maxval;
 
 char positions[_POSIX2_LINE_MAX + 1];
 
-void 
-get_list (char *list)
-{
-	int setautostart, start, stop;
-	char *pos;
-	char *p;
+void get_list(char* list) {
+	int   setautostart, start, stop;
+	char* pos;
+	char* p;
 
 	/*
 	 * set a byte in the positions array to indicate if a field or
@@ -122,128 +118,122 @@ get_list (char *list)
 	 * overlapping lists.  We also handle "-3-5" although there's no
 	 * real reason too.
 	 */
-	for (; p = strtok(list, ", \t"); list = NULL) {
+	for(; p = strtok(list, ", \t"); list = NULL) {
 		setautostart = start = stop = 0;
-		if (*p == '-') {
+		if(*p == '-') {
 			++p;
 			setautostart = 1;
 		}
-		if (isdigit(*p)) {
+		if(isdigit(*p)) {
 			start = stop = strtol(p, &p, 10);
-			if (setautostart && start > autostart)
+			if(setautostart && start > autostart)
 				autostart = start;
 		}
-		if (*p == '-') {
-			if (isdigit(p[1]))
+		if(*p == '-') {
+			if(isdigit(p[1]))
 				stop = strtol(p + 1, &p, 10);
-			if (*p == '-') {
+			if(*p == '-') {
 				++p;
-				if (!autostop || autostop > stop)
+				if(!autostop || autostop > stop)
 					autostop = stop;
 			}
 		}
-		if (*p)
+		if(*p)
 			err("[-cf] list: illegal list value\n");
-		if (!stop || !start)
+		if(!stop || !start)
 			err("[-cf] list: values may not include zero\n");
-		if (stop > _POSIX2_LINE_MAX)
+		if(stop > _POSIX2_LINE_MAX)
 			err("[-cf] list: %d too large (max %d)\n",
 			    stop, _POSIX2_LINE_MAX);
-		if (maxval < stop)
+		if(maxval < stop)
 			maxval = stop;
-		for (pos = positions + start; start++ <= stop; *pos++ = 1);
+		for(pos = positions + start; start++ <= stop; *pos++ = 1);
 	}
 
 	/* overlapping ranges */
-	if (autostop && maxval > autostop)
+	if(autostop && maxval > autostop)
 		maxval = autostop;
 
 	/* set autostart */
-	if (autostart)
+	if(autostart)
 		memset(positions + 1, '1', autostart);
 }
 
 /* ARGSUSED */
-void
-c_cut(FILE *fp, char *fname)
-{
-	int ch, col;
-	char *pos;
+void c_cut(FILE* fp, char* fname) {
+	int   ch, col;
+	char* pos;
 
-	for (;;) {
+	for(;;) {
 		pos = positions + 1;
-		for (col = maxval; col; --col) {
-			if ((ch = getc(fp)) == EOF)
+		for(col = maxval; col; --col) {
+			if((ch = getc(fp)) == EOF)
 				return;
-			if (ch == '\n')
+			if(ch == '\n')
 				break;
-			if (*pos++)
+			if(*pos++)
 				(void)putchar(ch);
 		}
-		if (ch != '\n')
-			if (autostop)
-				while ((ch = getc(fp)) != EOF && ch != '\n')
+		if(ch != '\n')
+			if(autostop)
+				while((ch = getc(fp)) != EOF && ch != '\n')
 					(void)putchar(ch);
 			else
-				while ((ch = getc(fp)) != EOF && ch != '\n');
+				while((ch = getc(fp)) != EOF && ch != '\n');
 		(void)putchar('\n');
 	}
 }
 
-void
-f_cut(FILE *fp, char *fname)
-{
-	int ch, field, isdelim;
+void f_cut(FILE* fp, char* fname) {
+	int   ch, field, isdelim;
 	char *pos, *p, sep;
-	int output;
-	char lbuf[_POSIX2_LINE_MAX + 1];
+	int   output;
+	char  lbuf[_POSIX2_LINE_MAX + 1];
 
-	for (sep = dchar; fgets(lbuf, sizeof(lbuf), fp);) {
+	for(sep = dchar; fgets(lbuf, sizeof(lbuf), fp);) {
 		output = 0;
-		for (isdelim = 0, p = lbuf;; ++p) {
-			if (!(ch = *p))
+		for(isdelim = 0, p = lbuf;; ++p) {
+			if(!(ch = *p))
 				err("%s: line too long.\n", fname);
 			/* this should work if newline is delimiter */
-			if (ch == sep)
+			if(ch == sep)
 				isdelim = 1;
-			if (ch == '\n') {
-				if (!isdelim && !sflag)
+			if(ch == '\n') {
+				if(!isdelim && !sflag)
 					(void)printf("%s", lbuf);
 				break;
 			}
 		}
-		if (!isdelim)
+		if(!isdelim)
 			continue;
 
 		pos = positions + 1;
-		for (field = maxval, p = lbuf; field; --field, ++pos) {
-			if (*pos) {
-				if (output++)
+		for(field = maxval, p = lbuf; field; --field, ++pos) {
+			if(*pos) {
+				if(output++)
 					(void)putchar(sep);
-				while ((ch = *p++) != '\n' && ch != sep)
+				while((ch = *p++) != '\n' && ch != sep)
 					(void)putchar(ch);
 			} else
-				while ((ch = *p++) != '\n' && ch != sep);
-			if (ch == '\n')
+				while((ch = *p++) != '\n' && ch != sep);
+			if(ch == '\n')
 				break;
 		}
-		if (ch != '\n')
-			if (autostop) {
-				if (output)
+		if(ch != '\n')
+			if(autostop) {
+				if(output)
 					(void)putchar(sep);
-				for (; (ch = *p) != '\n'; ++p)
+				for(; (ch = *p) != '\n'; ++p)
 					(void)putchar(ch);
 			} else
-				for (; (ch = *p) != '\n'; ++p);
+				for(; (ch = *p) != '\n'; ++p);
 		(void)putchar('\n');
 	}
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-"usage:\tcut -c list [file1 ...]\n\tcut -f list [-s] [-d delim] [file ...]\n");
+		      "usage:\tcut -c list [file1 ...]\n\tcut -f list [-s] [-d delim] [file ...]\n");
 	exit(1);
 }
 
@@ -255,11 +245,10 @@ usage (void)
 
 void
 #if __STDC__
-err(const char *fmt, ...)
+err(const char* fmt, ...)
 #else
-err(fmt, va_alist)
-	char *fmt;
-        va_dcl
+    err(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;

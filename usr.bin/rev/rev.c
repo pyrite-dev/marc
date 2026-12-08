@@ -36,17 +36,15 @@
 #include <string.h>
 #include <unistd.h>
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
-	char *filename, *p, *t;
-	FILE *fp;
+int main(int argc, char* argv[]) {
+	char * filename, *p, *t;
+	FILE*  fp;
 	size_t len;
-	int ch, rval;
+	int    ch, rval;
 
-	while ((ch = getopt(argc, argv, "")) != EOF)
+	while((ch = getopt(argc, argv, "")) != EOF)
 		switch(ch) {
 		case '?':
 		default:
@@ -56,12 +54,12 @@ main (int argc, char *argv[])
 	argc -= optind;
 	argv += optind;
 
-	fp = stdin;
+	fp	 = stdin;
 	filename = "stdin";
-	rval = 0;
+	rval	 = 0;
 	do {
-		if (*argv) {
-			if ((fp = fopen(*argv, "r")) == NULL) {
+		if(*argv) {
+			if((fp = fopen(*argv, "r")) == NULL) {
 				warn("%s", *argv);
 				rval = 1;
 				++argv;
@@ -69,15 +67,15 @@ main (int argc, char *argv[])
 			}
 			filename = *argv++;
 		}
-		while ((p = fgetln(fp, &len)) != NULL) {
-			if (p[len - 1] == '\n')
+		while((p = fgetln(fp, &len)) != NULL) {
+			if(p[len - 1] == '\n')
 				--len;
 			t = p + len - 1;
-			for (t = p + len - 1; t >= p; --t)
+			for(t = p + len - 1; t >= p; --t)
 				putchar(*t);
 			putchar('\n');
 		}
-		if (ferror(fp)) {
+		if(ferror(fp)) {
 			warn("%s", filename);
 			rval = 1;
 		}
@@ -86,9 +84,7 @@ main (int argc, char *argv[])
 	exit(rval);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr, "usage: rev [file ...]\n");
 	exit(1);
 }
