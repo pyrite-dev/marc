@@ -1,0 +1,7 @@
+$(ROOT)/usr/bin/groups: $(TOP)/usr.bin/id/groups.sh
+	cp $(TOP)/usr.bin/id/groups.sh $@
+	chmod +x $@
+
+$(ROOT)/usr/bin/whoami: $(TOP)/usr.bin/id/whoami.sh
+	cp $(TOP)/usr.bin/id/whoami.sh $@
+	chmod +x $@

@@ -6,7 +6,7 @@ if [ -f "$1/Makefile.prelude" ]; then
 fi
 echo 'CPPFLAGS += -I$(ROOT)/usr/include'
 echo 'CFLAGS += -O2'
-echo 'CLINK = $(LD) -r -T $(TOP)/lib/linker.ld -o $@ $(OBJS) \$(ROOT)/lib/libcurses.a \$(ROOT)/lib/libterm.a $(ROOT)/lib/libm.a $(ROOT)/lib/crt0.o $(ROOT)/lib/libc.a $(shell $(CC) -print-libgcc-file-name) && chmod +x $@ $(CLINK_ADD)'
+echo 'CLINK = $(LD) -r -T $(TOP)/lib/linker.ld -o $@ $(OBJS) \$(ROOT)/lib/libcurses.a \$(ROOT)/lib/libterm.a \$(ROOT)/lib/libutil.a $(ROOT)/lib/libm.a $(ROOT)/lib/crt0.o $(ROOT)/lib/libc.a $(shell $(CC) -print-libgcc-file-name) && chmod +x $@ $(CLINK_ADD)'
 echo ".PHONY: all clean"
 echo ""
 echo "TARGETS += $2"

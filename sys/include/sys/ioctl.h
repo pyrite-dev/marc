@@ -38,8 +38,9 @@
 #define TIOCSETAW  _IOW('t', 3, struct termios)
 #define TIOCSETAF  _IOW('t', 4, struct termios)
 #define TIOCGWINSZ _IOW('t', 5, struct winsize)
-#define TIOCSPGRP  _IOW('t', 6, pid_t)
-#define TIOCGPGRP  _IOR('t', 7, pid_t)
+#define TIOCSWINSZ _IOR('t', 6, struct winsize)
+#define TIOCSPGRP  _IOW('t', 7, pid_t)
+#define TIOCGPGRP  _IOR('t', 8, pid_t)
 
 #include <sys/termios.h>
 #include <sys/types.h>

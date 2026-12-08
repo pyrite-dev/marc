@@ -4,16 +4,16 @@ MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 if [ "$1" = "all" ]; then
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
-	echo ".PHONY: libc libm libterm csu"
+	echo ".PHONY: libc libm libterm libutil csu"
 	echo ".PHONY: floppy hdd"
 	echo ".PHONY: bin sbin usr.bin usr.sbin usr.games include clean"
 	echo ""
-	echo "world: kernel libc libm libterm libcurses csu bin sbin usr.bin usr.sbin usr.games"
+	echo "world: kernel libc libm libterm libcurses libutil csu bin sbin usr.bin usr.sbin usr.games"
 	echo ""
 	echo "kernel: libc csu"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
-	echo "libc libm libterm libcurses csu:"
+	echo "libc libm libterm libcurses libutil csu:"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	echo "floppy: world"
@@ -22,7 +22,7 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin sbin usr.bin usr.sbin usr.games: libc libm libterm libcurses csu"
+	echo "bin sbin usr.bin usr.sbin usr.games: libc libm libterm libcurses libutil csu"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -36,6 +36,7 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.libm clean"
 	echo "	\$(MAKE) -f Makefile.libterm clean"
 	echo "	\$(MAKE) -f Makefile.libcurses clean"
+	echo "	\$(MAKE) -f Makefile.libutil clean"
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
@@ -63,7 +64,7 @@ elif [ "$1" = "kernel" ]; then
 	echo ""
 	cat sys/mach/$MACH/Makefile.in
 	cat sys/Makefile.in
-elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" ]; then
+elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" ]; then
 	mkdir -p compile/usr/obj/lib/$1
 	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
 	(
@@ -143,7 +144,7 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin"  -
 						$MATCH
 				fi
 			) | ./tools/makedep.sh $i
-			echo "\$(ROOT)/$output: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libterm.a \$(ROOT)/lib/libcurses.a \$(ROOT)/lib/crt0.o"
+			echo "\$(ROOT)/$output: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libterm.a \$(ROOT)/lib/libcurses.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/crt0.o"
 			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in
