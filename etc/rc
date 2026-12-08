@@ -1,2 +1,2 @@
 #!/bin/sh
-login
+/usr/libexec/getty
