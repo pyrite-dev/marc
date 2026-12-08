@@ -1,4 +1,6 @@
 $(CDROM):
+	cd $(TOP) && $(MAKE) hdd
 	$(TOP)/tools/mkfs.sh
+	cp $(ROOT)/hdd.img fs/initrd.img
 	grub-mkrescue -gid 0 -uid 0 -o $(CDROM) fs
 	rm -rf fs
