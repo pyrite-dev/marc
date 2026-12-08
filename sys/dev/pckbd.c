@@ -319,6 +319,9 @@ static void pckbd_init(struct pckbd_softc* softc) {
 	} else {
 		unsigned char resp;
 
+		pckbd_keyboard_command_data(softc, PCKBD_KBD_SET_SCAN, 2);
+		pckbd_flush(softc);
+
 		if(pckbd_keyboard_command(softc, PCKBD_KBD_SET_SCAN) == 0 &&
 			pckbd_write_data(softc, 0) == 0 &&
 			pckbd_read_data(softc, &resp) == 0 && resp == PCKBD_KBD_ACK &&

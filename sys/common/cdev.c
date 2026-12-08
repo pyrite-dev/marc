@@ -40,6 +40,7 @@ void cdev_init(void) {
 	cdev_register(CDEV_MAJOR_TTY, &tty_cdevsw);
 	cdev_register(CDEV_MAJOR_DISK, &disk_cdevsw);
 	cdev_register(CDEV_MAJOR_CDROM, &disk_cdevsw);
+	cdev_register(CDEV_MAJOR_MD, &disk_cdevsw);
 	cdev_register(CDEV_MAJOR_NULL, &null_cdevsw);
 
 	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_NULL, 0), NULL, "null");

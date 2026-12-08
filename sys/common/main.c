@@ -1,5 +1,6 @@
 #include <sys/cons.h>
 #include <sys/machdep.h>
+#include <sys/initrd.h>
 #include <sys/interrupt.h>
 #include <sys/osinfo.h>
 #include <sys/kmem.h>
@@ -22,6 +23,9 @@ const char* os_copyright =
     "Copyright (c) 1993-2004 Sun Microsystems, Inc.\n"
     "Copyright (c) 1980-1995 The Regents of the University of California.\n"
     "All rights reserved.\n";
+
+void* initrd_start;
+void* initrd_end;
 
 static void proc_main(void* arg) {
 	char* init_argv[] = {"/sbin/init", NULL};
@@ -60,9 +64,11 @@ void kmain(void) {
 	file_init();
 	proc_init();
 
-	vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
-	if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0)) != 0) {
-		vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1));
+	if(initrd_start == NULL || vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_MD, 0)) != 0) {
+		vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0));
+		if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0)) != 0) {
+			vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1));
+		}
 	}
 	vfs_mount("/dev", "devfs", 0);
 	vfs_mount("/tmp", "tmpfs", 0);

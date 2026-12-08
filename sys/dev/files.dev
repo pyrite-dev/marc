@@ -26,5 +26,6 @@ file dev/scsibus.c	scsibus
 file dev/sd.c		sd
 file dev/atapi.c	atapi
 file dev/cd.c		cd
+file dev/md.c		md
 file dev/fd.c		fd
 file dev/vga.c		vga
