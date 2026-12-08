@@ -260,6 +260,7 @@ void proc_exit(int status) {
 	thread->state = THREAD_DEAD;
 
 	if(parent != NULL) waiter_wakeup(&parent->childwait);
+	if(parent != NULL) proc_post_signal(parent, SIGCHLD);
 	if(vfork) {
 		if(parent != NULL) {
 			_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
@@ -1722,6 +1723,7 @@ static void proc_stop(int sig) {
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	if(parent != NULL) waiter_wakeup(&parent->childwait);
+	if(parent != NULL) proc_post_signal(parent, SIGCHLD);
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 

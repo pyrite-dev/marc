@@ -51,9 +51,9 @@
  * (to be or not to be remembered).
  */
 char* filename(FILE* inputt, int* errnum) {
-	int l_cnt = 0;
-	char*	     l_fname;
-	int	     l_esc = 0, l_bang_flag = 0;
+	int   l_cnt = 0;
+	char* l_fname;
+	int   l_esc = 0, l_bang_flag = 0;
 
 	l_fname = calloc(FILENAME_LEN + 2, sizeof(char));
 	if(l_fname == NULL) {

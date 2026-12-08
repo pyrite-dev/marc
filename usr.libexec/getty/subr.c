@@ -50,8 +50,8 @@ void gettable(char* name, char* buf) {
 	struct gettystrs*  sp;
 	struct gettynums*  np;
 	struct gettyflags* fp;
-	long			    n;
-	char*			    dba[2];
+	long		   n;
+	char*		   dba[2];
 	dba[0] = _PATH_GETTYTAB;
 	dba[1] = 0;
 
@@ -437,9 +437,9 @@ int speed(int val) {
 }
 
 void makeenv(char* env[]) {
-	static char	termbuf[128] = "TERM=";
-	char * p, *q;
-	char** ep;
+	static char termbuf[128] = "TERM=";
+	char *	    p, *q;
+	char**	    ep;
 
 	ep = env;
 	if(TT && *TT) {
@@ -482,9 +482,9 @@ struct portselect {
     {0}};
 
 char* portselector(void) {
-	char			    c, baud[20], *type = "default";
+	char		   c, baud[20], *type = "default";
 	struct portselect* ps;
-	int			    len;
+	int		   len;
 
 	alarm(5 * 60);
 	for(len = 0; len < sizeof(baud) - 1; len++) {
