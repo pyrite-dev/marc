@@ -126,9 +126,7 @@ static Char getCtmp;
 #define ungetC(c) peekc = c
 #define ungetD(c) peekd = c
 
-int		lex(hp)
-struct wordent* hp;
-{
+int lex(struct wordent* hp) {
 	struct wordent* wdp;
 	int		c;
 
@@ -164,11 +162,7 @@ struct wordent* hp;
 	return (hadhist);
 }
 
-void
-    prlex(fp, sp0)
-	FILE* fp;
-struct wordent* sp0;
-{
+void prlex(FILE* fp, struct wordent* sp0) {
 	struct wordent* sp = sp0->next;
 
 	for(;;) {
@@ -181,10 +175,7 @@ struct wordent* sp0;
 	}
 }
 
-void
-		copylex(hp, fp) struct wordent* hp;
-struct wordent* fp;
-{
+void copylex(struct wordent* hp, struct wordent* fp) {
 	struct wordent* wdp;
 
 	wdp = hp;
@@ -203,9 +194,7 @@ struct wordent* fp;
 	hp->prev = wdp;
 }
 
-void
-    freelex(vp) struct wordent* vp;
-{
+void freelex(struct wordent* vp) {
 	struct wordent* fp;
 
 	while(vp->next != vp) {
@@ -218,7 +207,7 @@ void
 }
 
 static Char*
-word() {
+word(void) {
 	Char  c, c1;
 	Char* wp;
 	Char  wbuf[BUFSIZ];
@@ -333,9 +322,7 @@ ret:
 }
 
 static int
-    getC1(flag)
-int flag;
-{
+getC1(int flag) {
 	Char c;
 
 	while(1) {
@@ -390,7 +377,7 @@ int flag;
 }
 
 static void
-getdol() {
+getdol(void) {
 	Char *np, *ep;
 	Char  name[4 * MAXVARLEN + 1];
 	int   c;
@@ -594,10 +581,7 @@ getdol() {
 	return;
 }
 
-void
-    addla(cp)
-	Char* cp;
-{
+void addla(Char* cp) {
 	Char buf[BUFSIZ];
 
 	if(Strlen(cp) + (lap ? Strlen(lap) : 0) >=
@@ -619,8 +603,7 @@ static Char rhsb[64];
 static int  quesarg;
 
 static void
-    getexcl(sc) int sc;
-{
+getexcl(int sc) {
 	struct wordent *hp, *ip;
 	int		left, right, dol;
 	int		c;
@@ -694,9 +677,7 @@ subst:
 }
 
 static struct wordent*
-		getsub(en)
-struct wordent* en;
-{
+getsub(struct wordent* en) {
 	Char* cp;
 	int   delim;
 	int   c;
@@ -834,11 +815,7 @@ struct wordent* en;
 }
 
 static struct wordent*
-		dosub(sc, en, global)
-int		sc;
-struct wordent* en;
-bool		global;
-{
+dosub(int sc, struct wordent* en, bool global) {
 	struct wordent	lexi;
 	bool		didsub = 0, didone = 0;
 	struct wordent* hp = &lexi;
@@ -886,11 +863,7 @@ bool		global;
 }
 
 static Char*
-      subword(cp, type, adid)
-Char* cp;
-int   type;
-bool* adid;
-{
+subword(Char* cp, int type, bool* adid) {
 	Char  wbuf[BUFSIZ];
 	Char *wp, *mp, *np;
 	int   i;
@@ -959,10 +932,7 @@ bool* adid;
 	}
 }
 
-Char* domod(cp, type)
-Char* cp;
-int   type;
-{
+Char* domod(Char* cp, int type) {
 	Char *wp, *xp;
 	int   c;
 
@@ -1008,19 +978,14 @@ int   type;
 }
 
 static int
-      matchs(str, pat)
-Char *str, *pat;
-{
+matchs(Char* str, Char* pat) {
 	while(*str && *pat && *str == *pat)
 		str++, pat++;
 	return (*pat == 0);
 }
 
 static int
-     getsel(al, ar, dol)
-int *al, *ar;
-int  dol;
-{
+getsel(int* al, int* ar, int dol) {
 	int  c = getC(0);
 	int  i;
 	bool first = *al < 0;
@@ -1101,9 +1066,7 @@ int  dol;
 }
 
 static struct wordent*
-    gethent(sc)
-int sc;
-{
+gethent(int sc) {
 	struct Hist* hp;
 	Char*	     np;
 	int	     c;
@@ -1216,10 +1179,7 @@ int sc;
 }
 
 static struct Hist*
-      findev(cp, anyarg)
-Char* cp;
-bool  anyarg;
-{
+findev(Char* cp, bool anyarg) {
 	struct Hist* hp;
 
 	for(hp = Histlist.Hnext; hp; hp = hp->Hnext) {
@@ -1267,23 +1227,17 @@ bool  anyarg;
 }
 
 static void
-    setexclp(cp)
-	Char* cp;
-{
+setexclp(Char* cp) {
 	if(cp && cp[0] == '\n')
 		return;
 	exclp = cp;
 }
 
-void
-    unreadc(c) int c;
-{
+void unreadc(int c) {
 	peekread = c;
 }
 
-int
-    readc(wanteof) bool wanteof;
-{
+int readc(bool wanteof) {
 	int c;
 	static sincereal;
 
@@ -1395,7 +1349,7 @@ top:
 }
 
 static int
-bgetc() {
+bgetc(void) {
 	int buf, off, c;
 
 #ifdef FILEC
@@ -1501,7 +1455,7 @@ again:
 }
 
 static void
-bfree() {
+bfree(void) {
 	int sb, i;
 
 	if(cantell)
@@ -1519,9 +1473,7 @@ bfree() {
 	}
 }
 
-void
-    bseek(l) struct Ain* l;
-{
+void bseek(struct Ain* l) {
 	switch(aret = l->type) {
 	case E_SEEK:
 		evalvec = l->a_seek;
@@ -1540,9 +1492,7 @@ void
 	}
 }
 
-void
-    btell(l) struct Ain* l;
-{
+void btell(struct Ain* l) {
 	switch(l->type = aret) {
 	case E_SEEK:
 		l->a_seek = evalvec;
@@ -1562,7 +1512,7 @@ void
 	}
 }
 
-void btoeof() {
+void btoeof(void) {
 	(void)lseek(SHIN, (off_t)0, L_XTND);
 	aret	= F_SEEK;
 	fseekp	= feobp;
@@ -1574,7 +1524,7 @@ void btoeof() {
 	bfree();
 }
 
-void settell() {
+void settell(void) {
 	cantell = 0;
 	if(arginp || onelflg || intty)
 		return;

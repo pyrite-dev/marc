@@ -42,9 +42,7 @@
 char* memtop = NULL; /* PWP: top of current memory */
 char* membot = NULL; /* PWP: bottom of allocatable memory */
 
-ptr_t  Malloc(n)
-size_t n;
-{
+ptr_t Malloc(size_t n) {
 	ptr_t ptr;
 
 	if(membot == NULL)
@@ -56,10 +54,7 @@ size_t n;
 	return (ptr);
 }
 
-ptr_t  Realloc(p, n)
-ptr_t  p;
-size_t n;
-{
+ptr_t Realloc(ptr_t p, size_t n) {
 	ptr_t ptr;
 
 	if(membot == NULL)
@@ -71,9 +66,7 @@ size_t n;
 	return (ptr);
 }
 
-ptr_t  Calloc(s, n)
-size_t s, n;
-{
+ptr_t Calloc(size_t s, size_t n) {
 	ptr_t ptr;
 
 	if(membot == NULL)
@@ -86,10 +79,7 @@ size_t s, n;
 	return (ptr);
 }
 
-void
-    Free(p)
-	ptr_t p;
-{
+void Free(ptr_t p) {
 	if(p)
 		free(p);
 }
@@ -101,12 +91,7 @@ void
  * for each size category, the second showing the number of mallocs -
  * frees for each size category.
  */
-void
-    /*ARGSUSED*/
-    showall(v, t)
-	Char** v;
-struct command* t;
-{
+void showall(Char** v, struct command* t) {
 	memtop = (char*)sbrk(0);
 	(void)fprintf(cshout, "Allocated memory from 0x%lx to 0x%lx (%ld).\n",
 		      (unsigned long)membot, (unsigned long)memtop, memtop - membot);

@@ -50,10 +50,7 @@ static Char* splicepipe(struct command* t, Char*);
 static void  doio(struct command* t, int*, int*);
 static void  chkclob(char*);
 
-void
-    execute(t, wanttty, pipein, pipeout) struct command* t;
-int wanttty, *pipein, *pipeout;
-{
+void execute(struct command* t, int wanttty, int* pipein, int* pipeout) {
 	bool		forked = 0;
 	struct biltins* bifunc;
 	int		pid = 0;
@@ -435,8 +432,7 @@ int wanttty, *pipein, *pipeout;
 }
 
 static void
-    vffree(i) int i;
-{
+vffree(int i) {
 	Char** v;
 
 	if((v = gargv) != NULL) {
@@ -466,10 +462,10 @@ static void
  * code is present and the user can choose it by setting noambiguous
  */
 static Char*
-		splicepipe(t, cp)
-struct command* t;
-Char*		cp; /* word after < or > */
-{
+splicepipe(
+    struct command* t,
+    Char*	    cp /* word after < or > */
+) {
 	Char* blk[2];
 
 	if(adrof(STRnoambiguous)) {
@@ -508,9 +504,7 @@ Char*		cp; /* word after < or > */
  * We may or maynot be forked here.
  */
 static void
-     doio(t, pipein, pipeout) struct command* t;
-int *pipein, *pipeout;
-{
+doio(struct command* t, int* pipein, int* pipeout) {
 	int   fd;
 	Char* cp;
 	int   flags = t->t_dflg;
@@ -597,9 +591,7 @@ int *pipein, *pipeout;
 	didfds = 1;
 }
 
-void
-    mypipe(pv) int* pv;
-{
+void mypipe(int* pv) {
 
 	if(pipe(pv) < 0)
 		goto oops;
@@ -612,8 +604,7 @@ oops:
 }
 
 static void
-    chkclob(cp) char* cp;
-{
+chkclob(char* cp) {
 	struct stat stb;
 
 	if(stat(cp, &stb) < 0)
