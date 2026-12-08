@@ -32,15 +32,13 @@
 #include <string.h>
 #include <unistd.h>
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char **argv)
-{
-	char *p;
-	int ch;
+int main(int argc, char** argv) {
+	char* p;
+	int   ch;
 
-	while ((ch = getopt(argc, argv, "")) != EOF)
+	while((ch = getopt(argc, argv, "")) != EOF)
 		switch(ch) {
 		case '?':
 		default:
@@ -49,7 +47,7 @@ main (int argc, char **argv)
 	argc -= optind;
 	argv += optind;
 
-	if (argc != 1 && argc != 2)
+	if(argc != 1 && argc != 2)
 		usage();
 
 	/*
@@ -60,15 +58,15 @@ main (int argc, char **argv)
 	 *     be set to a single slash character.  In this case, skip steps
 	 *     (3) through (5).
 	 */
-	for (p = *argv;; ++p) {
-		if (!*p) {
-			if (p > *argv)
+	for(p = *argv;; ++p) {
+		if(!*p) {
+			if(p > *argv)
 				(void)printf("/\n");
 			else
 				(void)printf("\n");
 			exit(0);
 		}
-		if (*p != '/')
+		if(*p != '/')
 			break;
 	}
 
@@ -76,9 +74,9 @@ main (int argc, char **argv)
 	 * (3) If there are any trailing slash characters in string, they
 	 *     shall be removed.
 	 */
-	for (; *p; ++p)
+	for(; *p; ++p)
 		continue;
-	while (*--p == '/')
+	while(*--p == '/')
 		continue;
 	*++p = '\0';
 
@@ -87,8 +85,8 @@ main (int argc, char **argv)
 	 *     prefix of string up to an including the last slash character
 	 *     in string shall be removed.
 	 */
-	while (--p >= *argv)
-		if (*p == '/')
+	while(--p >= *argv)
+		if(*p == '/')
 			break;
 	++p;
 
@@ -98,15 +96,15 @@ main (int argc, char **argv)
 	 *     of the characters remaining in string, the suffix suffix
 	 *     shall be removed from string.
 	 */
-	if (*++argv) {
+	if(*++argv) {
 		int suffixlen, stringlen, off;
 
 		suffixlen = strlen(*argv);
 		stringlen = strlen(p);
 
-		if (suffixlen < stringlen) {
+		if(suffixlen < stringlen) {
 			off = stringlen - suffixlen;
-			if (!strcmp(p + off, *argv))
+			if(!strcmp(p + off, *argv))
 				p[off] = '\0';
 		}
 	}
@@ -114,9 +112,7 @@ main (int argc, char **argv)
 	exit(0);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 
 	(void)fprintf(stderr, "usage: basename string [suffix]\n");
 	exit(1);

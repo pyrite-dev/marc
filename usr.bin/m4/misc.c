@@ -44,16 +44,14 @@
 /*
  * find the index of second str in the first str.
  */
-int 
-indx (char *s1, char *s2)
-{
-	char *t;
-	char *p;
-	char *m;
+int indx(char* s1, char* s2) {
+	char* t;
+	char* p;
+	char* m;
 
-	for (p = s1; *p; p++) {
-		for (t = p, m = s2; *m && *m == *t; m++, t++);
-		if (!*m)
+	for(p = s1; *p; p++) {
+		for(t = p, m = s2; *m && *m == *t; m++, t++);
+		if(!*m)
 			return (p - s1);
 	}
 	return (-1);
@@ -61,10 +59,8 @@ indx (char *s1, char *s2)
 /*
  *  putback - push character back onto input
  */
-void 
-putback (int c)
-{
-	if (bp < endpbb)
+void putback(int c) {
+	if(bp < endpbb)
 		*bp++ = c;
 	else
 		oops("too many characters pushed back");
@@ -75,50 +71,43 @@ putback (int c)
  *          putback is replicated to improve
  *          performance.
  */
-void 
-pbstr (char *s)
-{
-	char *es;
-	char *zp;
+void pbstr(char* s) {
+	char* es;
+	char* zp;
 
 	es = s;
 	zp = bp;
 
-	while (*es)
+	while(*es)
 		es++;
 	es--;
-	while (es >= s)
-		if (zp < endpbb)
+	while(es >= s)
+		if(zp < endpbb)
 			*zp++ = *es--;
-	if ((bp = zp) == endpbb)
+	if((bp = zp) == endpbb)
 		oops("too many characters pushed back");
 }
 
 /*
  *  pbnum - convert number to string, push back on input.
  */
-void 
-pbnum (int n)
-{
+void pbnum(int n) {
 	int num;
 
 	num = (n < 0) ? -n : n;
 	do {
 		putback(num % 10 + '0');
-	}
-	while ((num /= 10) > 0);
+	} while((num /= 10) > 0);
 
-	if (n < 0)
+	if(n < 0)
 		putback('-');
 }
 
 /*
  *  chrsave - put single char on string space
  */
-void 
-chrsave (int c)
-{
-	if (ep < endest)
+void chrsave(int c) {
+	if(ep < endest)
 		*ep++ = c;
 	else
 		oops("string space overflow");
@@ -127,92 +116,78 @@ chrsave (int c)
 /*
  * read in a diversion file, and dispose it.
  */
-void 
-getdiv (int n)
-{
-	int c;
-	FILE *dfil;
+void getdiv(int n) {
+	int   c;
+	FILE* dfil;
 
-	if (active == outfile[n])
+	if(active == outfile[n])
 		oops("%s: diversion still active.", "undivert");
-	(void) fclose(outfile[n]);
-	outfile[n] = NULL;
+	(void)fclose(outfile[n]);
+	outfile[n]     = NULL;
 	m4temp[UNIQUE] = n + '0';
-	if ((dfil = fopen(m4temp, "r")) == NULL)
+	if((dfil = fopen(m4temp, "r")) == NULL)
 		oops("%s: cannot undivert.", m4temp);
 	else
-		while ((c = getc(dfil)) != EOF)
+		while((c = getc(dfil)) != EOF)
 			putc(c, active);
-	(void) fclose(dfil);
+	(void)fclose(dfil);
 
 #ifdef vms
-	if (remove(m4temp))
+	if(remove(m4temp))
 #else
-	if (unlink(m4temp) == -1)
+	if(unlink(m4temp) == -1)
 #endif
 		oops("%s: cannot unlink.", m4temp);
 }
 
-void 
-onintr (int signo)
-{
+void onintr(int signo) {
 	oops("interrupted.");
 }
 
 /*
  * killdiv - get rid of the diversion files
  */
-void 
-killdiv (void)
-{
+void killdiv(void) {
 	int n;
 
-	for (n = 0; n < MAXOUT; n++)
-		if (outfile[n] != NULL) {
-			(void) fclose(outfile[n]);
+	for(n = 0; n < MAXOUT; n++)
+		if(outfile[n] != NULL) {
+			(void)fclose(outfile[n]);
 			m4temp[UNIQUE] = n + '0';
 #ifdef vms
-			(void) remove(m4temp);
+			(void)remove(m4temp);
 #else
-			(void) unlink(m4temp);
+			(void)unlink(m4temp);
 #endif
 		}
 }
 
-char *
-xalloc (unsigned long n)
-{
-	char *p = malloc(n);
+char* xalloc(unsigned long n) {
+	char* p = malloc(n);
 
-	if (p == NULL)
+	if(p == NULL)
 		oops("malloc: %s", strerror(errno));
 	return p;
 }
 
-char *
-xstrdup (const char *s)
-{
-	char *p = strdup(s);
-	if (p == NULL)
+char* xstrdup(const char* s) {
+	char* p = strdup(s);
+	if(p == NULL)
 		oops("strdup: %s", strerror(errno));
 	return p;
 }
 
-char *
-basename (char *s)
-{
-	char *p;
-	extern char *strrchr();
+char* basename(char* s) {
+	char*	     p;
+	extern char* strrchr();
 
-	if ((p = strrchr(s, '/')) == NULL)
+	if((p = strrchr(s, '/')) == NULL)
 		return s;
 
 	return ++p;
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	fprintf(stderr, "usage: m4 [-Dname[=val]] [-Uname]\n");
 	exit(1);
 }
@@ -225,11 +200,10 @@ usage (void)
 
 void
 #if __STDC__
-oops(const char *fmt, ...)
+oops(const char* fmt, ...)
 #else
-oops(fmt, va_alist)
-	char *fmt;
-	va_dcl
+    oops(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;

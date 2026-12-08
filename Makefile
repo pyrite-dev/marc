@@ -57,7 +57,7 @@ copy:
 	cp -rf usr.share compile/usr/share
 
 format:
-	clang-format --verbose -i `find sys lib include bin -name "*.c" -or -name "*.h"`
+	clang-format --verbose -i `find sys lib include bin usr.bin sbin usr.sbin usr.libexec -name "*.c" -or -name "*.h"`
 
 floppy: world
 	cd $(OBJ) && $(INHERIT) $(MAKE) floppy

@@ -31,15 +31,13 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char **argv)
-{
-	char *p;
-	int ch;
+int main(int argc, char** argv) {
+	char* p;
+	int   ch;
 
-	while ((ch = getopt(argc, argv, "")) != EOF)
+	while((ch = getopt(argc, argv, "")) != EOF)
 		switch(ch) {
 		case '?':
 		default:
@@ -48,7 +46,7 @@ main (int argc, char **argv)
 	argc -= optind;
 	argv += optind;
 
-	if (argc != 1)
+	if(argc != 1)
 		usage();
 
 	/*
@@ -57,15 +55,15 @@ main (int argc, char **argv)
 	 *     shall be set to a single slash character.  In this case,
 	 *     skip steps (3) through (8).
 	 */
-	for (p = *argv;; ++p) {
-		if (!*p) {
-			if (p > *argv)
+	for(p = *argv;; ++p) {
+		if(!*p) {
+			if(p > *argv)
 				(void)printf("/\n");
 			else
 				(void)printf(".\n");
 			exit(0);
 		}
-		if (*p != '/')
+		if(*p != '/')
 			break;
 	}
 
@@ -73,8 +71,8 @@ main (int argc, char **argv)
 	 * (3) If there are any trailing slash characters in string, they
 	 *     shall be removed.
 	 */
-	for (; *p; ++p);
-	while (*--p == '/')
+	for(; *p; ++p);
+	while(*--p == '/')
 		continue;
 	*++p = '\0';
 
@@ -86,11 +84,11 @@ main (int argc, char **argv)
 	 * (5) If there are any trailing nonslash characters in string,
 	 *     they shall be removed.
 	 */
-	while (--p >= *argv)
-		if (*p == '/')
+	while(--p >= *argv)
+		if(*p == '/')
 			break;
 	++p;
-	if (p == *argv) {
+	if(p == *argv) {
 		(void)printf(".\n");
 		exit(0);
 	}
@@ -101,13 +99,13 @@ main (int argc, char **argv)
 	 *
 	 * This case has already been handled, as part of steps (1) and (2).
 	 */
-	
+
 	/*
 	 * (7) If there are any trailing slash characters in string, they
 	 *     shall be removed.
 	 */
-	while (--p >= *argv)
-		if (*p != '/')
+	while(--p >= *argv)
+		if(*p != '/')
 			break;
 	++p;
 
@@ -120,9 +118,7 @@ main (int argc, char **argv)
 	exit(0);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 
 	(void)fprintf(stderr, "usage: dirname path\n");
 	exit(1);

@@ -33,36 +33,34 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-extern char **environ;
+extern char** environ;
 
-int 
-main (int argc, char **argv)
-{
+int main(int argc, char** argv) {
 	char **ep, *p;
-	char *cleanenv[1];
-	int ch;
+	char*  cleanenv[1];
+	int    ch;
 
-	while ((ch = getopt(argc, argv, "-")) != EOF)
+	while((ch = getopt(argc, argv, "-")) != EOF)
 		switch(ch) {
 		case '-':
-			environ = cleanenv;
+			environ	    = cleanenv;
 			cleanenv[0] = NULL;
 			break;
 		case '?':
 		default:
 			(void)fprintf(stderr,
-			    "usage: env [-] [name=value ...] [command]\n");
+				      "usage: env [-] [name=value ...] [command]\n");
 			exit(1);
 		}
-	for (argv += optind; *argv && (p = strchr(*argv, '=')); ++argv) {
+	for(argv += optind; *argv && (p = strchr(*argv, '=')); ++argv) {
 		*p = '\0';
 		(void)setenv(*argv, p + 1, 1);
 	}
-	if (*argv) {
+	if(*argv) {
 		execvp(*argv, argv);
 		err(1, "%s", *argv);
 	}
-	for (ep = environ; *ep; ep++)
+	for(ep = environ; *ep; ep++)
 		(void)printf("%s\n", *ep);
 	exit(0);
 }

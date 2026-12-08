@@ -32,9 +32,7 @@
 
 #include "extern.h"
 
-void 
-set_ttydefaults (int fd)
-{
+void set_ttydefaults(int fd) {
 	struct termios term;
 
 	tcgetattr(fd, &term);

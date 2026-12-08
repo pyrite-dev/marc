@@ -37,23 +37,21 @@
 #include <string.h>
 #include <unistd.h>
 
-void	current (void);
-void	err (const char *, ...);
-void	pretty (struct passwd *);
-void	group (struct passwd *, int);
-void	usage (void);
-void	user (struct passwd *);
-struct passwd * who (char *);
+void	       current(void);
+void	       err(const char*, ...);
+void	       pretty(struct passwd*);
+void	       group(struct passwd*, int);
+void	       usage(void);
+void	       user(struct passwd*);
+struct passwd* who(char*);
 
-int 
-main (int argc, char *argv[])
-{
-	struct group *gr;
-	struct passwd *pw;
-	int Gflag, ch, gflag, id, nflag, pflag, rflag, uflag;
+int main(int argc, char* argv[]) {
+	struct group*  gr;
+	struct passwd* pw;
+	int	       Gflag, ch, gflag, id, nflag, pflag, rflag, uflag;
 
 	Gflag = gflag = nflag = pflag = rflag = uflag = 0;
-	while ((ch = getopt(argc, argv, "Ggnpru")) != EOF)
+	while((ch = getopt(argc, argv, "Ggnpru")) != EOF)
 		switch(ch) {
 		case 'G':
 			Gflag = 1;
@@ -84,7 +82,7 @@ main (int argc, char *argv[])
 	case 1:
 		break;
 	case 0:
-		if (!nflag && !rflag)
+		if(!nflag && !rflag)
 			break;
 		/* FALLTHROUGH */
 	default:
@@ -93,71 +91,71 @@ main (int argc, char *argv[])
 
 	pw = *argv ? who(*argv) : NULL;
 
-	if (gflag) {
-		id = pw ? pw->pw_gid : rflag ? getgid() : getegid();
-		if (nflag && (gr = getgrgid(id)))
+	if(gflag) {
+		id = pw ? pw->pw_gid : rflag ? getgid()
+					     : getegid();
+		if(nflag && (gr = getgrgid(id)))
 			(void)printf("%s\n", gr->gr_name);
 		else
 			(void)printf("%u\n", id);
 		exit(0);
 	}
 
-	if (uflag) {
-		id = pw ? pw->pw_uid : rflag ? getuid() : geteuid();
-		if (nflag && (pw = getpwuid(id)))
+	if(uflag) {
+		id = pw ? pw->pw_uid : rflag ? getuid()
+					     : geteuid();
+		if(nflag && (pw = getpwuid(id)))
 			(void)printf("%s\n", pw->pw_name);
 		else
 			(void)printf("%u\n", id);
 		exit(0);
 	}
 
-	if (Gflag) {
+	if(Gflag) {
 		group(pw, nflag);
 		exit(0);
 	}
 
-	if (pflag) {
+	if(pflag) {
 		pretty(pw);
 		exit(0);
 	}
 
-	if (pw)
+	if(pw)
 		user(pw);
 	else
 		current();
 	exit(0);
 }
 
-void 
-pretty (struct passwd *pw)
-{
-	struct group *gr;
-	u_int eid, rid;
-	char *login;
+void pretty(struct passwd* pw) {
+	struct group* gr;
+	u_int	      eid, rid;
+	char*	      login;
 
-	if (pw) {
+	if(pw) {
 		(void)printf("uid\t%s\n", pw->pw_name);
 		(void)printf("groups\t");
 		group(pw, 1);
 	} else {
-		if ((login = getlogin()) == NULL)
+		if((login = getlogin()) == NULL)
 			err("getlogin: %s", strerror(errno));
 
 		pw = getpwuid(rid = getuid());
-		if (pw == NULL || strcmp(login, pw->pw_name))
+		if(pw == NULL || strcmp(login, pw->pw_name))
 			(void)printf("login\t%s\n", login);
-		if (pw)
+		if(pw)
 			(void)printf("uid\t%s\n", pw->pw_name);
 		else
 			(void)printf("uid\t%u\n", rid);
-		
-		if ((eid = geteuid()) != rid)
-			if (pw = getpwuid(eid))
+
+		if((eid = geteuid()) != rid)
+			if(pw = getpwuid(eid))
 				(void)printf("euid\t%s", pw->pw_name);
 			else
 				(void)printf("euid\t%u", eid);
-		if ((rid = getgid()) != (eid = getegid()))
-			if (gr = getgrgid(rid))
+		if((rid = getgid()) != (eid = getegid()))
+			if(gr = getgrgid(rid))
 				(void)printf("rgid\t%s\n", gr->gr_name);
 			else
 				(void)printf("rgid\t%u\n", rid);
@@ -166,99 +164,93 @@ pretty (struct passwd *pw)
 	}
 }
 
-void 
-current (void)
-{
-	struct group *gr;
-	struct passwd *pw;
-	int cnt, id, eid, lastid, ngroups;
-	gid_t groups[NGROUPS];
-	char *fmt;
+void current(void) {
+	struct group*  gr;
+	struct passwd* pw;
+	int	       cnt, id, eid, lastid, ngroups;
+	gid_t	       groups[NGROUPS];
+	char*	       fmt;
 
 	id = getuid();
 	(void)printf("uid=%u", id);
-	if (pw = getpwuid(id))
+	if(pw = getpwuid(id))
 		(void)printf("(%s)", pw->pw_name);
-	if ((eid = geteuid()) != id) {
+	if((eid = geteuid()) != id) {
 		(void)printf(" euid=%u", eid);
-		if (pw = getpwuid(eid))
+		if(pw = getpwuid(eid))
 			(void)printf("(%s)", pw->pw_name);
 	}
 	id = getgid();
 	(void)printf(" gid=%u", id);
-	if (gr = getgrgid(id))
+	if(gr = getgrgid(id))
 		(void)printf("(%s)", gr->gr_name);
-	if ((eid = getegid()) != id) {
+	if((eid = getegid()) != id) {
 		(void)printf(" egid=%u", eid);
-		if (gr = getgrgid(eid))
+		if(gr = getgrgid(eid))
 			(void)printf("(%s)", gr->gr_name);
 	}
-	if (ngroups = getgroups(NGROUPS, groups)) {
-		for (fmt = " groups=%u", lastid = -1, cnt = 0; cnt < ngroups;
+	if(ngroups = getgroups(NGROUPS, groups)) {
+		for(fmt = " groups=%u", lastid = -1, cnt = 0; cnt < ngroups;
 		    fmt = ", %u", lastid = id) {
 			id = groups[cnt++];
-			if (lastid == id)
+			if(lastid == id)
 				continue;
 			(void)printf(fmt, id);
-			if (gr = getgrgid(id))
+			if(gr = getgrgid(id))
 				(void)printf("(%s)", gr->gr_name);
 		}
 	}
 	(void)printf("\n");
 }
 
-void 
-user (struct passwd *pw)
-{
-	struct group *gr;
-	char *fmt, **p;
-	int cnt, id, lastid, ngroups, groups[NGROUPS + 1];
+void user(struct passwd* pw) {
+	struct group* gr;
+	char *	      fmt, **p;
+	int	      cnt, id, lastid, ngroups, groups[NGROUPS + 1];
 
 	id = pw->pw_uid;
 	(void)printf("uid=%u(%s)", id, pw->pw_name);
 	(void)printf(" gid=%u", pw->pw_gid);
-	if (gr = getgrgid(pw->pw_gid))
+	if(gr = getgrgid(pw->pw_gid))
 		(void)printf("(%s)", gr->gr_name);
 	ngroups = NGROUPS + 1;
-	(void) getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
+	(void)getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
 	fmt = " groups=%u";
-	for (lastid = -1, cnt = 0; cnt < ngroups; ++cnt) {
-		if (lastid == (id = groups[cnt]))
+	for(lastid = -1, cnt = 0; cnt < ngroups; ++cnt) {
+		if(lastid == (id = groups[cnt]))
 			continue;
 		(void)printf(fmt, id);
 		fmt = " %u";
-		if (gr = getgrgid(id))
+		if(gr = getgrgid(id))
 			(void)printf("(%s)", gr->gr_name);
 		lastid = id;
 	}
 	(void)printf("\n");
 }
 
-void 
-group (struct passwd *pw, int nflag)
-{
-	struct group *gr;
-	int cnt, id, lastid, ngroups;
-	gid_t groups[NGROUPS + 1];
-	char *fmt;
+void group(struct passwd* pw, int nflag) {
+	struct group* gr;
+	int	      cnt, id, lastid, ngroups;
+	gid_t	      groups[NGROUPS + 1];
+	char*	      fmt;
 
-	if (pw) {
+	if(pw) {
 		ngroups = NGROUPS + 1;
-		(void) getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
+		(void)getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
 	} else {
 		groups[0] = getgid();
-		ngroups = getgroups(NGROUPS, groups + 1) + 1;
+		ngroups	  = getgroups(NGROUPS, groups + 1) + 1;
 	}
 	fmt = nflag ? "%s" : "%u";
-	for (lastid = -1, cnt = 0; cnt < ngroups; ++cnt) {
-		if (lastid == (id = groups[cnt]))
+	for(lastid = -1, cnt = 0; cnt < ngroups; ++cnt) {
+		if(lastid == (id = groups[cnt]))
 			continue;
-		if (nflag) {
-			if (gr = getgrgid(id))
+		if(nflag) {
+			if(gr = getgrgid(id))
 				(void)printf(fmt, gr->gr_name);
 			else
 				(void)printf(*fmt == ' ' ? " %u" : "%u",
-				    id);
+					     id);
 			fmt = " %s";
 		} else {
 			(void)printf(fmt, id);
@@ -269,22 +261,21 @@ group (struct passwd *pw, int nflag)
 	(void)printf("\n");
 }
 
-struct passwd *
-who (char *u)
-{
-	struct passwd *pw;
-	long id;
-	char *ep;
+struct passwd*
+who(char* u) {
+	struct passwd* pw;
+	long	       id;
+	char*	       ep;
 
 	/*
 	 * Translate user argument into a pw pointer.  First, try to
 	 * get it as specified.  If that fails, try it as a number.
 	 */
-	if (pw = getpwnam(u))
-		return(pw);
+	if(pw = getpwnam(u))
+		return (pw);
 	id = strtol(u, &ep, 10);
-	if (*u && !*ep && (pw = getpwuid(id)))
-		return(pw);
+	if(*u && !*ep && (pw = getpwuid(id)))
+		return (pw);
 	err("%s: No such user", u);
 	/* NOTREACHED */
 }
@@ -297,11 +288,10 @@ who (char *u)
 
 void
 #if __STDC__
-err(const char *fmt, ...)
+err(const char* fmt, ...)
 #else
-err(fmt, va_alist)
-	char *fmt;
-        va_dcl
+    err(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;
@@ -318,9 +308,7 @@ err(fmt, va_alist)
 	/* NOTREACHED */
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr, "usage: id [user]\n");
 	(void)fprintf(stderr, "       id -G [-n] [user]\n");
 	(void)fprintf(stderr, "       id -g [-nr] [user]\n");

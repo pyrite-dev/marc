@@ -49,310 +49,339 @@
 #include "extern.h"
 #include "pathnames.h"
 
-ndptr hashtab[HASHSIZE];	/* hash table for macros etc.  */
-char buf[BUFSIZE];		/* push-back buffer	       */
-char *bufbase = buf;		/* the base for current ilevel */
-char *bbase[MAXINP];		/* the base for each ilevel    */
-char *bp = buf; 		/* first available character   */
-char *endpbb = buf+BUFSIZE;	/* end of push-back buffer     */
-stae mstack[STACKMAX+1]; 	/* stack of m4 machine         */
-char strspace[STRSPMAX+1];	/* string space for evaluation */
-char *ep = strspace;		/* first free char in strspace */
-char *endest= strspace+STRSPMAX;/* end of string space	       */
-int sp; 			/* current m4  stack pointer   */
-int fp; 			/* m4 call frame pointer       */
-FILE *infile[MAXINP];		/* input file stack (0=stdin)  */
-FILE *outfile[MAXOUT];		/* diversion array(0=bitbucket)*/
-FILE *active;			/* active output file pointer  */
-char *m4temp;			/* filename for diversions     */
-int ilevel = 0; 		/* input file stack pointer    */
-int oindex = 0; 		/* diversion index..	       */
-char *null = "";                /* as it says.. just a null..  */
-char *m4wraps = "";             /* m4wrap string default..     */
-char *progname;			/* name of this program        */
-char lquote = LQUOTE;		/* left quote character  (`)   */
-char rquote = RQUOTE;		/* right quote character (')   */
-char scommt = SCOMMT;		/* start character for comment */
-char ecommt = ECOMMT;		/* end character for comment   */
+ndptr hashtab[HASHSIZE];	    /* hash table for macros etc.  */
+char  buf[BUFSIZE];		    /* push-back buffer	       */
+char* bufbase = buf;		    /* the base for current ilevel */
+char* bbase[MAXINP];		    /* the base for each ilevel    */
+char* bp     = buf;		    /* first available character   */
+char* endpbb = buf + BUFSIZE;	    /* end of push-back buffer     */
+stae  mstack[STACKMAX + 1];	    /* stack of m4 machine         */
+char  strspace[STRSPMAX + 1];	    /* string space for evaluation */
+char* ep     = strspace;	    /* first free char in strspace */
+char* endest = strspace + STRSPMAX; /* end of string space	       */
+int   sp;			    /* current m4  stack pointer   */
+int   fp;			    /* m4 call frame pointer       */
+FILE* infile[MAXINP];		    /* input file stack (0=stdin)  */
+FILE* outfile[MAXOUT];		    /* diversion array(0=bitbucket)*/
+FILE* active;			    /* active output file pointer  */
+char* m4temp;			    /* filename for diversions     */
+int   ilevel  = 0;		    /* input file stack pointer    */
+int   oindex  = 0;		    /* diversion index..	       */
+char* null    = "";		    /* as it says.. just a null..  */
+char* m4wraps = "";		    /* m4wrap string default..     */
+char* progname;			    /* name of this program        */
+char  lquote = LQUOTE;		    /* left quote character  (`)   */
+char  rquote = RQUOTE;		    /* right quote character (')   */
+char  scommt = SCOMMT;		    /* start character for comment */
+char  ecommt = ECOMMT;		    /* end character for comment   */
 
-struct keyblk keywrds[] = {	/* m4 keywords to be installed */
-	"include",      INCLTYPE,
-	"sinclude",     SINCTYPE,
-	"define",       DEFITYPE,
-	"defn",         DEFNTYPE,
-	"divert",       DIVRTYPE,
-	"expr",         EXPRTYPE,
-	"eval",         EXPRTYPE,
-	"substr",       SUBSTYPE,
-	"ifelse",       IFELTYPE,
-	"ifdef",        IFDFTYPE,
-	"len",          LENGTYPE,
-	"incr",         INCRTYPE,
-	"decr",         DECRTYPE,
-	"dnl",          DNLNTYPE,
-	"changequote",  CHNQTYPE,
-	"changecom",    CHNCTYPE,
-	"index",        INDXTYPE,
+struct keyblk keywrds[] = {
+    /* m4 keywords to be installed */
+    "include",
+    INCLTYPE,
+    "sinclude",
+    SINCTYPE,
+    "define",
+    DEFITYPE,
+    "defn",
+    DEFNTYPE,
+    "divert",
+    DIVRTYPE,
+    "expr",
+    EXPRTYPE,
+    "eval",
+    EXPRTYPE,
+    "substr",
+    SUBSTYPE,
+    "ifelse",
+    IFELTYPE,
+    "ifdef",
+    IFDFTYPE,
+    "len",
+    LENGTYPE,
+    "incr",
+    INCRTYPE,
+    "decr",
+    DECRTYPE,
+    "dnl",
+    DNLNTYPE,
+    "changequote",
+    CHNQTYPE,
+    "changecom",
+    CHNCTYPE,
+    "index",
+    INDXTYPE,
 #ifdef EXTENDED
-	"paste",        PASTTYPE,
-	"spaste",       SPASTYPE,
+    "paste",
+    PASTTYPE,
+    "spaste",
+    SPASTYPE,
 #endif
-	"popdef",       POPDTYPE,
-	"pushdef",      PUSDTYPE,
-	"dumpdef",      DUMPTYPE,
-	"shift",        SHIFTYPE,
-	"translit",     TRNLTYPE,
-	"undefine",     UNDFTYPE,
-	"undivert",     UNDVTYPE,
-	"divnum",       DIVNTYPE,
-	"maketemp",     MKTMTYPE,
-	"errprint",     ERRPTYPE,
-	"m4wrap",       M4WRTYPE,
-	"m4exit",       EXITTYPE,
-	"syscmd",       SYSCTYPE,
-	"sysval",       SYSVTYPE,
+    "popdef",
+    POPDTYPE,
+    "pushdef",
+    PUSDTYPE,
+    "dumpdef",
+    DUMPTYPE,
+    "shift",
+    SHIFTYPE,
+    "translit",
+    TRNLTYPE,
+    "undefine",
+    UNDFTYPE,
+    "undivert",
+    UNDVTYPE,
+    "divnum",
+    DIVNTYPE,
+    "maketemp",
+    MKTMTYPE,
+    "errprint",
+    ERRPTYPE,
+    "m4wrap",
+    M4WRTYPE,
+    "m4exit",
+    EXITTYPE,
+    "syscmd",
+    SYSCTYPE,
+    "sysval",
+    SYSVTYPE,
 
 #ifdef unix
-	"unix",         MACRTYPE,
+    "unix",
+    MACRTYPE,
 #else
 #ifdef vms
-	"vms",          MACRTYPE,
+    "vms",
+    MACRTYPE,
 #endif
 #endif
 };
 
-#define MAXKEYS	(sizeof(keywrds)/sizeof(struct keyblk))
+#define MAXKEYS (sizeof(keywrds) / sizeof(struct keyblk))
 
-extern int optind;
-extern char *optarg;
+extern int   optind;
+extern char* optarg;
 
-void macro();
-void initkwds();
+void	   macro();
+void	   initkwds();
 extern int getopt();
 
-int 
-main (int argc, char *argv[])
-{
-	int c;
-	int n;
-	char *p;
-	FILE *ifp;
+int main(int argc, char* argv[]) {
+	int   c;
+	int   n;
+	char* p;
+	FILE* ifp;
 
 	progname = basename(argv[0]);
 
-	if (signal(SIGINT, SIG_IGN) != SIG_IGN)
+	if(signal(SIGINT, SIG_IGN) != SIG_IGN)
 		signal(SIGINT, onintr);
 
 	initkwds();
 
-	while ((c = getopt(argc, argv, "tD:U:o:")) != EOF)
+	while((c = getopt(argc, argv, "tD:U:o:")) != EOF)
 		switch(c) {
 
-		case 'D':               /* define something..*/
-			for (p = optarg; *p; p++)
-				if (*p == '=')
+		case 'D': /* define something..*/
+			for(p = optarg; *p; p++)
+				if(*p == '=')
 					break;
-			if (*p)
+			if(*p)
 				*p++ = EOS;
 			dodefine(optarg, p);
 			break;
-		case 'U':               /* undefine...       */
+		case 'U': /* undefine...       */
 			remhash(optarg, TOP);
 			break;
-		case 'o':		/* specific output   */
+		case 'o': /* specific output   */
 		case '?':
 			usage();
 		}
 
-        argc -= optind;
-        argv += optind;
+	argc -= optind;
+	argv += optind;
 
-	active = stdout;		/* default active output     */
-					/* filename for diversions   */
+	active = stdout; /* default active output     */
+			 /* filename for diversions   */
 	m4temp = mktemp(xstrdup(_PATH_DIVNAME));
 
 	bbase[0] = bufbase;
-        if (!argc) {
- 		sp = -1;		/* stack pointer initialized */
-		fp = 0; 		/* frame pointer initialized */
-		infile[0] = stdin;	/* default input (naturally) */
+	if(!argc) {
+		sp	  = -1;	   /* stack pointer initialized */
+		fp	  = 0;	   /* frame pointer initialized */
+		infile[0] = stdin; /* default input (naturally) */
 		macro();
 	} else
-		for (; argc--; ++argv) {
+		for(; argc--; ++argv) {
 			p = *argv;
-			if (p[0] == '-' && p[1] == '\0')
+			if(p[0] == '-' && p[1] == '\0')
 				ifp = stdin;
-			else if ((ifp = fopen(p, "r")) == NULL)
+			else if((ifp = fopen(p, "r")) == NULL)
 				oops("%s: %s", p, strerror(errno));
-			sp = -1;
-			fp = 0; 
+			sp	  = -1;
+			fp	  = 0;
 			infile[0] = ifp;
 			macro();
-			if (ifp != stdin)
+			if(ifp != stdin)
 				(void)fclose(ifp);
 		}
 
-	if (*m4wraps) { 		/* anything for rundown ??   */
-		ilevel = 0;		/* in case m4wrap includes.. */
-		bufbase = bp = buf;	/* use the entire buffer   */
-		putback(EOF);		/* eof is a must !!	     */
-		pbstr(m4wraps); 	/* user-defined wrapup act   */
-		macro();		/* last will and testament   */
+	if(*m4wraps) {		    /* anything for rundown ??   */
+		ilevel	= 0;	    /* in case m4wrap includes.. */
+		bufbase = bp = buf; /* use the entire buffer   */
+		putback(EOF);	    /* eof is a must !!	     */
+		pbstr(m4wraps);	    /* user-defined wrapup act   */
+		macro();	    /* last will and testament   */
 	}
 
-	if (active != stdout)
-		active = stdout;	/* reset output just in case */
-	for (n = 1; n < MAXOUT; n++)	/* default wrap-up: undivert */
-		if (outfile[n] != NULL)
+	if(active != stdout)
+		active = stdout;    /* reset output just in case */
+	for(n = 1; n < MAXOUT; n++) /* default wrap-up: undivert */
+		if(outfile[n] != NULL)
 			getdiv(n);
-					/* remove bitbucket if used  */
-	if (outfile[0] != NULL) {
-		(void) fclose(outfile[0]);
+	/* remove bitbucket if used  */
+	if(outfile[0] != NULL) {
+		(void)fclose(outfile[0]);
 		m4temp[UNIQUE] = '0';
 #ifdef vms
-		(void) remove(m4temp);
+		(void)remove(m4temp);
 #else
-		(void) unlink(m4temp);
+		(void)unlink(m4temp);
 #endif
 	}
 
 	return 0;
 }
 
-ndptr inspect(char *tp);
+ndptr inspect(char* tp);
 
 /*
  * macro - the work horse..
  */
-void 
-macro (void) {
-	char token[MAXTOK];
-	char *s;
-	int t, l;
+void macro(void) {
+	char  token[MAXTOK];
+	char* s;
+	int   t, l;
 	ndptr p;
-	int  nlpar;
+	int   nlpar;
 
 	cycle {
-		if ((t = gpbc()) == '_' || isalpha(t)) {
+		if((t = gpbc()) == '_' || isalpha(t)) {
 			putback(t);
-			if ((p = inspect(s = token)) == nil) {
-				if (sp < 0)
-					while (*s)
+			if((p = inspect(s = token)) == nil) {
+				if(sp < 0)
+					while(*s)
 						putc(*s++, active);
 				else
-					while (*s)
+					while(*s)
 						chrsave(*s++);
-			}
-			else {
-		/*
-		 * real thing.. First build a call frame:
-		 */
+			} else {
+				/*
+				 * real thing.. First build a call frame:
+				 */
 				pushf(fp);	/* previous call frm */
 				pushf(p->type); /* type of the call  */
 				pushf(0);	/* parenthesis level */
 				fp = sp;	/* new frame pointer */
-		/*
-		 * now push the string arguments:
-		 */
-				pushs(p->defn);	      /* defn string */
-				pushs(p->name);	      /* macro name  */
-				pushs(ep);	      /* start next..*/
+						/*
+						 * now push the string arguments:
+						 */
+				pushs(p->defn); /* defn string */
+				pushs(p->name); /* macro name  */
+				pushs(ep);	/* start next..*/
 
 				putback(l = gpbc());
-				if (l != LPAREN)  {   /* add bracks  */
+				if(l != LPAREN) { /* add bracks  */
 					putback(RPAREN);
 					putback(LPAREN);
 				}
 			}
-		}
-		else if (t == EOF) {
-			if (sp > -1)
+		} else if(t == EOF) {
+			if(sp > -1)
 				oops("unexpected end of input", "");
-			if (ilevel <= 0)
-				break;			/* all done thanks.. */
+			if(ilevel <= 0)
+				break; /* all done thanks.. */
 			--ilevel;
-			(void) fclose(infile[ilevel+1]);
+			(void)fclose(infile[ilevel + 1]);
 			bufbase = bbase[ilevel];
 			continue;
 		}
-	/*
-	 * non-alpha single-char token seen..
-	 * [the order of else if .. stmts is important.]
-	 */
-		else if (t == lquote) { 		/* strip quotes */
+		/*
+		 * non-alpha single-char token seen..
+		 * [the order of else if .. stmts is important.]
+		 */
+		else if(t == lquote) { /* strip quotes */
 			nlpar = 1;
 			do {
-				if ((l = gpbc()) == rquote)
+				if((l = gpbc()) == rquote)
 					nlpar--;
-				else if (l == lquote)
+				else if(l == lquote)
 					nlpar++;
-				else if (l == EOF)
+				else if(l == EOF)
 					oops("missing right quote", "");
-				if (nlpar > 0) {
-					if (sp < 0)
+				if(nlpar > 0) {
+					if(sp < 0)
 						putc(l, active);
 					else
 						chrsave(l);
 				}
-			}
-			while (nlpar != 0);
+			} while(nlpar != 0);
 		}
 
-		else if (sp < 0) {		/* not in a macro at all */
-			if (t == scommt) {	/* comment handling here */
+		else if(sp < 0) {	  /* not in a macro at all */
+			if(t == scommt) { /* comment handling here */
 				putc(t, active);
-				while ((t = gpbc()) != ecommt)
+				while((t = gpbc()) != ecommt)
 					putc(t, active);
 			}
-			putc(t, active);	/* output directly..	 */
+			putc(t, active); /* output directly..	 */
 		}
 
-		else switch(t) {
+		else
+			switch(t) {
 
-		case LPAREN:
-			if (PARLEV > 0)
-				chrsave(t);
-			while (isspace(l = gpbc()))
-				;		/* skip blank, tab, nl.. */
-			putback(l);
-			PARLEV++;
-			break;
-
-		case RPAREN:
-			if (--PARLEV > 0)
-				chrsave(t);
-			else {			/* end of argument list */
-				chrsave(EOS);
-
-				if (sp == STACKMAX)
-					oops("internal stack overflow", "");
-
-				if (CALTYP == MACRTYPE)
-					expand((char **) mstack+fp+1, sp-fp);
-				else
-					eval((char **) mstack+fp+1, sp-fp, CALTYP);
-
-				ep = PREVEP;	/* flush strspace */
-				sp = PREVSP;	/* previous sp..  */
-				fp = PREVFP;	/* rewind stack...*/
-			}
-			break;
-
-		case COMMA:
-			if (PARLEV == 1) {
-				chrsave(EOS);		/* new argument   */
-				while (isspace(l = gpbc()))
-					;
+			case LPAREN:
+				if(PARLEV > 0)
+					chrsave(t);
+				while(isspace(l = gpbc())); /* skip blank, tab, nl.. */
 				putback(l);
-				pushs(ep);
-			} else
-				chrsave(t);
-			break;
+				PARLEV++;
+				break;
 
-		default:
-			chrsave(t);			/* stack the char */
-			break;
-		}
+			case RPAREN:
+				if(--PARLEV > 0)
+					chrsave(t);
+				else { /* end of argument list */
+					chrsave(EOS);
+
+					if(sp == STACKMAX)
+						oops("internal stack overflow", "");
+
+					if(CALTYP == MACRTYPE)
+						expand((char**)mstack + fp + 1, sp - fp);
+					else
+						eval((char**)mstack + fp + 1, sp - fp, CALTYP);
+
+					ep = PREVEP; /* flush strspace */
+					sp = PREVSP; /* previous sp..  */
+					fp = PREVFP; /* rewind stack...*/
+				}
+				break;
+
+			case COMMA:
+				if(PARLEV == 1) {
+					chrsave(EOS); /* new argument   */
+					while(isspace(l = gpbc()));
+					putback(l);
+					pushs(ep);
+				} else
+					chrsave(t);
+				break;
+
+			default:
+				chrsave(t); /* stack the char */
+				break;
+			}
 	}
 }
 
@@ -361,49 +390,46 @@ macro (void) {
  * consider only those starting with _ or A-Za-z. This is a
  * combo with lookup to speed things up.
  */
-ndptr
-inspect(char *tp)
-{
-	char c;
-	char *name = tp;
-	char *etp = tp+MAXTOK;
-	ndptr p;
+ndptr inspect(char* tp) {
+	char	      c;
+	char*	      name = tp;
+	char*	      etp  = tp + MAXTOK;
+	ndptr	      p;
 	unsigned long h = 0;
 
-	while ((isalnum(c = gpbc()) || c == '_') && tp < etp)
+	while((isalnum(c = gpbc()) || c == '_') && tp < etp)
 		h = (h << 5) + h + (*tp++ = c);
 	putback(c);
-	if (tp == etp)
+	if(tp == etp)
 		oops("token too long", "");
 
 	*tp = EOS;
 
-	for (p = hashtab[h%HASHSIZE]; p != nil; p = p->nxtptr)
-		if (STREQ(name, p->name))
+	for(p = hashtab[h % HASHSIZE]; p != nil; p = p->nxtptr)
+		if(STREQ(name, p->name))
 			break;
 	return p;
 }
 
 /*
- * initkwds - initialise m4 keywords as fast as possible. 
+ * initkwds - initialise m4 keywords as fast as possible.
  * This very similar to install, but without certain overheads,
- * such as calling lookup. Malloc is not used for storing the 
+ * such as calling lookup. Malloc is not used for storing the
  * keyword strings, since we simply use the static  pointers
  * within keywrds block.
  */
-void 
-initkwds (void) {
-	int i;
-	int h;
+void initkwds(void) {
+	int   i;
+	int   h;
 	ndptr p;
 
-	for (i = 0; i < MAXKEYS; i++) {
-		h = hash(keywrds[i].knam);
-		p = (ndptr) xalloc(sizeof(struct ndblock));
-		p->nxtptr = hashtab[h];
+	for(i = 0; i < MAXKEYS; i++) {
+		h	   = hash(keywrds[i].knam);
+		p	   = (ndptr)xalloc(sizeof(struct ndblock));
+		p->nxtptr  = hashtab[h];
 		hashtab[h] = p;
-		p->name = keywrds[i].knam;
-		p->defn = null;
-		p->type = keywrds[i].ktyp | STATIC;
+		p->name	   = keywrds[i].knam;
+		p->defn	   = null;
+		p->type	   = keywrds[i].ktyp | STATIC;
 	}
 }

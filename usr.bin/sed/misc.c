@@ -45,12 +45,10 @@
 /*
  * malloc with result test
  */
-void *
-xmalloc(u_int size)
-{
-	void *p;
+void* xmalloc(u_int size) {
+	void* p;
 
-	if ((p = malloc(size)) == NULL)
+	if((p = malloc(size)) == NULL)
 		err(FATAL, "%s", strerror(errno));
 	return (p);
 }
@@ -58,13 +56,11 @@ xmalloc(u_int size)
 /*
  * realloc with result test
  */
-void *
-xrealloc(void *p, u_int size)
-{
-	if (p == NULL)			/* Compatibility hack. */
+void* xrealloc(void* p, u_int size) {
+	if(p == NULL) /* Compatibility hack. */
 		return (xmalloc(size));
 
-	if ((p = realloc(p, size)) == NULL)
+	if((p = realloc(p, size)) == NULL)
 		err(FATAL, "%s", strerror(errno));
 	return (p);
 }
@@ -74,15 +70,13 @@ xrealloc(void *p, u_int size)
  * because of the silly semantics of regerror (we can never know the size of
  * the buffer).
  */
-char *
-strregerror(int errcode, regex_t *preg)
-{
-	static char *oe;
-	size_t s;
+char* strregerror(int errcode, regex_t* preg) {
+	static char* oe;
+	size_t	     s;
 
-	if (oe != NULL)
+	if(oe != NULL)
 		free(oe);
-	s = regerror(errcode, preg, "", 0);
+	s  = regerror(errcode, preg, "", 0);
 	oe = xmalloc(s);
 	(void)regerror(errcode, preg, oe, s);
 	return (oe);
@@ -98,12 +92,11 @@ strregerror(int errcode, regex_t *preg)
  */
 void
 #if __STDC__
-err(int severity, const char *fmt, ...)
+err(int severity, const char* fmt, ...)
 #else
-err(severity, fmt, va_alist)
-	int severity;
-	char *fmt;
-        va_dcl
+      err(severity, fmt, va_alist) int severity;
+char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;
@@ -113,7 +106,7 @@ err(severity, fmt, va_alist)
 	va_start(ap);
 #endif
 	(void)fprintf(stderr, "sed: ");
-	switch (severity) {
+	switch(severity) {
 	case WARNING:
 	case COMPILE:
 		(void)fprintf(stderr, "%lu: %s: ", linenum, fname);
@@ -121,7 +114,7 @@ err(severity, fmt, va_alist)
 	(void)vfprintf(stderr, fmt, ap);
 	va_end(ap);
 	(void)fprintf(stderr, "\n");
-	if (severity == WARNING)
+	if(severity == WARNING)
 		return;
 	exit(1);
 	/* NOTREACHED */
