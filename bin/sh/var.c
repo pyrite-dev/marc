@@ -51,6 +51,8 @@ int initvar(char** envp) {
 
 		for(ivp = initvals; ivp->i_name != NULL; ivp += 1)
 			flagvar(ivp->i_name, ivp->i_flag);
+
+		if(getuid() == 0) flagvar("PS1=# ", VSET);
 	}
 	senvp = envp;
 	for(nvp = senvp; nvp && *nvp != NULL;)
