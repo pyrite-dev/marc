@@ -21,6 +21,7 @@ makeoptions CPP="cpp"
 makeoptions CPPFLAGS=""
 
 mainbus0	at root
+md0		at mainbus0
 pit0		at mainbus0 port 0x40 irq 0
 vga0		at mainbus0 addr 0xb8000
 pckbd0		at mainbus0 port 0x60 irq 1
