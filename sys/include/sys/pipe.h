@@ -9,6 +9,7 @@ struct pipe;
 typedef struct pipe pipe_t;
 
 struct uio;
+struct selinfo;
 
 __BEGIN_EXTERN_C__
 
@@ -21,6 +22,9 @@ void pipe_detach(pipe_t* pipe, int is_read);
 int  pipe_read(pipe_t* pipe, struct uio* uio, int nonblock);
 int  pipe_write(pipe_t* pipe, struct uio* uio, int nonblock);
 int  pipe_size(pipe_t* pipe);
+
+int pipe_poll(pipe_t* pipe, int is_read, int events);
+struct selinfo* pipe_selinfo(pipe_t* pipe, int write);
 #endif
 
 __END_EXTERN_C__

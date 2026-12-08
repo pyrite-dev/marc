@@ -12,6 +12,7 @@
 
 struct proc;
 struct vnode;
+struct selinfo;
 
 __BEGIN_EXTERN_C__
 
@@ -52,6 +53,10 @@ int sys_chflags(const char* path, u_long flags);
 int sys_fchflags(int fd, u_long flags);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
+
+int file_poll(int fd, int events, int* ready);
+struct selinfo* file_selinfo(int fd, int write);
+
 int sys_read(int fd, void* buffer, size_t count);
 int sys_write(int fd, const void* buffer, size_t count);
 int sys_lseek(int fd, off_t offset, int whence);

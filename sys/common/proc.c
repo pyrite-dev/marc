@@ -1244,7 +1244,12 @@ void proc_alarm_check(void) {
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
-	for(i = 0; i < nfired; i++) waiter_wakeup(&fired[i]->sigwait);
+	for(i = 0; i < nfired; i++) {
+		waiter_wakeup(&fired[i]->sigwait);
+
+		/* mirror sys_kill: a posted signal must also reach threads blocked outside sigwait (e.g. in select) */
+		if(fired[i]->thread != NULL) sched_wakeup(fired[i]->thread);
+	}
 }
 
 #define SIG_STOP_MASK ((1U << SIGSTOP) | (1U << SIGTSTP) | (1U << SIGTTIN) | (1U << SIGTTOU))

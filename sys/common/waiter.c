@@ -60,6 +60,20 @@ void waiter_sleep(waiter_t* waiter, spinlock_t* lock, intr_flags_t flags) {
 	spinlock_lock_irqsave(lock);
 }
 
+/* drop the current thread from a waiter's list after a wakeup that did not come from that waiter */
+void waiter_unsleep(waiter_t* waiter) {
+	thread_t*    thread = thread_current();
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	flags = spinlock_lock_irqsave(&waiter->lock);
+
+	if(thread->waiting == waiter) waiter_remove(waiter, thread);
+
+	spinlock_unlock_irqrestore(&waiter->lock, flags);
+}
+
 void waiter_wakeup(waiter_t* waiter) {
 	thread_t*    thread;
 	intr_flags_t flags = spinlock_lock_irqsave(&waiter->lock);

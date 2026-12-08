@@ -14,6 +14,8 @@ extern struct cdevsw tty_cdevsw;
 
 dev_t ttydev_init(struct device* device, struct tty* tty, const char* name, const struct tty_ops* ops, speed_t baud);
 void  ttydev_detach(struct device* device);
+
+struct tty* ttydev_find(dev_t dev);
 #endif
 
 __END_EXTERN_C__

@@ -393,6 +393,33 @@ done:
 	return st;
 }
 
+int tty_poll(struct tty* tty, int events) {
+	intr_flags_t irq;
+	int	     ready;
+
+	ready = 0;
+
+	irq = spinlock_lock_irqsave(&tty->lock);
+
+	if(events & SEL_READ) {
+		if(tty->termios.c_lflag & ICANON) {
+			if(tty->canrecq.count != 0) ready |= SEL_READ;
+		} else {
+			int vmin = tty->termios.c_cc[VMIN];
+
+			if(vmin == 0 || tty->rawq.count >= (unsigned int)vmin) ready |= SEL_READ;
+		}
+	}
+
+	if(events & SEL_WRITE) {
+		if(ttyq_space(&tty->outq) >= tty->out_reserved + 2) ready |= SEL_WRITE;
+	}
+
+	spinlock_unlock_irqrestore(&tty->lock, irq);
+
+	return ready;
+}
+
 static void tty_drain(struct tty* tty) {
 	intr_flags_t irq;
 
@@ -605,7 +632,10 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 		wakeup = tty_commit_raw(tty, 1);
 		spinlock_unlock_irqrestore(&tty->lock, irq);
 
-		if(wakeup) waiter_wakeup(&tty->rwait);
+		if(wakeup) {
+			waiter_wakeup(&tty->rwait);
+			selwakeup(&tty->sel_read);
+		}
 		return;
 	}
 
@@ -658,7 +688,10 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
-	if(wakeup) waiter_wakeup(&tty->rwait);
+	if(wakeup) {
+		waiter_wakeup(&tty->rwait);
+		selwakeup(&tty->sel_read);
+	}
 
 	if(start) tty_start(tty);
 }
@@ -677,7 +710,10 @@ int tty_output_getc(struct tty* tty, unsigned char* data) {
 
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
-	if(result) waiter_wakeup(&tty->wwait);
+	if(result) {
+		waiter_wakeup(&tty->wwait);
+		selwakeup(&tty->sel_write);
+	}
 
 	return result;
 }
@@ -701,7 +737,10 @@ void tty_flush(struct tty* tty, int flags) {
 
 	if(flags & TTY_FLUSH_INPUT) waiter_wakeup(&tty->rwait);
 
-	if(flags & TTY_FLUSH_OUTPUT) waiter_wakeup(&tty->wwait);
+	if(flags & TTY_FLUSH_OUTPUT) {
+		waiter_wakeup(&tty->wwait);
+		selwakeup(&tty->sel_write);
+	}
 }
 
 int tty_param(struct tty* tty, const struct termios* termios) {

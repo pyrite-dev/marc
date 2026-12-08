@@ -7,6 +7,7 @@
 #include <sys/sched.h>
 #include <sys/thread.h>
 #include <sys/syscall.h>
+#include <sys/select.h>
 #include <sys/proc.h>
 #include <sys/vfs.h>
 
@@ -55,6 +56,7 @@ void kmain(void) {
 	_intr_restore(flags);
 
 	vfs_init();
+	select_init();
 	file_init();
 	proc_init();
 

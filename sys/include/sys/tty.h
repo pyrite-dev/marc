@@ -2,6 +2,7 @@
 #define __SYS_TTY_H__
 
 #include <sys/cdefs.h>
+#include <sys/select.h>
 #include <sys/termios.h>
 #include <sys/uio.h>
 #include <sys/spinlock.h>
@@ -66,6 +67,9 @@ struct tty {
 	waiter_t rwait;
 	waiter_t wwait;
 
+	struct selinfo sel_read;
+	struct selinfo sel_write;
+
 	mutex_t read_mutex;
 	mutex_t write_mutex;
 	mutex_t param_mutex;
@@ -90,6 +94,8 @@ int tty_close(struct tty* tty);
 
 int tty_read(struct tty* tty, struct uio* uio, int flags);
 int tty_write(struct tty* tty, struct uio* uio, int flags);
+
+int tty_poll(struct tty* tty, int events);
 
 int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags);
 
