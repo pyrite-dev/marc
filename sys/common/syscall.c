@@ -203,7 +203,7 @@ int sys_uname(struct utsname* buf) {
 	struct utsname tmp;
 
 	PRINT(tmp.sysname, "Marc");
-	PRINT(tmp.nodename, "Amnesiac"); /* TODO */
+	PRINT(tmp.nodename, ""); /* TODO */
 	PRINT(tmp.release, os_version);
 	PRINT(tmp.version, os_version);
 	PRINT(tmp.machine, os_machine);

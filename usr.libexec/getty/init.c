@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,49 +27,46 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)init.c	8.1 (Berkeley) 6/4/93";
-#endif /* not lint */
-
 /*
  * Getty table initializations.
  *
  * Melbourne getty.
  */
-#include <sgtty.h>
+#include <termios.h>
 #include "gettytab.h"
 #include "pathnames.h"
 
-extern	struct sgttyb tmode;
-extern	struct tchars tc;
-extern	struct ltchars ltc;
+extern	struct termios tmode;
 extern	char hostname[];
+extern	char dschar, rpchar, flchar;
+
+#define	M(a)	((char *)&tmode.c_cc[a])
 
 struct	gettystrs gettystrs[] = {
 	{ "nx" },			/* next table */
 	{ "cl" },			/* screen clear characters */
 	{ "im" },			/* initial message */
 	{ "lm", "login: " },		/* login message */
-	{ "er", &tmode.sg_erase },	/* erase character */
-	{ "kl", &tmode.sg_kill },	/* kill character */
-	{ "et", &tc.t_eofc },		/* eof chatacter (eot) */
+	{ "er", M(VERASE) },		/* erase character */
+	{ "kl", M(VKILL) },		/* kill character */
+	{ "et", M(VEOF) },		/* eof chatacter (eot) */
 	{ "pc", "" },			/* pad character */
 	{ "tt" },			/* terminal type */
 	{ "ev" },			/* enviroment */
 	{ "lo", _PATH_LOGIN },		/* login program */
 	{ "hn", hostname },		/* host name */
 	{ "he" },			/* host name edit */
-	{ "in", &tc.t_intrc },		/* interrupt char */
-	{ "qu", &tc.t_quitc },		/* quit char */
-	{ "xn", &tc.t_startc },		/* XON (start) char */
-	{ "xf", &tc.t_stopc },		/* XOFF (stop) char */
-	{ "bk", &tc.t_brkc },		/* brk char (alt \n) */
-	{ "su", &ltc.t_suspc },		/* suspend char */
-	{ "ds", &ltc.t_dsuspc },	/* delayed suspend */
-	{ "rp", &ltc.t_rprntc },	/* reprint char */
-	{ "fl", &ltc.t_flushc },	/* flush output */
-	{ "we", &ltc.t_werasc },	/* word erase */
-	{ "ln", &ltc.t_lnextc },	/* literal next */
+	{ "in", M(VINTR) },		/* interrupt char */
+	{ "qu", M(VQUIT) },		/* quit char */
+	{ "xn", M(VSTART) },		/* XON (start) char */
+	{ "xf", M(VSTOP) },		/* XOFF (stop) char */
+	{ "bk", M(VEOL) },		/* brk char (alt \n) */
+	{ "su", M(VSUSP) },		/* suspend char */
+	{ "ds", &dschar },		/* delayed suspend */
+	{ "rp", &rpchar },		/* reprint char */
+	{ "fl", &flchar },		/* flush output */
+	{ "we", M(VWERASE) },		/* word erase */
+	{ "ln", M(VLNEXT) },		/* literal next */
 	{ 0 }
 };
 
@@ -91,6 +84,18 @@ struct	gettynums gettynums[] = {
 	{ "f1" },			/* input flags */
 	{ "f2" },			/* user mode flags */
 	{ "pf" },			/* delay before flush at 1st prompt */
+	{ "c0" },			/* output c_flags */
+	{ "c1" },			/* input c_flags */
+	{ "c2" },			/* user mode c_flags */
+	{ "i0" },			/* output i_flags */
+	{ "i1" },			/* input i_flags */
+	{ "i2" },			/* user mode i_flags */
+	{ "l0" },			/* output l_flags */
+	{ "l1" },			/* input l_flags */
+	{ "l2" },			/* user mode l_flags */
+	{ "o0" },			/* output o_flags */
+	{ "o1" },			/* input o_flags */
+	{ "o2" },			/* user mode o_flags */
 	{ 0 }
 };
 
