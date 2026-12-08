@@ -1,4 +1,4 @@
 $(HDD):
-	$(TOP)/tools/mkfs.sh 
+	$(TOP)/tools/mkfs.sh
 	mke2fs -F -t ext2 -d fs $(HDD) $(HDD_IMAGE_SIZE)
 	rm -rf fs

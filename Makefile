@@ -1,4 +1,4 @@
-.PHONY: all depend copy format clean mrproper floppy hdd
+.PHONY: all depend copy format clean mrproper floppy hdd cdrom
 
 MACH = micro960
 ifeq ($(MACH), mac68k)
@@ -40,7 +40,7 @@ depend:
 	mkdir -p $(ROOT)/usr/libexec
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
-	for i in kernel libc libm libterm libcurses libutil csu floppy hdd include; do \
+	for i in kernel libc libm libterm libcurses libutil csu floppy hdd cdrom include; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
 	$(INHERIT) ./tools/mkmake.sh bin
@@ -50,8 +50,8 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh usr.games
 	$(INHERIT) ./tools/mkmake.sh usr.libexec
 	$(INHERIT) $(MAKE) copy
-	echo MACH=$(MACH) >> $(OBJ)/Makefile.config
-	echo ARCH=$(ARCH) >> $(OBJ)/Makefile.config
+	echo "# build-time config follows" >> $(OBJ)/Makefile.config
+	echo $(INHERIT) | tr ' ' '\n' >> $(OBJ)/Makefile.config
 
 copy:
 	rm -rf compile/etc
@@ -62,11 +62,8 @@ copy:
 format:
 	clang-format --verbose -i `find sys lib include bin usr.bin sbin usr.sbin usr.libexec -name "*.c" -or -name "*.h"`
 
-floppy: world
-	cd $(OBJ) && $(INHERIT) $(MAKE) floppy
-
-hdd: world
-	cd $(OBJ) && $(INHERIT) $(MAKE) hdd
+floppy hdd cdrom: world
+	cd $(OBJ) && $(INHERIT) $(MAKE) $@
 
 clean:
 	cd $(OBJ) && $(INHERIT) $(MAKE) clean
