@@ -439,6 +439,37 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		*(pid_t*)data = tty->t_pgrp;
 		spinlock_unlock_irqrestore(&tty->lock, irq);
 		return 0;
+
+	case TIOCSCTTY:
+	{
+		proc_t* proc = proc_current();
+
+		if(proc == NULL) return ENXIO;
+		if(proc->ctty == tty->dev) return 0;
+		if(proc->sid != proc->pid) return EPERM;
+		if(proc->ctty != DEVICE_ERROR) return EPERM;
+		if(proc_ctty_held(tty->dev, proc)) return EPERM;
+
+		proc->ctty = tty->dev;
+
+		irq	    = spinlock_lock_irqsave(&tty->lock);
+		tty->t_pgrp = proc->pgid;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+
+		return 0;
+	}
+
+	case TIOCNOTTY:
+	{
+		proc_t* proc = proc_current();
+
+		if(proc == NULL) return ENXIO;
+		if(proc->ctty != tty->dev) return ENOTTY;
+
+		proc->ctty = DEVICE_ERROR;
+
+		return 0;
+	}
 	}
 
 	return ENOTTY;

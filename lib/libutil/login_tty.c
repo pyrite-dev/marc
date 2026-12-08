@@ -31,16 +31,14 @@
 #include <sys/ioctl.h>
 #include <util.h>
 
-int 
-login_tty (int fd)
-{
-	(void) setsid();
-	//if (ioctl(fd, TIOCSCTTY, (char *)NULL) == -1)
+int login_tty(int fd) {
+	(void)setsid();
+	if(ioctl(fd, TIOCSCTTY, (char*)NULL) == -1)
 		return (-1);
-	(void) dup2(fd, 0);
-	(void) dup2(fd, 1);
-	(void) dup2(fd, 2);
-	if (fd > 2)
-		(void) close(fd);
+	(void)dup2(fd, 0);
+	(void)dup2(fd, 1);
+	(void)dup2(fd, 2);
+	if(fd > 2)
+		(void)close(fd);
 	return (0);
 }

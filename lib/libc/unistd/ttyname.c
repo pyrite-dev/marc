@@ -21,7 +21,7 @@ int ttyname_r(int fd, char* buf, size_t size) {
 
 	found = 0;
 	while((ent = readdir(dir)) != NULL) {
-		if(strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+		if(strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0 || strcmp(ent->d_name, "tty") == 0) continue;
 
 		snprintf(path, sizeof(path), "/dev/%s", ent->d_name);
 

@@ -10,7 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -29,34 +29,34 @@
  *	@(#)ttyent.h	8.1 (Berkeley) 6/2/93
  */
 
-#ifndef	_TTYENT_H_
-#define	_TTYENT_H_
+#ifndef _TTYENT_H_
+#define _TTYENT_H_
 
-#define	_PATH_TTYS	"/etc/ttys"
+#define _PATH_TTYS "/etc/ttys"
 
-#define	_TTYS_OFF	"off"
-#define	_TTYS_ON	"on"
-#define	_TTYS_SECURE	"secure"
-#define	_TTYS_WINDOW	"window"
+#define _TTYS_OFF    "off"
+#define _TTYS_ON     "on"
+#define _TTYS_SECURE "secure"
+#define _TTYS_WINDOW "window"
 
 struct ttyent {
-	char	*ty_name;	/* terminal device name */
-	char	*ty_getty;	/* command to execute, usually getty */
-	char	*ty_type;	/* terminal type for termcap */
-#define	TTY_ON		0x01	/* enable logins (start ty_getty program) */
-#define	TTY_SECURE	0x02	/* allow uid of 0 to login */
-	int	ty_status;	/* status flags */
-	char 	*ty_window;	/* command to start up window manager */
-	char	*ty_comment;	/* comment field */
+	char* ty_name;	  /* terminal device name */
+	char* ty_getty;	  /* command to execute, usually getty */
+	char* ty_type;	  /* terminal type for termcap */
+#define TTY_ON	   0x01	  /* enable logins (start ty_getty program) */
+#define TTY_SECURE 0x02	  /* allow uid of 0 to login */
+	int   ty_status;  /* status flags */
+	char* ty_window;  /* command to start up window manager */
+	char* ty_comment; /* comment field */
 };
 
 #include <sys/cdefs.h>
 
 __BEGIN_EXTERN_C__
-struct ttyent *getttyent (void);
-struct ttyent *getttynam (const char *);
-int setttyent (void);
-int endttyent (void);
+struct ttyent* getttyent(void);
+struct ttyent* getttynam(const char*);
+int	       setttyent(void);
+int	       endttyent(void);
 __END_EXTERN_C__
 
 #endif /* !_TTYENT_H_ */

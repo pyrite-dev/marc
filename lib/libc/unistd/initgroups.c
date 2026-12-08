@@ -32,18 +32,16 @@
 #include <unistd.h>
 #include <stdio.h>
 
-int
-initgroups(const char *uname, int agroup)
-{
-        int groups[NGROUPS], ngroups;
+int initgroups(const char* uname, int agroup) {
+	int groups[NGROUPS], ngroups;
 
-        ngroups = NGROUPS;
-        if (getgrouplist(uname, agroup, groups, &ngroups) < 0)
-                warnx("%s is in too many groups, using first %d",
-                    uname, ngroups);
-        if (setgroups(ngroups, groups) < 0) {
-                warn("setgroups");
-                return (-1);
-        }
-        return (0);
+	ngroups = NGROUPS;
+	if(getgrouplist(uname, agroup, groups, &ngroups) < 0)
+		warnx("%s is in too many groups, using first %d",
+		      uname, ngroups);
+	if(setgroups(ngroups, groups) < 0) {
+		warn("setgroups");
+		return (-1);
+	}
+	return (0);
 }

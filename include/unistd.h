@@ -35,7 +35,13 @@ unsigned int sleep(unsigned int seconds);
 int	     execve(const char* path, char* const* argv, char* const* envp);
 int	     execv(const char* path, char* const* argv);
 int	     execl(const char* path, const char* arg, ...);
+int	     execlp(const char* file, const char* arg, ...);
 int	     execvp(const char* file, char* const* argv);
+pid_t	     setsid(void);
+int	     setlogin(const char* name);
+unsigned int alarm(unsigned int seconds);
+int	     gethostname(char* name, size_t len);
+int	     getdtablesize(void);
 
 int   close(int fd);
 int   dup2(int oldfd, int newfd);
@@ -95,8 +101,10 @@ char* getusershell(void);
 void  setusershell(void);
 void  endusershell(void);
 
-int initgroups(const char *uname, int agroup);
-int getgrouplist(const char *uname, int agroup, int *groups, int *grpcnt);
+int initgroups(const char* uname, int agroup);
+int getgrouplist(const char* uname, int agroup, int* groups, int* grpcnt);
+
+int ttyslot(void);
 
 __END_EXTERN_C__
 

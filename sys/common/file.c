@@ -75,6 +75,11 @@ static proc_t* file_current(void) {
 	return proc;
 }
 
+/* run the lazy std-fd binding ... */
+void file_ensure_std(void) {
+	(void)file_current();
+}
+
 static struct file* file_get(int fd) {
 	proc_t*	     proc = file_current();
 	struct file* file;

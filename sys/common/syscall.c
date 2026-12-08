@@ -5,6 +5,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/times.h>
+#include <sys/time.h>
 #include <sys/osinfo.h>
 #include <sys/utsname.h>
 #include <sys/uaccess.h>
@@ -172,6 +173,16 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_getpriority((int)args->arg1, (id_t)args->arg2);
 	case SYS_setpriority:
 		return sys_setpriority((int)args->arg1, (id_t)args->arg2, (int)args->arg3);
+	case SYS_setsid:
+		return sys_setsid();
+	case SYS_setlogin:
+		return sys_setlogin((const char*)args->arg1);
+	case SYS_getlogin:
+		return sys_getlogin((char*)args->arg1, (size_t)args->arg2);
+	case SYS_alarm:
+		return sys_alarm((unsigned int)args->arg1);
+	case SYS_gettimeofday:
+		return sys_gettimeofday((struct timeval*)args->arg1, (void*)args->arg2);
 	default:
 		return -ENOSYS;
 	}

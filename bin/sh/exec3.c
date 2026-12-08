@@ -223,7 +223,7 @@ int s_export(void) {
 int s_login(void) {
 	char* cmd;
 
-	cmd = nargv[0][0] == 'l' ? "/bin/login" : "/bin/newgrp";
+	cmd = nargv[0][0] == 'l' ? "/usr/bin/login" : "/bin/newgrp";
 	execve(cmd, nargv, envlvar(nenvp));
 	ecantfind(cmd);
 	return 1;

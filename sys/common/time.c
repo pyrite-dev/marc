@@ -1,6 +1,7 @@
 #include <sys/time.h>
 #include <sys/times.h>
 #include <sys/uaccess.h>
+#include <sys/errno.h>
 
 #include <stddef.h>
 
@@ -18,6 +19,20 @@ int sys_times(struct tms* buf) {
 	if(buf != NULL) copyout(buf, &t, sizeof(t));
 
 	return (int)ticks;
+}
+
+int sys_gettimeofday(struct timeval* tv, void* tzp) {
+	struct timeval ktv;
+	int	       error;
+
+	if(tv == NULL) return -EFAULT;
+
+	microtime(&ktv);
+
+	error = copyout(tv, &ktv, sizeof(ktv));
+	if(error != 0) return -error;
+
+	return 0;
 }
 
 void microtime(struct timeval* tv) {
