@@ -23,7 +23,7 @@ int  pipe_read(pipe_t* pipe, struct uio* uio, int nonblock);
 int  pipe_write(pipe_t* pipe, struct uio* uio, int nonblock);
 int  pipe_size(pipe_t* pipe);
 
-int pipe_poll(pipe_t* pipe, int is_read, int events);
+int		pipe_poll(pipe_t* pipe, int is_read, int events);
 struct selinfo* pipe_selinfo(pipe_t* pipe, int write);
 #endif
 

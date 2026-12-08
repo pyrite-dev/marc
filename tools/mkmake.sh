@@ -2,18 +2,20 @@
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 
 if [ "$1" = "all" ]; then
+	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec"
+
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
 	echo ".PHONY: libc libm libterm libutil csu"
 	echo ".PHONY: floppy hdd"
-	echo ".PHONY: bin sbin usr.bin usr.sbin usr.games usr.libexec include clean"
+	echo ".PHONY: $PROGS include clean"
 	echo ""
-	echo "world: kernel libc libm libterm libcurses libutil csu bin sbin usr.bin usr.sbin usr.games usr.libexec"
+	echo "world: kernel libc libm libterm libcurses libutil csu $PROGS"
 	echo ""
-	echo "kernel: libc csu"
+	echo "kernel: libc csu include"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
-	echo "libc libm libterm libcurses libutil csu:"
+	echo "libc libm libterm libcurses libutil csu: include"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	echo "floppy: world"
@@ -22,7 +24,7 @@ if [ "$1" = "all" ]; then
 	echo "hdd: world"
 	echo "	\$(MAKE) -f Makefile.hdd"
 	echo ""
-	echo "bin sbin usr.bin usr.sbin usr.games usr.libexec: libc libm libterm libcurses libutil csu"
+	echo "$PROGS: libc libm libterm libcurses libutil csu include"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -40,12 +42,11 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
-	echo "	\$(MAKE) -f Makefile.bin clean"
-	echo "	\$(MAKE) -f Makefile.sbin clean"
-	echo "	\$(MAKE) -f Makefile.usr.bin clean"
-	echo "	\$(MAKE) -f Makefile.usr.sbin clean"
-	echo "	\$(MAKE) -f Makefile.usr.games clean"
-	echo "	\$(MAKE) -f Makefile.usr.libexec clean"
+	for i in $PROGS; do
+	echo "	for i in Makefile.$i.*; do \\"
+	echo "		\$(MAKE) -f \$\$i clean || exit 1 ; \\"
+	echo "	done"
+	done
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
 	mkdir -p compile/usr/obj/sys
@@ -60,8 +61,8 @@ elif [ "$1" = "kernel" ]; then
 		ls -d compile/usr/obj/sys/*.c
 	) | ./tools/makedep.sh sys
 	cat compile/usr/obj/files.kernel
-	echo "OBJS += \$(ROOT)/lib/libc.a"
-	echo "OBJS += \$(shell \$(CC) -print-libgcc-file-name)"
+	echo "REQS += \$(ROOT)/lib/libc.a"
+	echo "REQS += \$(shell \$(CC) -print-libgcc-file-name)"
 	echo ""
 	cat sys/mach/$MACH/Makefile.in
 	cat sys/Makefile.in

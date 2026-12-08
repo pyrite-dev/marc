@@ -153,7 +153,7 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 		if(error != 0) return -error;
 	}
 
-	have_tv  = 0;
+	have_tv	 = 0;
 	deadline = 0;
 
 	if(utv != NULL) {
