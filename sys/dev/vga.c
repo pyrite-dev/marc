@@ -76,6 +76,10 @@ static void vga_putc(struct tty* tty, int c) {
 		softc->x = 0;
 	} else if(c == '\n') {
 		softc->y++;
+	} else if(c == '\t') {
+		softc->x = (softc->x + 8) & ~(8 - 1);
+	} else if(c == '\b') {
+		if(softc->x > 0) softc->x--;
 	} else {
 		unsigned short entry = (unsigned short)c | ((unsigned short)((softc->bg << 4) | (softc->fg & 0x0F)) << 8);
 		bus_space_write16(&softc->space, softc->y * VGA_WIDTH + softc->x++, entry);
