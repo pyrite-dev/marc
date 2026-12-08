@@ -102,7 +102,7 @@ LINE* get_mark(FILE* inputt, int* errnum) {
  * This is for the restoration of marks during an undo.
  */
 void ku_chk(LINE* begi, LINE* fini, LINE* val) {
-	register int l_cnt;
+	int l_cnt;
 	LINE*	     l_midd;
 
 	l_midd = begi;

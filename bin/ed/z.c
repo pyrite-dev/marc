@@ -51,7 +51,7 @@
  * not including it; yaaa! BSD for keeping it! :-)
  */
 void z(FILE* inputt, int* errnum) {
-	register int l_cnt;
+	int l_cnt;
 
 	if(current == NULL) {
 		*errnum = -1;

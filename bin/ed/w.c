@@ -158,7 +158,7 @@ point:
  * STDIO file pointer for the range of lines specified.
  */
 int edwrite(FILE* fp, LINE* begi, LINE* fini) {
-	register int l_ttl = 0;
+	int l_ttl = 0;
 
 	for(;;) {
 		get_line(begi->handle, begi->len);
