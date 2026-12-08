@@ -54,7 +54,7 @@ int sys_fchflags(int fd, u_long flags);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
 
-int file_poll(int fd, int events, int* ready);
+int		file_poll(int fd, int events, int* ready);
 struct selinfo* file_selinfo(int fd, int write);
 
 int sys_read(int fd, void* buffer, size_t count);

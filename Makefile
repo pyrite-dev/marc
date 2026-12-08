@@ -1,4 +1,4 @@
-.PHONY: all depend copy format clean floppy hdd
+.PHONY: all depend copy format clean mrproper floppy hdd
 
 MACH = micro960
 ifeq ($(MACH), mac68k)
@@ -20,6 +20,8 @@ OBJ = $(ROOT)/usr/obj
 
 INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_IMAGE_SIZE) HDD_IMAGE_SIZE=$(HDD_IMAGE_SIZE) TOP=$(TOP) ROOT=$(ROOT) OBJ=$(OBJ)
 
+-include $(OBJ)/Makefile.config
+
 all: world
 
 world: compile
@@ -29,19 +31,18 @@ compile:
 	$(INHERIT) $(MAKE) depend
 
 depend:
-	mkdir -p compile/lib
-	mkdir -p compile/bin
-	mkdir -p compile/sbin
-	mkdir -p compile/usr/bin
-	mkdir -p compile/usr/sbin
-	mkdir -p compile/usr/games
-	mkdir -p compile/usr/libexec
+	mkdir -p $(ROOT)/lib
+	mkdir -p $(ROOT)/bin
+	mkdir -p $(ROOT)/sbin
+	mkdir -p $(ROOT)/usr/bin
+	mkdir -p $(ROOT)/usr/sbin
+	mkdir -p $(ROOT)/usr/games
+	mkdir -p $(ROOT)/usr/libexec
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
-	$(INHERIT) ./tools/mkmake.sh all > compile/usr/obj/Makefile
+	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
 	for i in kernel libc libm libterm libcurses libutil csu floppy hdd include; do \
-		$(INHERIT) ./tools/mkmake.sh $$i > compile/usr/obj/Makefile.$$i ; \
+		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
-	cd compile/usr/obj && $(INHERIT) $(MAKE) include
 	$(INHERIT) ./tools/mkmake.sh bin
 	$(INHERIT) ./tools/mkmake.sh sbin
 	$(INHERIT) ./tools/mkmake.sh usr.bin
@@ -49,6 +50,8 @@ depend:
 	$(INHERIT) ./tools/mkmake.sh usr.games
 	$(INHERIT) ./tools/mkmake.sh usr.libexec
 	$(INHERIT) $(MAKE) copy
+	echo MACH=$(MACH) >> $(OBJ)/Makefile.config
+	echo ARCH=$(ARCH) >> $(OBJ)/Makefile.config
 
 copy:
 	rm -rf compile/etc
@@ -66,4 +69,7 @@ hdd: world
 	cd $(OBJ) && $(INHERIT) $(MAKE) hdd
 
 clean:
+	cd $(OBJ) && $(INHERIT) $(MAKE) clean
+
+mrproper:
 	rm -rf compile

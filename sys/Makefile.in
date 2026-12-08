@@ -1,3 +1,3 @@
-$(ROOT)/kernel: $(OBJS)
-	$(LD) -T $(TOP)/sys/mach/$(MACH)/kernel.ld -o $@ $(OBJS)
+$(ROOT)/kernel: $(OBJS) $(REQS)
+	$(LD) -T $(TOP)/sys/mach/$(MACH)/kernel.ld -o $@ $(OBJS) $(REQS)
 	$(STRIP) $@
