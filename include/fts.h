@@ -29,8 +29,8 @@
  *	@(#)fts.h	8.3 (Berkeley) 8/14/94
  */
 
-#ifndef _FTS_H_
-#define _FTS_H_
+#ifndef __FTS_H__
+#define __FTS_H__
 
 #include <sys/types.h>
 #include <sys/cdefs.h>

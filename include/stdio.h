@@ -2,6 +2,7 @@
 #define __STDIO_H__
 
 #include <sys/cdefs.h>
+#include <sys/types.h>
 
 #include <stddef.h>
 #include <stdarg.h>
@@ -20,6 +21,7 @@
 #define _IONBF 2
 
 typedef struct _iobuf FILE;
+typedef long	      fpos_t;
 
 struct _iobuf {
 	int	      fd; /* -1 indicates that this slot is free */
