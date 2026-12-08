@@ -16,7 +16,33 @@ struct via_softc {
 
 	unsigned int timer_ticks;
 	unsigned int vbl_ticks;
+
+	const struct via_intr_ops* intr_ops;
+	void*			   intr_arg;
 };
+
+unsigned char via_read(struct device* via, int reg) {
+	struct via_softc* softc = via->softc;
+
+	return bus_space_read8(&softc->space, (paddr_t)reg);
+}
+
+void via_write(struct device* via, int reg, unsigned char value) {
+	struct via_softc* softc = via->softc;
+
+	bus_space_write8(&softc->space, (paddr_t)reg, value);
+}
+
+int via_intr_register(struct device* via, const struct via_intr_ops* ops, void* arg) {
+	struct via_softc* softc = via->softc;
+
+	if(softc == NULL) return -1;
+
+	softc->intr_ops = ops;
+	softc->intr_arg = arg;
+
+	return 0;
+}
 
 static void via_interrupt(unsigned int vector, struct iregs* iregs, void* arg) {
 	struct via_softc* softc = ((struct device*)arg)->softc;
@@ -25,9 +51,15 @@ static void via_interrupt(unsigned int vector, struct iregs* iregs, void* arg) {
 	/* writing a one to a flag bit clears it; bit 7 is read-only */
 	bus_space_write8(&softc->space, VIA_IFR, 0xff);
 
+	/* Dispatch after clearing so interrupt flags raised synchronously
+	   by the child are not lost. */
+	if(softc->intr_ops != NULL && softc->intr_ops->irq != NULL) softc->intr_ops->irq(softc->intr_arg, ifr);
+
 	if(ifr & VIA_INT_TIMER1) {
 		softc->timer_ticks++;
 		sched_tick();
+
+		if(softc->intr_ops != NULL && softc->intr_ops->tick != NULL) softc->intr_ops->tick(softc->intr_arg);
 	}
 
 	if(ifr & VIA_INT_VBLANK) {
@@ -92,7 +124,7 @@ static void via_enable_ints(struct device* self) {
 	intr_register(softc->vector, via_interrupt, self);
 	intr_enable(softc->vector);
 
-	bus_space_write8(&softc->space, VIA_IER, VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK);
+	bus_space_write8(&softc->space, VIA_IER, VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK | VIA_INT_KBRDY);
 }
 
 static void via_detach(struct device* self) {
