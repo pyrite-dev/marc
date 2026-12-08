@@ -87,15 +87,16 @@ static void vga_putc(struct tty* tty, int c) {
 	}
 
 	if(softc->y >= VGA_HEIGHT) {
-		int	      line = softc->y - VGA_HEIGHT - 1;
-		unsigned short screen[VGA_WIDTH * VGA_HEIGHT];
-		int	      i;
+		int line = softc->y - (VGA_HEIGHT - 1);
+		int i;
 
-		memset(screen, 0, VGA_WIDTH * VGA_HEIGHT);
-		for(i = 0; i < VGA_WIDTH * (VGA_HEIGHT - line); i++) screen[i] = bus_space_read16(&softc->space, i);
+		for(i = line * VGA_WIDTH; i < VGA_WIDTH * VGA_HEIGHT; i++) {
+			bus_space_write16(&softc->space, i - line * VGA_WIDTH, bus_space_read16(&softc->space, i));
+		}
 
-		for(i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
-			bus_space_write16(&softc->space, i, screen[i]);
+		for(i = VGA_WIDTH * (VGA_HEIGHT - line); i < VGA_WIDTH * VGA_HEIGHT; i++) {
+			unsigned short entry = (unsigned short)' ' | ((unsigned short)((softc->bg << 4) | (softc->fg & 0x0F)) << 8);
+			bus_space_write16(&softc->space, i, entry);
 		}
 
 		softc->y = VGA_HEIGHT - 1;
@@ -118,7 +119,6 @@ static int vga_match(struct device* parent, struct device_attach_args* args) {
 static void vga_thread(void* arg) {
 	struct vga_softc* softc = arg;
 	unsigned char	  data;
-	int		  i;
 
 	while(1) {
 		intr_flags_t flags = spinlock_lock_irqsave(&softc->waiter_lock);
@@ -131,7 +131,7 @@ static void vga_thread(void* arg) {
 
 static int vga_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct vga_softc* softc;
-	int		  i;
+	unsigned short	  cursor;
 	int		  save, ok;
 
 	outb(0x3d4, 0x0f);
@@ -154,8 +154,9 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 	waiter_init(&softc->waiter);
 	spinlock_init(&softc->waiter_lock);
 
-	softc->x = vga_get_cursor() % VGA_WIDTH;
-	softc->y = vga_get_cursor() / VGA_WIDTH;
+	cursor	 = vga_get_cursor();
+	softc->x = cursor % VGA_WIDTH;
+	softc->y = cursor / VGA_WIDTH;
 
 	softc->fg = 7; // Light gray
 	softc->bg = 0; // Black
