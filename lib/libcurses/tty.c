@@ -183,7 +183,6 @@ void __startwin(void) {
 
 	(void)fflush(stdout);
 
-#if 0
 	/*
 	 * Some C libraries default to a 1K buffer when talking to a tty.
 	 * With a larger screen, especially across a network, we'd like
@@ -198,7 +197,6 @@ void __startwin(void) {
 			len = 0;
 	}
 	(void)setvbuf(stdout, stdbuf, _IOFBF, len);
-#endif
 
 	tputs(TI, 0, __cputchar);
 	tputs(VS, 0, __cputchar);
