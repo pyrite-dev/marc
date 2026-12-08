@@ -20,20 +20,60 @@
  * ADB keyboard codes from the Apple Extended Keyboard register 0 layout.
  */
 static const char extkbd_keys[128][2] = {
-    [0x00] = {'a', 'A'}, [0x01] = {'s', 'S'}, [0x02] = {'d', 'D'}, [0x03] = {'f', 'F'},
-    [0x04] = {'h', 'H'}, [0x05] = {'g', 'G'}, [0x06] = {'z', 'Z'}, [0x07] = {'x', 'X'},
-    [0x08] = {'c', 'C'}, [0x09] = {'v', 'V'}, [0x0b] = {'b', 'B'}, [0x0c] = {'q', 'Q'},
-    [0x0d] = {'w', 'W'}, [0x0e] = {'e', 'E'}, [0x0f] = {'r', 'R'}, [0x10] = {'y', 'Y'},
-    [0x11] = {'t', 'T'}, [0x12] = {'1', '!'}, [0x13] = {'2', '@'}, [0x14] = {'3', '#'},
-    [0x15] = {'4', '$'}, [0x16] = {'6', '^'}, [0x17] = {'5', '%'}, [0x18] = {'=', '+'},
-    [0x19] = {'9', '('}, [0x1a] = {'7', '&'}, [0x1b] = {'-', '_'}, [0x1c] = {'8', '*'},
-    [0x1d] = {'0', ')'}, [0x1e] = {']', '}'}, [0x1f] = {'o', 'O'}, [0x20] = {'u', 'U'},
-    [0x21] = {'[', '{'}, [0x22] = {'i', 'I'}, [0x23] = {'p', 'P'}, [0x24] = {'\r', '\r'},
-    [0x25] = {'l', 'L'}, [0x26] = {'j', 'J'}, [0x27] = {'\'', '"'}, [0x28] = {'k', 'K'},
-    [0x29] = {';', ':'}, [0x2a] = {'\\', '|'}, [0x2b] = {',', '<'}, [0x2c] = {'/', '?'},
-    [0x2d] = {'n', 'N'}, [0x2e] = {'m', 'M'}, [0x2f] = {'.', '>'}, [0x30] = {'\t', '\t'},
-    [0x31] = {' ', ' '}, [0x32] = {'`', '~'}, [0x33] = {0x7f, 0x7f}, [0x34] = {'\r', '\r'},
-    [0x35] = {0x1b, 0x1b}, [0x75] = {0x7f, 0x7f},
+    [0x00] = {'a', 'A'},
+    [0x01] = {'s', 'S'},
+    [0x02] = {'d', 'D'},
+    [0x03] = {'f', 'F'},
+    [0x04] = {'h', 'H'},
+    [0x05] = {'g', 'G'},
+    [0x06] = {'z', 'Z'},
+    [0x07] = {'x', 'X'},
+    [0x08] = {'c', 'C'},
+    [0x09] = {'v', 'V'},
+    [0x0b] = {'b', 'B'},
+    [0x0c] = {'q', 'Q'},
+    [0x0d] = {'w', 'W'},
+    [0x0e] = {'e', 'E'},
+    [0x0f] = {'r', 'R'},
+    [0x10] = {'y', 'Y'},
+    [0x11] = {'t', 'T'},
+    [0x12] = {'1', '!'},
+    [0x13] = {'2', '@'},
+    [0x14] = {'3', '#'},
+    [0x15] = {'4', '$'},
+    [0x16] = {'6', '^'},
+    [0x17] = {'5', '%'},
+    [0x18] = {'=', '+'},
+    [0x19] = {'9', '('},
+    [0x1a] = {'7', '&'},
+    [0x1b] = {'-', '_'},
+    [0x1c] = {'8', '*'},
+    [0x1d] = {'0', ')'},
+    [0x1e] = {']', '}'},
+    [0x1f] = {'o', 'O'},
+    [0x20] = {'u', 'U'},
+    [0x21] = {'[', '{'},
+    [0x22] = {'i', 'I'},
+    [0x23] = {'p', 'P'},
+    [0x24] = {'\r', '\r'},
+    [0x25] = {'l', 'L'},
+    [0x26] = {'j', 'J'},
+    [0x27] = {'\'', '"'},
+    [0x28] = {'k', 'K'},
+    [0x29] = {';', ':'},
+    [0x2a] = {'\\', '|'},
+    [0x2b] = {',', '<'},
+    [0x2c] = {'/', '?'},
+    [0x2d] = {'n', 'N'},
+    [0x2e] = {'m', 'M'},
+    [0x2f] = {'.', '>'},
+    [0x30] = {'\t', '\t'},
+    [0x31] = {' ', ' '},
+    [0x32] = {'`', '~'},
+    [0x33] = {0x7f, 0x7f},
+    [0x34] = {'\r', '\r'},
+    [0x35] = {0x1b, 0x1b},
+    [0x75] = {0x7f, 0x7f},
 };
 
 enum {
@@ -44,16 +84,16 @@ enum {
 };
 
 struct adb_softc {
-	struct device*	    via;
+	struct device*	  via;
 	struct akbd_state state;
 
 	unsigned int ticks;
 	unsigned int timeout;
 
-	int	     poll_state;
+	int	      poll_state;
 	unsigned char reply[4];
-	int	     reply_len;
-	int	     saw_echo;
+	int	      reply_len;
+	int	      saw_echo;
 };
 
 static void adb_delay(void) {
@@ -63,9 +103,9 @@ static void adb_delay(void) {
 }
 
 static void adb_key(struct adb_softc* softc, unsigned char response) {
-	int	c;
-	int code;
-	int down;
+	int	    c;
+	int	    code;
+	int	    down;
 	struct tty* tty = ttydev_console();
 
 	if(response == 0xff) return;
@@ -116,7 +156,7 @@ static void adb_process_reply(struct adb_softc* softc) {
 }
 
 static void adb_bus_reset(struct adb_softc* softc) {
-	unsigned char acr = via_read(softc->via, VIA_ACR);
+	unsigned char	      acr = via_read(softc->via, VIA_ACR);
 	volatile unsigned int i;
 
 	via_write(softc->via, VIA_IFR, VIA_INT_KBRDY);
@@ -124,7 +164,8 @@ static void adb_bus_reset(struct adb_softc* softc) {
 	via_write(softc->via, VIA_SR, 0x00); /* ADB bus reset */
 	via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x00);
 
-	for(i = 0; i < 20000; i++) if(via_read(softc->via, VIA_IFR) & VIA_INT_KBRDY) break;
+	for(i = 0; i < 20000; i++)
+		if(via_read(softc->via, VIA_IFR) & VIA_INT_KBRDY) break;
 
 	via_write(softc->via, VIA_ACR, (via_read(softc->via, VIA_ACR) & ~0x10) | 0x0c);
 	(void)via_read(softc->via, VIA_SR);

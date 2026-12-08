@@ -55,8 +55,9 @@ struct proc {
 	vfork_context_t	 vfork_ctx;
 	thread_context_t vfork_thread_ctx;
 
-	struct file* files[NFILE];
-	int	     files_inited;
+	struct file*  files[NFILE];
+	unsigned char fd_flags[NFILE];
+	int	      files_inited;
 
 	void*  image;
 	size_t image_size;

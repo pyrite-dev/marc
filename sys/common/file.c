@@ -193,7 +193,8 @@ static int file_fdalloc(struct file* file) {
 
 	for(fd = 0; fd < limit; fd++) {
 		if(proc->files[fd] == NULL) {
-			proc->files[fd] = file;
+			proc->files[fd]	   = file;
+			proc->fd_flags[fd] = 0;
 			return fd;
 		}
 	}
@@ -318,8 +319,12 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	proc_t*	      proc;
 	int	      error;
 	int	      fd;
+	int	      cloexec;
 
 	if((flags & 3) == 3) return -EINVAL;
+
+	cloexec = (flags & O_CLOEXEC) != 0;
+	flags &= ~O_CLOEXEC;
 
 	error = copyinstr(name, path, sizeof(name), NULL);
 	if(error != 0) return -error;
@@ -412,6 +417,11 @@ int sys_open(const char* path, int flags, mode_t mode) {
 		return fd;
 	}
 
+	if(cloexec) {
+		proc = proc_current();
+		if(proc != NULL) proc->fd_flags[fd] = FD_CLOEXEC;
+	}
+
 	return fd;
 }
 
@@ -425,7 +435,8 @@ int sys_close(int fd) {
 	file = proc->files[fd];
 	if(file == NULL) return -EBADF;
 
-	proc->files[fd] = NULL;
+	proc->files[fd]	   = NULL;
+	proc->fd_flags[fd] = 0;
 
 	file_put(file);
 	file_release(file);
@@ -455,7 +466,8 @@ int sys_dup2(int oldfd, int newfd) {
 		file_release(old);
 	}
 
-	proc->files[newfd] = file;
+	proc->files[newfd]    = file;
+	proc->fd_flags[newfd] = 0;
 	file->ref++;
 
 	return newfd;
@@ -472,6 +484,22 @@ int sys_fcntl(int fd, int cmd, int arg) {
 	if(proc == NULL) return -EBADF;
 
 	switch(cmd) {
+	case F_GETFD:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+
+		return (proc->fd_flags[fd] & FD_CLOEXEC) != 0 ? FD_CLOEXEC : 0;
+	case F_SETFD:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+
+		proc->fd_flags[fd] = (arg & FD_CLOEXEC) != 0 ? FD_CLOEXEC : 0;
+
+		return 0;
 	case F_GETFL:
 		if(fd < 0 || fd >= NFILE) return -EBADF;
 
@@ -497,7 +525,8 @@ int sys_fcntl(int fd, int cmd, int arg) {
 
 		for(newfd = arg; newfd < NFILE; newfd++) {
 			if(proc->files[newfd] == NULL) {
-				proc->files[newfd] = file;
+				proc->files[newfd]    = file;
+				proc->fd_flags[newfd] = 0;
 				file->ref++;
 				return newfd;
 			}
@@ -520,13 +549,34 @@ void file_close_proc(proc_t* proc) {
 
 		if(file == NULL) continue;
 
-		proc->files[fd] = NULL;
+		proc->files[fd]	   = NULL;
+		proc->fd_flags[fd] = 0;
 
 		file_put(file);
 		file_release(file);
 	}
 
 	proc->files_inited = 0;
+}
+
+void file_close_cloexec(proc_t* proc) {
+	int fd;
+
+	if(proc == NULL) return;
+	if(!proc->files_inited) return;
+
+	for(fd = 0; fd < NFILE; fd++) {
+		struct file* file = proc->files[fd];
+
+		if(file == NULL) continue;
+		if((proc->fd_flags[fd] & FD_CLOEXEC) == 0) continue;
+
+		proc->files[fd]	   = NULL;
+		proc->fd_flags[fd] = 0;
+
+		file_put(file);
+		file_release(file);
+	}
 }
 
 void file_fork_proc(proc_t* parent, proc_t* child) {
@@ -539,7 +589,8 @@ void file_fork_proc(proc_t* parent, proc_t* child) {
 	for(fd = 0; fd < NFILE; fd++) {
 		struct file* file = parent->files[fd];
 
-		child->files[fd] = file;
+		child->files[fd]    = file;
+		child->fd_flags[fd] = parent->fd_flags[fd];
 
 		if(file != NULL) file->ref++;
 	}
@@ -1057,6 +1108,21 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 	int	      error   = 0;
 
 	if(file == NULL) return -EBADF;
+
+	if(cmd == FIOCLEX || cmd == FIONCLEX) {
+		proc_t* proc = file_current();
+
+		if(proc != NULL) {
+			if(cmd == FIOCLEX)
+				proc->fd_flags[fd] |= FD_CLOEXEC;
+			else
+				proc->fd_flags[fd] &= ~FD_CLOEXEC;
+		}
+
+		file_put(file);
+
+		return 0;
+	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		file_put(file);
