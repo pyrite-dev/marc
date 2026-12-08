@@ -111,17 +111,17 @@ static void mackbd_response(struct mackbd_softc* softc, unsigned char response) 
 
 	switch(code) {
 	case 0x6f:
-		softc->state.command = down;
-		softc->state.ctrl    = down;
+		akbd_modifier(&softc->state.command, down);
+		akbd_modifier(&softc->state.ctrl, down);
 		return;
 	case 0x71:
-		softc->state.shift = down;
+		akbd_modifier(&softc->state.shift, down);
 		return;
 	case 0x73:
 		if(down) softc->state.caps ^= 1;
 		return;
 	case 0x75:
-		softc->state.option = down;
+		akbd_modifier(&softc->state.option, down);
 		return;
 	}
 
@@ -134,8 +134,7 @@ static void mackbd_response(struct mackbd_softc* softc, unsigned char response) 
 		if((softc->state.shift && !(alpha && softc->state.caps)) || (!softc->state.shift && alpha && softc->state.caps)) c = m0110_keys[code][1];
 	}
 
-	c = akbd_apply_modifiers(&softc->state, c);
-	if(c >= 0) tty_input(tty, (unsigned char)c, 0);
+	akbd_emit(tty, &softc->state, c);
 }
 
 static void mackbd_irq(void* arg, unsigned char ifr) {
