@@ -51,6 +51,8 @@ extern FILE* stderr;
 
 FILE* fopen(const char* pathname, const char* mode);
 FILE* fdopen(int fd, const char* mode);
+FILE* popen(const char* command, const char* type);
+int   pclose(FILE* stream);
 FILE* funopen(const void* cookie, int (*readfn)(void*, char*, int), int (*writefn)(void*, const char*, int), long (*seekfn)(void*, long, int), int (*closefn)(void*));
 FILE* freopen(const char* path, const char* mode, FILE* stream);
 int   fclose(FILE* stream);
@@ -107,6 +109,8 @@ int  setvbuf(FILE* stream, char* buf, int mode, size_t size);
 void setbuf(FILE* stream, char* buf);
 void setbuffer(FILE* stream, char* buf, size_t size);
 void setlinebuf(FILE* stream);
+
+void perror(const char* s);
 
 __END_EXTERN_C__
 
