@@ -51,7 +51,7 @@
  * (to be or not to be remembered).
  */
 char* filename(FILE* inputt, int* errnum) {
-	register int l_cnt = 0;
+	int l_cnt = 0;
 	char*	     l_fname;
 	int	     l_esc = 0, l_bang_flag = 0;
 

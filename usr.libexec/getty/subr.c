@@ -47,9 +47,9 @@ extern char	      dschar, rpchar, flchar;
  * Get a table entry.
  */
 void gettable(char* name, char* buf) {
-	register struct gettystrs*  sp;
-	register struct gettynums*  np;
-	register struct gettyflags* fp;
+	struct gettystrs*  sp;
+	struct gettynums*  np;
+	struct gettyflags* fp;
 	long			    n;
 	char*			    dba[2];
 	dba[0] = _PATH_GETTYTAB;
@@ -90,9 +90,9 @@ void gettable(char* name, char* buf) {
 }
 
 void gendefaults(void) {
-	register struct gettystrs*  sp;
-	register struct gettynums*  np;
-	register struct gettyflags* fp;
+	struct gettystrs*  sp;
+	struct gettynums*  np;
+	struct gettyflags* fp;
 
 	for(sp = gettystrs; sp->field; sp++)
 		if(sp->value)
@@ -108,9 +108,9 @@ void gendefaults(void) {
 }
 
 void setdefaults(void) {
-	register struct gettystrs*  sp;
-	register struct gettynums*  np;
-	register struct gettyflags* fp;
+	struct gettystrs*  sp;
+	struct gettynums*  np;
+	struct gettyflags* fp;
 
 	for(sp = gettystrs; sp->field; sp++)
 		if(!sp->value)
@@ -137,8 +137,8 @@ static cc_t*
 	&tmode.c_cc[VWERASE], &tmode.c_cc[VLNEXT], 0};
 
 void setchars(void) {
-	register int   i;
-	register char* p;
+	int   i;
+	char* p;
 
 	for(i = 0; charnames[i]; i++) {
 		p = *charnames[i];
@@ -339,7 +339,7 @@ struct delayval tbdelay[] = {
 };
 
 int delaybits(void) {
-	register int f;
+	int f;
 
 	f = adelay(CD, crdelay);
 	f |= adelay(ND, nldelay);
@@ -349,7 +349,7 @@ int delaybits(void) {
 	return (f);
 }
 
-int adelay(register ms, register struct delayval* dp) {
+int adelay(ms, struct delayval* dp) {
 	if(ms == 0)
 		return (0);
 	while(dp->delay && ms > dp->delay)
@@ -360,9 +360,9 @@ int adelay(register ms, register struct delayval* dp) {
 
 char editedhost[32];
 
-void edithost(register char* pat) {
-	register char* host = HN;
-	register char* res  = editedhost;
+void edithost(char* pat) {
+	char* host = HN;
+	char* res  = editedhost;
 
 	if(!pat)
 		pat = "";
@@ -424,7 +424,7 @@ struct speedtab {
     {0}};
 
 int speed(int val) {
-	register struct speedtab* sp;
+	struct speedtab* sp;
 
 	if(val <= 15)
 		return (val);
@@ -438,8 +438,8 @@ int speed(int val) {
 
 void makeenv(char* env[]) {
 	static char	termbuf[128] = "TERM=";
-	register char * p, *q;
-	register char** ep;
+	char * p, *q;
+	char** ep;
 
 	ep = env;
 	if(TT && *TT) {
@@ -483,7 +483,7 @@ struct portselect {
 
 char* portselector(void) {
 	char			    c, baud[20], *type = "default";
-	register struct portselect* ps;
+	struct portselect* ps;
 	int			    len;
 
 	alarm(5 * 60);

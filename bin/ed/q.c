@@ -52,7 +52,7 @@
  * is given once ('Q' over-rides the warning).
  */
 void q(FILE* inputt, int* errnum) {
-	register int l_ss = ss;
+	int l_ss = ss;
 	int	     l_which; /* Which is it? 'q' or 'Q'. */
 
 	sigspecial  = 1; /* yes, 1, because we want to ensure it's on */

@@ -118,8 +118,7 @@ char  hostname[MAXHOSTNAMELEN];
 char  name[16];
 char  dev[] = _PATH_DEV;
 char  ttyn[32];
-char* portselector();
-char* ttyname();
+char* portselector(void);
 
 #define OBUFSIZ	  128
 #define TABBUFSIZ 512
@@ -299,7 +298,7 @@ int main(int argc, char* argv[]) {
 			alarm(TO);
 		}
 		if(getname()) {
-			register int i;
+			int i;
 
 			oflush();
 			alarm(0);
@@ -346,8 +345,8 @@ int main(int argc, char* argv[]) {
 
 static int
 getname(void) {
-	register int   c;
-	register char* np;
+	int   c;
+	char* np;
 	char	       cs;
 
 	/*
@@ -425,9 +424,9 @@ getname(void) {
 }
 
 static void
-putpad(register char* s) {
-	register pad = 0;
-	register mspc10;
+putpad(char* s) {
+	pad = 0;
+	mspc10;
 
 	if(isdigit(*s)) {
 		while(isdigit(*s)) {
@@ -468,7 +467,7 @@ putpad(register char* s) {
 }
 
 static void
-xputs(register char* s) {
+xputs(char* s) {
 	while(*s)
 		putchr(*s++);
 }
@@ -510,7 +509,7 @@ prompt(void) {
 }
 
 static void
-putf(register char* cp) {
+putf(char* cp) {
 	extern char editedhost[];
 	time_t	    t;
 	char *	    slash, db[100];

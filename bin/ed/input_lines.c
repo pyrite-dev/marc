@@ -51,9 +51,9 @@
  * to use it.
  */
 long input_lines(FILE* fp, int* errnum) {
-	register long  l_nn   = 0;
-	register int   l_ss   = ss;
-	register char* l_text = text;
+	long  l_nn   = 0;
+	int   l_ss   = ss;
+	char* l_text = text;
 	LINE *	       l_temp_line, *l_temp1;
 	long	       l_ttl	= 0;
 	int	       l_nn_max = nn_max, l_jmp_flag;
