@@ -1,0 +1,3 @@
+$(ROOT)/usr/bin/clear: $(TOP)/usr.bin/tput/clear.sh
+	cp $(TOP)/usr.bin/tput/clear.sh $@
+	chmod +x $@
