@@ -512,6 +512,18 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 
 		return 0;
 	}
+
+	case TIOCSTI:
+	{
+		proc_t* proc = proc_current();
+
+		if(proc == NULL) return ENXIO;
+		if(proc->ctty != tty->dev && proc->euid != 0) return EPERM;
+
+		tty_input(tty, *(unsigned char*)data, 0);
+
+		return 0;
+	}
 	}
 
 	return ENOTTY;

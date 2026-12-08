@@ -30,7 +30,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <signal.h>
+#ifdef NLS
 #include <locale.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>

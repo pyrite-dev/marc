@@ -26,6 +26,7 @@ extern Char STRequal[];
 extern Char STRfakecom[];
 extern Char STRfakecom1[];
 extern Char STRfignore[];
+extern Char STRfilec[];
 extern Char STRhistchars[];
 extern Char STRhistfile[];
 extern Char STRhistory[];
