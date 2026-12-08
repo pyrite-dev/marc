@@ -23,4 +23,6 @@
 #define howmany(x, y) (((x) + ((y) - 1)) / (y))
 #endif
 
+#define MAXHOSTNAMELEN 32
+
 #endif

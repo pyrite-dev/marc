@@ -56,4 +56,6 @@ struct sigaction {
 #define SIG_UNBLOCK 1
 #define SIG_SETMASK 2
 
+#define sigmask(m)      (1 << ((m)-1))
+
 #endif

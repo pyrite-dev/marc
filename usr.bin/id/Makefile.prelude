@@ -1,0 +1,1 @@
+TARGETS += $(ROOT)/usr/bin/groups $(ROOT)/usr/bin/whoami

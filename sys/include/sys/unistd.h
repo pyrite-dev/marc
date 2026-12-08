@@ -7,6 +7,10 @@
 #define SEEK_CUR 1
 #define SEEK_END 2
 
+#define L_SET SEEK_SET
+#define L_INCR SEEK_CUR
+#define L_XTND SEEK_END
+
 #define F_OK 0
 #define X_OK 1
 #define W_OK 2

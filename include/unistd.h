@@ -95,6 +95,9 @@ char* getusershell(void);
 void  setusershell(void);
 void  endusershell(void);
 
+int initgroups(const char *uname, int agroup);
+int getgrouplist(const char *uname, int agroup, int *groups, int *grpcnt);
+
 __END_EXTERN_C__
 
 #endif
