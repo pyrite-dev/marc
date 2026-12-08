@@ -37,29 +37,27 @@
 #include <string.h>
 #include <unistd.h>
 
-#define	MAXLINELEN	(8 * 1024)
+#define MAXLINELEN (8 * 1024)
 
 int cflag, dflag, uflag;
 int numchars, numfields, repeats;
 
-void	 err (const char *, ...);
-FILE	*file (char *, char *);
-void	 show (FILE *, char *);
-char	*skip (char *);
-void	 obsolete (char *[]);
-void	 usage (void);
+void  err(const char*, ...);
+FILE* file(char*, char*);
+void  show(FILE*, char*);
+char* skip(char*);
+void  obsolete(char*[]);
+void  usage(void);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	char *t1, *t2;
 	FILE *ifp, *ofp;
-	int ch;
+	int   ch;
 	char *prevline, *thisline, *p;
 
 	obsolete(argv);
-	while ((ch = getopt(argc, argv, "-cdf:s:u")) != EOF)
-		switch (ch) {
+	while((ch = getopt(argc, argv, "-cdf:s:u")) != EOF)
+		switch(ch) {
 		case '-':
 			--optind;
 			goto done;
@@ -71,12 +69,12 @@ main (int argc, char *argv[])
 			break;
 		case 'f':
 			numfields = strtol(optarg, &p, 10);
-			if (numfields < 0 || *p)
+			if(numfields < 0 || *p)
 				err("illegal field skip value: %s", optarg);
 			break;
 		case 's':
 			numchars = strtol(optarg, &p, 10);
-			if (numchars < 0 || *p)
+			if(numchars < 0 || *p)
 				err("illegal character skip value: %s", optarg);
 			break;
 		case 'u':
@@ -85,16 +83,17 @@ main (int argc, char *argv[])
 		case '?':
 		default:
 			usage();
-	}
+		}
 
-done:	argc -= optind;
-	argv +=optind;
+done:
+	argc -= optind;
+	argv += optind;
 
 	/* If no flags are set, default is -d -u. */
-	if (cflag) {
-		if (dflag || uflag)
+	if(cflag) {
+		if(dflag || uflag)
 			usage();
-	} else if (!dflag && !uflag)
+	} else if(!dflag && !uflag)
 		dflag = uflag = 1;
 
 	switch(argc) {
@@ -116,15 +115,15 @@ done:	argc -= optind;
 
 	prevline = malloc(MAXLINELEN);
 	thisline = malloc(MAXLINELEN);
-	if (prevline == NULL || thisline == NULL)
+	if(prevline == NULL || thisline == NULL)
 		err("%s", strerror(errno));
 
-	if (fgets(prevline, MAXLINELEN, ifp) == NULL)
+	if(fgets(prevline, MAXLINELEN, ifp) == NULL)
 		exit(0);
 
-	while (fgets(thisline, MAXLINELEN, ifp)) {
+	while(fgets(thisline, MAXLINELEN, ifp)) {
 		/* If requested get the chosen fields + character offsets. */
-		if (numfields || numchars) {
+		if(numfields || numchars) {
 			t1 = skip(thisline);
 			t2 = skip(prevline);
 		} else {
@@ -133,12 +132,12 @@ done:	argc -= optind;
 		}
 
 		/* If different, print; set previous to new value. */
-		if (strcmp(t1, t2)) {
+		if(strcmp(t1, t2)) {
 			show(ofp, prevline);
-			t1 = prevline;
+			t1	 = prevline;
 			prevline = thisline;
 			thisline = t1;
-			repeats = 0;
+			repeats	 = 0;
 		} else
 			++repeats;
 	}
@@ -151,64 +150,56 @@ done:	argc -= optind;
  *	Output a line depending on the flags and number of repetitions
  *	of the line.
  */
-void
-show(FILE *ofp, char *str)
-{
+void show(FILE* ofp, char* str) {
 
-	if (cflag && *str)
+	if(cflag && *str)
 		(void)fprintf(ofp, "%4d %s", repeats + 1, str);
-	if (dflag && repeats || uflag && !repeats)
+	if(dflag && repeats || uflag && !repeats)
 		(void)fprintf(ofp, "%s", str);
 }
 
-char *
-skip (char *str)
-{
+char* skip(char* str) {
 	int infield, nchars, nfields;
 
-	for (nfields = numfields, infield = 0; nfields && *str; ++str)
-		if (isspace(*str)) {
-			if (infield) {
+	for(nfields = numfields, infield = 0; nfields && *str; ++str)
+		if(isspace(*str)) {
+			if(infield) {
 				infield = 0;
 				--nfields;
 			}
-		} else if (!infield)
+		} else if(!infield)
 			infield = 1;
-	for (nchars = numchars; nchars-- && *str; ++str);
-	return(str);
+	for(nchars = numchars; nchars-- && *str; ++str);
+	return (str);
 }
 
-FILE *
-file(char *name, char *mode)
-{
-	FILE *fp;
+FILE* file(char* name, char* mode) {
+	FILE* fp;
 
-	if ((fp = fopen(name, mode)) == NULL)
+	if((fp = fopen(name, mode)) == NULL)
 		err("%s: %s", name, strerror(errno));
-	return(fp);
+	return (fp);
 }
 
-void 
-obsolete (char *argv[])
-{
-	int len;
+void obsolete(char* argv[]) {
+	int   len;
 	char *ap, *p, *start;
 
-	while (ap = *++argv) {
+	while(ap = *++argv) {
 		/* Return if "--" or not an option of any form. */
-		if (ap[0] != '-') {
-			if (ap[0] != '+')
+		if(ap[0] != '-') {
+			if(ap[0] != '+')
 				return;
-		} else if (ap[1] == '-')
+		} else if(ap[1] == '-')
 			return;
-		if (!isdigit(ap[1]))
+		if(!isdigit(ap[1]))
 			continue;
 		/*
 		 * Digit signifies an old-style option.  Malloc space for dash,
 		 * new option and argument.
 		 */
 		len = strlen(ap);
-		if ((start = p = malloc(len + 3)) == NULL)
+		if((start = p = malloc(len + 3)) == NULL)
 			err("%s", strerror(errno));
 		*p++ = '-';
 		*p++ = ap[0] == '+' ? 's' : 'f';
@@ -217,11 +208,9 @@ obsolete (char *argv[])
 	}
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-	    "usage: uniq [-c | -du] [-f fields] [-s chars] [input [output]]\n");
+		      "usage: uniq [-c | -du] [-f fields] [-s chars] [input [output]]\n");
 	exit(1);
 }
 
@@ -233,11 +222,10 @@ usage (void)
 
 void
 #if __STDC__
-err(const char *fmt, ...)
+err(const char* fmt, ...)
 #else
-err(fmt, va_alist)
-	char *fmt;
-        va_dcl
+    err(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;

@@ -38,27 +38,25 @@
 #include <string.h>
 
 typedef struct _list {
-	struct _list *next;
-	int fd;
-	char *name;
+	struct _list* next;
+	int	      fd;
+	char*	      name;
 } LIST;
-LIST *head;
+LIST* head;
 
-void add (int, char *);
-void err (int, const char *, ...);
+void add(int, char*);
+void err(int, const char*, ...);
 
-int 
-main (int argc, char *argv[])
-{
-	LIST *p;
-	int n, fd, rval, wval;
-	char *bp;
-	int append, ch, exitval;
-	char *buf;
-#define	BSIZE (8 * 1024)
+int main(int argc, char* argv[]) {
+	LIST* p;
+	int   n, fd, rval, wval;
+	char* bp;
+	int   append, ch, exitval;
+	char* buf;
+#define BSIZE (8 * 1024)
 
 	append = 0;
-	while ((ch = getopt(argc, argv, "ai")) != EOF)
+	while((ch = getopt(argc, argv, "ai")) != EOF)
 		switch((char)ch) {
 		case 'a':
 			append = 1;
@@ -74,49 +72,46 @@ main (int argc, char *argv[])
 	argv += optind;
 	argc -= optind;
 
-	if ((buf = malloc((u_int)BSIZE)) == NULL)
+	if((buf = malloc((u_int)BSIZE)) == NULL)
 		err(1, "%s", strerror(errno));
 
 	add(STDOUT_FILENO, "stdout");
 
-	for (exitval = 0; *argv; ++argv)
-		if ((fd = open(*argv, append ? O_WRONLY|O_CREAT|O_APPEND :
-		    O_WRONLY|O_CREAT|O_TRUNC, DEFFILEMODE)) < 0) {
+	for(exitval = 0; *argv; ++argv)
+		if((fd = open(*argv, append ? O_WRONLY | O_CREAT | O_APPEND : O_WRONLY | O_CREAT | O_TRUNC, DEFFILEMODE)) < 0) {
 			err(0, "%s: %s", *argv, strerror(errno));
 			exitval = 1;
 		} else
 			add(fd, *argv);
 
-	while ((rval = read(STDIN_FILENO, buf, BSIZE)) > 0)
-		for (p = head; p; p = p->next) {
-			n = rval;
+	while((rval = read(STDIN_FILENO, buf, BSIZE)) > 0)
+		for(p = head; p; p = p->next) {
+			n  = rval;
 			bp = buf;
 			do {
-				if ((wval = write(p->fd, bp, n)) == -1) {
+				if((wval = write(p->fd, bp, n)) == -1) {
 					err(0, "%s: %s",
 					    p->name, strerror(errno));
 					exitval = 1;
 					break;
 				}
 				bp += wval;
-			} while (n -= wval);
+			} while(n -= wval);
 		}
-	if (rval < 0)
+	if(rval < 0)
 		err(1, "read: %s", strerror(errno));
 	exit(exitval);
 }
 
-void 
-add (int fd, char *name)
-{
-	LIST *p;
+void add(int fd, char* name) {
+	LIST* p;
 
-	if ((p = malloc((u_int)sizeof(LIST))) == NULL)
+	if((p = malloc((u_int)sizeof(LIST))) == NULL)
 		err(1, "%s", strerror(errno));
-	p->fd = fd;
+	p->fd	= fd;
 	p->name = name;
 	p->next = head;
-	head = p;
+	head	= p;
 }
 
 #if __STDC__
@@ -127,12 +122,11 @@ add (int fd, char *name)
 
 void
 #if __STDC__
-err(int doexit, const char *fmt, ...)
+err(int doexit, const char* fmt, ...)
 #else
-err(doexit, fmt, va_alist)
-	int doexit;
-	char *fmt;
-        va_dcl
+      err(doexit, fmt, va_alist) int doexit;
+char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;
@@ -145,6 +139,6 @@ err(doexit, fmt, va_alist)
 	(void)vfprintf(stderr, fmt, ap);
 	va_end(ap);
 	(void)fprintf(stderr, "\n");
-	if (doexit)
+	if(doexit)
 		exit(1);
 }

@@ -42,16 +42,14 @@
 
 int tflag, rval;
 
-void err (const char *, ...);
-void run (char **);
-void usage (void);
+void err(const char*, ...);
+void run(char**);
+void usage(void);
 
-int 
-main (int argc, char **argv)
-{
-	int ch;
-	char *p, *bbp, *ebp, **bxp, **exp, **xp;
-	int cnt, indouble, insingle, nargs, nflag, nline, xflag;
+int main(int argc, char** argv) {
+	int    ch;
+	char * p, *bbp, *ebp, **bxp, **exp, **xp;
+	int    cnt, indouble, insingle, nargs, nflag, nline, xflag;
 	char **av, *argp;
 
 	/*
@@ -70,11 +68,11 @@ main (int argc, char **argv)
 	nargs = 5000;
 	nline = ARG_MAX - 4 * 1024;
 	nflag = xflag = 0;
-	while ((ch = getopt(argc, argv, "n:s:tx")) != EOF)
+	while((ch = getopt(argc, argv, "n:s:tx")) != EOF)
 		switch(ch) {
 		case 'n':
 			nflag = 1;
-			if ((nargs = atoi(optarg)) <= 0)
+			if((nargs = atoi(optarg)) <= 0)
 				err("illegal argument count");
 			break;
 		case 's':
@@ -89,11 +87,11 @@ main (int argc, char **argv)
 		case '?':
 		default:
 			usage();
-	}
+		}
 	argc -= optind;
 	argv += optind;
 
-	if (xflag && !nflag)
+	if(xflag && !nflag)
 		usage();
 
 	/*
@@ -101,8 +99,8 @@ main (int argc, char **argv)
 	 * the maximum arguments to be read from stdin and the trailing
 	 * NULL.
 	 */
-	if (!(av = bxp =
-	    malloc((u_int)(1 + argc + nargs + 1) * sizeof(char **))))
+	if(!(av = bxp =
+		 malloc((u_int)(1 + argc + nargs + 1) * sizeof(char**))))
 		err("%s", strerror(errno));
 
 	/*
@@ -110,13 +108,13 @@ main (int argc, char **argv)
 	 * shell.  Echo is the default.  Set up pointers for the user's
 	 * arguments.
 	 */
-	if (!*argv)
+	if(!*argv)
 		cnt = strlen(*bxp++ = _PATH_ECHO);
 	else {
 		cnt = 0;
 		do {
 			cnt += strlen(*bxp++ = *argv) + 1;
-		} while (*++argv);
+		} while(*++argv);
 	}
 
 	/*
@@ -135,22 +133,22 @@ main (int argc, char **argv)
 	 * slot.
 	 */
 	nline -= cnt;
-	if (nline <= 0)
+	if(nline <= 0)
 		err("insufficient space for command");
 
-	if (!(bbp = malloc((u_int)nline + 1)))
+	if(!(bbp = malloc((u_int)nline + 1)))
 		err("%s", strerror(errno));
 	ebp = (argp = p = bbp) + nline - 1;
 
-	for (insingle = indouble = 0;;)
+	for(insingle = indouble = 0;;)
 		switch(ch = getchar()) {
 		case EOF:
 			/* No arguments since last exec. */
-			if (p == bbp)
+			if(p == bbp)
 				exit(rval);
 
 			/* Nothing since end of last argument. */
-			if (argp == p) {
+			if(argp == p) {
 				*xp = NULL;
 				run(av);
 				exit(rval);
@@ -159,19 +157,21 @@ main (int argc, char **argv)
 		case ' ':
 		case '\t':
 			/* Quotes escape tabs and spaces. */
-			if (insingle || indouble)
+			if(insingle || indouble)
 				goto addch;
 			goto arg2;
 		case '\n':
 			/* Empty lines are skipped. */
-			if (argp == p)
+			if(argp == p)
 				continue;
 
 			/* Quotes do not escape newlines. */
-arg1:			if (insingle || indouble)
-				 err("unterminated quote");
+		arg1:
+			if(insingle || indouble)
+				err("unterminated quote");
 
-arg2:			*p = '\0';
+		arg2:
+			*p    = '\0';
 			*xp++ = argp;
 
 			/*
@@ -179,70 +179,69 @@ arg2:			*p = '\0';
 			 * run the command.  If xflag and max'd out on buffer
 			 * but not on args, object.
 			 */
-			if (xp == exp || p == ebp || ch == EOF) {
-				if (xflag && xp != exp && p == ebp)
+			if(xp == exp || p == ebp || ch == EOF) {
+				if(xflag && xp != exp && p == ebp)
 					err("insufficient space for arguments");
 				*xp = NULL;
 				run(av);
-				if (ch == EOF)
+				if(ch == EOF)
 					exit(rval);
-				p = bbp;
+				p  = bbp;
 				xp = bxp;
 			} else
 				++p;
 			argp = p;
 			break;
 		case '\'':
-			if (indouble)
+			if(indouble)
 				goto addch;
 			insingle = !insingle;
 			break;
 		case '"':
-			if (insingle)
+			if(insingle)
 				goto addch;
 			indouble = !indouble;
 			break;
 		case '\\':
 			/* Backslash escapes anything, is escaped by quotes. */
-			if (!insingle && !indouble && (ch = getchar()) == EOF)
+			if(!insingle && !indouble && (ch = getchar()) == EOF)
 				err("backslash at EOF");
 			/* FALLTHROUGH */
 		default:
-addch:			if (p < ebp) {
+		addch:
+			if(p < ebp) {
 				*p++ = ch;
 				break;
 			}
 
 			/* If only one argument, not enough buffer space. */
-			if (bxp == xp)
+			if(bxp == xp)
 				err("insufficient space for argument");
 			/* Didn't hit argument limit, so if xflag object. */
-			if (xflag)
+			if(xflag)
 				err("insufficient space for arguments");
 
 			*xp = NULL;
 			run(av);
-			xp = bxp;
+			xp  = bxp;
 			cnt = ebp - argp;
 			bcopy(argp, bbp, cnt);
-			p = (argp = bbp) + cnt;
+			p    = (argp = bbp) + cnt;
 			*p++ = ch;
 			break;
 		}
 	/* NOTREACHED */
 }
 
-void 
-run (char **argv)
-{
+void run(char** argv) {
 	volatile int noinvoke;
-	char **p;
-	pid_t pid;
-	int status;
+	char**	     p;
+	pid_t	     pid;
+	int	     status;
 
-	if (tflag) {
+	if(tflag) {
 		(void)fprintf(stderr, "%s", *argv);
-		for (p = argv + 1; *p; ++p)
+		for(p = argv + 1; *p; ++p)
 			(void)fprintf(stderr, " %s", *p);
 		(void)fprintf(stderr, "\n");
 		(void)fflush(stderr);
@@ -254,28 +253,26 @@ run (char **argv)
 	case 0:
 		execvp(argv[0], argv);
 		(void)fprintf(stderr,
-		    "xargs: %s: %s\n", argv[0], strerror(errno));
+			      "xargs: %s: %s\n", argv[0], strerror(errno));
 		noinvoke = 1;
 		_exit(1);
 	}
 	pid = waitpid(pid, &status, 0);
-	if (pid == -1)
+	if(pid == -1)
 		err("waitpid: %s", strerror(errno));
 	/* If we couldn't invoke the utility, exit 127. */
-	if (noinvoke)
+	if(noinvoke)
 		exit(127);
 	/* If utility signaled or exited with a value of 255, exit 1-125. */
-	if (WIFSIGNALED(status) || WEXITSTATUS(status) == 255)
+	if(WIFSIGNALED(status) || WEXITSTATUS(status) == 255)
 		exit(1);
-	if (WEXITSTATUS(status))
+	if(WEXITSTATUS(status))
 		rval = 1;
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-"usage: xargs [-t] [-n number [-x]] [-s size] [utility [argument ...]]\n");
+		      "usage: xargs [-t] [-n number [-x]] [-s size] [utility [argument ...]]\n");
 	exit(1);
 }
 
@@ -287,11 +284,10 @@ usage (void)
 
 void
 #if __STDC__
-err(const char *fmt, ...)
+err(const char* fmt, ...)
 #else
-err(fmt, va_alist)
-	char *fmt;
-        va_dcl
+    err(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;

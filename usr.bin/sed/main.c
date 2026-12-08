@@ -50,9 +50,12 @@
  * Linked list of units (strings and files) to be compiled
  */
 struct s_compunit {
-	struct s_compunit *next;
-	enum e_cut {CU_FILE, CU_STRING} type;
-	char *s;			/* Pointer to string or fname */
+	struct s_compunit* next;
+	enum e_cut {
+		CU_FILE,
+		CU_STRING
+	} type;
+	char* s; /* Pointer to string or fname */
 };
 
 /*
@@ -65,8 +68,8 @@ static struct s_compunit *script, **cu_nextp = &script;
  * Linked list of files to be processed
  */
 struct s_flist {
-	char *fname;
-	struct s_flist *next;
+	char*		fname;
+	struct s_flist* next;
 };
 
 /*
@@ -81,21 +84,19 @@ int aflag, eflag, nflag;
  * Current file and line number; line numbers restart across compilation
  * units, but span across input files.
  */
-char *fname;			/* File name. */
+char*  fname; /* File name. */
 u_long linenum;
-int lastline;			/* TRUE on the last line of the last file */
+int    lastline; /* TRUE on the last line of the last file */
 
-static void add_compunit (enum e_cut, char *);
-static void add_file (char *);
+static void add_compunit(enum e_cut, char*);
+static void add_file(char*);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	int c, fflag;
 
 	fflag = 0;
-	while ((c = getopt(argc, argv, "ae:f:n")) != EOF)
-		switch (c) {
+	while((c = getopt(argc, argv, "ae:f:n")) != EOF)
+		switch(c) {
 		case 'a':
 			aflag = 1;
 			break;
@@ -113,14 +114,14 @@ main (int argc, char *argv[])
 		default:
 		case '?':
 			(void)fprintf(stderr,
-"usage:\tsed script [-an] [file ...]\n\tsed [-an] [-e script] ... [-f scipt_file] ... [file ...]\n");
+				      "usage:\tsed script [-an] [file ...]\n\tsed [-an] [-e script] ... [-f scipt_file] ... [file ...]\n");
 			exit(1);
 		}
 	argc -= optind;
 	argv += optind;
 
 	/* First usage case; script is the first arg */
-	if (!eflag && !fflag && *argv) {
+	if(!eflag && !fflag && *argv) {
 		add_compunit(CU_STRING, *argv);
 		argv++;
 	}
@@ -128,60 +129,63 @@ main (int argc, char *argv[])
 	compile();
 
 	/* Continue with first and start second usage */
-	if (*argv)
-		for (; *argv; argv++)
+	if(*argv)
+		for(; *argv; argv++)
 			add_file(*argv);
 	else
 		add_file(NULL);
 	process();
 	cfclose(prog, NULL);
-	if (fclose(stdout))
+	if(fclose(stdout))
 		err(FATAL, "stdout: %s", strerror(errno));
-	exit (0);
+	exit(0);
 }
 
 /*
  * Like fgets, but go through the chain of compilation units chaining them
  * together.  Empty strings and files are ignored.
  */
-char *
-cu_fgets (char *buf, int n)
-{
-	static enum {ST_EOF, ST_FILE, ST_STRING} state = ST_EOF;
-	static FILE *f;		/* Current open file */
-	static char *s;		/* Current pointer inside string */
-	static char string_ident[30];
-	char *p;
+char* cu_fgets(char* buf, int n) {
+	static enum {
+		ST_EOF,
+		ST_FILE,
+		ST_STRING
+	} state = ST_EOF;
+	static FILE* f; /* Current open file */
+	static char* s; /* Current pointer inside string */
+	static char  string_ident[30];
+	char*	     p;
 
 again:
-	switch (state) {
+	switch(state) {
 	case ST_EOF:
-		if (script == NULL)
+		if(script == NULL)
 			return (NULL);
 		linenum = 0;
-		switch (script->type) {
+		switch(script->type) {
 		case CU_FILE:
-			if ((f = fopen(script->s, "r")) == NULL)
+			if((f = fopen(script->s, "r")) == NULL)
 				err(FATAL,
 				    "%s: %s", script->s, strerror(errno));
 			fname = script->s;
 			state = ST_FILE;
 			goto again;
 		case CU_STRING:
-			if ((snprintf(string_ident,
-			    sizeof(string_ident), "\"%s\"", script->s)) >=
-			    sizeof(string_ident) - 1)
+			if((snprintf(string_ident,
+				     sizeof(string_ident), "\"%s\"", script->s)) >=
+			   sizeof(string_ident) - 1)
 				(void)strcpy(string_ident +
-				    sizeof(string_ident) - 6, " ...\"");
+						 sizeof(string_ident) - 6,
+					     " ...\"");
 			fname = string_ident;
-			s = script->s;
+			s     = script->s;
 			state = ST_STRING;
 			goto again;
 		}
 	case ST_FILE:
-		if ((p = fgets(buf, n, f)) != NULL) {
+		if((p = fgets(buf, n, f)) != NULL) {
 			linenum++;
-			if (linenum == 1 && buf[0] == '#' && buf[1] == 'n')
+			if(linenum == 1 && buf[0] == '#' && buf[1] == 'n')
 				nflag = 1;
 			return (p);
 		}
@@ -190,30 +194,30 @@ again:
 		state = ST_EOF;
 		goto again;
 	case ST_STRING:
-		if (linenum == 0 && s[0] == '#' && s[1] == 'n')
+		if(linenum == 0 && s[0] == '#' && s[1] == 'n')
 			nflag = 1;
 		p = buf;
-		for (;;) {
-			if (n-- <= 1) {
+		for(;;) {
+			if(n-- <= 1) {
 				*p = '\0';
 				linenum++;
 				return (buf);
 			}
-			switch (*s) {
+			switch(*s) {
 			case '\0':
 				state = ST_EOF;
-				if (s == script->s) {
+				if(s == script->s) {
 					script = script->next;
 					goto again;
 				} else {
 					script = script->next;
-					*p = '\0';
+					*p     = '\0';
 					linenum++;
 					return (buf);
 				}
 			case '\n':
 				*p++ = '\n';
-				*p = '\0';
+				*p   = '\0';
 				s++;
 				linenum++;
 				return (buf);
@@ -229,31 +233,29 @@ again:
  * Like fgets, but go through the list of files chaining them together.
  * Set len to the length of the line.
  */
-int 
-mf_fgets (SPACE *sp, enum e_spflag spflag)
-{
-	static FILE *f;		/* Current open file */
-	size_t len;
-	int c;
-	char *p;
+int mf_fgets(SPACE* sp, enum e_spflag spflag) {
+	static FILE* f; /* Current open file */
+	size_t	     len;
+	int	     c;
+	char*	     p;
 
-	if (f == NULL)
+	if(f == NULL)
 		/* Advance to first non-empty file */
-		for (;;) {
-			if (files == NULL) {
+		for(;;) {
+			if(files == NULL) {
 				lastline = 1;
 				return (0);
 			}
-			if (files->fname == NULL) {
-				f = stdin;
+			if(files->fname == NULL) {
+				f     = stdin;
 				fname = "stdin";
 			} else {
 				fname = files->fname;
-				if ((f = fopen(fname, "r")) == NULL)
+				if((f = fopen(fname, "r")) == NULL)
 					err(FATAL, "%s: %s",
 					    fname, strerror(errno));
 			}
-			if ((c = getc(f)) != EOF) {
+			if((c = getc(f)) != EOF) {
 				(void)ungetc(c, f);
 				break;
 			}
@@ -261,7 +263,7 @@ mf_fgets (SPACE *sp, enum e_spflag spflag)
 			files = files->next;
 		}
 
-	if (lastline) {
+	if(lastline) {
 		sp->len = 0;
 		return (0);
 	}
@@ -272,25 +274,25 @@ mf_fgets (SPACE *sp, enum e_spflag spflag)
 	 * because the ungetc() can cause it to move.
 	 */
 	p = fgetln(f, &len);
-	if (ferror(f))
+	if(ferror(f))
 		err(FATAL, "%s: %s", fname, strerror(errno ? errno : EIO));
 	cspace(sp, p, len, spflag);
 
 	linenum++;
 	/* Advance to next non-empty file */
-	while ((c = getc(f)) == EOF) {
+	while((c = getc(f)) == EOF) {
 		(void)fclose(f);
 		files = files->next;
-		if (files == NULL) {
+		if(files == NULL) {
 			lastline = 1;
 			return (1);
 		}
-		if (files->fname == NULL) {
-			f = stdin;
+		if(files->fname == NULL) {
+			f     = stdin;
 			fname = "stdin";
 		} else {
 			fname = files->fname;
-			if ((f = fopen(fname, "r")) == NULL)
+			if((f = fopen(fname, "r")) == NULL)
 				err(FATAL, "%s: %s", fname, strerror(errno));
 		}
 	}
@@ -301,30 +303,28 @@ mf_fgets (SPACE *sp, enum e_spflag spflag)
 /*
  * Add a compilation unit to the linked list
  */
-static void 
-add_compunit (enum e_cut type, char *s)
-{
-	struct s_compunit *cu;
+static void
+add_compunit(enum e_cut type, char* s) {
+	struct s_compunit* cu;
 
-	cu = xmalloc(sizeof(struct s_compunit));
-	cu->type = type;
-	cu->s = s;
-	cu->next = NULL;
+	cu	  = xmalloc(sizeof(struct s_compunit));
+	cu->type  = type;
+	cu->s	  = s;
+	cu->next  = NULL;
 	*cu_nextp = cu;
-	cu_nextp = &cu->next;
+	cu_nextp  = &cu->next;
 }
 
 /*
  * Add a file to the linked list
  */
-static void 
-add_file (char *s)
-{
-	struct s_flist *fp;
+static void
+add_file(char* s) {
+	struct s_flist* fp;
 
-	fp = xmalloc(sizeof(struct s_flist));
-	fp->next = NULL;
+	fp	  = xmalloc(sizeof(struct s_flist));
+	fp->next  = NULL;
 	*fl_nextp = fp;
 	fp->fname = s;
-	fl_nextp = &fp->next;
+	fl_nextp  = &fp->next;
 }

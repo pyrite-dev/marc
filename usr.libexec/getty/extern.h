@@ -32,23 +32,23 @@
 #include <sys/ioctl.h>
 
 #ifndef TIOCFLUSH
-#define	TIOCFLUSH _IOW('t', 11, int)	/* kernel side: patch 146 */
+#define TIOCFLUSH _IOW('t', 11, int) /* kernel side: patch 146 */
 #endif
 
-char	*autobaud (void);
-void	 edithost (char *);
-void	 gendefaults (void);
-int	 getent (char *, char *);
-int	 getflag (char *);
-long	 getnum (char *);
-char	*getstr (char *, char **);
-void	 gettable (char *, char *);
-void	 makeenv (char *[]);
-char	*portselector (void);
-void	 set_ttydefaults (int);
-void	 setchars (void);
-void	 setdefaults (void);
-void	 setflags (int);
-int	 speed (int);
+char* autobaud(void);
+void  edithost(char*);
+void  gendefaults(void);
+int   getent(char*, char*);
+int   getflag(char*);
+long  getnum(char*);
+char* getstr(char*, char**);
+void  gettable(char*, char*);
+void  makeenv(char*[]);
+char* portselector(void);
+void  set_ttydefaults(int);
+void  setchars(void);
+void  setdefaults(void);
+void  setflags(int);
+int   speed(int);
 
-int	 login_tty (int);			/* From libutil. */
+int login_tty(int); /* From libutil. */

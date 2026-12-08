@@ -42,31 +42,29 @@
 #include <string.h>
 #include <unistd.h>
 
-void	a_gid (char *);
-void	a_uid (char *);
-void	chownerr (char *);
-u_long	id (char *, char *);
-void	usage (void);
+void   a_gid(char*);
+void   a_uid(char*);
+void   chownerr(char*);
+u_long id(char*, char*);
+void   usage(void);
 
 uid_t uid;
 gid_t gid;
-int Rflag, ischown, fflag;
+int   Rflag, ischown, fflag;
 char *gname, *myname;
 
-int 
-main (int argc, char *argv[])
-{
-	FTS *ftsp;
-	FTSENT *p;
-	int Hflag, Lflag, Pflag, ch, fts_options, hflag, rval;
-	char *cp;
-	
-	myname = (cp = rindex(*argv, '/')) ? cp + 1 : *argv;
+int main(int argc, char* argv[]) {
+	FTS*	ftsp;
+	FTSENT* p;
+	int	Hflag, Lflag, Pflag, ch, fts_options, hflag, rval;
+	char*	cp;
+
+	myname	= (cp = rindex(*argv, '/')) ? cp + 1 : *argv;
 	ischown = myname[2] == 'o';
-	
+
 	Hflag = Lflag = Pflag = hflag = 0;
-	while ((ch = getopt(argc, argv, "HLPRfh")) != EOF)
-		switch (ch) {
+	while((ch = getopt(argc, argv, "HLPRfh")) != EOF)
+		switch(ch) {
 		case 'H':
 			Hflag = 1;
 			Lflag = Pflag = 0;
@@ -102,58 +100,58 @@ main (int argc, char *argv[])
 	argv += optind;
 	argc -= optind;
 
-	if (argc < 2)
+	if(argc < 2)
 		usage();
 
 	fts_options = FTS_PHYSICAL;
-	if (Rflag) {
-		if (hflag)
+	if(Rflag) {
+		if(hflag)
 			errx(1,
-		"the -R and -h options may not be specified together.");
-		if (Hflag)
+			     "the -R and -h options may not be specified together.");
+		if(Hflag)
 			fts_options |= FTS_COMFOLLOW;
-		if (Lflag) {
+		if(Lflag) {
 			fts_options &= ~FTS_PHYSICAL;
 			fts_options |= FTS_LOGICAL;
 		}
 	}
 
 	uid = gid = -1;
-	if (ischown) {
+	if(ischown) {
 #ifdef SUPPORT_DOT
-		if ((cp = strchr(*argv, '.')) != NULL) {
+		if((cp = strchr(*argv, '.')) != NULL) {
 			*cp++ = '\0';
 			a_gid(cp);
 		} else
 #endif
-		if ((cp = strchr(*argv, ':')) != NULL) {
+		    if((cp = strchr(*argv, ':')) != NULL) {
 			*cp++ = '\0';
 			a_gid(cp);
-		} 
+		}
 		a_uid(*argv);
-	} else 
+	} else
 		a_gid(*argv);
 
-	if ((ftsp = fts_open(++argv, fts_options, 0)) == NULL)
+	if((ftsp = fts_open(++argv, fts_options, 0)) == NULL)
 		err(1, NULL);
 
-	for (rval = 0; (p = fts_read(ftsp)) != NULL;) {
-		switch (p->fts_info) {
+	for(rval = 0; (p = fts_read(ftsp)) != NULL;) {
+		switch(p->fts_info) {
 		case FTS_D:
-			if (Rflag)		/* Change it at FTS_DP. */
+			if(Rflag) /* Change it at FTS_DP. */
 				continue;
 			fts_set(ftsp, p, FTS_SKIP);
 			break;
-		case FTS_DNR:			/* Warn, chown, continue. */
+		case FTS_DNR: /* Warn, chown, continue. */
 			warnx("%s: %s", p->fts_path, strerror(p->fts_errno));
 			rval = 1;
 			break;
-		case FTS_ERR:			/* Warn, continue. */
+		case FTS_ERR: /* Warn, continue. */
 		case FTS_NS:
 			warnx("%s: %s", p->fts_path, strerror(p->fts_errno));
 			rval = 1;
 			continue;
-		case FTS_SL:			/* Ignore. */
+		case FTS_SL: /* Ignore. */
 		case FTS_SLNONE:
 			/*
 			 * The only symlinks that end up here are ones that
@@ -164,90 +162,81 @@ main (int argc, char *argv[])
 		default:
 			break;
 		}
-		if (chown(p->fts_accpath, uid, gid) && !fflag) {
+		if(chown(p->fts_accpath, uid, gid) && !fflag) {
 			chownerr(p->fts_path);
 			rval = 1;
 		}
 	}
-	if (errno)
+	if(errno)
 		err(1, "fts_read");
 	exit(rval);
 }
 
-void 
-a_gid (char *s)
-{
-	struct group *gr;
+void a_gid(char* s) {
+	struct group* gr;
 
-	if (*s == '\0')			/* Argument was "uid[:.]". */
+	if(*s == '\0') /* Argument was "uid[:.]". */
 		return;
 	gname = s;
-	gid = ((gr = getgrnam(s)) == NULL) ? id(s, "group") : gr->gr_gid;
+	gid   = ((gr = getgrnam(s)) == NULL) ? id(s, "group") : gr->gr_gid;
 }
 
-void 
-a_uid (char *s)
-{
-	struct passwd *pw;
+void a_uid(char* s) {
+	struct passwd* pw;
 
-	if (*s == '\0')			/* Argument was "[:.]gid". */
+	if(*s == '\0') /* Argument was "[:.]gid". */
 		return;
 	uid = ((pw = getpwnam(s)) == NULL) ? id(s, "user") : pw->pw_uid;
 }
 
 u_long
-id(char *name, char *type)
-{
+id(char* name, char* type) {
 	u_long val;
-	char *ep;
+	char*  ep;
 
 	/*
 	 * XXX
 	 * We know that uid_t's and gid_t's are unsigned longs.
 	 */
 	errno = 0;
-	val = strtoul(name, &ep, 10);
-	if (errno)
+	val   = strtoul(name, &ep, 10);
+	if(errno)
 		err(1, "%s", name);
-	if (*ep != '\0')
+	if(*ep != '\0')
 		errx(1, "%s: illegal %s name", name, type);
 	return (val);
 }
 
-void 
-chownerr (char *file)
-{
+void chownerr(char* file) {
 	static int euid = -1, ngroups = -1;
-	int groups[NGROUPS];
+	int	   groups[NGROUPS];
 
 	/* Check for chown without being root. */
-	if (errno != EPERM ||
-	    uid != -1 && euid == -1 && (euid = geteuid()) != 0) {
-		if (fflag)
+	if(errno != EPERM ||
+	   uid != -1 && euid == -1 && (euid = geteuid()) != 0) {
+		if(fflag)
 			exit(0);
 		err(1, "%s", file);
 	}
 
 	/* Check group membership; kernel just returns EPERM. */
-	if (gid != -1 && ngroups == -1) {
+	if(gid != -1 && ngroups == -1) {
 		ngroups = getgroups(NGROUPS, groups);
-		while (--ngroups >= 0 && gid != groups[ngroups]);
-		if (ngroups < 0) {
-			if (fflag)
+		while(--ngroups >= 0 && gid != groups[ngroups]);
+		if(ngroups < 0) {
+			if(fflag)
 				exit(0);
 			errx(1, "you are not a member of group %s", gname);
 		}
 	}
 
-	if (!fflag) 
+	if(!fflag)
 		warn("%s", file);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-	    "usage: %s [-R [-H | -L | -P]] [-f] %s file ...\n",
-	    myname, ischown ? "[owner][:group]" : "group");
+		      "usage: %s [-R [-H | -L | -P]] [-f] %s file ...\n",
+		      myname, ischown ? "[owner][:group]" : "group");
 	exit(1);
 }

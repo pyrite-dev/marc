@@ -66,34 +66,32 @@
  *			argv[2] = nullstr
  */
 
-void 
-eval (char *argv[], int argc, int td)
-{
-	int c, n;
+void eval(char* argv[], int argc, int td) {
+	int	   c, n;
 	static int sysval = 0;
 
 #ifdef DEBUG
 	printf("argc = %d\n", argc);
-	for (n = 0; n < argc; n++)
+	for(n = 0; n < argc; n++)
 		printf("argv[%d] = %s\n", n, argv[n]);
 #endif
- /*
-  * if argc == 3 and argv[2] is null, then we
-  * have macro-or-builtin() type call. We adjust
-  * argc to avoid further checking..
-  */
-	if (argc == 3 && !*(argv[2]))
+	/*
+	 * if argc == 3 and argv[2] is null, then we
+	 * have macro-or-builtin() type call. We adjust
+	 * argc to avoid further checking..
+	 */
+	if(argc == 3 && !*(argv[2]))
 		argc--;
 
-	switch (td & ~STATIC) {
+	switch(td & ~STATIC) {
 
 	case DEFITYPE:
-		if (argc > 2)
+		if(argc > 2)
 			dodefine(argv[2], (argc > 3) ? argv[3] : null);
 		break;
 
 	case PUSDTYPE:
-		if (argc > 2)
+		if(argc > 2)
 			dopushdef(argv[2], (argc > 3) ? argv[3] : null);
 		break;
 
@@ -102,97 +100,97 @@ eval (char *argv[], int argc, int td)
 		break;
 
 	case EXPRTYPE:
-	/*
-	 * doexpr - evaluate arithmetic
-	 * expression
-	 */
-		if (argc > 2)
+		/*
+		 * doexpr - evaluate arithmetic
+		 * expression
+		 */
+		if(argc > 2)
 			pbnum(expr(argv[2]));
 		break;
 
 	case IFELTYPE:
-		if (argc > 4)
+		if(argc > 4)
 			doifelse(argv, argc);
 		break;
 
 	case IFDFTYPE:
-	/*
-	 * doifdef - select one of two
-	 * alternatives based on the existence of
-	 * another definition
-	 */
-		if (argc > 3) {
-			if (lookup(argv[2]) != nil)
+		/*
+		 * doifdef - select one of two
+		 * alternatives based on the existence of
+		 * another definition
+		 */
+		if(argc > 3) {
+			if(lookup(argv[2]) != nil)
 				pbstr(argv[3]);
-			else if (argc > 4)
+			else if(argc > 4)
 				pbstr(argv[4]);
 		}
 		break;
 
 	case LENGTYPE:
-	/*
-	 * dolen - find the length of the
-	 * argument
-	 */
-		if (argc > 2)
+		/*
+		 * dolen - find the length of the
+		 * argument
+		 */
+		if(argc > 2)
 			pbnum((argc > 2) ? strlen(argv[2]) : 0);
 		break;
 
 	case INCRTYPE:
-	/*
-	 * doincr - increment the value of the
-	 * argument
-	 */
-		if (argc > 2)
+		/*
+		 * doincr - increment the value of the
+		 * argument
+		 */
+		if(argc > 2)
 			pbnum(atoi(argv[2]) + 1);
 		break;
 
 	case DECRTYPE:
-	/*
-	 * dodecr - decrement the value of the
-	 * argument
-	 */
-		if (argc > 2)
+		/*
+		 * dodecr - decrement the value of the
+		 * argument
+		 */
+		if(argc > 2)
 			pbnum(atoi(argv[2]) - 1);
 		break;
 
 	case SYSCTYPE:
-	/*
-	 * dosys - execute system command
-	 */
-		if (argc > 2)
+		/*
+		 * dosys - execute system command
+		 */
+		if(argc > 2)
 			sysval = system(argv[2]);
 		break;
 
 	case SYSVTYPE:
-	/*
-	 * dosysval - return value of the last
-	 * system call.
-	 * 
-	 */
+		/*
+		 * dosysval - return value of the last
+		 * system call.
+		 *
+		 */
 		pbnum(sysval);
 		break;
 
 	case INCLTYPE:
-		if (argc > 2)
-			if (!doincl(argv[2]))
+		if(argc > 2)
+			if(!doincl(argv[2]))
 				oops("%s: %s", argv[2], strerror(errno));
 		break;
 
 	case SINCTYPE:
-		if (argc > 2)
-			(void) doincl(argv[2]);
+		if(argc > 2)
+			(void)doincl(argv[2]);
 		break;
 #ifdef EXTENDED
 	case PASTTYPE:
-		if (argc > 2)
-			if (!dopaste(argv[2]))
+		if(argc > 2)
+			if(!dopaste(argv[2]))
 				oops("%s: %s", argv[2], strerror(errno));
 		break;
 
 	case SPASTYPE:
-		if (argc > 2)
-			(void) dopaste(argv[2]);
+		if(argc > 2)
+			(void)dopaste(argv[2]);
 		break;
 #endif
 	case CHNQTYPE:
@@ -204,22 +202,22 @@ eval (char *argv[], int argc, int td)
 		break;
 
 	case SUBSTYPE:
-	/*
-	 * dosub - select substring
-	 * 
-	 */
-		if (argc > 3)
+		/*
+		 * dosub - select substring
+		 *
+		 */
+		if(argc > 3)
 			dosub(argv, argc);
 		break;
 
 	case SHIFTYPE:
-	/*
-	 * doshift - push back all arguments
-	 * except the first one (i.e. skip
-	 * argv[2])
-	 */
-		if (argc > 3) {
-			for (n = argc - 1; n > 3; n--) {
+		/*
+		 * doshift - push back all arguments
+		 * except the first one (i.e. skip
+		 * argv[2])
+		 */
+		if(argc > 3) {
+			for(n = argc - 1; n > 3; n--) {
 				putback(rquote);
 				pbstr(argv[n]);
 				putback(lquote);
@@ -232,7 +230,7 @@ eval (char *argv[], int argc, int td)
 		break;
 
 	case DIVRTYPE:
-		if (argc > 2 && (n = atoi(argv[2])) != 0)
+		if(argc > 2 && (n = atoi(argv[2])) != 0)
 			dodiv(n);
 		else {
 			active = stdout;
@@ -245,110 +243,108 @@ eval (char *argv[], int argc, int td)
 		break;
 
 	case DIVNTYPE:
-	/*
-	 * dodivnum - return the number of
-	 * current output diversion
-	 */
+		/*
+		 * dodivnum - return the number of
+		 * current output diversion
+		 */
 		pbnum(oindex);
 		break;
 
 	case UNDFTYPE:
-	/*
-	 * doundefine - undefine a previously
-	 * defined macro(s) or m4 keyword(s).
-	 */
-		if (argc > 2)
-			for (n = 2; n < argc; n++)
+		/*
+		 * doundefine - undefine a previously
+		 * defined macro(s) or m4 keyword(s).
+		 */
+		if(argc > 2)
+			for(n = 2; n < argc; n++)
 				remhash(argv[n], ALL);
 		break;
 
 	case POPDTYPE:
-	/*
-	 * dopopdef - remove the topmost
-	 * definitions of macro(s) or m4
-	 * keyword(s).
-	 */
-		if (argc > 2)
-			for (n = 2; n < argc; n++)
+		/*
+		 * dopopdef - remove the topmost
+		 * definitions of macro(s) or m4
+		 * keyword(s).
+		 */
+		if(argc > 2)
+			for(n = 2; n < argc; n++)
 				remhash(argv[n], TOP);
 		break;
 
 	case MKTMTYPE:
-	/*
-	 * dotemp - create a temporary file
-	 */
-		if (argc > 2)
+		/*
+		 * dotemp - create a temporary file
+		 */
+		if(argc > 2)
 			pbstr(mktemp(argv[2]));
 		break;
 
 	case TRNLTYPE:
-	/*
-	 * dotranslit - replace all characters in
-	 * the source string that appears in the
-	 * "from" string with the corresponding
-	 * characters in the "to" string.
-	 */
-		if (argc > 3) {
+		/*
+		 * dotranslit - replace all characters in
+		 * the source string that appears in the
+		 * "from" string with the corresponding
+		 * characters in the "to" string.
+		 */
+		if(argc > 3) {
 			char temp[MAXTOK];
-			if (argc > 4)
+			if(argc > 4)
 				map(temp, argv[2], argv[3], argv[4]);
 			else
 				map(temp, argv[2], argv[3], null);
 			pbstr(temp);
-		}
-		else if (argc > 2)
+		} else if(argc > 2)
 			pbstr(argv[2]);
 		break;
 
 	case INDXTYPE:
-	/*
-	 * doindex - find the index of the second
-	 * argument string in the first argument
-	 * string. -1 if not present.
-	 */
+		/*
+		 * doindex - find the index of the second
+		 * argument string in the first argument
+		 * string. -1 if not present.
+		 */
 		pbnum((argc > 3) ? indx(argv[2], argv[3]) : -1);
 		break;
 
 	case ERRPTYPE:
-	/*
-	 * doerrp - print the arguments to stderr
-	 * file
-	 */
-		if (argc > 2) {
-			for (n = 2; n < argc; n++)
+		/*
+		 * doerrp - print the arguments to stderr
+		 * file
+		 */
+		if(argc > 2) {
+			for(n = 2; n < argc; n++)
 				fprintf(stderr, "%s ", argv[n]);
 			fprintf(stderr, "\n");
 		}
 		break;
 
 	case DNLNTYPE:
-	/*
-	 * dodnl - eat-up-to and including
-	 * newline
-	 */
-		while ((c = gpbc()) != '\n' && c != EOF)
-			;
+		/*
+		 * dodnl - eat-up-to and including
+		 * newline
+		 */
+		while((c = gpbc()) != '\n' && c != EOF);
 		break;
 
 	case M4WRTYPE:
-	/*
-	 * dom4wrap - set up for
-	 * wrap-up/wind-down activity
-	 */
+		/*
+		 * dom4wrap - set up for
+		 * wrap-up/wind-down activity
+		 */
 		m4wraps = (argc > 2) ? xstrdup(argv[2]) : null;
 		break;
 
 	case EXITTYPE:
-	/*
-	 * doexit - immediate exit from m4.
-	 */
+		/*
+		 * doexit - immediate exit from m4.
+		 */
 		killdiv();
 		exit((argc > 2) ? atoi(argv[2]) : 0);
 		break;
 
 	case DEFNTYPE:
-		if (argc > 2)
-			for (n = 2; n < argc; n++)
+		if(argc > 2)
+			for(n = 2; n < argc; n++)
 				dodefn(argv[n]);
 		break;
 
@@ -358,29 +354,27 @@ eval (char *argv[], int argc, int td)
 	}
 }
 
-char *dumpfmt = "`%s'\t`%s'\n";	       /* format string for dumpdef   */
+char* dumpfmt = "`%s'\t`%s'\n"; /* format string for dumpdef   */
 
 /*
  * expand - user-defined macro expansion
  */
-void 
-expand (char *argv[], int argc)
-{
-	char *t;
-	char *p;
-	int n;
-	int argno;
+void expand(char* argv[], int argc) {
+	char* t;
+	char* p;
+	int   n;
+	int   argno;
 
-	t = argv[0];		       /* defn string as a whole */
+	t = argv[0]; /* defn string as a whole */
 	p = t;
-	while (*p)
+	while(*p)
 		p++;
-	p--;			       /* last character of defn */
-	while (p > t) {
-		if (*(p - 1) != ARGFLAG)
+	p--; /* last character of defn */
+	while(p > t) {
+		if(*(p - 1) != ARGFLAG)
 			putback(*p);
 		else {
-			switch (*p) {
+			switch(*p) {
 
 			case '#':
 				pbnum(argc - 2);
@@ -395,11 +389,11 @@ expand (char *argv[], int argc)
 			case '7':
 			case '8':
 			case '9':
-				if ((argno = *p - '0') < argc - 1)
+				if((argno = *p - '0') < argc - 1)
 					pbstr(argv[argno + 1]);
 				break;
 			case '*':
-				for (n = argc - 1; n > 2; n--) {
+				for(n = argc - 1; n > 2; n--) {
 					pbstr(argv[n]);
 					putback(',');
 				}
@@ -414,27 +408,25 @@ expand (char *argv[], int argc)
 		}
 		p--;
 	}
-	if (p == t)		       /* do last character */
+	if(p == t) /* do last character */
 		putback(*p);
 }
 
 /*
  * dodefine - install definition in the table
  */
-void 
-dodefine (char *name, char *defn)
-{
+void dodefine(char* name, char* defn) {
 	ndptr p;
 
-	if (!*name)
+	if(!*name)
 		oops("null definition.");
-	if (STREQ(name, defn))
+	if(STREQ(name, defn))
 		oops("%s: recursive definition.", name);
-	if ((p = lookup(name)) == nil)
+	if((p = lookup(name)) == nil)
 		p = addent(name);
-	else if (p->defn != null)
-		free((char *) p->defn);
-	if (!*defn)
+	else if(p->defn != null)
+		free((char*)p->defn);
+	if(!*defn)
 		p->defn = null;
 	else
 		p->defn = xstrdup(defn);
@@ -445,12 +437,10 @@ dodefine (char *name, char *defn)
  * dodefn - push back a quoted definition of
  *      the given name.
  */
-void 
-dodefn (char *name)
-{
+void dodefn(char* name) {
 	ndptr p;
 
-	if ((p = lookup(name)) != nil && p->defn != null) {
+	if((p = lookup(name)) != nil && p->defn != null) {
 		putback(rquote);
 		pbstr(p->defn);
 		putback(lquote);
@@ -464,17 +454,15 @@ dodefn (char *name)
  *      hash bucket, it hides a previous definition from
  *      lookup.
  */
-void 
-dopushdef (char *name, char *defn)
-{
+void dopushdef(char* name, char* defn) {
 	ndptr p;
 
-	if (!*name)
+	if(!*name)
 		oops("null definition");
-	if (STREQ(name, defn))
+	if(STREQ(name, defn))
 		oops("%s: recursive definition.", name);
 	p = addent(name);
-	if (!*defn)
+	if(!*defn)
 		p->defn = null;
 	else
 		p->defn = xstrdup(defn);
@@ -486,21 +474,18 @@ dopushdef (char *name, char *defn)
  *      table to stderr. If nothing is specified, the entire
  *      hash table is dumped.
  */
-void 
-dodump (char *argv[], int argc)
-{
-	int n;
+void dodump(char* argv[], int argc) {
+	int   n;
 	ndptr p;
 
-	if (argc > 2) {
-		for (n = 2; n < argc; n++)
-			if ((p = lookup(argv[n])) != nil)
+	if(argc > 2) {
+		for(n = 2; n < argc; n++)
+			if((p = lookup(argv[n])) != nil)
 				fprintf(stderr, dumpfmt, p->name,
 					p->defn);
-	}
-	else {
-		for (n = 0; n < HASHSIZE; n++)
-			for (p = hashtab[n]; p != nil; p = p->nxtptr)
+	} else {
+		for(n = 0; n < HASHSIZE; n++)
+			for(p = hashtab[n]; p != nil; p = p->nxtptr)
 				fprintf(stderr, dumpfmt, p->name,
 					p->defn);
 	}
@@ -509,15 +494,13 @@ dodump (char *argv[], int argc)
 /*
  * doifelse - select one of two alternatives - loop.
  */
-void 
-doifelse (char *argv[], int argc)
-{
+void doifelse(char* argv[], int argc) {
 	cycle {
-		if (STREQ(argv[2], argv[3]))
+		if(STREQ(argv[2], argv[3]))
 			pbstr(argv[4]);
-		else if (argc == 6)
+		else if(argc == 6)
 			pbstr(argv[5]);
-		else if (argc > 6) {
+		else if(argc > 6) {
 			argv += 3;
 			argc -= 3;
 			continue;
@@ -529,17 +512,14 @@ doifelse (char *argv[], int argc)
 /*
  * doinclude - include a given file.
  */
-int 
-doincl (char *ifile)
-{
-	if (ilevel + 1 == MAXINP)
+int doincl(char* ifile) {
+	if(ilevel + 1 == MAXINP)
 		oops("too many include files.");
-	if ((infile[ilevel + 1] = fopen(ifile, "r")) != NULL) {
+	if((infile[ilevel + 1] = fopen(ifile, "r")) != NULL) {
 		ilevel++;
 		bbase[ilevel] = bufbase = bp;
 		return (1);
-	}
-	else
+	} else
 		return (0);
 }
 
@@ -548,19 +528,16 @@ doincl (char *ifile)
  * dopaste - include a given file without any
  *           macro processing.
  */
-int 
-dopaste (char *pfile)
-{
-	FILE *pf;
-	int c;
+int dopaste(char* pfile) {
+	FILE* pf;
+	int   c;
 
-	if ((pf = fopen(pfile, "r")) != NULL) {
-		while ((c = getc(pf)) != EOF)
+	if((pf = fopen(pfile, "r")) != NULL) {
+		while((c = getc(pf)) != EOF)
 			putc(c, active);
-		(void) fclose(pf);
+		(void)fclose(pf);
 		return (1);
-	}
-	else
+	} else
 		return (0);
 }
 #endif
@@ -568,20 +545,16 @@ dopaste (char *pfile)
 /*
  * dochq - change quote characters
  */
-void 
-dochq (char *argv[], int argc)
-{
-	if (argc > 2) {
-		if (*argv[2])
+void dochq(char* argv[], int argc) {
+	if(argc > 2) {
+		if(*argv[2])
 			lquote = *argv[2];
-		if (argc > 3) {
-			if (*argv[3])
+		if(argc > 3) {
+			if(*argv[3])
 				rquote = *argv[3];
-		}
-		else
+		} else
 			rquote = lquote;
-	}
-	else {
+	} else {
 		lquote = LQUOTE;
 		rquote = RQUOTE;
 	}
@@ -590,20 +563,16 @@ dochq (char *argv[], int argc)
 /*
  * dochc - change comment characters
  */
-void 
-dochc (char *argv[], int argc)
-{
-	if (argc > 2) {
-		if (*argv[2])
+void dochc(char* argv[], int argc) {
+	if(argc > 2) {
+		if(*argv[2])
 			scommt = *argv[2];
-		if (argc > 3) {
-			if (*argv[3])
+		if(argc > 3) {
+			if(*argv[3])
 				ecommt = *argv[3];
-		}
-		else
+		} else
 			ecommt = ECOMMT;
-	}
-	else {
+	} else {
 		scommt = SCOMMT;
 		ecommt = ECOMMT;
 	}
@@ -612,14 +581,12 @@ dochc (char *argv[], int argc)
 /*
  * dodivert - divert the output to a temporary file
  */
-void 
-dodiv (int n)
-{
-	if (n < 0 || n >= MAXOUT)
-		n = 0;		       /* bitbucket */
-	if (outfile[n] == NULL) {
+void dodiv(int n) {
+	if(n < 0 || n >= MAXOUT)
+		n = 0; /* bitbucket */
+	if(outfile[n] == NULL) {
 		m4temp[UNIQUE] = n + '0';
-		if ((outfile[n] = fopen(m4temp, "w")) == NULL)
+		if((outfile[n] = fopen(m4temp, "w")) == NULL)
 			oops("%s: cannot divert.", m4temp);
 	}
 	oindex = n;
@@ -630,36 +597,30 @@ dodiv (int n)
  * doundivert - undivert a specified output, or all
  *              other outputs, in numerical order.
  */
-void 
-doundiv (char *argv[], int argc)
-{
+void doundiv(char* argv[], int argc) {
 	int ind;
 	int n;
 
-	if (argc > 2) {
-		for (ind = 2; ind < argc; ind++) {
+	if(argc > 2) {
+		for(ind = 2; ind < argc; ind++) {
 			n = atoi(argv[ind]);
-			if (n > 0 && n < MAXOUT && outfile[n] != NULL)
+			if(n > 0 && n < MAXOUT && outfile[n] != NULL)
 				getdiv(n);
-
 		}
-	}
-	else
-		for (n = 1; n < MAXOUT; n++)
-			if (outfile[n] != NULL)
+	} else
+		for(n = 1; n < MAXOUT; n++)
+			if(outfile[n] != NULL)
 				getdiv(n);
 }
 
 /*
  * dosub - select substring
  */
-void 
-dosub (char *argv[], int argc)
-{
+void dosub(char* argv[], int argc) {
 	char *ap, *fc, *k;
-	int nc;
+	int   nc;
 
-	if (argc < 5)
+	if(argc < 5)
 		nc = MAXTOK;
 	else
 #ifdef EXPR
@@ -667,14 +628,14 @@ dosub (char *argv[], int argc)
 #else
 		nc = atoi(argv[4]);
 #endif
-	ap = argv[2];		       /* target string */
+	ap = argv[2]; /* target string */
 #ifdef EXPR
-	fc = ap + expr(argv[3]);       /* first char */
+	fc = ap + expr(argv[3]); /* first char */
 #else
-	fc = ap + atoi(argv[3]);       /* first char */
+	fc = ap + atoi(argv[3]); /* first char */
 #endif
-	if (fc >= ap && fc < ap + strlen(ap))
-		for (k = fc + min(nc, strlen(fc)) - 1; k >= fc; k--)
+	if(fc >= ap && fc < ap + strlen(ap))
+		for(k = fc + min(nc, strlen(fc)) - 1; k >= fc; k--)
 			putback(*k);
 }
 
@@ -703,51 +664,48 @@ dosub (char *argv[], int argc)
  * about 5 times faster than any algorithm that makes multiple passes over
  * destination string.
  */
-void 
-map (char *dest, char *src, char *from, char *to)
-{
-	char *tmp;
-	char sch, dch;
+void map(char* dest, char* src, char* from, char* to) {
+	char*	    tmp;
+	char	    sch, dch;
 	static char mapvec[128] = {
-		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
-		12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-		24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
-		36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
-		48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
-		60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71,
-		72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
-		84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
-		96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107,
-		108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119,
-		120, 121, 122, 123, 124, 125, 126, 127
-	};
+	    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+	    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+	    24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+	    36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+	    48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+	    60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71,
+	    72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
+	    84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+	    96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107,
+	    108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119,
+	    120, 121, 122, 123, 124, 125, 126, 127};
 
-	if (*src) {
+	if(*src) {
 		tmp = from;
-	/*
-	 * create a mapping between "from" and
-	 * "to"
-	 */
-		while (*from)
-			mapvec[*from++] = (*to) ? *to++ : (char) 0;
+		/*
+		 * create a mapping between "from" and
+		 * "to"
+		 */
+		while(*from)
+			mapvec[*from++] = (*to) ? *to++ : (char)0;
 
-		while (*src) {
+		while(*src) {
 			sch = *src++;
 			dch = mapvec[sch];
-			while (dch != sch) {
+			while(dch != sch) {
 				sch = dch;
 				dch = mapvec[sch];
 			}
-			if (*dest = dch)
+			if(*dest = dch)
 				dest++;
 		}
-	/*
-	 * restore all the changed characters
-	 */
-		while (*tmp) {
+		/*
+		 * restore all the changed characters
+		 */
+		while(*tmp) {
 			mapvec[*tmp] = *tmp;
 			tmp++;
 		}
 	}
-	*dest = (char) 0;
+	*dest = (char)0;
 }

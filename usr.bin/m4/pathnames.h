@@ -37,5 +37,5 @@
  * adjust UNIQUE to point to the wildcard (*) character in the filename.
  */
 
-#define _PATH_DIVNAME	"/tmp/m4.0XXXXXX"	/* unix diversion files */
-#define UNIQUE		8			/* unique char location */
+#define _PATH_DIVNAME "/tmp/m4.0XXXXXX" /* unix diversion files */
+#define UNIQUE	      8			/* unique char location */

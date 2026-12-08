@@ -38,18 +38,16 @@
 #include <string.h>
 #include <unistd.h>
 
-void dofile (void);
-void usage (void);
+void dofile(void);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
-	if (argc < 2)
+int main(int argc, char* argv[]) {
+	if(argc < 2)
 		usage();
 
-	if (isatty(STDOUT_FILENO))
+	if(isatty(STDOUT_FILENO))
 		dofile();
-	if (isatty(STDERR_FILENO) && dup2(STDOUT_FILENO, STDERR_FILENO) == -1) {
+	if(isatty(STDERR_FILENO) && dup2(STDOUT_FILENO, STDERR_FILENO) == -1) {
 		/* may have just closed stderr */
 		(void)fprintf(stdin, "nohup: %s\n", strerror(errno));
 		exit(1);
@@ -60,42 +58,39 @@ main (int argc, char *argv[])
 
 	execvp(argv[1], &argv[1]);
 	(void)fprintf(stderr,
-	    "nohup: %s: %s\n", argv[1], strerror(errno));
+		      "nohup: %s: %s\n", argv[1], strerror(errno));
 	exit(1);
 }
 
-void 
-dofile (void)
-{
-	int fd;
+void dofile(void) {
+	int   fd;
 	char *p, path[MAXPATHLEN];
 
-#define	FILENAME	"nohup.out"
+#define FILENAME "nohup.out"
 	p = FILENAME;
-	if ((fd = open(p, O_RDWR|O_CREAT, S_IRUSR | S_IWUSR)) >= 0)
+	if((fd = open(p, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)) >= 0)
 		goto dupit;
-	if (p = getenv("HOME")) {
+	if(p = getenv("HOME")) {
 		(void)strcpy(path, p);
 		(void)strcat(path, "/");
 		(void)strcat(path, FILENAME);
-		if ((fd = open(p = path,
-		    O_RDWR|O_CREAT, S_IRUSR | S_IWUSR)) >= 0)
+		if((fd = open(p = path,
+			      O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)) >= 0)
 			goto dupit;
 	}
 	(void)fprintf(stderr, "nohup: can't open a nohup.out file.\n");
 	exit(1);
 
-dupit:	(void)lseek(fd, (off_t)0, SEEK_END);
-	if (dup2(fd, STDOUT_FILENO) == -1) {
+dupit:
+	(void)lseek(fd, (off_t)0, SEEK_END);
+	if(dup2(fd, STDOUT_FILENO) == -1) {
 		(void)fprintf(stderr, "nohup: %s\n", strerror(errno));
 		exit(1);
 	}
 	(void)fprintf(stderr, "sending output to %s\n", p);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr, "usage: nohup command\n");
 	exit(1);
 }

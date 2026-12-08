@@ -44,11 +44,9 @@
 #include "stdd.h"
 #include "extern.h"
 
-int 
-hash (char *name)
-{
+int hash(char* name) {
 	unsigned long h = 0;
-	while (*name)
+	while(*name)
 		h = (h << 5) + h + *name++;
 	return (h % HASHSIZE);
 }
@@ -56,13 +54,11 @@ hash (char *name)
 /*
  * find name in the hash table
  */
-ndptr 
-lookup(char *name)
-{
+ndptr lookup(char* name) {
 	ndptr p;
 
-	for (p = hashtab[hash(name)]; p != nil; p = p->nxtptr)
-		if (STREQ(name, p->name))
+	for(p = hashtab[hash(name)]; p != nil; p = p->nxtptr)
+		if(STREQ(name, p->name))
 			break;
 	return (p);
 }
@@ -71,59 +67,52 @@ lookup(char *name)
  * hash and create an entry in the hash table.
  * The new entry is added in front of a hash bucket.
  */
-ndptr 
-addent(char *name)
-{
-	int h;
+ndptr addent(char* name) {
+	int   h;
 	ndptr p;
 
-	h = hash(name);
-	p = (ndptr) xalloc(sizeof(struct ndblock));
-	p->nxtptr = hashtab[h];
+	h	   = hash(name);
+	p	   = (ndptr)xalloc(sizeof(struct ndblock));
+	p->nxtptr  = hashtab[h];
 	hashtab[h] = p;
-	p->name = xstrdup(name);
+	p->name	   = xstrdup(name);
 	return p;
 }
 
 static void
-freent(ndptr p)
-{
-	if (!(p->type & STATIC)) {
-		free((char *) p->name);
-		if (p->defn != null)
-			free((char *) p->defn);
+freent(ndptr p) {
+	if(!(p->type & STATIC)) {
+		free((char*)p->name);
+		if(p->defn != null)
+			free((char*)p->defn);
 	}
-	free((char *) p);
+	free((char*)p);
 }
 
 /*
  * remove an entry from the hashtable
  */
-void 
-remhash (char *name, int all)
-{
-	int h;
+void remhash(char* name, int all) {
+	int   h;
 	ndptr xp, tp, mp;
 
-	h = hash(name);
+	h  = hash(name);
 	mp = hashtab[h];
 	tp = nil;
-	while (mp != nil) {
-		if (STREQ(mp->name, name)) {
+	while(mp != nil) {
+		if(STREQ(mp->name, name)) {
 			mp = mp->nxtptr;
-			if (tp == nil) {
+			if(tp == nil) {
 				freent(hashtab[h]);
 				hashtab[h] = mp;
-			}
-			else {
-				xp = tp->nxtptr;
+			} else {
+				xp	   = tp->nxtptr;
 				tp->nxtptr = mp;
 				freent(xp);
 			}
-			if (!all)
+			if(!all)
 				break;
-		}
-		else {
+		} else {
 			tp = mp;
 			mp = mp->nxtptr;
 		}

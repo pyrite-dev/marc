@@ -38,19 +38,17 @@
 #include <ctype.h>
 
 u_long tlinect, twordct, tcharct;
-int doline, doword, dochar;
+int    doline, doword, dochar;
 
-void cnt (char *);
-void err (const char *, ...);
-void usage (void);
+void cnt(char*);
+void err(const char*, ...);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	int ch;
 	int total;
 
-	while ((ch = getopt(argc, argv, "lwc")) != EOF)
+	while((ch = getopt(argc, argv, "lwc")) != EOF)
 		switch((char)ch) {
 		case 'l':
 			doline = 1;
@@ -69,67 +67,65 @@ main (int argc, char *argv[])
 	argc -= optind;
 
 	/* Wc's flags are on by default. */
-	if (doline + doword + dochar == 0)
+	if(doline + doword + dochar == 0)
 		doline = doword = dochar = 1;
 
 	total = 0;
-	if (!*argv) {
+	if(!*argv) {
 		cnt(NULL);
 		(void)printf("\n");
-	}
-	else do {
-		cnt(*argv);
-		(void)printf(" %s\n", *argv);
-		++total;
-	} while(*++argv);
+	} else
+		do {
+			cnt(*argv);
+			(void)printf(" %s\n", *argv);
+			++total;
+		} while(*++argv);
 
-	if (total > 1) {
-		if (doline)
+	if(total > 1) {
+		if(doline)
 			(void)printf(" %7ld", tlinect);
-		if (doword)
+		if(doword)
 			(void)printf(" %7ld", twordct);
-		if (dochar)
+		if(dochar)
 			(void)printf(" %7ld", tcharct);
 		(void)printf(" total\n");
 	}
 	exit(0);
 }
 
-void 
-cnt (char *file)
-{
-	u_char *p;
-	short gotsp;
-	int ch, len;
-	u_long linect, wordct, charct;
+void cnt(char* file) {
+	u_char*	    p;
+	short	    gotsp;
+	int	    ch, len;
+	u_long	    linect, wordct, charct;
 	struct stat sb;
-	int fd;
-	u_char buf[MAXBSIZE];
+	int	    fd;
+	u_char	    buf[MAXBSIZE];
 
-	fd = STDIN_FILENO;
+	fd     = STDIN_FILENO;
 	linect = wordct = charct = 0;
-	if (file) {
-		if ((fd = open(file, O_RDONLY, 0)) < 0)
+	if(file) {
+		if((fd = open(file, O_RDONLY, 0)) < 0)
 			err("%s: %s", file, strerror(errno));
-		if (doword)
+		if(doword)
 			goto word;
 		/*
 		 * Line counting is split out because it's a lot faster to get
 		 * lines than to get words, since the word count requires some
 		 * logic.
 		 */
-		if (doline) {
-			while (len = read(fd, buf, MAXBSIZE)) {
-				if (len == -1)
+		if(doline) {
+			while(len = read(fd, buf, MAXBSIZE)) {
+				if(len == -1)
 					err("%s: %s", file, strerror(errno));
 				charct += len;
-				for (p = buf; len--; ++p)
-					if (*p == '\n')
+				for(p = buf; len--; ++p)
+					if(*p == '\n')
 						++linect;
 			}
 			tlinect += linect;
 			(void)printf(" %7lu", linect);
-			if (dochar) {
+			if(dochar) {
 				tcharct += charct;
 				(void)printf(" %7lu", charct);
 			}
@@ -140,10 +136,10 @@ cnt (char *file)
 		 * If all we need is the number of characters and it's a
 		 * regular or linked file, just stat the puppy.
 		 */
-		if (dochar) {
-			if (fstat(fd, &sb))
+		if(dochar) {
+			if(fstat(fd, &sb))
 				err("%s: %s", file, strerror(errno));
-			if (S_ISREG(sb.st_mode)) {
+			if(S_ISREG(sb.st_mode)) {
 				(void)printf(" %7qu", sb.st_size);
 				tcharct += sb.st_size;
 				(void)close(fd);
@@ -153,8 +149,9 @@ cnt (char *file)
 	}
 
 	/* Do it the hard way... */
-word:	for (gotsp = 1; len = read(fd, buf, MAXBSIZE);) {
-		if (len == -1)
+word:
+	for(gotsp = 1; len = read(fd, buf, MAXBSIZE);) {
+		if(len == -1)
 			err("%s: %s", file, strerror(errno));
 		/*
 		 * This loses in the presence of multi-byte characters.
@@ -162,36 +159,34 @@ word:	for (gotsp = 1; len = read(fd, buf, MAXBSIZE);) {
 		 * character while knowing how many bytes it consumed.
 		 */
 		charct += len;
-		for (p = buf; len--;) {
+		for(p = buf; len--;) {
 			ch = *p++;
-			if (ch == '\n')
+			if(ch == '\n')
 				++linect;
-			if (isspace(ch))
+			if(isspace(ch))
 				gotsp = 1;
-			else if (gotsp) {
+			else if(gotsp) {
 				gotsp = 0;
 				++wordct;
 			}
 		}
 	}
-	if (doline) {
+	if(doline) {
 		tlinect += linect;
 		(void)printf(" %7lu", linect);
 	}
-	if (doword) {
+	if(doword) {
 		twordct += wordct;
 		(void)printf(" %7lu", wordct);
 	}
-	if (dochar) {
+	if(dochar) {
 		tcharct += charct;
 		(void)printf(" %7lu", charct);
 	}
 	(void)close(fd);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr, "usage: wc [-clw] [files]\n");
 	exit(1);
 }
@@ -204,11 +199,10 @@ usage (void)
 
 void
 #if __STDC__
-err(const char *fmt, ...)
+err(const char* fmt, ...)
 #else
-err(fmt, va_alist)
-	char *fmt;
-        va_dcl
+    err(fmt, va_alist) char* fmt;
+va_dcl
 #endif
 {
 	va_list ap;
