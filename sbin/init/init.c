@@ -5,6 +5,7 @@
 #include <time.h>
 #include <signal.h>
 #include <unistd.h>
+#include <ttyent.h>
 
 #include <sys/wait.h>
 
@@ -135,6 +136,13 @@ state_func_t runcom(void){
 }
 
 state_func_t read_ttys(void){
+	struct ttyent* ent;
+
+	setttyent();
+	while((ent = getttyent()) != NULL){
+	}
+	endttyent();
+
 	return (state_func_t)multi_user;
 }
 
