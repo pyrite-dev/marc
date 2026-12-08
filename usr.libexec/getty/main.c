@@ -30,6 +30,7 @@
 #include <sys/param.h>
 #include <sys/stat.h>
 #include <sys/resource.h>
+#include <sys/utsname.h>
 
 #include <ctype.h>
 #include <ctype.h>
@@ -152,6 +153,8 @@ char partab[] = {
 
 jmp_buf timeout;
 
+struct utsname uts;
+
 static void
 dingdong(int signo) {
 
@@ -208,6 +211,8 @@ int main(int argc, char* argv[]) {
 	limit.rlim_max = RLIM_INFINITY;
 	limit.rlim_cur = GETTY_TIMEOUT;
 	(void)setrlimit(RLIMIT_CPU, &limit);
+
+	uname(&uts);
 
 	/*
 	 * The following is a work around for vhangup interactions
@@ -531,6 +536,14 @@ putf(char* cp) {
 
 		case 'h':
 			xputs(editedhost);
+			break;
+
+		case 'm':
+			xputs(uts.machine);
+			break;
+
+		case 's':
+			xputs(uts.sysname);
 			break;
 
 		case 'd':
