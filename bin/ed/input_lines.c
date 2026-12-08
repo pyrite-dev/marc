@@ -54,10 +54,10 @@ long input_lines(FILE* fp, int* errnum) {
 	long  l_nn   = 0;
 	int   l_ss   = ss;
 	char* l_text = text;
-	LINE *	       l_temp_line, *l_temp1;
-	long	       l_ttl	= 0;
-	int	       l_nn_max = nn_max, l_jmp_flag;
-	char*	       l_text2;
+	LINE *l_temp_line, *l_temp1;
+	long  l_ttl    = 0;
+	int   l_nn_max = nn_max, l_jmp_flag;
+	char* l_text2;
 
 	if(End_default)
 		Start = current;

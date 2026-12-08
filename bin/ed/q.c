@@ -53,7 +53,7 @@
  */
 void q(FILE* inputt, int* errnum) {
 	int l_ss = ss;
-	int	     l_which; /* Which is it? 'q' or 'Q'. */
+	int l_which; /* Which is it? 'q' or 'Q'. */
 
 	sigspecial  = 1; /* yes, 1, because we want to ensure it's on */
 	sigspecial2 = 0;

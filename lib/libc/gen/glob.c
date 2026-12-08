@@ -512,9 +512,9 @@ glob2(Char* pathbuf, Char* pathend, Char* pattern, glob_t* pglob) {
 static int
 glob3(Char* pathbuf, Char* pathend, Char* pattern, Char* restpattern, glob_t* pglob) {
 	struct dirent* dp;
-	DIR*			dirp;
-	int			err;
-	char			buf[MAXPATHLEN];
+	DIR*	       dirp;
+	int	       err;
+	char	       buf[MAXPATHLEN];
 
 	/*
 	 * The readdirfunc declaration can't be prototyped, because it is
@@ -547,7 +547,7 @@ glob3(Char* pathbuf, Char* pathend, Char* pattern, Char* restpattern, glob_t* pg
 		readdirfunc = readdir;
 	while((dp = (*readdirfunc)(dirp))) {
 		u_char* sc;
-		Char*	 dc;
+		Char*	dc;
 
 		/* Initial DOT must be matched literally. */
 		if(dp->d_name[0] == DOT && *pattern != DOT)
@@ -587,11 +587,11 @@ glob3(Char* pathbuf, Char* pathend, Char* pattern, Char* restpattern, glob_t* pg
  */
 static int
 globextend(const Char* path, glob_t* pglob) {
-	char** pathv;
-	int	i;
-	u_int		newsize;
-	char*		copy;
-	const Char*	p;
+	char**	    pathv;
+	int	    i;
+	u_int	    newsize;
+	char*	    copy;
+	const Char* p;
 
 	newsize = sizeof(*pathv) * (2 + pglob->gl_pathc + pglob->gl_offs);
 	pathv	= pglob->gl_pathv ? realloc((char*)pglob->gl_pathv, newsize) : malloc(newsize);
@@ -667,7 +667,7 @@ match(Char* name, Char* pat, Char* patend) {
 
 /* Free allocated data belonging to a glob_t structure. */
 void globfree(glob_t* pglob) {
-	int	i;
+	int    i;
 	char** pp;
 
 	if(pglob->gl_pathv != NULL) {
