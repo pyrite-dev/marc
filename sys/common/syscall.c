@@ -207,6 +207,7 @@ int sys_uname(struct utsname* buf) {
 	PRINT(tmp.release, os_version);
 	PRINT(tmp.version, os_version);
 	PRINT(tmp.machine, os_machine);
+	PRINT(tmp.copyright, os_copyright);
 
 	copyout(buf, &tmp, sizeof(tmp));
 

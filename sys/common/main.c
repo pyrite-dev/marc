@@ -14,6 +14,14 @@
 
 #include <unistd.h>
 
+static char copyright[256]; /* FIXME: not so safe */
+
+const char* os_copyright =
+    "Copyright (c) 2026 Pyrite development team.\n"
+    "Copyright (c) 1993-2004 Sun Microsystems, Inc.\n"
+    "Copyright (c) 1980-1995 The Regents of the University of California.\n"
+    "All rights reserved.\n";
+
 static void proc_main(void* arg) {
 	char* init_argv[] = {"/sbin/init", NULL};
 	execve(init_argv[0], init_argv, NULL);
@@ -21,6 +29,7 @@ static void proc_main(void* arg) {
 
 void kmain(void) {
 	intr_flags_t flags;
+	int	     i, n = 0;
 
 	machdep_init();
 	intr_init();
@@ -28,14 +37,15 @@ void kmain(void) {
 	sched_init();
 	cons_init();
 
+	for(i = 0; os_copyright[i] != 0; i++) {
+		if(os_copyright[i] == '\n') copyright[n++] = '\r';
+		copyright[n++] = os_copyright[i];
+	}
+
 	kprintf("Marc/%s %s (%s): %s\r\n", os_machine, os_version, os_ident, os_date);
 	kprintf("Available memory = %ld KB\r\n", (long)kmem_avail / 1024);
 	kprintf("\r\n");
-	kprintf("Copyright (c) 2026 Pyrite development team.\r\n");
-	kprintf("Copyright (c) 1993-2004 Sun Microsystems, Inc.\r\n");
-	kprintf("Copyright (c) 1980-1995 The Regents of the University of California.\r\n");
-	kprintf("All rights reserved.\r\n");
-	kprintf("\n");
+	kprintf("%s\r\n", copyright);
 
 	device_init();
 
