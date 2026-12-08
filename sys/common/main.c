@@ -44,7 +44,7 @@ void kmain(void) {
 	}
 
 	kprintf("Marc/%s %s (%s): %s\r\n", os_machine, os_version, os_ident, os_date);
-	kprintf("Available memory = %ld KB\r\n", (long)kmem_avail / 1024);
+	kprintf("Available memory = %lu KB\r\n", (unsigned long)kmem_avail / 1024);
 	kprintf("\r\n");
 	kprintf("%s\r\n", copyright);
 
