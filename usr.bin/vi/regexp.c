@@ -392,7 +392,7 @@ regcomp(char* exp) {
 	checkmem();
 
 	/* compile it */
-	build	       = &re->program[1 + 32 * class_cnt];
+	build	       = (char*)&re->program[1 + 32 * class_cnt];
 	re->program[0] = class_cnt;
 	for(token = 0; token < NSUBEXP; token++) {
 		re->startp[token] = re->endp[token] = (char*)0;
@@ -406,9 +406,9 @@ regcomp(char* exp) {
 	start_cnt  = 1;
 	end_sp	   = 0;
 	retext	   = exp;
-	for(token = M_START(0), peek = gettoken(&exp, re);
+	for(token = M_START(0), peek = gettoken(&exp, (regexp*)re);
 	    token;
-	    token = peek, peek = gettoken(&exp, re)) {
+	    token = peek, peek = gettoken(&exp, (regexp*)re)) {
 		/* special processing for the closure operator */
 		if(IS_CLOSURE(peek)) {
 			/* detect misuse of closure operator */
@@ -422,18 +422,18 @@ regcomp(char* exp) {
 			/* if \{ \} then read the range */
 			if(peek == M_RANGE) {
 				from = 0;
-				for(digit = gettoken(&exp, re);
+				for(digit = gettoken(&exp, (regexp*)re);
 				    !IS_META(digit) && isdigit(digit);
-				    digit = gettoken(&exp, re)) {
+				    digit = gettoken(&exp, (regexp*)re)) {
 					from = from * 10 + digit - '0';
 				}
 				if(digit == '}') {
 					to = from;
 				} else if(digit == ',') {
 					to = 0;
-					for(digit = gettoken(&exp, re);
+					for(digit = gettoken(&exp, (regexp*)re);
 					    !IS_META(digit) && isdigit(digit);
-					    digit = gettoken(&exp, re)) {
+					    digit = gettoken(&exp, (regexp*)re)) {
 						to = to * 10 + digit - '0';
 					}
 					if(to == 0) {
@@ -468,7 +468,7 @@ regcomp(char* exp) {
 			needfirst = 0;
 
 			/* we used "peek" -- need to refill it */
-			peek = gettoken(&exp, re);
+			peek = gettoken(&exp, (regexp*)re);
 			if(IS_CLOSURE(peek)) {
 				FAIL("* or \\+ or \\? doubled up");
 			}

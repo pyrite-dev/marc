@@ -64,6 +64,8 @@ copy:
 	cp -rf etc compile/etc
 	rm -rf compile/usr/share
 	cp -rf usr.share compile/usr/share
+	cp lib/linker.ld $(ROOT)/lib/
+	if [ "x$(RELOC)" = "x-r" ]; then cp lib/linker.reloc.ld $(ROOT)/lib/linker.ld ; fi
 
 format:
 	clang-format --verbose -i `find sys lib include bin usr.bin sbin usr.sbin usr.libexec -name "*.c" -or -name "*.h"`
