@@ -1,0 +1,2 @@
+$(ROOT)/usr/bin/ex $(ROOT)/usr/bin/view: $(ROOT)/usr/bin/vi
+	cp $(ROOT)/usr/bin/vi $@
