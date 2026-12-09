@@ -8,6 +8,8 @@
 #include <sys/ioctl.h>
 #include <sys/fcntl.h>
 #include <sys/unistd.h>
+#include <sys/sched.h>
+#include <sys/time.h>
 
 #include <string.h>
 
@@ -196,14 +198,16 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 	unsigned char	  c;
 	size_t		  initial, limit, minimum;
 	unsigned int	  record_length;
+	unsigned long	  deadline;
 	int		  st, canonical, vmin, vtime;
-	int		  bg;
+	int		  bg, timed;
 
 	bg = tty_background(tty, SIGTTIN);
 	if(bg > 0) return EINTR;
 	if(bg < 0) return EIO;
 
 	st	= 0;
+	timed	= 0;
 	initial = uio->uio_resid;
 
 	mutex_lock(&tty->read_mutex);
@@ -222,26 +226,32 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 			vmin  = tty->termios.c_cc[VMIN];
 			vtime = tty->termios.c_cc[VTIME];
 
-			if(vtime != 0) {
-				spinlock_unlock_irqrestore(&tty->lock, irq);
-				st = EOPNOTSUPP;
-				break;
-			}
-
 			minimum = (size_t)vmin;
 			if(minimum > uio->uio_resid) minimum = uio->uio_resid;
 		}
 
-		while(canonical ? tty->canrecq.count == 0 : q->count < minimum) {
+		while(canonical ? tty->canrecq.count == 0 : q->count < minimum || (minimum == 0 && vtime != 0 && q->count == 0)) {
 			if((flags & O_NONBLOCK) && (canonical ? tty->canrecq.count == 0 : q->count == 0)) {
 				spinlock_unlock_irqrestore(&tty->lock, irq);
 				st = EWOULDBLOCK;
 				goto done;
 			}
 
-			if((flags & O_NONBLOCK) || (!canonical && minimum == 0)) break;
+			if((flags & O_NONBLOCK) || (!canonical && minimum == 0 && vtime == 0)) break;
+
+			timed = !canonical && vtime != 0 && (vmin == 0 || q->count != 0 || uio->uio_resid != initial);
+
+			if(timed) {
+				deadline = ticks + ticktime((unsigned int)vtime * 100);
+				sched_timeout_arm(deadline);
+			}
 
 			waiter_sleep(&tty->rwait, &tty->lock, irq);
+
+			if(timed) {
+				sched_timeout_disarm();
+				waiter_unsleep(&tty->rwait);
+			}
 
 			if(signal_pending_eintr(proc_current())) {
 				spinlock_unlock_irqrestore(&tty->lock, irq);
@@ -256,17 +266,14 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 				vmin  = tty->termios.c_cc[VMIN];
 				vtime = tty->termios.c_cc[VTIME];
 
-				if(vtime != 0) {
-					spinlock_unlock_irqrestore(&tty->lock, irq);
-					st = EOPNOTSUPP;
-					goto done;
-				}
-
 				minimum = (size_t)vmin;
 				if(minimum > uio->uio_resid) minimum = uio->uio_resid;
 			} else {
 				minimum = 0;
 			}
+
+			/* VTIME expired */
+			if(timed && (long)(ticks - deadline) >= 0 && q->count < (minimum != 0 ? minimum : 1)) break;
 		}
 
 		if(canonical) {
