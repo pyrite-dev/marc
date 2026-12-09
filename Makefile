@@ -41,6 +41,9 @@ depend:
 	mkdir -p $(ROOT)/usr/sbin
 	mkdir -p $(ROOT)/usr/games
 	mkdir -p $(ROOT)/usr/libexec
+	mkdir -p $(ROOT)/var/run
+	mkdir -p $(ROOT)/var/log
+	mkdir -p $(ROOT)/var/mail
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
 	for i in kernel libc libm libterm libcurses libutil csu floppy hdd cdrom include; do \
