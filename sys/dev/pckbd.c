@@ -43,8 +43,16 @@ struct pckbd_state {
 	unsigned int shift;
 	unsigned int ctrl;
 	unsigned int alt;
+	unsigned int lshift;
+	unsigned int rshift;
+	unsigned int lctrl;
+	unsigned int rctrl;
+	unsigned int lalt;
+	unsigned int ralt;
 	unsigned int caps;
+	unsigned int caps_down;
 	unsigned int num;
+	unsigned int num_down;
 	unsigned int extended;
 	unsigned int e1;
 
@@ -366,11 +374,20 @@ static void pckbd_character(struct pckbd_softc* softc, int c) {
 	tty_input(tty, (unsigned char)c, 0);
 }
 
-static void pckbd_modifier(unsigned int* state, int released) {
+static void pckbd_modifier_key(struct pckbd_softc* softc, unsigned int* key, int released) {
+	*key = released ? 0 : 1;
+
+	softc->state.shift = softc->state.lshift || softc->state.rshift;
+	softc->state.ctrl  = softc->state.lctrl || softc->state.rctrl;
+	softc->state.alt   = softc->state.lalt || softc->state.ralt;
+}
+
+static void pckbd_toggle(unsigned int* lock, unsigned int* down, int released) {
 	if(released) {
-		if(*state != 0) (*state)--;
-	} else {
-		(*state)++;
+		*down = 0;
+	} else if(!*down) {
+		*down = 1;
+		*lock ^= 1;
 	}
 }
 
@@ -593,26 +610,31 @@ static void pckbd_input_set1(struct pckbd_softc* softc, unsigned char data) {
 static void pckbd_key(struct pckbd_softc* softc, int code, int extended, int released) {
 	switch(code) {
 	case 0x2a: /* Left Shift */
+		if(extended) return;
+
+		pckbd_modifier_key(softc, &softc->state.lshift, released);
+		return;
+
 	case 0x36: /* Right Shift (E0 2A/36 are the fake shifts of Print Screen) */
 		if(extended) return;
 
-		pckbd_modifier(&softc->state.shift, released);
+		pckbd_modifier_key(softc, &softc->state.rshift, released);
 		return;
 
-	case 0x1d: /* Left/Right Control */
-		pckbd_modifier(&softc->state.ctrl, released);
+	case 0x1d: /* Control */
+		pckbd_modifier_key(softc, extended ? &softc->state.rctrl : &softc->state.lctrl, released);
 		return;
 
-	case 0x38: /* Left/Right Alt */
-		pckbd_modifier(&softc->state.alt, released);
+	case 0x38: /* Alt */
+		pckbd_modifier_key(softc, extended ? &softc->state.ralt : &softc->state.lalt, released);
 		return;
 
 	case 0x3a: /* Caps Lock */
-		if(!released) softc->state.caps ^= 1;
+		pckbd_toggle(&softc->state.caps, &softc->state.caps_down, released);
 		return;
 
 	case 0x45: /* Num Lock */
-		if(!released) softc->state.num ^= 1;
+		pckbd_toggle(&softc->state.num, &softc->state.num_down, released);
 		return;
 
 	case 0x46: /* Scroll Lock */
@@ -736,22 +758,22 @@ static void pckbd_input_set2(struct pckbd_softc* softc, unsigned char data) {
 
 	switch(data) {
 	case 0x11: /* Left Alt */
-		pckbd_modifier(&softc->state.alt, released);
+		pckbd_modifier_key(softc, &softc->state.lalt, released);
 		return;
 	case 0x12: /* Left Shift */
-		pckbd_modifier(&softc->state.shift, released);
+		pckbd_modifier_key(softc, &softc->state.lshift, released);
 		return;
 	case 0x14: /* Left Ctrl */
-		pckbd_modifier(&softc->state.ctrl, released);
+		pckbd_modifier_key(softc, &softc->state.lctrl, released);
 		return;
 	case 0x58: /* Caps Lock */
-		if(!released) softc->state.caps ^= 1;
+		pckbd_toggle(&softc->state.caps, &softc->state.caps_down, released);
 		return;
 	case 0x59: /* Right Shift */
-		pckbd_modifier(&softc->state.shift, released);
+		pckbd_modifier_key(softc, &softc->state.rshift, released);
 		return;
 	case 0x77: /* Num Lock */
-		if(!released) softc->state.num ^= 1;
+		pckbd_toggle(&softc->state.num, &softc->state.num_down, released);
 		return;
 	case 0x7e: /* Scroll Lock */
 		return;

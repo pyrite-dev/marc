@@ -294,8 +294,8 @@ int	wstandout(WINDOW*);
 int	vwprintw(WINDOW*, const char*, va_list);
 
 /* Private functions that are needed for user programs prototypes. */
-void __cputchar(int);
-int  __waddbytes(WINDOW*, const char*, int, int);
+int __cputchar(int);
+int __waddbytes(WINDOW*, const char*, int, int);
 
 /* Private functions. */
 #ifdef _CURSES_PRIVATE

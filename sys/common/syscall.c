@@ -14,6 +14,7 @@
 
 #include <stdio.h>
 #include <stddef.h>
+#include <string.h>
 
 char os_hostname[MAXHOSTNAMELEN];
 

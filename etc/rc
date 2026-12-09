@@ -1,2 +1,4 @@
 #!/bin/sh
 /bin/hostname -s marc
+
+TERM=vt220 /bin/sh

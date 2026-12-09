@@ -43,8 +43,8 @@ void machdep_init(void) {
 			void*			 me  = (void*)mod->mod_end;
 
 			if(me > ms) {
-				unsigned int s  = (unsigned int)start;
-				unsigned int e  = (unsigned int)end;
+				unsigned int s	= (unsigned int)start;
+				unsigned int e	= (unsigned int)end;
 				unsigned int hi = (unsigned int)me;
 				unsigned int lo = (unsigned int)ms;
 

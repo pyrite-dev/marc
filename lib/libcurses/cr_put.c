@@ -46,7 +46,7 @@ int mvcur(int ly, int lx, int y, int x) {
 
 static void fgoto(int);
 static int  plod(int, int);
-static void plodput(int);
+static int  plodput(int);
 static int  tabcol(int, int);
 
 static int outcol, outline, destcol, destline;
@@ -166,7 +166,7 @@ fgoto(int in_refresh) {
 
 static int plodcnt, plodflg;
 
-static void
+static int
 plodput(int c) {
 	if(plodflg)
 		--plodcnt;

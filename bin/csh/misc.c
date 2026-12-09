@@ -79,11 +79,7 @@ blkend(Char** up) {
 	return (up);
 }
 
-void
-    blkpr(fp, av)
-	FILE* fp;
-Char** av;
-{
+void blkpr(FILE* fp, Char** av) {
 
 	for(; *av; av++) {
 		(void)fprintf(fp, "%s", vis_str(*av));
