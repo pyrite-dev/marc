@@ -130,6 +130,8 @@ out:
 }
 
 static int atapi_present(bus_space_t* space, unsigned int drive) {
+	unsigned int i;
+
 	bus_space_write8(space, WD_DHR, (drive ? WD_DH_SLAVE : WD_DH_MASTER) | ATAPI_DH_ALWAYS);
 
 	if(bus_space_read8(space, WD_SR) == 0xff) return 0;
@@ -139,7 +141,10 @@ static int atapi_present(bus_space_t* space, unsigned int drive) {
 	if(bus_space_read8(space, WD_SCR) != 0x55) return 0;
 	if(bus_space_read8(space, WD_LBALR) != 0xaa) return 0;
 
-	if(wait_bsy(space) != 0) return 0;
+	for(i = 0; i < 100000; i++) {
+		if(!(bus_space_read8(space, WD_SR) & WD_S_BSY)) break;
+	}
+	if(i == 100000) return 0;
 
 	if(bus_space_read8(space, WD_LBAMR) != ATAPI_SIG_MID) return 0;
 	if(bus_space_read8(space, WD_LBAHR) != ATAPI_SIG_HIGH) return 0;

@@ -211,6 +211,11 @@ foreach my $option (sort { $a cmp $b } keys(%options)){
 	}
 	print(MKCFG "\n");
 }
+if(grep(/^EXEC_ELF_REL$/, keys(%options))){
+	print(MKCFG "RELOC = -r\n");
+}else{
+	print(MKCFG "RELOC = --emit-relocs\n");
+}
 close(MKCFG);
 
 open(FILES, ">", "compile/usr/obj/files.kernel");
