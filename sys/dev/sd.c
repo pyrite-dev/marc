@@ -20,27 +20,42 @@ struct sd_softc {
 
 #define SD_MAX_SECTOR 0x200000
 
-static int sd_transfer(struct disk* disk, unsigned int sector, void* data, int read) {
+static int sd_transfer_many(struct disk* disk, unsigned int sector, void* data, unsigned int count, int read) {
 	struct sd_softc* softc = disk->device->softc;
-	unsigned char	 cdb[6];
-	int		 status;
 
+	if(count == 0) return 0;
 	if(sector >= softc->nsectors || sector >= SD_MAX_SECTOR) return -1;
+	if(count > softc->nsectors - sector) return -1;
 
-	cdb[0] = read ? SCSI_OP_READ6 : SCSI_OP_WRITE6;
-	cdb[1] = ((softc->lun & 7) << 5) | ((sector >> 16) & 0x1f);
-	cdb[2] = (sector >> 8) & 0xff;
-	cdb[3] = (sector >> 0) & 0xff;
-	cdb[4] = 1;
-	cdb[5] = 0;
+	while(count != 0) {
+		unsigned int  n = count > 32 ? 32 : count;
+		unsigned char cdb[6];
+		int	      status;
 
-	status = scsibus_exec(softc->bus, softc->target, softc->lun, cdb, sizeof(cdb), data, 512, read);
+		cdb[0] = read ? SCSI_OP_READ6 : SCSI_OP_WRITE6;
+		cdb[1] = ((softc->lun & 7) << 5) | ((sector >> 16) & 0x1f);
+		cdb[2] = (sector >> 8) & 0xff;
+		cdb[3] = (sector >> 0) & 0xff;
+		cdb[4] = n & 0xff; /* zero means 256 blocks */
+		cdb[5] = 0;
 
-	return status == SCSI_STATUS_GOOD ? 0 : -1;
+		status = scsibus_exec(softc->bus, softc->target, softc->lun, cdb, sizeof(cdb), data, n * 512, read);
+		if(status != SCSI_STATUS_GOOD) return -1;
+
+		sector += n;
+		data = (unsigned char*)data + n * 512;
+		count -= n;
+	}
+	return 0;
+}
+
+static int sd_transfer(struct disk* disk, unsigned int sector, void* data, int read) {
+	return sd_transfer_many(disk, sector, data, 1, read);
 }
 
 static const struct disk_ops sd_disk_ops = {
-    sd_transfer};
+    sd_transfer,
+    sd_transfer_many};
 
 static char* sd_copy_field(char* dst, const unsigned char* src, int len) {
 	char* start = dst;

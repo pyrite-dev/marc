@@ -376,6 +376,8 @@ void sched_sleep_until(unsigned long deadline) {
 void sched_tick(void) {
 	thread_t* thread;
 
+	ticks++;
+
 	timeout_check();
 	proc_alarm_check();
 

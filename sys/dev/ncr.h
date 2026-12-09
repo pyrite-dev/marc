@@ -13,6 +13,7 @@
 
 /* MODE */
 #define NCR_MODE_ARB (1 << 0)
+#define NCR_MODE_DMA (1 << 1)
 
 /* TCR */
 #define NCR_TCR_IO  (1 << 0)
@@ -36,6 +37,9 @@
 #define NCR_CSR_CD  (1 << 3)
 #define NCR_CSR_IO  (1 << 2)
 #define NCR_CSR_SEL (1 << 1)
+
+/* BSR */
+#define NCR_BSR_DRQ (1 << 6)
 
 /* Phases */
 #define NCR_PHASE(csr)	     ((csr) & (NCR_CSR_MSG | NCR_CSR_CD | NCR_CSR_IO))

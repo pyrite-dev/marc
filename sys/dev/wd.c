@@ -21,6 +21,8 @@ struct wd_softc {
 	int drive;
 };
 
+#define WD_MAX_SECTORS 32
+
 static int wait_drq(bus_space_t* space) {
 	unsigned long limit = ticktime(100);
 	unsigned long start = ticks;
@@ -53,59 +55,76 @@ static int wait_bsy(bus_space_t* space) {
 	}
 }
 
-static int wd_transfer(struct disk* disk, unsigned int sector, void* data_, int read) {
+static int wd_transfer_many(struct disk* disk, unsigned int sector, void* data_, unsigned int count, int read) {
 	struct wd_softc* softc = disk->device->softc;
 	unsigned char*	 data  = data_;
-	int		 i;
+	unsigned int	 done  = 0;
+
+	if(count == 0) return 0;
 
 	spinlock_lock(&softc->wdc->lock);
-	if(wait_bsy(&softc->wdc->space) != 0) {
-		spinlock_unlock(&softc->wdc->lock);
-		return -1;
-	}
 
-	bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_ALWAYS | ((sector >> 24) & 0x0f));
-	bus_space_write8(&softc->wdc->space, WD_SCR, 1);
-	bus_space_write8(&softc->wdc->space, WD_LBALR, (sector >> 0) & 0xff);
-	bus_space_write8(&softc->wdc->space, WD_LBAMR, (sector >> 8) & 0xff);
-	bus_space_write8(&softc->wdc->space, WD_LBAHR, (sector >> 16) & 0xff);
+	while(done < count) {
+		unsigned int n	 = count - done;
+		unsigned int lba = sector + done;
+		unsigned int s;
+		int	     i;
 
-	bus_space_write8(&softc->wdc->space, WD_CR, read ? WD_C_READ : WD_C_WRITE);
+		/* bound the time the controller lock is held */
+		if(n > WD_MAX_SECTORS) n = WD_MAX_SECTORS;
 
-	if(wait_drq(&softc->wdc->space) != 0) {
-		spinlock_unlock(&softc->wdc->lock);
-		return -1;
-	}
+		if(wait_bsy(&softc->wdc->space) != 0) goto fail;
 
-	if(read) {
-		for(i = 0; i < 512; i += 2) {
-			unsigned short n = bus_space_read16(&softc->wdc->space, WD_DR);
+		bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_ALWAYS | ((lba >> 24) & 0x0f));
+		bus_space_write8(&softc->wdc->space, WD_SCR, n);
+		bus_space_write8(&softc->wdc->space, WD_LBALR, (lba >> 0) & 0xff);
+		bus_space_write8(&softc->wdc->space, WD_LBAMR, (lba >> 8) & 0xff);
+		bus_space_write8(&softc->wdc->space, WD_LBAHR, (lba >> 16) & 0xff);
 
-			data[i + 0] = (n >> 0) & 0xff;
-			data[i + 1] = (n >> 8) & 0xff;
+		bus_space_write8(&softc->wdc->space, WD_CR, read ? WD_C_READ : WD_C_WRITE);
+
+		for(s = 0; s < n; s++) {
+			if(wait_drq(&softc->wdc->space) != 0) goto fail;
+
+			if(read) {
+				for(i = 0; i < 512; i += 2) {
+					unsigned short word = bus_space_read16(&softc->wdc->space, WD_DR);
+
+					data[i + 0] = (word >> 0) & 0xff;
+					data[i + 1] = (word >> 8) & 0xff;
+				}
+			} else {
+				for(i = 0; i < 512; i += 2) {
+					unsigned short word = ((unsigned short)data[i + 1] << 8) | data[i + 0];
+
+					bus_space_write16(&softc->wdc->space, WD_DR, word);
+				}
+			}
+
+			data += 512;
 		}
-		spinlock_unlock(&softc->wdc->lock);
 
-		return 0;
+		if(wait_bsy(&softc->wdc->space) != 0) goto fail;
+
+		done += n;
 	}
 
-	for(i = 0; i < 512; i += 2) {
-		unsigned short n = ((unsigned short)data[i + 1] << 8) | data[i + 0];
-
-		bus_space_write16(&softc->wdc->space, WD_DR, n);
-	}
-
-	if(wait_bsy(&softc->wdc->space) != 0) {
-		spinlock_unlock(&softc->wdc->lock);
-		return -1;
-	}
 	spinlock_unlock(&softc->wdc->lock);
 
 	return 0;
+
+fail:
+	spinlock_unlock(&softc->wdc->lock);
+	return -1;
+}
+
+static int wd_transfer(struct disk* disk, unsigned int sector, void* data, int read) {
+	return wd_transfer_many(disk, sector, data, 1, read);
 }
 
 static const struct disk_ops wd_disk_ops = {
-    wd_transfer};
+    wd_transfer,
+    wd_transfer_many};
 
 static int wd_match(struct device* parent, struct device_attach_args* args) {
 	return 1;

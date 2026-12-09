@@ -17,22 +17,31 @@ struct md_softc {
 	unsigned int   nsectors;
 };
 
-static int md_transfer(struct disk* disk, unsigned int sector, void* data, int read) {
+static int md_transfer_many(struct disk* disk, unsigned int sector, void* data, unsigned int count, int read) {
 	struct md_softc* softc = (struct md_softc*)disk;
+	size_t		 bytes;
 
-	if(sector >= softc->nsectors) return -1;
+	if(count == 0) return 0;
+	if(sector >= softc->nsectors || count > softc->nsectors - sector) return -1;
+
+	bytes = (size_t)count * 512;
 
 	if(read) {
-		memcpy(data, softc->base + sector * 512, 512);
+		memcpy(data, softc->base + sector * 512, bytes);
 	} else {
-		memcpy(softc->base + sector * 512, data, 512);
+		memcpy(softc->base + sector * 512, data, bytes);
 	}
 
 	return 0;
 }
 
+static int md_transfer(struct disk* disk, unsigned int sector, void* data, int read) {
+	return md_transfer_many(disk, sector, data, 1, read);
+}
+
 static struct disk_ops md_disk_ops = {
-    md_transfer};
+    md_transfer,
+    md_transfer_many};
 
 static int md_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
