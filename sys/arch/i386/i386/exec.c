@@ -20,8 +20,6 @@ const int _exec_elf_machine = 3; /* EM_386 */
 #define R_386_PC8   23
 
 int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t P, paddr_t S, paddr_t addend, int rela) {
-	(void)bias;
-
 	switch(type) {
 	case R_386_NONE:
 		return 0;
@@ -29,38 +27,32 @@ int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t 
 		if(rela)
 			*loc = (unsigned int)(S + addend);
 		else
-			*loc = (unsigned int)(S + *loc);
+			*loc += (unsigned int)bias;
 		return 0;
 	case R_386_16:
 		if(rela)
 			*(unsigned short*)loc = (unsigned short)(S + addend);
 		else
-			*(unsigned short*)loc = (unsigned short)(S + *(unsigned short*)loc);
+			*(unsigned short*)loc += (unsigned short)bias;
 		return 0;
 	case R_386_8:
 		if(rela)
 			*(unsigned char*)loc = (unsigned char)(S + addend);
 		else
-			*(unsigned char*)loc = (unsigned char)(S + *(unsigned char*)loc);
+			*(unsigned char*)loc += (unsigned char)bias;
 		return 0;
 	case R_386_PC32:
 	case R_386_PLT32:
 		if(rela)
 			*loc = (unsigned int)(S + addend - P);
-		else
-			*loc = (unsigned int)(S + *loc - P);
 		return 0;
 	case R_386_PC16:
 		if(rela)
 			*(unsigned short*)loc = (unsigned short)(S + addend - P);
-		else
-			*(unsigned short*)loc = (unsigned short)(S + *(unsigned short*)loc - P);
 		return 0;
 	case R_386_PC8:
 		if(rela)
 			*(unsigned char*)loc = (unsigned char)(S + addend - P);
-		else
-			*(unsigned char*)loc = (unsigned char)(S + *(unsigned char*)loc - P);
 		return 0;
 	default:
 		return -ENOEXEC;
