@@ -1,3 +1,1 @@
-$(OBJ)/usr.bin/cpp/external.h $(OBJ)/usr.bin/cpp/external.c: $(TOP)/external/pcc/mip/mkext.c $(TOP)/external/pcc/mip/common.c $(TOP)/external/pcc/arch/$(ARCH)/table.c
-	gcc $(CPPFLAGS) -DMKEXT -o $(OBJ)/usr.bin/cpp/mkext $(TOP)/external/pcc/mip/mkext.c $(TOP)/external/pcc/mip/common.c $(TOP)/external/pcc/arch/$(ARCH)/table.c
-	cd $(OBJ)/usr.bin/cpp && $(OBJ)/usr.bin/cpp/mkext
+include $(TOP)/patches/pcc/mkext.mk
