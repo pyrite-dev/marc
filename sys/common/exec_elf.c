@@ -77,17 +77,17 @@ struct elf32_rela {
 #define ELF_SHT_PROGBITS 1
 #define ELF_SHT_NOBITS	 8
 #else
-#define ELF_ET_EXEC	 2
-#define ELF_PT_LOAD	 1
-#define ELF_MAX_PHNUM	 32
+#define ELF_ET_EXEC   2
+#define ELF_PT_LOAD   1
+#define ELF_MAX_PHNUM 32
 #endif
-#define ELF_SHT_SYMTAB	 2
-#define ELF_SHT_RELA	 4
-#define ELF_SHT_REL	 9
-#define ELF_SHF_ALLOC	 0x2
-#define ELF_SHN_UNDEF	 0
-#define ELF_SHN_ABS	 0xfff1
-#define ELF_SHN_COMMON	 0xfff2
+#define ELF_SHT_SYMTAB 2
+#define ELF_SHT_RELA   4
+#define ELF_SHT_REL    9
+#define ELF_SHF_ALLOC  0x2
+#define ELF_SHN_UNDEF  0
+#define ELF_SHN_ABS    0xfff1
+#define ELF_SHN_COMMON 0xfff2
 #ifdef EXEC_ELF_REL
 #define ELF_MAX_SECTIONS 32
 #else
