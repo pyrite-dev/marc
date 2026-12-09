@@ -48,6 +48,7 @@ int sys_fchmod(int fd, mode_t mode);
 int sys_chown(const char* path, uid_t uid, gid_t gid);
 int sys_fchown(int fd, uid_t uid, gid_t gid);
 int sys_fchdir(int fd);
+int sys_chroot(const char* path);
 int sys_utimes(const char* path, const struct timeval* times);
 int sys_chflags(const char* path, u_long flags);
 int sys_fchflags(int fd, u_long flags);

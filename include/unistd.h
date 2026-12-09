@@ -58,6 +58,7 @@ int   rmdir(const char* path);
 int   rename(const char* oldpath, const char* newpath);
 int   ftruncate(int fd, off_t length);
 int   chdir(const char* path);
+int   chroot(const char* path);
 int   fchdir(int fd);
 char* getcwd(char* buf, size_t size);
 int   access(const char* path, int mode);

@@ -86,6 +86,7 @@ struct proc {
 	gid_t	      groups[NGROUPS_MAX];
 	struct rlimit rlimit[RLIM_NLIMITS];
 	char	      cwd[128];
+	char	      root[128];
 	sig_t	      sighand[NSIG];
 	unsigned int  sig_pending;
 	sigset_t      sig_mask;

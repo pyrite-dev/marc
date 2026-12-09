@@ -84,6 +84,7 @@
 #define SYS_getrusage	 77
 #define SYS_readv	 78
 #define SYS_writev	 79
+#define SYS_chroot	 80
 
 #define HALLOC_UNIT 4096
 

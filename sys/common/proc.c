@@ -59,6 +59,7 @@ static proc_t* proc_alloc(void) {
 	proc->nice  = 0;
 	proc->ctty  = DEVICE_ERROR;
 	strcpy(proc->cwd, "/");
+	strcpy(proc->root, "/");
 
 	for(i = 0; i < RLIM_NLIMITS; i++) {
 		proc->rlimit[i].rlim_cur = RLIM_INFINITY;
@@ -685,6 +686,7 @@ int sys_vfork(struct iregs* iregs) {
 
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
+	strcpy(child->root, parent->root);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));
@@ -831,6 +833,7 @@ int sys_fork(struct iregs* iregs) {
 
 	file_fork_proc(parent, child);
 	strcpy(child->cwd, parent->cwd);
+	strcpy(child->root, parent->root);
 	memcpy(child->sighand, parent->sighand, sizeof(child->sighand));
 	memcpy(child->sighand_mask, parent->sighand_mask, sizeof(child->sighand_mask));
 	memcpy(child->sighand_flags, parent->sighand_flags, sizeof(child->sighand_flags));

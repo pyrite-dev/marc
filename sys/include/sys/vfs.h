@@ -87,6 +87,7 @@ __BEGIN_EXTERN_C__
 #ifdef __KERNEL__
 void vfs_init(void);
 int  vfs_lookup(const char* path, struct vnode** result);
+int  vfs_lookup_abs(const char* path, struct vnode** result);
 int  vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size);
 
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount);

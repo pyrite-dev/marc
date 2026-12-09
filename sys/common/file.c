@@ -49,6 +49,8 @@ static struct file* file_open_device(dev_t dev, int is_block, int flags, int* er
 static int	    file_device_size(struct file* file, off_t* size);
 static int	    file_device_readonly(struct file* file);
 static int	    path_canonicalize(const char* path, char* out, size_t out_size);
+static int	    path_within(const char* path, const char* root);
+static int	    canon_global(const char* name, char* out, size_t out_size);
 
 static dev_t file_std_dev;
 static int   file_std_valid;
@@ -378,36 +380,15 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	}
 
 	if(vnode->type == VNODE_DIR) {
-		char* buf = malloc(256);
-		char* joined;
-		char* canon;
-		int   ok = 0;
+		char* canon = malloc(256);
 
-		if(buf != NULL) {
-			joined = buf;
-			canon  = buf + 128;
-
-			if(name[0] == '/') {
-				if(strlen(name) < 128) {
-					strcpy(joined, name);
-					ok = 1;
-				}
-			} else {
-				proc = proc_current();
-				if(proc != NULL && strlen(proc->cwd) + 1 + strlen(name) < 128) {
-					strcpy(joined, proc->cwd);
-					if(strcmp(joined, "/") != 0) strcat(joined, "/");
-					strcat(joined, name);
-					ok = 1;
-				}
-			}
-
-			if(ok && path_canonicalize(joined, canon, 128) == 0) {
+		if(canon != NULL) {
+			if(canon_global(name, canon, 256) == 0) {
 				file->path = malloc(strlen(canon) + 1);
 				if(file->path != NULL) strcpy(file->path, canon);
 			}
 
-			free(buf);
+			free(canon);
 		}
 	}
 
@@ -1889,6 +1870,70 @@ int sys_fchflags(int fd, u_long flags) {
 	return -error;
 }
 
+static int path_within(const char* path, const char* root) {
+	size_t len;
+
+	if(strcmp(root, "/") == 0) return 1;
+	if(strcmp(path, root) == 0) return 1;
+
+	len = strlen(root);
+
+	return strncmp(path, root, len) == 0 && path[len] == '/';
+}
+
+/* translate path to global path */
+static int canon_global(const char* name, char* out, size_t out_size) {
+	proc_t*	    proc = proc_current();
+	const char* root = "/";
+	char	    joined[256];
+	char	    rel[256];
+	int	    error;
+
+	if(proc != NULL && proc->root[0] != '\0') root = proc->root;
+
+	if(name[0] == '/') {
+		if(strcmp(root, "/") == 0) return path_canonicalize(name, out, out_size);
+
+		error = path_canonicalize(name, rel, sizeof(rel));
+		if(error != 0) return error;
+
+		if(strcmp(rel, "/") == 0) {
+			if(strlen(root) >= out_size) return ENAMETOOLONG;
+			strcpy(out, root);
+			return 0;
+		}
+
+		if(strlen(root) + strlen(rel) >= out_size) return ENAMETOOLONG;
+		strcpy(out, root);
+		strcat(out, rel);
+		return 0;
+	}
+
+	if(proc == NULL) return ENOENT;
+
+	if(strlen(proc->cwd) + 1 + strlen(name) >= sizeof(joined)) return ENAMETOOLONG;
+
+	strcpy(joined, proc->cwd);
+	if(strcmp(joined, "/") != 0) strcat(joined, "/");
+	strcat(joined, name);
+
+	if(strcmp(root, "/") == 0) return path_canonicalize(joined, out, out_size);
+
+	error = path_canonicalize(joined + strlen(root), rel, sizeof(rel));
+	if(error != 0) return error;
+
+	if(strcmp(rel, "/") == 0) {
+		if(strlen(root) >= out_size) return ENAMETOOLONG;
+		strcpy(out, root);
+		return 0;
+	}
+
+	if(strlen(root) + strlen(rel) >= out_size) return ENAMETOOLONG;
+	strcpy(out, root);
+	strcat(out, rel);
+	return 0;
+}
+
 static int path_canonicalize(const char* path, char* out, size_t out_size) {
 	const char* p;
 	char*	    o;
@@ -1936,7 +1981,6 @@ static int path_canonicalize(const char* path, char* out, size_t out_size) {
 
 int sys_chdir(const char* path) {
 	char	      name[128];
-	char	      joined[256];
 	char	      canon[256];
 	proc_t*	      proc;
 	struct vnode* vnode;
@@ -1950,20 +1994,10 @@ int sys_chdir(const char* path) {
 
 	if(name[0] == '\0') return -ENOENT;
 
-	if(name[0] == '/') {
-		if(strlen(name) >= sizeof(joined)) return -ENAMETOOLONG;
-		strcpy(joined, name);
-	} else {
-		if(strlen(proc->cwd) + 1 + strlen(name) >= sizeof(joined)) return -ENAMETOOLONG;
-		strcpy(joined, proc->cwd);
-		if(strcmp(joined, "/") != 0) strcat(joined, "/");
-		strcat(joined, name);
-	}
-
-	error = path_canonicalize(joined, canon, sizeof(canon));
+	error = canon_global(name, canon, sizeof(canon));
 	if(error != 0) return -error;
 
-	error = vfs_lookup(canon, &vnode);
+	error = vfs_lookup_abs(canon, &vnode);
 	if(error != 0) return -error;
 
 	if(vnode->type != VNODE_DIR) {
@@ -1981,17 +2015,25 @@ int sys_chdir(const char* path) {
 }
 
 int sys_getcwd(char* buf, size_t size) {
-	proc_t* proc = proc_current();
-	size_t	len;
-	int	error;
+	proc_t*	    proc = proc_current();
+	const char* cwd;
+	size_t	    len;
+	int	    error;
 
 	if(proc == NULL) return -ESRCH;
 
-	len = strlen(proc->cwd) + 1;
+	cwd = proc->cwd;
+
+	if(proc->root[0] != '\0' && strcmp(proc->root, "/") != 0 && path_within(cwd, proc->root)) {
+		cwd += strlen(proc->root);
+		if(*cwd == '\0') cwd = "/";
+	}
+
+	len = strlen(cwd) + 1;
 
 	if(size < len) return -ERANGE;
 
-	error = copyout(buf, proc->cwd, len);
+	error = copyout(buf, cwd, len);
 	if(error != 0) return -error;
 
 	return 0;
@@ -2024,6 +2066,11 @@ int sys_fchdir(int fd) {
 		return -ESRCH;
 	}
 
+	if(!path_within(file->path, proc->root)) {
+		file_put(file);
+		return -EPERM;
+	}
+
 	if(strlen(file->path) >= sizeof(proc->cwd)) {
 		file_put(file);
 		return -ENAMETOOLONG;
@@ -2032,6 +2079,45 @@ int sys_fchdir(int fd) {
 	strcpy(proc->cwd, file->path);
 
 	file_put(file);
+
+	return 0;
+}
+
+int sys_chroot(const char* path) {
+	char	      name[128];
+	char	      canon[256];
+	proc_t*	      proc;
+	struct vnode* vnode;
+	int	      error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid != 0) return -EPERM;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	if(name[0] == '\0') return -ENOENT;
+
+	error = canon_global(name, canon, sizeof(canon));
+	if(error != 0) return -error;
+
+	error = vfs_lookup_abs(canon, &vnode);
+	if(error != 0) return -error;
+
+	if(vnode->type != VNODE_DIR) {
+		vnode_put(vnode);
+		return -ENOTDIR;
+	}
+
+	vnode_put(vnode);
+
+	if(strlen(canon) >= sizeof(proc->root)) return -ENAMETOOLONG;
+
+	strcpy(proc->root, canon);
+
+	if(!path_within(proc->cwd, canon)) strcpy(proc->cwd, canon);
 
 	return 0;
 }
