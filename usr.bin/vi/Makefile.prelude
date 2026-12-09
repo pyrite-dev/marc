@@ -1,1 +1,2 @@
+TARGETS += $(ROOT)/usr/bin/ex $(ROOT)/usr/bin/view
 LIBS += $(ROOT)/lib/libterm.a 
