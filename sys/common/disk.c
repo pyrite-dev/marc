@@ -8,7 +8,7 @@
 #include <string.h>
 
 /* max sectors transfer_many will do */
-#define NSECTORS 4
+#define NSECTORS 32
 
 void disk_init(struct disk* disk, const struct disk_ops* ops) {
 	memset(disk, 0, sizeof(*disk));
