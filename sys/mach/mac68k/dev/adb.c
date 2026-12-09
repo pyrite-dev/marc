@@ -93,7 +93,6 @@ struct adb_softc {
 	int	      poll_state;
 	unsigned char reply[4];
 	int	      reply_len;
-	int	      saw_echo;
 };
 
 static void adb_delay(void) {
@@ -183,7 +182,6 @@ static void adb_idle(struct adb_softc* softc) {
 	softc->poll_state = ADB_IDLE;
 	softc->timeout	  = 0;
 	softc->reply_len  = 0;
-	softc->saw_echo	  = 0;
 }
 
 static void adb_start(struct adb_softc* softc) {
@@ -197,7 +195,6 @@ static void adb_start(struct adb_softc* softc) {
 	softc->poll_state = ADB_SEND;
 	softc->timeout	  = 0;
 	softc->reply_len  = 0;
-	softc->saw_echo	  = 0;
 }
 
 static void adb_irq(void* arg, unsigned char ifr) {
@@ -219,7 +216,6 @@ static void adb_irq(void* arg, unsigned char ifr) {
 		via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x10);
 		softc->timeout	  = 0;
 		softc->reply_len  = 0;
-		softc->saw_echo	  = 0;
 		softc->poll_state = ADB_FIRST;
 		return;
 	}
@@ -233,24 +229,12 @@ static void adb_irq(void* arg, unsigned char ifr) {
 			via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x10);
 			softc->timeout	  = 0;
 			softc->reply_len  = 0;
-			softc->saw_echo	  = 0;
 			softc->poll_state = ADB_FIRST;
 		}
 		break;
 
 	case ADB_FIRST:
 		softc->timeout = 0;
-
-		if(x == ADB_TALK_R0) {
-			softc->saw_echo = 1;
-			break;
-		}
-
-		if(x == 0x00 && softc->saw_echo) {
-			adb_process_reply(softc);
-			adb_idle(softc);
-			break;
-		}
 
 		softc->reply[softc->reply_len++] = x;
 		via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x20);
