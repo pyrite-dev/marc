@@ -126,7 +126,7 @@ char* ttymsg(struct iovec* iov, int iovcnt, char* line, int tmout) {
 			(void)signal(SIGTERM, SIG_DFL); /* XXX */
 			(void)sigsetmask(0);
 			(void)alarm((u_int)tmout);
-			(void)fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
+			(void)fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
 			continue;
 		}
 		/*

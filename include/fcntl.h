@@ -9,7 +9,7 @@ __BEGIN_EXTERN_C__
 
 int open(const char* pathname, int flags, ...);
 int creat(const char* pathname, mode_t mode);
-int fcntl(int fd, int cmd, int arg);
+int fcntl(int fd, int cmd, ...);
 
 __END_EXTERN_C__
 
