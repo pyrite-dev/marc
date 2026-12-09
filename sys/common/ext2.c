@@ -521,13 +521,13 @@ static int ext2_free_inode(struct ext2_data* data, unsigned int ino, int is_dir)
 }
 
 static int ext2_read_inode(struct ext2_data* data, unsigned int inode_num, struct ext2_inode* inode) {
-	unsigned int		   group  = (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
-	unsigned int		   index  = (inode_num - 1) % ltohl(data->sb.s_inodes_per_group);
-	unsigned int		   block  = ltohl(data->bgd[group].bg_inode_table) + (index * data->inode_size) / data->block_size;
-	unsigned int		   offset = (index * data->inode_size) % data->block_size;
-	struct ext2_inode_cache* cache  = &data->inode_cache[inode_num % EXT2_INODE_CACHE];
-	unsigned char*		   buffer;
-	int			   error;
+	unsigned int		 group	= (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
+	unsigned int		 index	= (inode_num - 1) % ltohl(data->sb.s_inodes_per_group);
+	unsigned int		 block	= ltohl(data->bgd[group].bg_inode_table) + (index * data->inode_size) / data->block_size;
+	unsigned int		 offset = (index * data->inode_size) % data->block_size;
+	struct ext2_inode_cache* cache	= &data->inode_cache[inode_num % EXT2_INODE_CACHE];
+	unsigned char*		 buffer;
+	int			 error;
 
 	if(cache->inum == inode_num) {
 		memcpy(inode, &cache->inode, sizeof(*inode));
@@ -643,7 +643,7 @@ static int ext2_read(struct vnode* vnode, struct uio* uio) {
 	unsigned int	  block_end;
 	unsigned int	  offset_in_block;
 	unsigned char*	  temp;
-	unsigned int	  run_max = EXT2_READ_RUN;
+	unsigned int	  run_max    = EXT2_READ_RUN;
 	size_t		  total_read = 0;
 	unsigned int	  b;
 	int		  error;
@@ -2351,8 +2351,8 @@ static int ext2_mount(struct mount* mount, dev_t dev) {
 		goto fail;
 	}
 
-	data->ind = malloc(data->block_size);
-	data->dind = malloc(data->block_size);
+	data->ind      = malloc(data->block_size);
+	data->dind     = malloc(data->block_size);
 	data->dind_sub = malloc(data->block_size);
 	if(data->ind == NULL || data->dind == NULL || data->dind_sub == NULL) {
 		error = ENOMEM;

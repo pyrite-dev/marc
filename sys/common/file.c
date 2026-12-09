@@ -735,8 +735,8 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 	if(total == 0) return 0;
 
 	if(file->pipe != NULL) {
-		struct uio   uio;
-		int	     error;
+		struct uio uio;
+		int	   error;
 
 		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
@@ -754,8 +754,8 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
-		struct uio   uio;
-		int	     error;
+		struct uio uio;
+		int	   error;
 
 		if(file->vnode->ops == NULL || file->vnode->ops->read == NULL) {
 			return -ENXIO;
@@ -777,9 +777,9 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 	}
 
 	if(file->is_block) {
-		struct uio   uio;
-		off_t	     size;
-		int	     error;
+		struct uio uio;
+		off_t	   size;
+		int	   error;
 
 		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
@@ -850,8 +850,8 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 	if(total == 0) return 0;
 
 	if(file->pipe != NULL) {
-		struct uio   uio;
-		int	     error;
+		struct uio uio;
+		int	   error;
 
 		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
@@ -869,8 +869,8 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
-		struct uio   uio;
-		int	     error;
+		struct uio uio;
+		int	   error;
 
 		if(file->vnode->ops == NULL || file->vnode->ops->write == NULL) {
 			return -EROFS;
@@ -898,8 +898,8 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 	}
 
 	if(file->is_block) {
-		struct uio   uio;
-		int	     error;
+		struct uio uio;
+		int	   error;
 
 		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
