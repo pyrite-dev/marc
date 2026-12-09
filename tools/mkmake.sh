@@ -149,6 +149,12 @@ elif [ "$1" = "include" ]; then
 	echo "	rm -rf \$(TOP)/compile/usr/include"
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
 	for i in $1/*; do
+		if [ ! -d external/pcc/arch/$ARCH ]; then
+			if [ "$i" = "usr.bin/cc" -o "$i" = "usr.bin/cpp" ]; then
+				continue
+			fi
+		fi
+
 		mkdir -p compile/usr/obj/$i
 		(
 			output="`echo $i | sed 's/\./\//'`"
