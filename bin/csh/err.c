@@ -30,6 +30,7 @@
 #include <sys/types.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <termios.h>
 #if __STDC__
 #include <stdarg.h>
 #else

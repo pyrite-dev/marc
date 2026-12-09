@@ -33,6 +33,9 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <termios.h>
+#include <strings.h>
 #if __STDC__
 #include <stdarg.h>
 #else

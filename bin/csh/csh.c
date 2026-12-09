@@ -35,6 +35,8 @@
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
+#include <termios.h>
+#include <time.h>
 #ifdef NLS
 #include <locale.h>
 #endif

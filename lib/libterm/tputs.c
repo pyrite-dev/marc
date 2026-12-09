@@ -47,7 +47,7 @@ char  PC;
  * The number of affected lines is affcnt, and the routine
  * used to output one character is outc.
  */
-int tputs(char* cp, int affcnt, void (*outc)(int c)) {
+int tputs(char* cp, int affcnt, int (*outc)(int c)) {
 	int i = 0;
 	int mspc10;
 

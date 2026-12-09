@@ -30,6 +30,7 @@
 #include <sys/param.h>
 #include <sys/ioctl.h>
 #include <util.h>
+#include <unistd.h>
 
 int login_tty(int fd) {
 	(void)setsid();

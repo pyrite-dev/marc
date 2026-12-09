@@ -38,7 +38,7 @@
 
 static void   prlongname(char*);
 static void   setospeed(void);
-static void   outc(int);
+static int    outc(int);
 static void   usage(void);
 static char** process(char*, char*, char**);
 
@@ -189,7 +189,7 @@ setospeed(void) {
 		ospeed = cfgetospeed(&t);
 }
 
-static void
+static int
 outc(int c) {
 	(void)putchar(c);
 }

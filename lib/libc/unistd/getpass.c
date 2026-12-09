@@ -27,13 +27,13 @@
  * SUCH DAMAGE.
  */
 
-#include <sys/signal.h>
-
+#include <signal.h>
 #include <termios.h>
 #include <paths.h>
 #include <pwd.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <err.h>
 
 char* getpass(const char* prompt) {
 	struct termios term;
