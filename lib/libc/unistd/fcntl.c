@@ -1,10 +1,22 @@
 #include <fcntl.h>
 #include <errno.h>
+#include <stdarg.h>
 
 #include <sys/syscall.h>
 
-int fcntl(int fd, int cmd, int arg) {
-	int err = _syscall(SYS_fcntl, fd, cmd, arg, 0, 0);
+int fcntl(int fd, int cmd, ...) {
+	int arg = 0;
+	int err;
+
+	if(cmd == F_DUPFD || cmd == F_SETFD || cmd == F_SETFL) {
+		va_list ap;
+
+		va_start(ap, cmd);
+		arg = va_arg(ap, int);
+		va_end(ap);
+	}
+
+	err = _syscall(SYS_fcntl, fd, cmd, arg, 0, 0);
 
 	if(err < 0) {
 		errno = -err;
