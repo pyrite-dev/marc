@@ -26,7 +26,7 @@
 #define NAME_MAX 255
 #define PATH_MAX 1024
 
-#define ARG_MAX 32 * sizeof(char*)
+#define ARG_MAX 128 * sizeof(char*)
 
 #define _POSIX2_LINE_MAX 2048
 

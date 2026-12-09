@@ -1,4 +1,6 @@
 include $(TOP)/patches/pcc/mkext.mk
+include $(TOP)/patches/pcc/config.mk
+
 $(OBJ)/usr.libexec/ccom/y.tab.c: $(TOP)/external/pcc/cc/ccom/cgram.y
 	cd $(OBJ)/usr.libexec/ccom && yacc -d $(TOP)/external/pcc/cc/ccom/cgram.y
 	cd $(OBJ)/usr.libexec/ccom && mv y.tab.h cgram.h

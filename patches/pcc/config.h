@@ -205,13 +205,13 @@
 #undef TARGET_LITTLE_ENDIAN
 
 /* Target string */
-#define TARGSTR ARCH "-elf-marc"
+#define TARGSTR "@ARCH@-elf-marc"
 
 /* Enable thread-local storage (TLS). */
 #undef TLS
 
 /* Version string */
-#define VERSSTR "Portable C Compiler 1.2.0.DEVEL 20231021 for " ARCH "-elf-marc"
+#define VERSSTR "Portable C Compiler 1.2.0.DEVEL 20231021 for @ARCH@-elf-marc"
 
 /* Size of wide-character type in chars */
 #define WCHAR_SIZE 4

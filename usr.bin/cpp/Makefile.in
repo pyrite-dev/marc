@@ -1,1 +1,2 @@
 include $(TOP)/patches/pcc/mkext.mk
+include $(TOP)/patches/pcc/config.mk
