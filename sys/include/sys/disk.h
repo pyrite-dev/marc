@@ -11,6 +11,7 @@ struct disk;
 
 struct disk_ops {
 	int (*transfer)(struct disk* disk, unsigned int sector, void* data, int read);
+	int (*transfer_many)(struct disk* disk, unsigned int sector, void* data, unsigned int count, int read);
 };
 
 struct disk {

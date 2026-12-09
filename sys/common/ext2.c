@@ -129,6 +129,13 @@ struct ext2_dirent {
 #define EXT2_FT_SOCK	 6
 #define EXT2_FT_SYMLINK	 7
 
+#define EXT2_INODE_CACHE 32
+
+struct ext2_inode_cache {
+	unsigned int	  inum;
+	struct ext2_inode inode;
+};
+
 struct ext2_data {
 	dev_t			dev;
 	struct bdevsw*		sw;
@@ -141,6 +148,16 @@ struct ext2_data {
 	unsigned int		block_rotor;
 	unsigned int		inode_rotor;
 	mutex_t			lock;
+
+	struct ext2_inode_cache inode_cache[EXT2_INODE_CACHE];
+
+	/* cached indirect block contents, invalidated on writes */
+	unsigned int  ind_key;
+	unsigned int  dind_key;
+	unsigned int  dind_sub_key;
+	unsigned int* ind;
+	unsigned int* dind;
+	unsigned int* dind_sub;
 };
 
 static int ext2_lookup(struct vnode* dir, const char* name, struct vnode** result);
@@ -194,6 +211,40 @@ static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buf
 	return 0;
 }
 
+static int ext2_read_blocks(struct ext2_data* data, unsigned int block, void* buffer, unsigned int count) {
+	struct buf b;
+
+	if(count == 0) return 0;
+
+	if(block == 0) {
+		memset(buffer, 0, data->block_size * count);
+		return 0;
+	}
+
+	memset(&b, 0, sizeof(b));
+	b.dev	 = data->dev;
+	b.blkno	 = block * (data->block_size / 512);
+	b.data	 = buffer;
+	b.bcount = data->block_size * count;
+	b.flags	 = BUF_READ;
+
+	data->sw->strategy(&b);
+
+	if(b.flags & BUF_ERROR) return b.error != 0 ? b.error : EIO;
+
+	return 0;
+}
+
+static void ext2_invalidate_caches(struct ext2_data* data) {
+	unsigned int i;
+
+	for(i = 0; i < EXT2_INODE_CACHE; i++) data->inode_cache[i].inum = 0;
+
+	data->ind_key	   = 0;
+	data->dind_key	   = 0;
+	data->dind_sub_key = 0;
+}
+
 static int ext2_write_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
 
@@ -207,6 +258,8 @@ static int ext2_write_block(struct ext2_data* data, unsigned int block, void* bu
 	b.flags	 = BUF_WRITE;
 
 	data->sw->strategy(&b);
+
+	ext2_invalidate_caches(data);
 
 	if(b.flags & BUF_ERROR) return b.error != 0 ? b.error : EIO;
 
@@ -468,12 +521,18 @@ static int ext2_free_inode(struct ext2_data* data, unsigned int ino, int is_dir)
 }
 
 static int ext2_read_inode(struct ext2_data* data, unsigned int inode_num, struct ext2_inode* inode) {
-	unsigned int   group  = (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
-	unsigned int   index  = (inode_num - 1) % ltohl(data->sb.s_inodes_per_group);
-	unsigned int   block  = ltohl(data->bgd[group].bg_inode_table) + (index * data->inode_size) / data->block_size;
-	unsigned int   offset = (index * data->inode_size) % data->block_size;
-	unsigned char* buffer;
-	int	       error;
+	unsigned int		   group  = (inode_num - 1) / ltohl(data->sb.s_inodes_per_group);
+	unsigned int		   index  = (inode_num - 1) % ltohl(data->sb.s_inodes_per_group);
+	unsigned int		   block  = ltohl(data->bgd[group].bg_inode_table) + (index * data->inode_size) / data->block_size;
+	unsigned int		   offset = (index * data->inode_size) % data->block_size;
+	struct ext2_inode_cache* cache  = &data->inode_cache[inode_num % EXT2_INODE_CACHE];
+	unsigned char*		   buffer;
+	int			   error;
+
+	if(cache->inum == inode_num) {
+		memcpy(inode, &cache->inode, sizeof(*inode));
+		return 0;
+	}
 
 	buffer = malloc(data->block_size);
 	if(buffer == NULL) return ENOMEM;
@@ -486,6 +545,10 @@ static int ext2_read_inode(struct ext2_data* data, unsigned int inode_num, struc
 
 	memcpy(inode, buffer + offset, sizeof(struct ext2_inode));
 	free(buffer);
+
+	cache->inum = inode_num;
+	memcpy(&cache->inode, inode, sizeof(*inode));
+
 	return 0;
 }
 
@@ -510,12 +573,22 @@ static int ext2_write_inode(struct ext2_data* data, unsigned int inode_num, stru
 
 	error = ext2_write_block(data, block, buffer);
 
+	if(error == 0) {
+		struct ext2_inode_cache* cache = &data->inode_cache[inode_num % EXT2_INODE_CACHE];
+
+		cache->inum = inode_num;
+		memcpy(&cache->inode, inode, sizeof(*inode));
+	}
+
 	free(buffer);
 	return error;
 }
 
 static unsigned int ext2_get_block_address(struct ext2_data* data, struct ext2_inode* inode, unsigned int logical_block) {
 	unsigned int p_per_b = data->block_size / 4;
+	unsigned int key;
+	unsigned int sub;
+	unsigned int phys;
 
 	if(logical_block < 12) {
 		return ltohl(inode->i_block[logical_block]);
@@ -523,36 +596,43 @@ static unsigned int ext2_get_block_address(struct ext2_data* data, struct ext2_i
 	logical_block -= 12;
 
 	if(logical_block < p_per_b) {
-		unsigned int* indirect = malloc(data->block_size);
-		unsigned int  phys;
+		key = ltohl(inode->i_block[12]);
+		if(key == 0) return 0;
 
-		if(indirect == NULL) return 0;
-		ext2_read_block(data, ltohl(inode->i_block[12]), indirect);
-		phys = ltohl(indirect[logical_block]);
-		free(indirect);
-		return phys;
+		if(data->ind_key != key) {
+			if(ext2_read_block(data, key, data->ind) != 0) return 0;
+			data->ind_key = key;
+		}
+
+		return ltohl(data->ind[logical_block]);
 	}
 	logical_block -= p_per_b;
 
 	if(logical_block < p_per_b * p_per_b) {
-		unsigned int* indirect = malloc(data->block_size);
-		unsigned int  phys     = 0;
-		unsigned int* indirect2;
+		key = ltohl(inode->i_block[13]);
+		if(key == 0) return 0;
 
-		if(indirect == NULL) return 0;
-		ext2_read_block(data, ltohl(inode->i_block[13]), indirect);
-		indirect2 = malloc(data->block_size);
-		if(indirect2 != NULL) {
-			ext2_read_block(data, ltohl(indirect[logical_block / p_per_b]), indirect2);
-			phys = ltohl(indirect2[logical_block % p_per_b]);
-			free(indirect2);
+		if(data->dind_key != key) {
+			if(ext2_read_block(data, key, data->dind) != 0) return 0;
+			data->dind_key = key;
 		}
-		free(indirect);
+
+		sub = ltohl(data->dind[logical_block / p_per_b]);
+		if(sub == 0) return 0;
+
+		if(data->dind_sub_key != sub) {
+			if(ext2_read_block(data, sub, data->dind_sub) != 0) return 0;
+			data->dind_sub_key = sub;
+		}
+
+		phys = ltohl(data->dind_sub[logical_block % p_per_b]);
 		return phys;
 	}
 
 	return 0;
 }
+
+#define EXT2_READ_RUN 16
 
 static int ext2_read(struct vnode* vnode, struct uio* uio) {
 	struct ext2_data* data = vnode->mount->data;
@@ -563,6 +643,7 @@ static int ext2_read(struct vnode* vnode, struct uio* uio) {
 	unsigned int	  block_end;
 	unsigned int	  offset_in_block;
 	unsigned char*	  temp;
+	unsigned int	  run_max = EXT2_READ_RUN;
 	size_t		  total_read = 0;
 	unsigned int	  b;
 	int		  error;
@@ -583,34 +664,52 @@ static int ext2_read(struct vnode* vnode, struct uio* uio) {
 	block_end	= (offset + size - 1) / data->block_size;
 	offset_in_block = offset % data->block_size;
 
-	temp = malloc(data->block_size);
-	if(temp == NULL) return ENOMEM;
+	temp = malloc(data->block_size * run_max);
+	if(temp == NULL) {
+		run_max = 1;
+		temp	= malloc(data->block_size);
+		if(temp == NULL) return ENOMEM;
+	}
 
-	for(b = block_start; b <= block_end; b++) {
-		unsigned int phys	 = ext2_get_block_address(data, &inode, b);
-		unsigned int copy_offset = (b == block_start) ? offset_in_block : 0;
-		unsigned int copy_size	 = data->block_size - copy_offset;
+	b = block_start;
+
+	while(b <= block_end) {
+		unsigned int phys = ext2_get_block_address(data, &inode, b);
+		unsigned int run  = 1;
+		unsigned int k;
+
+		while(run < run_max && b + run <= block_end) {
+			if(phys == 0 || ext2_get_block_address(data, &inode, b + run) != phys + run) break;
+			run++;
+		}
 
 		if(phys == 0)
-			memset(temp, 0, data->block_size);
+			memset(temp, 0, data->block_size * run);
 		else {
-			error = ext2_read_block(data, phys, temp);
+			error = ext2_read_blocks(data, phys, temp, run);
 			if(error != 0) {
 				free(temp);
 				return error;
 			}
 		}
 
-		if(total_read + copy_size > size) copy_size = size - total_read;
+		for(k = 0; k < run; k++) {
+			unsigned int copy_offset = (b + k == block_start) ? offset_in_block : 0;
+			unsigned int copy_size	 = data->block_size - copy_offset;
 
-		error = uiomove(temp + copy_offset, copy_size, uio);
-		if(error != 0) {
-			free(temp);
-			return error;
+			if(total_read + copy_size > size) copy_size = size - total_read;
+
+			error = uiomove(temp + k * data->block_size + copy_offset, copy_size, uio);
+			if(error != 0) {
+				free(temp);
+				return error;
+			}
+
+			total_read += copy_size;
+			if(total_read >= size) break;
 		}
 
-		total_read += copy_size;
-		if(total_read >= size) break;
+		b += run;
 	}
 
 	free(temp);
@@ -2252,6 +2351,14 @@ static int ext2_mount(struct mount* mount, dev_t dev) {
 		goto fail;
 	}
 
+	data->ind = malloc(data->block_size);
+	data->dind = malloc(data->block_size);
+	data->dind_sub = malloc(data->block_size);
+	if(data->ind == NULL || data->dind == NULL || data->dind_sub == NULL) {
+		error = ENOMEM;
+		goto fail;
+	}
+
 	data->inode_size = (ltohl(data->sb.s_rev_level) > 0) ? ltohs(data->sb.s_inode_size) : 128;
 	if(data->inode_size < sizeof(struct ext2_inode) || data->inode_size > data->block_size) {
 		error = ENODEV;
@@ -2314,6 +2421,9 @@ static int ext2_mount(struct mount* mount, dev_t dev) {
 
 fail:
 	if(opened && data->sw->close != NULL) data->sw->close(dev, O_RDWR, 0);
+	free(data->ind);
+	free(data->dind);
+	free(data->dind_sub);
 	free(data->bgd);
 	free(data);
 
@@ -2328,6 +2438,9 @@ static int ext2_unmount(struct mount* mount) {
 
 	if(data->sw != NULL && data->sw->close != NULL) error = data->sw->close(data->dev, O_RDWR, 0);
 
+	free(data->ind);
+	free(data->dind);
+	free(data->dind_sub);
 	free(data->bgd);
 	free(data);
 
