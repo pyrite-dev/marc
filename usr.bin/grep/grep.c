@@ -561,7 +561,7 @@ register char *str, *s, *k;
 #ifndef CHINESE
 	if(*s == SS2)
 		j -= 1;
-#endif CHINESE
+#endif
 	return ((j & 01) ? NULL : k);
 }
 #endif
