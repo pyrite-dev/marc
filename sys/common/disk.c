@@ -61,13 +61,14 @@ void disk_strategy(struct disk* disk, struct buf* buf) {
 
 	if(phys->ops->transfer_many != NULL) {
 		for(i = 0; i < nsec; i += MIN(nsec - i, NSECTORS)) {
-			if(phys->ops->transfer_many(phys, disk->start + buf->blkno, data + i * 512, MIN(nsec - i, NSECTORS), buf->flags & BUF_READ) != 0) {
+			int amount = MIN(nsec - i, NSECTORS);
+			if(phys->ops->transfer_many(phys, disk->start + buf->blkno + i, data + i * 512, amount, buf->flags & BUF_READ) != 0) {
 				buf->error = EIO;
 				buf->flags |= BUF_ERROR;
 				break;
 			}
 
-			buf->resid -= 512;
+			buf->resid -= 512 * amount;
 		}
 	} else {
 		for(i = 0; i < nsec; i++) {
