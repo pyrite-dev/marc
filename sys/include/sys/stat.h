@@ -62,6 +62,10 @@ struct stat {
 #define S_IWOTH 00002
 #define S_IXOTH 00001
 
+#define S_IREAD	 S_IRUSR
+#define S_IWRITE S_IWUSR
+#define S_IEXEC	 S_IXUSR
+
 #define UF_SETTABLE  0x0000ffff
 #define UF_NODUMP    0x00000001
 #define UF_IMMUTABLE 0x00000002
