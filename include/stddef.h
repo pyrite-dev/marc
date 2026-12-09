@@ -2,6 +2,7 @@
 #define __STDDEF_H__
 
 typedef unsigned int size_t;
+typedef long ptrdiff_t;
 
 #define NULL ((void*)0)
 
