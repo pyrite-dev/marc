@@ -20,6 +20,7 @@
 #include <sys/dirent.h>
 #include <sys/unistd.h>
 
+#include <limits.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -718,96 +719,74 @@ struct selinfo* file_selinfo(int fd, int write) {
 	return si;
 }
 
-int sys_read(int fd, void* buffer, size_t count) {
-	struct file* file = file_get(fd);
-	int	     result;
+static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
+	size_t total;
+	int    result;
+	int    i;
 
-	if(file == NULL) return -EBADF;
+	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) return -EISDIR;
 
-	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
-		file_put(file);
-		return -EISDIR;
-	}
+	if((file->flags & 3) == O_WRONLY) return -EBADF;
 
-	if((file->flags & 3) == O_WRONLY) {
-		file_put(file);
-		return -EBADF;
-	}
+	total = 0;
+
+	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
+
+	if(total == 0) return 0;
 
 	if(file->pipe != NULL) {
-		struct iovec iov;
 		struct uio   uio;
 		int	     error;
 
-		iov.iov_base = buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = pipe_read(file->pipe, &uio, (file->flags & O_NONBLOCK) != 0);
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
-
-		file_put(file);
 
 		return result;
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
-		struct iovec iov;
 		struct uio   uio;
 		int	     error;
 
 		if(file->vnode->ops == NULL || file->vnode->ops->read == NULL) {
-			file_put(file);
 			return -ENXIO;
 		}
 
-		iov.iov_base = buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = file->vnode->ops->read(file->vnode, &uio);
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
-
-		file_put(file);
 
 		return result;
 	}
 
 	if(file->is_block) {
-		struct iovec iov;
 		struct uio   uio;
 		off_t	     size;
 		int	     error;
 
-		iov.iov_base = buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		if(file_device_size(file, &size) == 0 && uio.uio_offset >= size) {
-			file_put(file);
 			return 0;
 		}
 
@@ -826,93 +805,74 @@ int sys_read(int fd, void* buffer, size_t count) {
 		}
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
 	} else {
 		struct cdevsw* sw = cdev_lookup(DEVICE_MAJOR(file->dev));
-		struct iovec   iov;
 		struct uio     uio;
 		int	       error;
 
 		if(sw == NULL || sw->read == NULL) {
-			file_put(file);
 			return -ENXIO;
 		}
 
-		iov.iov_base = buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_READ, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_READ, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = sw->read(file->dev, &uio, file->flags & O_NONBLOCK);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 	}
-
-	file_put(file);
 
 	return result;
 }
 
-int sys_write(int fd, const void* buffer, size_t count) {
-	struct file* file = file_get(fd);
-	int	     result;
+static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
+	size_t total;
+	int    result;
+	int    i;
 
-	if(file == NULL) return -EBADF;
+	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) return -EISDIR;
 
-	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
-		file_put(file);
-		return -EISDIR;
-	}
+	if((file->flags & 3) == O_RDONLY) return -EBADF;
 
-	if((file->flags & 3) == O_RDONLY) {
-		file_put(file);
-		return -EBADF;
-	}
+	total = 0;
+
+	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
+
+	if(total == 0) return 0;
 
 	if(file->pipe != NULL) {
-		struct iovec iov;
 		struct uio   uio;
 		int	     error;
 
-		iov.iov_base = (void*)buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = pipe_write(file->pipe, &uio, (file->flags & O_NONBLOCK) != 0);
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
-
-		file_put(file);
 
 		return result;
 	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
-		struct iovec iov;
 		struct uio   uio;
 		int	     error;
 
 		if(file->vnode->ops == NULL || file->vnode->ops->write == NULL) {
-			file_put(file);
 			return -EROFS;
 		}
 
@@ -922,43 +882,31 @@ int sys_write(int fd, const void* buffer, size_t count) {
 			if(file->vnode->ops->size != NULL && file->vnode->ops->size(file->vnode, &size) == 0) file->offset = size;
 		}
 
-		iov.iov_base = (void*)buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = file->vnode->ops->write(file->vnode, &uio);
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
-
-		file_put(file);
 
 		return result;
 	}
 
 	if(file->is_block) {
-		struct iovec iov;
 		struct uio   uio;
 		int	     error;
 
-		iov.iov_base = (void*)buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		if(file_device_readonly(file)) {
-			file_put(file);
 			return -EROFS;
 		}
 
@@ -983,40 +931,158 @@ int sys_write(int fd, const void* buffer, size_t count) {
 		}
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 
 		if(result == 0 && error != 0) result = -error;
 	} else {
 		struct cdevsw* sw = cdev_lookup(DEVICE_MAJOR(file->dev));
-		struct iovec   iov;
 		struct uio     uio;
 		int	       error;
 
 		if(sw == NULL || sw->write == NULL) {
-			file_put(file);
 			return -ENXIO;
 		}
 
-		iov.iov_base = (void*)buffer;
-		iov.iov_len  = count;
-
-		error = uio_init(&uio, &iov, 1, file->offset, UIO_WRITE, UIO_USERSPACE);
+		error = uio_init(&uio, iov, iovcnt, file->offset, UIO_WRITE, UIO_USERSPACE);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		error = sw->write(file->dev, &uio, file->flags & O_NONBLOCK);
 		if(error != 0) {
-			file_put(file);
 			return -error;
 		}
 
 		file->offset = uio.uio_offset;
-		result	     = (int)(count - uio.uio_resid);
+		result	     = (int)(total - uio.uio_resid);
 	}
 
+	return result;
+}
+
+int sys_read(int fd, void* buffer, size_t count) {
+	struct file* file = file_get(fd);
+	struct iovec iov;
+	int	     result;
+
+	if(file == NULL) return -EBADF;
+
+	iov.iov_base = buffer;
+	iov.iov_len  = count;
+
+	result = file_read(file, &iov, 1);
+
 	file_put(file);
+
+	return result;
+}
+
+int sys_write(int fd, const void* buffer, size_t count) {
+	struct file* file = file_get(fd);
+	struct iovec iov;
+	int	     result;
+
+	if(file == NULL) return -EBADF;
+
+	iov.iov_base = (void*)buffer;
+	iov.iov_len  = count;
+
+	result = file_write(file, &iov, 1);
+
+	file_put(file);
+
+	return result;
+}
+
+static int file_copy_iov(struct iovec** result, const struct iovec* uiov, int iovcnt) {
+	struct iovec* iov;
+	size_t	      total;
+	int	      error;
+	int	      i;
+
+	*result = NULL;
+
+	if(iovcnt == 0) return 0;
+
+	iov = malloc(sizeof(*iov) * (size_t)iovcnt);
+
+	if(iov == NULL) return ENOMEM;
+
+	error = copyin(iov, uiov, sizeof(*iov) * (size_t)iovcnt);
+
+	if(error != 0) {
+		free(iov);
+		return error;
+	}
+
+	total = 0;
+
+	for(i = 0; i < iovcnt; i++) {
+		if(iov[i].iov_len > (size_t)INT_MAX - total) {
+			free(iov);
+			return EINVAL;
+		}
+
+		total += iov[i].iov_len;
+	}
+
+	*result = iov;
+
+	return 0;
+}
+
+int sys_readv(int fd, const struct iovec* uiov, int iovcnt) {
+	struct file*  file;
+	struct iovec* iov;
+	int	      result;
+	int	      error;
+
+	if(iovcnt < 0 || iovcnt > IOV_MAX) return -EINVAL;
+
+	error = file_copy_iov(&iov, uiov, iovcnt);
+
+	if(error != 0) return -error;
+
+	file = file_get(fd);
+
+	if(file == NULL) {
+		free(iov);
+		return -EBADF;
+	}
+
+	result = file_read(file, iov, iovcnt);
+
+	file_put(file);
+
+	free(iov);
+
+	return result;
+}
+
+int sys_writev(int fd, const struct iovec* uiov, int iovcnt) {
+	struct file*  file;
+	struct iovec* iov;
+	int	      result;
+	int	      error;
+
+	if(iovcnt < 0 || iovcnt > IOV_MAX) return -EINVAL;
+
+	error = file_copy_iov(&iov, uiov, iovcnt);
+
+	if(error != 0) return -error;
+
+	file = file_get(fd);
+
+	if(file == NULL) {
+		free(iov);
+		return -EBADF;
+	}
+
+	result = file_write(file, iov, iovcnt);
+
+	file_put(file);
+
+	free(iov);
 
 	return result;
 }

@@ -6,6 +6,10 @@
 
 #include <stddef.h>
 
+#ifndef IOV_MAX
+#define IOV_MAX 1024
+#endif
+
 enum uio_seg {
 	UIO_USERSPACE,
 	UIO_SYSSPACE
@@ -43,6 +47,9 @@ int uio_init(struct uio* uio, struct iovec* iov, int iovcnt, off_t offset, int r
 
 int uiomove(void* buffer, size_t n, struct uio* uio);
 #endif
+
+ssize_t readv(int fd, const struct iovec* iov, int iovcnt);
+ssize_t writev(int fd, const struct iovec* iov, int iovcnt);
 
 __END_EXTERN_C__
 
