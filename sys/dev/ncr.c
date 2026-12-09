@@ -15,6 +15,10 @@ struct ncr_softc {
 
 	bus_space_t space;
 	spinlock_t  lock;
+
+	/* Mac II pseudo-DMA windows, NULL when the machine has none */
+	volatile unsigned int* dma_read;
+	volatile unsigned int* dma_write;
 };
 
 #define NCR_SELECT_TIMEOUT 1000
@@ -47,6 +51,51 @@ static int ncr_wait_req(struct ncr_softc* softc) {
 	return 0;
 }
 
+static int ncr_dma_transfer(struct ncr_softc* softc, unsigned char* data, unsigned int len, int read) {
+	unsigned int* p = (unsigned int*)data;
+	unsigned int  i;
+	int	      guard;
+
+	if(len < 512 || (len & 3) != 0 || ((paddr_t)data & 3) != 0) return -1;
+
+	bus_space_write8(&softc->space, NCR_MODE, NCR_MODE_DMA);
+
+	if(read) {
+		/* Start DMA initiator receive, then let the first BSR read
+		   start the transfer. */
+		bus_space_write8(&softc->space, NCR_RESET, 0);
+
+		for(i = 0; i < len / 4; i++) {
+			for(guard = 0; guard < NCR_REQ_GUARD; guard++) {
+				if(bus_space_read8(&softc->space, NCR_BSR) & NCR_BSR_DRQ) break;
+			}
+			if(guard == NCR_REQ_GUARD) goto fail;
+
+			p[i] = *softc->dma_read;
+		}
+	} else {
+		/* Start DMA send. */
+		bus_space_write8(&softc->space, NCR_BSR, 0);
+
+		for(i = 0; i < len / 4; i++) {
+			for(guard = 0; guard < NCR_REQ_GUARD; guard++) {
+				if(bus_space_read8(&softc->space, NCR_BSR) & NCR_BSR_DRQ) break;
+			}
+			if(guard == NCR_REQ_GUARD) goto fail;
+
+			*softc->dma_write = p[i];
+		}
+	}
+
+	bus_space_write8(&softc->space, NCR_MODE, 0);
+
+	return 0;
+
+fail:
+	bus_space_write8(&softc->space, NCR_MODE, 0);
+	return -1;
+}
+
 static int ncr_probe(struct ncr_softc* softc) {
 	static const unsigned char tcr_patterns[]  = {0x05, 0x0a};
 	static const unsigned char mode_patterns[] = {0x24, 0x18};
@@ -75,9 +124,13 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 	int		  guard;
 	int		  in_done;
 	int		  out_done;
+	int		  use_dma;
 	unsigned char	  csr;
 	unsigned char	  status;
 	unsigned char	  msg;
+
+	use_dma = softc->dma_read != NULL && softc->dma_write != NULL &&
+		  data_len >= 512 && (data_len & 3) == 0 && ((paddr_t)data & 3) == 0;
 
 	spinlock_lock(&softc->lock);
 
@@ -125,10 +178,14 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 			bus_space_write8(&softc->space, NCR_ICR, 0);
 			bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_PHASE(csr));
 
-			for(i = 0; i < data_len; i++) {
-				if(!ncr_wait_req(softc)) goto error;
-				data[i] = bus_space_read8(&softc->space, NCR_DATA);
-				ncr_ack(softc);
+			if(use_dma) {
+				if(ncr_dma_transfer(softc, data, data_len, 1) != 0) goto error;
+			} else {
+				for(i = 0; i < data_len; i++) {
+					if(!ncr_wait_req(softc)) goto error;
+					data[i] = bus_space_read8(&softc->space, NCR_DATA);
+					ncr_ack(softc);
+				}
 			}
 		} else if(NCR_PHASE(csr) == NCR_PHASE_DATA_OUT) {
 			if(data_read || out_done) goto error;
@@ -136,10 +193,14 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 
 			bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_PHASE(csr));
 
-			for(i = 0; i < data_len; i++) {
-				if(!ncr_wait_req(softc)) goto error;
-				bus_space_write8(&softc->space, NCR_DATA, data[i]);
-				ncr_ack_data(softc);
+			if(use_dma) {
+				if(ncr_dma_transfer(softc, data, data_len, 0) != 0) goto error;
+			} else {
+				for(i = 0; i < data_len; i++) {
+					if(!ncr_wait_req(softc)) goto error;
+					bus_space_write8(&softc->space, NCR_DATA, data[i]);
+					ncr_ack_data(softc);
+				}
 			}
 		}
 	}
@@ -206,6 +267,11 @@ static int ncr_attach(struct device* parent, struct device* self, struct device_
 	memset(softc, 0, sizeof(*softc));
 
 	bus_space_init(&softc->space, args->locators);
+
+	if(softc->space.addr == 0x50f10000) {
+		softc->dma_read	 = (volatile unsigned int*)(softc->space.addr - 0xa000);
+		softc->dma_write = (volatile unsigned int*)(softc->space.addr + 0x2000);
+	}
 
 	if(!ncr_probe(softc)) {
 		free(softc);

@@ -8,8 +8,10 @@
 #include <stddef.h>
 
 struct exec_ctx {
-	struct vnode* vnode;
-	void*	      raw;
+	struct vnode*	      vnode;
+	const unsigned char* file;
+	size_t		      file_size;
+	void*		      raw;
 	size_t	      raw_size;
 	void*	      base; /* 16-aligned load base inside raw */
 	size_t	      span; /* bytes the sections occupy from base */

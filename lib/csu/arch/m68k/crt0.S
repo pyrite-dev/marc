@@ -52,6 +52,9 @@ _start:
 #else
 	jsr _heap_init
 
+	movel	12(%sp),%d0
+	movel	%d0,environ
+
 	movel	12(%sp),-(%sp)	/* envp */
 	movel	12(%sp),-(%sp)	/* argv */
 	movel	12(%sp),-(%sp)	/* argc */
