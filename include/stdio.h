@@ -3,6 +3,7 @@
 
 #include <sys/cdefs.h>
 #include <sys/types.h>
+#include <sys/unistd.h>
 
 #include <stddef.h>
 #include <stdarg.h>
@@ -116,6 +117,9 @@ void setlinebuf(FILE* stream);
 void perror(const char* s);
 
 FILE* tmpfile(void);
+
+int getw(FILE* fp);
+int putw(int w, FILE* fp);
 
 __END_EXTERN_C__
 

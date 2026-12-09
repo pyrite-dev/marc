@@ -150,7 +150,7 @@ elif [ "$1" = "include" ]; then
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
 	for i in $1/*; do
 		if [ ! -d external/pcc/arch/$ARCH ]; then
-			if [ "$i" = "usr.bin/cc" -o "$i" = "usr.bin/cpp" ]; then
+			if [ "$i" = "usr.bin/cc" -o "$i" = "usr.bin/cpp" -o "$i" = "usr.libexec/ccom" ]; then
 				continue
 			fi
 		fi
@@ -161,7 +161,12 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 			./tools/prelude.sh $i "\$(ROOT)/$output"
 			(
 				if [ -f $i/files ]; then
-					cat $i/files
+					cat $i/files | while read a; do
+						eval ls -d $a 2>/dev/null
+						if [ ! "$?" = "0" ]; then
+							echo $a
+						fi
+					done
 				else
 					eval find \
 						$i \

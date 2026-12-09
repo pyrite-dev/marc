@@ -1,0 +1,3 @@
+include $(TOP)/patches/pcc/pcc.mk
+CPPFLAGS += -I$(TOP)/external/pcc/cc/ccom -I$(OBJ)/usr.libexec/ccom -I$(TOP)/external/pcc/f77/fcom -DPCC_DEBUG
+PREREQS += $(OBJ)/usr.libexec/ccom/external.c $(OBJ)/usr.libexec/ccom/y.tab.c
