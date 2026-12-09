@@ -3,8 +3,12 @@
 #include <sys/errno.h>
 #include <sys/ioctl.h>
 #include <sys/mutex.h>
+#include <sys/param.h>
 
 #include <string.h>
+
+/* max sectors transfer_many will do */
+#define NSECTORS 4
 
 void disk_init(struct disk* disk, const struct disk_ops* ops) {
 	memset(disk, 0, sizeof(*disk));
@@ -56,11 +60,14 @@ void disk_strategy(struct disk* disk, struct buf* buf) {
 	data = buf->data;
 
 	if(phys->ops->transfer_many != NULL) {
-		if(phys->ops->transfer_many(phys, disk->start + buf->blkno, data, nsec, buf->flags & BUF_READ) == 0) {
-			buf->resid = 0;
-		} else {
-			buf->error = EIO;
-			buf->flags |= BUF_ERROR;
+		for(i = 0; i < nsec; i += MIN(nsec - i, NSECTORS)) {
+			if(phys->ops->transfer_many(phys, disk->start + buf->blkno, data + i * 512, MIN(nsec - i, NSECTORS), buf->flags & BUF_READ) != 0) {
+				buf->error = EIO;
+				buf->flags |= BUF_ERROR;
+				break;
+			}
+
+			buf->resid -= 512;
 		}
 	} else {
 		for(i = 0; i < nsec; i++) {
