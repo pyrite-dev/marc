@@ -1,0 +1,7 @@
+include $(TOP)/patches/pcc/mkext.mk
+$(OBJ)/usr.libexec/ccom/y.tab.c: $(TOP)/external/pcc/cc/ccom/cgram.y
+	cd $(OBJ)/usr.libexec/ccom && yacc -d $(TOP)/external/pcc/cc/ccom/cgram.y
+	cd $(OBJ)/usr.libexec/ccom && mv y.tab.h cgram.h
+
+$(OBJ)/usr.libexec/ccom/lex.yy.c: $(TOP)/external/pcc/cc/ccom/scan.l
+	cd $(OBJ)/usr.libexec/ccom && lex $(TOP)/external/pcc/cc/ccom/scan.l
