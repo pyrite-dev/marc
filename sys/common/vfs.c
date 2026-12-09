@@ -172,12 +172,50 @@ static struct vnode* vfs_cross_mount(struct vnode* vnode) {
 
 #define VFS_LOOKUP_MAX_DEPTH 64
 
+static const char* vfs_jail(void) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL || proc->root[0] == '\0') return "/";
+
+	return proc->root;
+}
+
+static int vfs_jail_depth(void) {
+	const char* root  = vfs_jail();
+	int	    depth = 0;
+
+	if(strcmp(root, "/") == 0) return 0;
+
+	while(*root != '\0') {
+		if(*root == '/') depth++;
+		root++;
+	}
+
+	return depth;
+}
+
 static int vfs_resolve_path(const char* path, char* resolved, size_t resolved_size) {
-	proc_t* proc;
+	proc_t*	    proc;
+	const char* root;
 
 	if(path[0] == '/') {
-		if(strlen(path) >= resolved_size) return ENAMETOOLONG;
-		strcpy(resolved, path);
+		root = vfs_jail();
+
+		if(strcmp(root, "/") == 0) {
+			if(strlen(path) >= resolved_size) return ENAMETOOLONG;
+			strcpy(resolved, path);
+			return 0;
+		}
+
+		if(path[1] == '\0') {
+			if(strlen(root) >= resolved_size) return ENAMETOOLONG;
+			strcpy(resolved, root);
+			return 0;
+		}
+
+		if(strlen(root) + strlen(path) >= resolved_size) return ENAMETOOLONG;
+		strcpy(resolved, root);
+		strcat(resolved, path);
 		return 0;
 	}
 
@@ -194,17 +232,24 @@ static int vfs_resolve_path(const char* path, char* resolved, size_t resolved_si
 }
 
 int vfs_lookup(const char* path, struct vnode** result) {
-	struct vnode* parents[VFS_LOOKUP_MAX_DEPTH];
-	struct vnode* current;
-	const char*   p;
-	char	      resolved[256];
-	int	      depth = 0;
-	int	      error;
+	char resolved[256];
+	int  error;
 
 	error = vfs_resolve_path(path, resolved, sizeof(resolved));
 	if(error != 0) return error;
 
-	path = resolved;
+	return vfs_lookup_abs(resolved, result);
+}
+
+int vfs_lookup_abs(const char* path, struct vnode** result) {
+	struct vnode* parents[VFS_LOOKUP_MAX_DEPTH];
+	struct vnode* current;
+	const char*   p;
+	int	      depth = 0;
+	int	      jail_depth;
+	int	      error;
+
+	jail_depth = vfs_jail_depth();
 
 	current = rootfs_root;
 	vnode_get(current);
@@ -244,7 +289,7 @@ int vfs_lookup(const char* path, struct vnode** result) {
 		if(strcmp(name, ".") == 0) continue;
 
 		if(strcmp(name, "..") == 0) {
-			if(depth > 0) {
+			if(depth > jail_depth) {
 				vnode_put(current);
 				current = parents[--depth];
 			}
@@ -313,7 +358,7 @@ int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_
 
 	memcpy(name, slash + 1, namelen + 1);
 
-	error = vfs_lookup(dirbuf, parent);
+	error = vfs_lookup_abs(dirbuf, parent);
 	if(error != 0) return error;
 
 	if((*parent)->type != VNODE_DIR) {
