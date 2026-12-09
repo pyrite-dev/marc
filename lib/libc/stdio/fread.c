@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <stdio.h>
 #include <unistd.h>
 
@@ -5,6 +6,7 @@
 
 size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	size_t total;
+	size_t done;
 	int    n;
 
 	if(stream == NULL) return EOF;
@@ -16,28 +18,42 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	if(size == 0 || nmemb == 0) return 0;
 
 	total = size * nmemb;
+	done  = 0;
 
 	if(stream->flags & _IO_COOKIE) {
 		if(stream->readfn == NULL) return 0;
 
-		n = stream->readfn(stream->cookie, ptr, total);
+		while(done < total) {
+			n = stream->readfn(stream->cookie, (char*)ptr + done, total - done);
 
-		if(n <= 0) {
-			stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
-			return 0;
+			if(n <= 0) {
+				stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
+				break;
+			}
+
+			done += (size_t)n;
 		}
 
-		return n / size;
+		return done / size;
 	}
 
-	n = read(stream->fd, ptr, total);
+	while(done < total) {
+		n = read(stream->fd, (char*)ptr + done, total - done);
 
-	if(n <= 0) {
-		stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
-		return 0;
+		if(n < 0) {
+			if(errno == EINTR) continue;
+
+			stream->flags |= _IO_ERR;
+			break;
+		}
+
+		if(n == 0) {
+			stream->flags |= _IO_EOF;
+			break;
+		}
+
+		done += (size_t)n;
 	}
 
-	if((size_t)n < total) stream->flags |= _IO_EOF;
-
-	return n / size;
+	return done / size;
 }
