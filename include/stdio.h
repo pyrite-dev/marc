@@ -115,6 +115,8 @@ void setlinebuf(FILE* stream);
 
 void perror(const char* s);
 
+FILE* tmpfile(void);
+
 __END_EXTERN_C__
 
 #endif

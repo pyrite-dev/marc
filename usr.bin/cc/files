@@ -1,0 +1,3 @@
+external/pcc/cc/cc/cc.c
+external/pcc/cc/driver/strlist.c
+external/pcc/cc/driver/xalloc.c

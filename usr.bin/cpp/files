@@ -1,0 +1,5 @@
+external/pcc/cc/cpp/cpc.c
+external/pcc/cc/cpp/cpp.c
+external/pcc/cc/cpp/tempfile.c
+external/pcc/cc/cpp/token.c
+external/pcc/common/compat.c
