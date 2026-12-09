@@ -29,7 +29,7 @@
 
 #include "curses.h"
 
-void __cputchar(int ch) {
+int __cputchar(int ch) {
 
 #ifdef DEBUG
 	__CTRACE("__cputchar: %s\n", unctrl(ch));

@@ -162,7 +162,7 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 						$MATCH
 				fi
 			) | ./tools/makedep.sh $i
-			echo "\$(ROOT)/$output: \$(OBJS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libterm.a \$(ROOT)/lib/libcurses.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/crt0.o"
+			echo "\$(ROOT)/$output: \$(OBJS) \$(LIBS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/crt0.o"
 			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in

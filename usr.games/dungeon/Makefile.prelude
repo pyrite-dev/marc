@@ -1,1 +1,2 @@
 TARGETS += $(ROOT)/usr/games/dtextc.dat
+LIBS += $(ROOT)/lib/libterm.a
