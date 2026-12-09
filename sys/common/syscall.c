@@ -193,6 +193,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_select((int)args->arg1, (fd_set*)args->arg2, (fd_set*)args->arg3, (fd_set*)args->arg4, (struct timeval*)args->arg5);
 	case SYS_getrusage:
 		return sys_getrusage((int)args->arg1, (struct rusage*)args->arg2);
+	case SYS_readv:
+		return sys_readv((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
+	case SYS_writev:
+		return sys_writev((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
 	default:
 		return -ENOSYS;
 	}

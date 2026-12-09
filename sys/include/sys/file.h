@@ -11,6 +11,7 @@
 struct proc;
 struct vnode;
 struct selinfo;
+struct iovec;
 
 __BEGIN_EXTERN_C__
 
@@ -58,6 +59,8 @@ struct selinfo* file_selinfo(int fd, int write);
 
 int sys_read(int fd, void* buffer, size_t count);
 int sys_write(int fd, const void* buffer, size_t count);
+int sys_readv(int fd, const struct iovec* iov, int iovcnt);
+int sys_writev(int fd, const struct iovec* iov, int iovcnt);
 int sys_lseek(int fd, off_t offset, int whence);
 int sys_ioctl(int fd, unsigned long cmd, void* data);
 int sys_getdents(int fd, void* buffer, size_t count);

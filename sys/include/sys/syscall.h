@@ -82,6 +82,8 @@
 #define SYS_sethostname	 75
 #define SYS_select	 76
 #define SYS_getrusage	 77
+#define SYS_readv	 78
+#define SYS_writev	 79
 
 #define HALLOC_UNIT 4096
 
