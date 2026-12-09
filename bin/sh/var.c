@@ -28,7 +28,7 @@ int initvar(char** envp) {
 	    VSET, "PS2=> ",
 	    VSET, "PS1=$ ",
 	    VSET, "MAIL=",
-	    VSET, "PATH=:/bin:/usr/bin",
+	    VSET, "PATH=" _PATH_DEFPATH,
 	    VSET, "HOME=",
 	    VSET, "CWD=",
 	    VSET, "VERSION=" VERSION,

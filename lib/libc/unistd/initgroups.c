@@ -31,6 +31,7 @@
 
 #include <unistd.h>
 #include <stdio.h>
+#include <err.h>
 
 int initgroups(const char* uname, int agroup) {
 	int groups[NGROUPS], ngroups;

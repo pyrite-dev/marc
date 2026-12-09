@@ -197,6 +197,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_readv((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
 	case SYS_writev:
 		return sys_writev((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
+	case SYS_chroot:
+		return sys_chroot((const char*)args->arg1);
 	default:
 		return -ENOSYS;
 	}
