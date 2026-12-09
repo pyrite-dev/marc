@@ -1,0 +1,2 @@
+$(ROOT)/usr/bin/egrep $(ROOT)/usr/bin/fgrep: $(ROOT)/usr/bin/grep
+	cp $(ROOT)/usr/bin/grep $@

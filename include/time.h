@@ -24,6 +24,7 @@ struct tm {
 __BEGIN_EXTERN_C__
 
 time_t	   time(time_t* t);
+time_t	   mktime(struct tm* tm);
 struct tm* localtime(const time_t* clock);
 struct tm* gmtime(const time_t* clock);
 char*	   asctime(const struct tm* tm);
