@@ -1,0 +1,2 @@
+include $(TOP)/patches/pcc/pcc.mk
+CPPFLAGS += -I$(TOP)/external/pcc/cc/driver

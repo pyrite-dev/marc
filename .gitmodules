@@ -1,3 +1,6 @@
 [submodule "external/macboot"]
 	path = external/macboot
 	url = https://github.com/notvelleda/tiny-mac-bootloader
+[submodule "external/pcc"]
+	path = external/pcc
+	url = https://forgejo.nishi.boats/pyrite-dev/pcc
