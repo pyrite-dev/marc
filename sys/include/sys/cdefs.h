@@ -9,6 +9,9 @@
 #define __END_EXTERN_C__
 #endif
 
+#define __BEGIN_DECLS __BEGIN_EXTERN_C__
+#define __END_DECLS   __END_EXTERN_C__
+
 #define __packed __attribute__((__packed__))
 
 #define __BARRIER__() __asm__ __volatile__("" ::: "memory");

@@ -88,8 +88,8 @@ static void via_timer_init(struct via_softc* softc, unsigned int count) {
 }
 
 static unsigned char via_rtc_transfer(struct via_softc* softc, unsigned char command) {
-	unsigned char orb  = bus_space_read8(&softc->space, VIA_ORB);
-	unsigned char ddrb = bus_space_read8(&softc->space, VIA_DDRB);
+	unsigned char orb   = bus_space_read8(&softc->space, VIA_ORB);
+	unsigned char ddrb  = bus_space_read8(&softc->space, VIA_DDRB);
 	unsigned char value = 0;
 	unsigned char current;
 	int	      i;
@@ -138,7 +138,7 @@ static unsigned long via_rtc_read_raw(struct via_softc* softc) {
 
 static int via_rtc_gettime(struct device* self, time_t* now) {
 	struct via_softc* softc = self->softc;
-	unsigned long	  raw = 0;
+	unsigned long	  raw	= 0;
 	unsigned long	  previous;
 	intr_flags_t	  flags;
 	int		  i;
