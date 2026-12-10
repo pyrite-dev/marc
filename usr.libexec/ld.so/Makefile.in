@@ -1,0 +1,28 @@
+CFLAGS += -fPIE
+
+ARCHDIR = $(TOP)/usr.libexec/ld.so/arch/$(ARCH)
+
+CPPFLAGS += -I$(TOP)/usr.libexec/ld.so -I$(ARCHDIR)
+
+ARCHOBJS = $(OBJ)/usr.libexec/ld.so/start.o \
+           $(OBJ)/usr.libexec/ld.so/syscall.o \
+           $(OBJ)/usr.libexec/ld.so/reloc.o
+
+$(ROOT)/usr/libexec/ld.so: $(ARCHOBJS)
+
+$(OBJ)/usr.libexec/ld.so/start.o: $(ARCHDIR)/start.S $(PREREQS)
+	$(CPP) $(CPPFLAGS) $(ARCHDIR)/start.S | $(AS) $(ASFLAGS) -o $@
+
+$(OBJ)/usr.libexec/ld.so/syscall.o: $(ARCHDIR)/syscall.S $(PREREQS)
+	$(CPP) $(CPPFLAGS) $(ARCHDIR)/syscall.S | $(AS) $(ASFLAGS) -o $@
+
+$(OBJ)/usr.libexec/ld.so/reloc.o: $(ARCHDIR)/reloc.c $(PREREQS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $(ARCHDIR)/reloc.c
+
+clean: clean-arch
+
+.PHONY: clean-arch
+clean-arch:
+	rm -f $(ARCHOBJS)
+
+CLINK = $(LD) -pie -e _start --no-dynamic-linker --hash-style=sysv -o $@ $(OBJS) $(ARCHOBJS) $(LIBGCC) && chmod +x $@

@@ -156,6 +156,8 @@ void	      _vfork_save(vfork_context_t* ctx, struct iregs* iregs);
 void	      _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx);
 int	      sys_brk(void* addr);
 int	      sys_halloc(int size);
+int	      sys_hfree(void* ptr);
+void*	      proc_hchunk_alloc(proc_t* proc, size_t size);
 void	      proc_hchunk_free_all(proc_t* proc);
 int	      sys_wait(int* status);
 int	      sys_waitpid(pid_t pid, int* status, int options);

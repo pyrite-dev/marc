@@ -1,103 +1,19 @@
 #include <sys/exec.h>
 #include <sys/proc.h>
 #include <sys/errno.h>
+#include <sys/file.h>
 #include <sys/types.h>
+#include <sys/uio.h>
+#include <sys/vfs.h>
 
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* EXEC_ELF_REL: use the ld -r (ET_REL) loader instead of ET_EXEC */
+#include <sys/elf.h>
 
-struct elf32_ehdr {
-	unsigned char  ident[16];
-	unsigned short type;
-	unsigned short machine;
-	unsigned int   version;
-	unsigned int   entry;
-	unsigned int   phoff;
-	unsigned int   shoff;
-	unsigned int   flags;
-	unsigned short ehsize;
-	unsigned short phentsize;
-	unsigned short phnum;
-	unsigned short shentsize;
-	unsigned short shnum;
-	unsigned short shstrndx;
-} __packed;
 
-#ifndef EXEC_ELF_REL
-struct elf32_phdr {
-	unsigned int type;
-	unsigned int offset;
-	unsigned int vaddr;
-	unsigned int paddr;
-	unsigned int filesz;
-	unsigned int memsz;
-	unsigned int flags;
-	unsigned int align;
-} __packed;
-#endif
-
-struct elf32_shdr {
-	unsigned int name;
-	unsigned int type;
-	unsigned int flags;
-	unsigned int addr;
-	unsigned int offset;
-	unsigned int size;
-	unsigned int link;
-	unsigned int info;
-	unsigned int align;
-	unsigned int entsize;
-} __packed;
-
-struct elf32_sym {
-	unsigned int   name;
-	unsigned int   value;
-	unsigned int   size;
-	unsigned char  info;
-	unsigned char  other;
-	unsigned short shndx;
-} __packed;
-
-struct elf32_rel {
-	unsigned int offset;
-	unsigned int info;
-} __packed;
-
-struct elf32_rela {
-	unsigned int offset;
-	unsigned int info;
-	int	     addend;
-} __packed;
-
-#ifdef EXEC_ELF_REL
-#define ELF_ET_REL	 1
-#define ELF_SHT_PROGBITS 1
-#define ELF_SHT_NOBITS	 8
-#else
-#define ELF_ET_EXEC   2
-#define ELF_PT_LOAD   1
-#define ELF_MAX_PHNUM 32
-#endif
-#define ELF_SHT_SYMTAB 2
-#define ELF_SHT_RELA   4
-#define ELF_SHT_REL    9
-#define ELF_SHF_ALLOC  0x2
-#define ELF_SHN_UNDEF  0
-#define ELF_SHN_ABS    0xfff1
-#define ELF_SHN_COMMON 0xfff2
-#ifdef EXEC_ELF_REL
-#define ELF_MAX_SECTIONS 32
-#else
 #define ELF_MAX_SECTIONS 64
-#endif
-#ifdef __LITTLE_ENDIAN__
-#define ELF_ENDIAN 1
-#else
-#define ELF_ENDIAN 2
-#endif
 
 #ifdef EXEC_ELF_REL
 int exec_elf_load(struct exec_ctx* ctx) {
@@ -412,7 +328,253 @@ out:
 	return error;
 }
 
+
 #else
+
+#define ELF_MAX_PHNUM	    32
+#define ELF_MAX_INTERP	    128
+#define ELF_MAX_INTERP_FILE (4 * 1024 * 1024)
+
+static int elf_span(const struct elf32_phdr* phdrs, unsigned int phnum, unsigned int* span) {
+	unsigned int i;
+	unsigned int end;
+	unsigned int max   = 0;
+	unsigned int loads = 0;
+
+	for(i = 0; i < phnum; i++) {
+		if(phdrs[i].type != ELF_PT_LOAD) continue;
+		if(phdrs[i].filesz > phdrs[i].memsz) return -ENOEXEC;
+
+		end = phdrs[i].vaddr + phdrs[i].memsz;
+		if(end < phdrs[i].vaddr) return -ENOEXEC;
+
+		if(end > max) max = end;
+		loads++;
+	}
+
+	if(loads == 0 || max == 0) return -ENOEXEC;
+
+	*span = max;
+
+	return 0;
+}
+
+#if MACHINE_HAS_SHARED_LIBS
+
+static int elf_read_path(const char* path, unsigned char** data, size_t* size) {
+	struct vnode*  vnode;
+	struct stat    stat;
+	struct iovec   iov;
+	struct uio     uio;
+	unsigned char* buffer;
+	size_t	       done;
+	int	       error;
+
+	error = vfs_lookup(path, &vnode);
+	if(error != 0) return -error;
+
+	if(vnode->type != VNODE_REG || vnode->ops == NULL || vnode->ops->read == NULL) {
+		vnode_put(vnode);
+		return -ENOEXEC;
+	}
+
+	error = vnode_stat(vnode, &stat);
+	if(error != 0) {
+		vnode_put(vnode);
+		return -error;
+	}
+
+	if(stat.st_size <= 0 || stat.st_size > ELF_MAX_INTERP_FILE) {
+		vnode_put(vnode);
+		return -ENOEXEC;
+	}
+
+	if(!perm_allowed(proc_current(), &stat, PERM_READ, 0)) {
+		vnode_put(vnode);
+		return -EACCES;
+	}
+
+	buffer = malloc((size_t)stat.st_size);
+	if(buffer == NULL) {
+		vnode_put(vnode);
+		return -ENOMEM;
+	}
+
+	done = 0;
+
+	while(done < (size_t)stat.st_size) {
+		size_t want = (size_t)stat.st_size - done;
+
+		iov.iov_base = buffer + done;
+		iov.iov_len  = want;
+
+		error = uio_init(&uio, &iov, 1, (off_t)done, UIO_READ, UIO_SYSSPACE);
+		if(error == 0) error = vnode->ops->read(vnode, &uio);
+		if(error != 0 || uio.uio_resid == want) {
+			free(buffer);
+			vnode_put(vnode);
+			return error != 0 ? -error : -EIO;
+		}
+
+		done += want - uio.uio_resid;
+	}
+
+	vnode_put(vnode);
+
+	*data = buffer;
+	*size = (size_t)stat.st_size;
+
+	return 0;
+}
+
+static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, const struct elf32_phdr* phdrs, unsigned int interp) {
+	unsigned char*	   ifile      = NULL;
+	size_t		   ifile_size = 0;
+	struct elf32_ehdr  ihdr;
+	struct elf32_phdr* iphdrs = NULL;
+	unsigned int	   main_span;
+	unsigned int	   interp_span;
+	unsigned int	   main_size;
+	unsigned int	   interp_size;
+	unsigned int	   phdr_end;
+	unsigned int	   i;
+	char		   path[ELF_MAX_INTERP];
+	void*		   interp_base;
+	int		   zero_load;
+	int		   error;
+
+	if(hdr->type != ELF_ET_DYN) return -ENOEXEC;
+
+	if(phdrs[interp].filesz == 0 || phdrs[interp].filesz > sizeof(path)) return -ENOEXEC;
+
+	error = exec_read(ctx, (off_t)phdrs[interp].offset, path, phdrs[interp].filesz);
+	if(error != 0) return error;
+
+	if(path[phdrs[interp].filesz - 1] != '\0' || path[0] != '/') return -ENOEXEC;
+
+	error = elf_span(phdrs, hdr->phnum, &main_span);
+	if(error != 0) return error;
+	if(hdr->entry >= main_span) return -ENOEXEC;
+
+	zero_load = 0;
+	for(i = 0; i < hdr->phnum; i++) {
+		if(phdrs[i].type == ELF_PT_LOAD && phdrs[i].offset == 0 && phdrs[i].vaddr == 0) zero_load = 1;
+	}
+	if(!zero_load) return -ENOEXEC;
+
+	error = elf_read_path(path, &ifile, &ifile_size);
+	if(error != 0) return error;
+
+	if(ifile_size < sizeof(ihdr)) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	memcpy(&ihdr, ifile, sizeof(ihdr));
+
+	if(ihdr.ident[0] != 0x7f || ihdr.ident[1] != 'E' || ihdr.ident[2] != 'L' || ihdr.ident[3] != 'F') {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(ihdr.ident[4] != 1 || ihdr.ident[5] != ELF_ENDIAN || ihdr.type != ELF_ET_DYN || ihdr.machine != _exec_elf_machine) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(ihdr.phnum == 0 || ihdr.phnum > ELF_MAX_PHNUM || ihdr.phoff == 0 || ihdr.phentsize != sizeof(struct elf32_phdr)) {
+		error = -ENOEXEC;
+		goto out;
+	}
+	if(ihdr.phoff > ifile_size || (size_t)ihdr.phnum * sizeof(struct elf32_phdr) > ifile_size - ihdr.phoff) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	iphdrs = malloc((size_t)ihdr.phnum * sizeof(*iphdrs));
+	if(iphdrs == NULL) {
+		error = -ENOMEM;
+		goto out;
+	}
+	memcpy(iphdrs, ifile + ihdr.phoff, (size_t)ihdr.phnum * sizeof(*iphdrs));
+
+	error = elf_span(iphdrs, ihdr.phnum, &interp_span);
+	if(error != 0) goto out;
+	if(ihdr.entry == 0 || ihdr.entry >= interp_span) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	zero_load = 0;
+	for(i = 0; i < ihdr.phnum; i++) {
+		if(iphdrs[i].type != ELF_PT_LOAD) continue;
+		if(iphdrs[i].offset > ifile_size || iphdrs[i].filesz > ifile_size - iphdrs[i].offset) {
+			error = -ENOEXEC;
+			goto out;
+		}
+		if(iphdrs[i].offset == 0 && iphdrs[i].vaddr == 0) zero_load = 1;
+	}
+	if(!zero_load) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	main_size   = (main_span + 15) & ~15U;
+	interp_size = (interp_span + 15) & ~15U;
+
+	if(main_size < main_span || interp_size < interp_span || main_size + interp_size < main_size) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	error = exec_region(ctx, main_size + interp_size);
+	if(error != 0) goto out;
+
+	interp_base = (char*)ctx->base + main_size;
+
+	for(i = 0; i < hdr->phnum; i++) {
+		if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
+
+		error = exec_read(ctx, (off_t)phdrs[i].offset, (char*)ctx->base + phdrs[i].vaddr, phdrs[i].filesz);
+		if(error != 0) goto out;
+	}
+
+	for(i = 0; i < ihdr.phnum; i++) {
+		if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
+
+		memcpy((char*)interp_base + iphdrs[i].vaddr, ifile + iphdrs[i].offset, iphdrs[i].filesz);
+	}
+
+	phdr_end  = hdr->phoff + (unsigned int)hdr->phnum * sizeof(struct elf32_phdr);
+	ctx->phdr = NULL;
+
+	for(i = 0; i < hdr->phnum; i++) {
+		if(phdrs[i].type != ELF_PT_LOAD) continue;
+		if(hdr->phoff >= phdrs[i].offset && phdr_end <= phdrs[i].offset + phdrs[i].filesz) {
+			ctx->phdr = (char*)ctx->base + phdrs[i].vaddr + (hdr->phoff - phdrs[i].offset);
+			break;
+		}
+	}
+	if(ctx->phdr == NULL) {
+		error = -ENOEXEC;
+		goto out;
+	}
+
+	ctx->entry	 = (char*)interp_base + ihdr.entry;
+	ctx->interp_base = interp_base;
+	ctx->main_entry	 = (char*)ctx->base + hdr->entry;
+	ctx->phnum	 = hdr->phnum;
+	ctx->phentsize	 = hdr->phentsize;
+	ctx->dynamic	 = 1;
+
+	error = 0;
+
+out:
+	free(iphdrs);
+	free(ifile);
+	return error;
+}
+
+#endif
+
 int exec_elf_load(struct exec_ctx* ctx) {
 	struct elf32_ehdr  hdr;
 	struct elf32_phdr* phdrs;
@@ -423,12 +585,14 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	unsigned int	   nsyms;
 	unsigned int	   i;
 	int		   symtab;
+	int		   interp;
 	int		   error;
 
 	phdrs	= NULL;
 	shdrs	= NULL;
 	syms	= NULL;
 	symaddr = NULL;
+	interp	= -1;
 
 	error = exec_read(ctx, 0, &hdr, sizeof(hdr));
 	if(error == -EIO) return -ENOEXEC;
@@ -439,7 +603,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	if(hdr.ident[4] != 1 || hdr.ident[5] != ELF_ENDIAN) {
 		return -ENOEXEC;
 	}
-	if(hdr.type != ELF_ET_EXEC) {
+	if(hdr.type != ELF_ET_EXEC && hdr.type != ELF_ET_DYN) {
 		return -ENOEXEC;
 	}
 	if(hdr.machine != _exec_elf_machine) {
@@ -458,26 +622,36 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	error = exec_read(ctx, (off_t)hdr.phoff, phdrs, sizeof(*phdrs) * hdr.phnum);
 	if(error != 0) goto out;
 
-	span = 0;
-
 	for(i = 0; i < hdr.phnum; i++) {
-		unsigned int end;
-
-		if(phdrs[i].type != ELF_PT_LOAD) continue;
-		if(phdrs[i].memsz < phdrs[i].filesz) {
-			error = -ENOEXEC;
-			goto out;
-		}
-
-		end = phdrs[i].vaddr + phdrs[i].memsz;
-		if(end < phdrs[i].vaddr) {
-			error = -ENOEXEC;
-			goto out;
-		}
-		if(end > span) span = end;
+		if(phdrs[i].type == ELF_PT_INTERP) interp = (int)i;
 	}
 
-	if(span == 0 || hdr.entry >= span) {
+#if MACHINE_HAS_SHARED_LIBS
+	if(interp >= 0) {
+		if(hdr.type != ELF_ET_DYN) {
+			error = -ENOEXEC;
+			goto out;
+		}
+
+		error = exec_elf_dynamic(ctx, &hdr, phdrs, (unsigned int)interp);
+		goto out;
+	}
+
+	if(hdr.type == ELF_ET_DYN) {
+		error = -ENOEXEC;
+		goto out;
+	}
+#else
+	if(interp >= 0 || hdr.type == ELF_ET_DYN) {
+		error = -ENOEXEC;
+		goto out;
+	}
+#endif
+
+	error = elf_span(phdrs, hdr.phnum, &span);
+	if(error != 0) goto out;
+
+	if(hdr.entry >= span) {
 		error = -ENOEXEC;
 		goto out;
 	}
@@ -634,9 +808,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 				}
 
 				error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, symaddr[sym], addend, rela);
-				if(error != 0) {
-					break;
-				}
+				if(error != 0) break;
 			}
 		}
 

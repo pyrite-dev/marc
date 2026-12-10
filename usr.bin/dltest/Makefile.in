@@ -1,0 +1,21 @@
+ifeq ($(SHARED),1)
+TARGETS += $(ROOT)/lib/libtest.so $(ROOT)/lib/libdep.so $(ROOT)/lib/libstart.so
+
+CFLAGS += -fPIE
+
+CLINK = $(LD) -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) --end-group --no-as-needed $(ROOT)/lib/libstart.so && chmod +x $@ $(CLINK_ADD)
+
+$(ROOT)/lib/libdep.so: $(TOP)/usr.bin/dltest/libdep.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -c -o $(OBJ)/usr.bin/dltest/libdep.o $<
+	$(LD) -shared --hash-style=sysv -soname libdep.so -o $@ $(OBJ)/usr.bin/dltest/libdep.o
+
+$(ROOT)/lib/libtest.so: $(TOP)/usr.bin/dltest/libtest.c $(ROOT)/lib/libdep.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -c -o $(OBJ)/usr.bin/dltest/libtest.o $<
+	$(LD) -shared --hash-style=sysv -soname libtest.so -o $@ $(OBJ)/usr.bin/dltest/libtest.o $(ROOT)/lib/libdep.so
+
+$(ROOT)/lib/libstart.so: $(TOP)/usr.bin/dltest/libstart.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -c -o $(OBJ)/usr.bin/dltest/libstart.o $<
+	$(LD) -shared --hash-style=sysv -soname libstart.so -o $@ $(OBJ)/usr.bin/dltest/libstart.o
+
+$(ROOT)/usr/bin/dltest: $(ROOT)/lib/libtest.so $(ROOT)/lib/libdep.so $(ROOT)/lib/libstart.so
+endif
