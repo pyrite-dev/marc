@@ -45,6 +45,8 @@
 #define TIOCSCTTY  _IO('t', 10)
 #define TIOCFLUSH  _IOW('t', 11, int)
 #define TIOCSTI	   _IOW('t', 12, char)
+#define TIOCSTOP   _IO('t', 13)
+#define TIOCSTART  _IO('t', 14)
 
 #define FIOCLEX	 _IO('f', 1)
 #define FIONCLEX _IO('f', 2)
