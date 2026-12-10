@@ -1,0 +1,2 @@
+$(ROOT)/usr/bin/man: $(ROOT)/usr/bin/mandoc
+	cp $(ROOT)/usr/bin/mandoc $@
