@@ -1,0 +1,1 @@
+CPPFLAGS += -I$(TOP)/usr.bin/mandoc/shim

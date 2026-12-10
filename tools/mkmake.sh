@@ -165,7 +165,7 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rf \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/include/* \$(ROOT)/usr/include/"
-	if [ "$PCCSTAGE" != "1" ]; then
+	if [ "$PCCSTAGE" != "1" -a "$ARCH" != "i960" -a "$ARCH" != "i386" ]; then
 		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	fi
 	echo "	find \$(ROOT)/usr/include -name dummy | xargs rm -f"
