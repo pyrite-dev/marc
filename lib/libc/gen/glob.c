@@ -172,10 +172,19 @@ int glob(const char* pattern, int flags, int (*errfunc)(const char*, int), glob_
 			*bufnext++ = c;
 	*bufnext = EOS;
 
-	if(flags & GLOB_BRACE)
-		return globexp1(patbuf, pglob);
-	else
-		return glob0(patbuf, pglob);
+	{
+		int err, oldpathc;
+
+		oldpathc = pglob->gl_pathc;
+		if(flags & GLOB_BRACE)
+			err = globexp1(patbuf, pglob);
+		else
+			err = glob0(patbuf, pglob);
+		if(err == 0 && pglob->gl_pathc == oldpathc &&
+		   !(flags & GLOB_NOCHECK))
+			return (GLOB_NOMATCH);
+		return (err);
+	}
 }
 
 /*
