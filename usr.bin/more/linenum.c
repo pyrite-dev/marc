@@ -32,10 +32,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)linenum.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
-
 /*
  * Code to handle displaying line numbers.
  *
@@ -102,7 +98,7 @@ extern int sigs;
 /*
  * Initialize the line number structures.
  */
-clr_linenum() {
+void clr_linenum(void) {
 	register struct linenum* p;
 
 	/*
@@ -128,8 +124,7 @@ clr_linenum() {
 /*
  * Calculate the gap for an entry.
  */
-static calcgap(p) register struct linenum* p;
-{
+static void calcgap(struct linenum* p) {
 	/*
 	 * Don't bother to compute a gap for the anchor.
 	 * Also don't compute a gap for the last one in the list.
@@ -146,9 +141,7 @@ static calcgap(p) register struct linenum* p;
  * The specified position (pos) should be the file position of the
  * FIRST character in the specified line.
  */
-add_lnum(line, pos) int line;
-off_t pos;
-{
+void add_lnum(int line, off_t pos) {
 	register struct linenum* p;
 	register struct linenum* new;
 	register struct linenum* nextp;
@@ -227,7 +220,7 @@ off_t pos;
  * If we get stuck in a long loop trying to figure out the
  * line number, print a message to tell the user what we're doing.
  */
-static longloopmessage() {
+static void longloopmessage(void) {
 	ierror("Calculating line numbers");
 	/*
 	 * Set the lnloop flag here, so if the user interrupts while
@@ -241,13 +234,11 @@ static longloopmessage() {
  * Find the line number associated with a given position.
  * Return 0 if we can't figure it out.
  */
-find_linenum(pos)
-    off_t pos;
-{
+int find_linenum(off_t pos) {
 	register struct linenum* p;
 	register int		 lno;
 	register int		 loopcount;
-	off_t			 cpos, back_raw_line(), forw_raw_line();
+	off_t			 cpos;
 	time_t			 startime;
 
 	if(!linenums)
@@ -355,9 +346,8 @@ find_linenum(pos)
  * The argument "where" tells which line is to be considered
  * the "current" line (e.g. TOP, BOTTOM, MIDDLE, etc).
  */
-currline(where) int where;
-{
-	off_t pos, ch_length(), position();
+int currline(int where) {
+	off_t pos;
 
 	if((pos = position(where)) == NULL_POSITION)
 		pos = ch_length();

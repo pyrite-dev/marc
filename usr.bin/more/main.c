@@ -40,6 +40,10 @@
 #include <sys/file.h>
 #include <stdio.h>
 #include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <unistd.h>
 #include <less.h>
 
 int    ispipe;
@@ -66,15 +70,12 @@ extern int   tagoption;
  * Filename "-" means standard input.
  * No filename means the "current" file, from the command line.
  */
-edit(filename) register char* filename;
-{
-	extern int     errno;
+int edit(char* filename) {
 	register int   f;
 	register char* m;
-	off_t	       initial_pos, position();
+	off_t	       initial_pos;
 	static int     didpipe;
 	char	       message[100], *p;
-	char *	       rindex(), *strerror(), *save(), *bad_file();
 
 	initial_pos = NULL_POSITION;
 	if(filename == NULL || *filename == '\0') {
@@ -177,10 +178,8 @@ edit(filename) register char* filename;
 /*
  * Edit the next file in the command line list.
  */
-next_file(n) int n;
-{
+void next_file(int n) {
 	extern int quit_at_eof;
-	off_t	   position();
 
 	if(curr_ac + n >= ac) {
 		if(quit_at_eof || position(TOP) == NULL_POSITION)
@@ -193,8 +192,7 @@ next_file(n) int n;
 /*
  * Edit the previous file in the command line list.
  */
-prev_file(n) int n;
-{
+void prev_file(int n) {
 	if(curr_ac - n < 0)
 		error("No (N-th) previous file");
 	else
@@ -205,7 +203,7 @@ prev_file(n) int n;
  * copy a file directly to standard output; used if stdout is not a tty.
  * the only processing is to squeeze multiple blank input lines.
  */
-static cat_file() {
+static void cat_file(void) {
 	extern int   squeeze;
 	register int c, empty;
 
@@ -225,17 +223,15 @@ static cat_file() {
 	flush();
 }
 
-main(argc, argv) int argc;
-char** argv;
-{
+int main(int argc, char** argv) {
 	int   envargc, argcnt;
-	char *envargv[2], *getenv();
+	char* envargv[3];
 
 	/*
 	 * Process command line arguments and MORE environment arguments.
 	 * Command line arguments override environment arguments.
 	 */
-	if(envargv[1] = getenv("MORE")) {
+	if((envargv[1] = getenv("MORE")) != NULL) {
 		envargc	   = 2;
 		envargv[0] = "more";
 		envargv[2] = NULL;
@@ -305,16 +301,15 @@ char** argv;
 		commands();
 	quit();
 	/*NOTREACHED*/
+	return (0);
 }
 
 /*
  * Copy a string to a "safe" place
  * (that is, to a buffer allocated by malloc).
  */
-char* save(s)
-char* s;
-{
-	char *p, *strcpy(), *malloc();
+char* save(char* s) {
+	char* p;
 
 	p = malloc((u_int)strlen(s) + 1);
 	if(p == NULL) {
@@ -327,7 +322,7 @@ char* s;
 /*
  * Exit the program.
  */
-quit() {
+void quit(void) {
 	/*
 	 * Put cursor at bottom left corner, clear the line,
 	 * reset the terminal modes, and exit.

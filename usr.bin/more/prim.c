@@ -39,6 +39,8 @@
 #include <sys/types.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
 #include <less.h>
 
 int back_scroll = -1;
@@ -56,13 +58,12 @@ extern int   tagoption;
 extern char* line;
 extern int   retain_below;
 
-off_t position(), forw_line(), back_line(), forw_raw_line(), back_raw_line();
-off_t ch_length(), ch_tell();
+static int match(char* pattern, char* buf);
 
 /*
  * Check to see if the end of file is currently "displayed".
  */
-eof_check() {
+void eof_check(void) {
 	off_t pos;
 
 	if(sigs)
@@ -83,7 +84,7 @@ eof_check() {
  * of the screen; this can happen when we display a short file
  * for the first time.
  */
-squish_check() {
+void squish_check(void) {
 	if(squished) {
 		squished = 0;
 		repaint();
@@ -95,10 +96,7 @@ squish_check() {
  * input file.  "only_last" means display only the last screenful if
  * n > screen size.
  */
-forw(n, pos, only_last) register int n;
-off_t pos;
-int   only_last;
-{
+void forw(int n, off_t pos, int only_last) {
 	extern int short_file;
 	static int first_time = 1;
 	int	   eof	      = 0, do_repaint;
@@ -195,10 +193,7 @@ int   only_last;
 /*
  * Display n lines, scrolling backward.
  */
-back(n, pos, only_last) register int n;
-off_t pos;
-int   only_last;
-{
+void back(int n, off_t pos, int only_last) {
 	int do_repaint;
 
 	squish_check();
@@ -237,9 +232,7 @@ int   only_last;
  * Display n more lines, forward.
  * Start just after the line currently displayed at the bottom of the screen.
  */
-forward(n, only_last) int n;
-int only_last;
-{
+void forward(int n, int only_last) {
 	off_t pos;
 
 	if(hit_eof) {
@@ -263,9 +256,7 @@ int only_last;
  * Display n more lines, backward.
  * Start just before the line currently displayed at the top of the screen.
  */
-backward(n, only_last) int n;
-int only_last;
-{
+void backward(int n, int only_last) {
 	off_t pos;
 
 	pos = position(TOP);
@@ -281,9 +272,7 @@ int only_last;
 /*
  * Repaint the screen, starting from a specified position.
  */
-prepaint(pos)
-    off_t pos;
-{
+void prepaint(off_t pos) {
 	hit_eof = 0;
 	forw(sc_height - 1, pos, 0);
 	screen_trashed = 0;
@@ -292,7 +281,7 @@ prepaint(pos)
 /*
  * Repaint the screen.
  */
-repaint() {
+void repaint(void) {
 	/*
 	 * Start at the line currently at the top of the screen
 	 * and redisplay the screen.
@@ -305,7 +294,7 @@ repaint() {
  * It is more convenient to paint the screen backward,
  * from the end of the file toward the beginning.
  */
-jump_forw() {
+void jump_forw(void) {
 	off_t pos;
 
 	if(ch_end_seek()) {
@@ -323,8 +312,7 @@ jump_forw() {
 /*
  * Jump to line n in the file.
  */
-jump_back(n) register int n;
-{
+void jump_back(int n) {
 	register int c, nlines;
 
 	/*
@@ -367,9 +355,8 @@ jump_back(n) register int n;
  * This is a poor compensation for not being able to
  * quickly jump to a specific line number.
  */
-jump_percent(percent) int percent;
-{
-	off_t	     pos, len, ch_length();
+void jump_percent(int percent) {
+	off_t	     pos, len;
 	register int c;
 
 	/*
@@ -397,9 +384,7 @@ jump_percent(percent) int percent;
 /*
  * Jump to a specified position in the file.
  */
-jump_loc(pos)
-    off_t pos;
-{
+void jump_loc(off_t pos) {
 	register int nline;
 	off_t	     tpos;
 
@@ -475,7 +460,7 @@ static off_t marks[NMARKS];
 /*
  * Initialize the mark table to show no marks are set.
  */
-init_mark() {
+void init_mark(void) {
 	int i;
 
 	for(i = 0; i < NMARKS; i++)
@@ -485,10 +470,7 @@ init_mark() {
 /*
  * See if a mark letter is valid (between a and z).
  */
-static int
-    badmark(c)
-int c;
-{
+static int badmark(int c) {
 	if(c < 'a' || c > 'z') {
 		error("Choose a letter between 'a' and 'z'");
 		return (1);
@@ -499,22 +481,20 @@ int c;
 /*
  * Set a mark.
  */
-setmark(c) int c;
-{
+void setmark(int c) {
 	if(badmark(c))
 		return;
 	marks[c - 'a'] = position(TOP);
 }
 
-lastmark() {
+void lastmark(void) {
 	marks[LASTMARK] = position(TOP);
 }
 
 /*
  * Go to a previously set mark.
  */
-gomark(c) int c;
-{
+void gomark(int c) {
 	off_t pos;
 
 	if(c == '\'') {
@@ -539,7 +519,7 @@ gomark(c) int c;
  * back_scroll, because the default case depends on sc_height and
  * top_scroll, as well as back_scroll.
  */
-get_back_scroll() {
+int get_back_scroll(void) {
 	if(back_scroll >= 0)
 		return (back_scroll);
 	if(top_scroll)
@@ -551,27 +531,22 @@ get_back_scroll() {
  * Search for the n-th occurence of a specified pattern,
  * either forward or backward.
  */
-search(search_forward, pattern, n, wantmatch) register int search_forward;
-register char* pattern;
-register int   n;
-int	       wantmatch;
-{
+int search(int search_forward, char* pattern, int n, int wantmatch) {
 	off_t	       pos, linepos;
 	register char* p;
 	register char* q;
 	int	       linenum;
 	int	       linematch;
 #ifdef RECOMP
-	char* re_comp();
+	char* re_comp(char*);
 	char* errmsg;
 #else
 #ifdef REGCMP
-	char*	     regcmp();
+	char*	     regcmp(char*, ...);
 	static char* cpattern = NULL;
 #else
 	static char  lpbuf[100];
 	static char* last_pattern = NULL;
-	char*	     strcpy();
 #endif
 #endif
 
@@ -772,8 +747,7 @@ int	       wantmatch;
  * We use this function to do simple pattern matching.
  * It supports no metacharacters like *, etc.
  */
-static match(pattern, buf) char* pattern, *buf;
-{
+static int match(char* pattern, char* buf) {
 	register char *pp, *lp;
 
 	for(; *buf != '\0'; buf++) {

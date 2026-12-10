@@ -42,6 +42,7 @@
 #include <sys/file.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <less.h>
 
 int file = -1; /* File descriptor of the input file */
@@ -61,13 +62,11 @@ int nbufs;
  * The buffer pool is kept as a doubly-linked circular list, in order from
  * most- to least-recently used.  The circular list is anchored by buf_anchor.
  */
-#define END_OF_CHAIN ((struct buf*)&buf_anchor)
+#define END_OF_CHAIN (&buf_anchor)
 #define buf_head     buf_anchor.next
 #define buf_tail     buf_anchor.prev
 
-static struct {
-	struct buf *next, *prev;
-} buf_anchor = {END_OF_CHAIN, END_OF_CHAIN};
+static struct buf buf_anchor = {END_OF_CHAIN, END_OF_CHAIN, 0, 0, ""};
 
 extern int ispipe, cbufs, sigs;
 
@@ -95,12 +94,12 @@ static off_t last_piped_pos;
 	     ? buf_head->data[ch_offset] \
 	     : fch_get())
 
-static fch_get() {
+static int fch_get(void) {
 	extern int	     bs_mode;
 	register struct buf* bp;
 	register int	     n, ch;
 	register char *	     p, *t;
-	off_t		     pos, lseek();
+	off_t		     pos;
 
 	/* look for a buffer holding the desired block. */
 	for(bp = buf_head; bp != END_OF_CHAIN; bp = bp->next)
@@ -232,8 +231,7 @@ found:
 /*
  * Determine if a specific block is currently in one of the buffers.
  */
-static buffered(block) long block;
-{
+static int buffered(long block) {
 	register struct buf* bp;
 
 	for(bp = buf_head; bp != END_OF_CHAIN; bp = bp->next)
@@ -246,8 +244,7 @@ static buffered(block) long block;
  * Seek to a specified position in the file.
  * Return 0 if successful, non-zero if can't seek there.
  */
-ch_seek(pos) register off_t pos;
-{
+int ch_seek(off_t pos) {
 	long new_block;
 
 	new_block = pos / BUFSIZ;
@@ -265,8 +262,7 @@ ch_seek(pos) register off_t pos;
 /*
  * Seek to the end of the file.
  */
-ch_end_seek() {
-	off_t ch_length();
+int ch_end_seek(void) {
 
 	if(!ispipe)
 		return (ch_seek(ch_length()));
@@ -285,7 +281,7 @@ ch_end_seek() {
  * We may not be able to seek there if input is a pipe and the
  * beginning of the pipe is no longer buffered.
  */
-ch_beg_seek() {
+int ch_beg_seek(void) {
 	register struct buf *bp, *firstbp;
 
 	/*
@@ -312,8 +308,7 @@ ch_beg_seek() {
 /*
  * Return the length of the file, if known.
  */
-off_t ch_length() {
-	off_t lseek();
+off_t ch_length(void) {
 
 	if(ispipe)
 		return (ch_fsize);
@@ -323,14 +318,14 @@ off_t ch_length() {
 /*
  * Return the current position in the file.
  */
-off_t ch_tell() {
+off_t ch_tell(void) {
 	return (ch_block * BUFSIZ + ch_offset);
 }
 
 /*
  * Get the current char and post-increment the read pointer.
  */
-ch_forw_get() {
+int ch_forw_get(void) {
 	register int c;
 
 	c = ch_get();
@@ -344,7 +339,7 @@ ch_forw_get() {
 /*
  * Pre-decrement the read pointer and get the new current char.
  */
-ch_back_get() {
+int ch_back_get(void) {
 	if(--ch_offset < 0) {
 		if(ch_block <= 0 || (ispipe && !buffered(ch_block - 1))) {
 			ch_offset = 0;
@@ -362,9 +357,7 @@ ch_back_get() {
  * keep==1 means keep the data in the current buffers;
  * otherwise discard the old data.
  */
-ch_init(want_nbufs, keep) int want_nbufs;
-int keep;
-{
+void ch_init(int want_nbufs, int keep) {
 	register struct buf* bp;
 	char		     message[80];
 
@@ -401,11 +394,9 @@ int keep;
  * Allocate some new buffers.
  * The buffers are added to the tail of the buffer chain.
  */
-ch_addbuf(nnew) int nnew;
-{
+int ch_addbuf(int nnew) {
 	register struct buf* bp;
 	register struct buf* newbufs;
-	char*		     calloc();
 
 	/*
 	 * We don't have enough buffers.

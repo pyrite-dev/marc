@@ -33,10 +33,11 @@
  */
 
 #include <sys/param.h>
+#include <stdio.h>
 #include <less.h>
 #include "pathnames.h"
 
-help() {
+void help(void) {
 	char cmd[MAXPATHLEN + 20];
 
 	(void)sprintf(cmd, "-more %s", _PATH_HELPFILE);

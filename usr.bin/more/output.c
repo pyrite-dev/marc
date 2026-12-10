@@ -37,6 +37,8 @@
  */
 
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 #include <less.h>
 
 int errmsgs; /* Count of messages displayed by error() */
@@ -52,7 +54,7 @@ extern int   any_display;
 extern char* line;
 
 /* display the line which is in the line buffer. */
-put_line() {
+void put_line(void) {
 	register char* p;
 	register int   c;
 	register int   column;
@@ -124,7 +126,7 @@ static char* ob = obuf;
 /*
  * Flush buffered output.
  */
-flush() {
+void flush(void) {
 	register int n;
 
 	n = ob - obuf;
@@ -138,7 +140,7 @@ flush() {
 /*
  * Purge any pending output.
  */
-purge() {
+void purge(void) {
 
 	ob = obuf;
 }
@@ -146,18 +148,17 @@ purge() {
 /*
  * Output a character.
  */
-putchr(c) int c;
-{
+int putchr(int c) {
 	if(ob >= &obuf[sizeof(obuf)])
 		flush();
 	*ob++ = c;
+	return (c);
 }
 
 /*
  * Output a string.
  */
-putstr(s) register char* s;
-{
+void putstr(char* s) {
 	while(*s != '\0')
 		putchr(*s++);
 }
@@ -169,8 +170,7 @@ static char return_to_continue[] = "(press RETURN)";
  * Output a message in the lower left corner of the screen
  * and wait for carriage return.
  */
-error(s) char* s;
-{
+void error(char* s) {
 	int ch;
 
 	++errmsgs;
@@ -212,7 +212,7 @@ error(s) char* s;
 	}
 	lower_left();
 
-	if((s != NULL ? strlen(s) : 0) + sizeof(return_to_continue) +
+	if((int)((s != NULL ? strlen(s) : 0) + sizeof(return_to_continue)) +
 	       so_width + se_width + 1 >
 	   sc_width)
 		/*
@@ -226,8 +226,7 @@ error(s) char* s;
 
 static char intr_to_abort[] = "... (interrupt to abort)";
 
-ierror(s) char* s;
-{
+void ierror(char* s) {
 	lower_left();
 	clear_eol();
 	so_enter();

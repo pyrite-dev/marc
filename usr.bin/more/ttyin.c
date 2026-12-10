@@ -44,14 +44,14 @@ static int tty;
  * Open keyboard for input.
  * (Just use file descriptor 2.)
  */
-open_getchr() {
+void open_getchr(void) {
 	tty = 2;
 }
 
 /*
  * Get a character from the keyboard.
  */
-getchr() {
+int getchr(void) {
 	char c;
 	int  result;
 

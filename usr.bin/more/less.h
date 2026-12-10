@@ -34,6 +34,8 @@
  *	@(#)less.h	8.1 (Berkeley) 6/6/93
  */
 
+#include <sys/types.h>
+
 #define NULL_POSITION ((off_t)(-1))
 
 #define EOI	  (0)
@@ -83,3 +85,100 @@
 #define A_VISUAL       25
 #define A_TAGFILE      26
 #define A_FILE_LIST    27
+
+int   ch_seek(off_t pos);
+int   ch_end_seek(void);
+int   ch_beg_seek(void);
+off_t ch_length(void);
+off_t ch_tell(void);
+int   ch_forw_get(void);
+int   ch_back_get(void);
+void  ch_init(int want_nbufs, int keep);
+int   ch_addbuf(int nnew);
+void  start_mca(int action, char* prompt);
+int   prompt(void);
+void  commands(void);
+void  editfile(void);
+void  showlist(void);
+void  noprefix(void);
+int   cmd_decode(int c);
+int   cmd_search(char* table, char* endtable);
+void  help(void);
+off_t forw_line(off_t curr_pos);
+off_t back_line(off_t curr_pos);
+void  prewind(void);
+int   pappend(int c);
+off_t forw_raw_line(off_t curr_pos);
+off_t back_raw_line(off_t curr_pos);
+void  clr_linenum(void);
+void  add_lnum(int line, off_t pos);
+int   find_linenum(off_t pos);
+int   currline(int where);
+int   edit(char* filename);
+void  next_file(int n);
+void  prev_file(int n);
+char* save(char* s);
+void  quit(void);
+int   option(int argc, char** argv);
+void  lsystem(char* cmd);
+int   iread(int fd, char* buf, int len);
+void  intread(void);
+char* glob(char* filename);
+char* bad_file(char* filename, char* message, u_int len);
+void  strtcpy(char* to, char* from, int len);
+void  put_line(void);
+void  flush(void);
+void  purge(void);
+int   putchr(int c);
+void  putstr(char* s);
+void  error(char* s);
+void  ierror(char* s);
+off_t position(int where);
+void  add_forw_pos(off_t pos);
+void  add_back_pos(off_t pos);
+void  copytable(void);
+void  pos_clear(void);
+int   onscreen(off_t pos);
+void  eof_check(void);
+void  squish_check(void);
+void  forw(int n, off_t pos, int only_last);
+void  back(int n, off_t pos, int only_last);
+void  forward(int n, int only_last);
+void  backward(int n, int only_last);
+void  prepaint(off_t pos);
+void  repaint(void);
+void  jump_forw(void);
+void  jump_back(int n);
+void  jump_percent(int percent);
+void  jump_loc(off_t pos);
+void  init_mark(void);
+void  setmark(int c);
+void  lastmark(void);
+void  gomark(int c);
+int   get_back_scroll(void);
+int   search(int search_forward, char* pattern, int n, int wantmatch);
+void  raw_mode(int on);
+void  get_term(void);
+void  init(void);
+void  deinit(void);
+void  home(void);
+void  add_line(void);
+void  lower_left(void);
+void  bell(void);
+void  clear(void);
+void  clear_eol(void);
+void  so_enter(void);
+void  so_exit(void);
+void  ul_enter(void);
+void  ul_exit(void);
+void  bo_enter(void);
+void  bo_exit(void);
+void  backspace(void);
+void  putbs(void);
+void  winch(int sig);
+void  init_signals(int on);
+void  psignals(void);
+void  findtag(char* tag);
+int   tagsearch(void);
+void  open_getchr(void);
+int   getchr(void);
