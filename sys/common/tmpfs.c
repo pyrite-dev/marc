@@ -750,7 +750,6 @@ static int tmpfs_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid,
 	if(which & VNODE_SATTR_MTIME) node->mtime = mtime;
 	if(which & VNODE_SATTR_FLAGS) node->flags = flags;
 
-	/* ctime follows any metadata change (uptime on Marc, no RTC). */
 	node->ctime = tmpfs_now();
 
 	mutex_unlock(&data->lock);
