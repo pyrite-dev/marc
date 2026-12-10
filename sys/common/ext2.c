@@ -2277,7 +2277,6 @@ static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 	if(which & VNODE_SATTR_MTIME) inode.i_mtime = htoll((unsigned int)mtime);
 	if(which & VNODE_SATTR_FLAGS) inode.i_flags = htoll((unsigned int)flags);
 
-	/* ctime follows any metadata change (uptime on Marc, no RTC). */
 	microtime(&now);
 	inode.i_ctime = htoll((unsigned int)now.tv_sec);
 
