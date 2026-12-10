@@ -520,6 +520,19 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		return 0;
 	}
 
+	case TIOCSTOP:
+		irq = spinlock_lock_irqsave(&tty->lock);
+		tty->state |= TS_TTSTOP;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		return 0;
+
+	case TIOCSTART:
+		irq = spinlock_lock_irqsave(&tty->lock);
+		tty->state &= ~TS_TTSTOP;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		tty_start(tty);
+		return 0;
+
 	case TIOCSTI:
 	{
 		proc_t* proc = proc_current();

@@ -71,5 +71,6 @@ void log(int level, const char* format, ...) {
 	va_end(ap);
 }
 
-#define FUNCNAME vkprintf
+#define FUNCNAME	  vkprintf
+#define _VPRINTF_NO_FLOAT /* no FP in kernel */
 #include "../../lib/libc/stdio/_vprintf.h"
