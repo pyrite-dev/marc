@@ -72,7 +72,7 @@ static int ns_param(struct tty* tty, const struct termios* termios) {
 
 	if(div == 0 || div > 65535) return EINVAL;
 
-	lcr = NS_LC_PB_N | NS_LC_SB | NS_LC_DB_8;
+	lcr = NS_LC_PB_N | NS_LC_DB_8;
 
 	flags = spinlock_lock_irqsave(&softc->lock);
 
@@ -199,7 +199,7 @@ static int ns_attach(struct device* parent, struct device* self, struct device_a
 	bus_space_write8(&softc->space, NS_LCR, NS_LC_DLAB);
 	bus_space_write8(&softc->space, NS_DHR, (div >> 8) & 0xff);
 	bus_space_write8(&softc->space, NS_DLR, (div >> 0) & 0xff);
-	bus_space_write8(&softc->space, NS_LCR, NS_LC_PB_N | NS_LC_SB | NS_LC_DB_8);
+	bus_space_write8(&softc->space, NS_LCR, NS_LC_PB_N | NS_LC_DB_8);
 	bus_space_write8(&softc->space, NS_FCR, NS_FC_ITL_1 | NS_FC_CTFIFO | NS_FC_CRFIFO | NS_FC_EFIFO);
 
 	if((bus_space_read8(&softc->space, NS_IIR) & NS_II_FBS) == NS_II_FBS_E)
