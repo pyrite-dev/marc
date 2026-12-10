@@ -462,6 +462,35 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		tty_flush(tty, TTY_FLUSH_INPUT);
 		return tty_param(tty, (const struct termios*)data);
 
+	case TIOCGWINSZ:
+	{
+		struct winsize* ws = data;
+
+		irq	   = spinlock_lock_irqsave(&tty->lock);
+		ws->ws_row = tty->ws_row;
+		ws->ws_col = tty->ws_col;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		ws->ws_xpixel = 0;
+		ws->ws_ypixel = 0;
+		return 0;
+	}
+
+	case TIOCSWINSZ:
+	{
+		struct winsize* ws = data;
+		pid_t		pgrp;
+		int		changed;
+
+		irq	    = spinlock_lock_irqsave(&tty->lock);
+		changed	    = tty->ws_row != ws->ws_row || tty->ws_col != ws->ws_col;
+		tty->ws_row = ws->ws_row;
+		tty->ws_col = ws->ws_col;
+		pgrp	    = tty->t_pgrp;
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		if(changed && pgrp != 0) proc_post_signal_group(pgrp, SIGWINCH);
+		return 0;
+	}
+
 	case TIOCSPGRP:
 		irq	    = spinlock_lock_irqsave(&tty->lock);
 		tty->t_pgrp = *(pid_t*)data;

@@ -51,7 +51,7 @@
 #define BINM_MAN	"man"
 #define BINM_SOELIM	"soelim"
 #define BINM_WHATIS	"whatis"
-#define BINM_PAGER "more"
+#define BINM_PAGER	"more"
 
 extern const char* getprogname(void);
 extern void	   setprogname(const char*);

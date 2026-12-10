@@ -82,6 +82,9 @@ struct tty {
 	pid_t t_pgrp;
 
 	unsigned int out_reserved;
+
+	unsigned short ws_row;
+	unsigned short ws_col;
 };
 
 __BEGIN_EXTERN_C__
