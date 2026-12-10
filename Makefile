@@ -50,7 +50,7 @@ depend:
 	mkdir -p $(ROOT)/var/mail
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
-	for i in kernel libc libm libterm libcurses libutil csu floppy hdd cdrom include; do \
+	for i in kernel libc libm libterm libcurses libutil csu floppy hdd cdrom include pcc; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
 	$(INHERIT) ./tools/mkmake.sh bin

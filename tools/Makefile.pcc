@@ -1,0 +1,133 @@
+include $(OBJ)/Makefile.config
+
+HOSTCC		= gcc
+HOSTCFLAGS	= -O2 -w
+
+PCCDIR		= $(OBJ)/pcc
+PCCOBJ		= $(PCCDIR)/obj
+PCCBIN		= $(PCCDIR)/bin
+PCCEXEC		= $(PCCDIR)/libexec
+PCCSRC		= $(TOP)/external/pcc
+
+PCCPP		= -I$(PCCOBJ) -I$(TOP)/patches/pcc -I$(PCCSRC)/common \
+		  -I$(PCCSRC)/mip -I$(PCCSRC)/arch/$(ARCH) \
+		  -Dmach_$(ARCH) -Dos_marc -DARCH='"$(ARCH)"' -DGCC_COMPAT
+CCOMPP		= $(PCCPP) -I$(PCCSRC)/cc/ccom -I$(PCCSRC)/f77/fcom -DPCC_DEBUG
+CPPPP		= $(PCCPP) -I$(PCCSRC)/cc/ccom
+CCPP		= $(PCCPP) -I$(PCCSRC)/cc/driver
+
+CCOMOBJS	= $(PCCOBJ)/ccom-builtins.o $(PCCOBJ)/ccom-complex.o \
+		  $(PCCOBJ)/ccom-dwarf.o $(PCCOBJ)/ccom-gcc_compat.o \
+		  $(PCCOBJ)/ccom-init.o $(PCCOBJ)/ccom-inline.o \
+		  $(PCCOBJ)/ccom-main.o $(PCCOBJ)/ccom-optim.o \
+		  $(PCCOBJ)/ccom-params.o $(PCCOBJ)/ccom-pftn.o \
+		  $(PCCOBJ)/ccom-stabs.o $(PCCOBJ)/ccom-symtabs.o \
+		  $(PCCOBJ)/ccom-trees.o $(PCCOBJ)/mip-common.o \
+		  $(PCCOBJ)/mip-match.o $(PCCOBJ)/mip-optim2.o \
+		  $(PCCOBJ)/mip-reader.o $(PCCOBJ)/mip-regs.o \
+		  $(PCCOBJ)/common-compat.o $(PCCOBJ)/common-softfloat.o \
+		  $(PCCOBJ)/common-unicode.o $(PCCOBJ)/arch-code.o \
+		  $(PCCOBJ)/arch-local2.o $(PCCOBJ)/arch-local.o \
+		  $(PCCOBJ)/arch-order.o $(PCCOBJ)/arch-table.o \
+		  $(PCCOBJ)/ytab.o $(PCCOBJ)/lexyy.o $(PCCOBJ)/external.o
+
+CPPOBJS		= $(PCCOBJ)/cpp-cpc.o $(PCCOBJ)/cpp-cpp.o \
+		  $(PCCOBJ)/cpp-tempfile.o $(PCCOBJ)/cpp-token.o \
+		  $(PCCOBJ)/cpp-compat.o $(PCCOBJ)/cpp-external.o
+
+CCOBJS		= $(PCCOBJ)/cc.o $(PCCOBJ)/strlist.o $(PCCOBJ)/xalloc.o
+
+.PHONY: all clean
+
+all: $(PCCBIN)/pcc $(PCCEXEC)/ccom $(PCCEXEC)/cpp $(PCCEXEC)/as $(PCCEXEC)/ld
+
+$(PCCBIN)/pcc: $(CCOBJS)
+	mkdir -p $(PCCBIN)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $(CCOBJS)
+
+$(PCCEXEC)/ccom: $(CCOMOBJS)
+	mkdir -p $(PCCEXEC)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $(CCOMOBJS)
+
+$(PCCEXEC)/cpp: $(CPPOBJS)
+	mkdir -p $(PCCEXEC)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ $(CPPOBJS)
+
+$(PCCEXEC)/as: $(OBJ)/Makefile.config
+	mkdir -p $(PCCEXEC)
+	printf '#!/bin/sh\nexec $(AS) $(ASFLAGS) "$$@"\n' > $@
+	chmod +x $@
+
+$(PCCEXEC)/ld: $(OBJ)/Makefile.config
+	mkdir -p $(PCCEXEC)
+	printf '#!/bin/sh\nexec $(LD) "$$@"\n' > $@
+	chmod +x $@
+
+$(PCCOBJ)/cc.o: $(PCCSRC)/cc/cc/cc.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCPP) -c -o $@ $<
+
+$(PCCOBJ)/strlist.o: $(PCCSRC)/cc/driver/strlist.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCPP) -c -o $@ $<
+
+$(PCCOBJ)/xalloc.o: $(PCCSRC)/cc/driver/xalloc.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCPP) -c -o $@ $<
+
+$(PCCOBJ)/ccom-%.o: $(PCCSRC)/cc/ccom/%.c $(PCCOBJ)/config.h $(PCCOBJ)/cgram.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/mip-%.o: $(PCCSRC)/mip/%.c $(PCCOBJ)/config.h $(PCCOBJ)/cgram.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/common-%.o: $(PCCSRC)/common/%.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/common-unicode.o: $(PCCOBJ)/external.h
+
+$(PCCOBJ)/arch-%.o: $(PCCSRC)/arch/$(ARCH)/%.c $(PCCOBJ)/config.h $(PCCOBJ)/cgram.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/ytab.o: $(PCCOBJ)/y.tab.c $(PCCOBJ)/config.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/lexyy.o: $(PCCOBJ)/lex.yy.c $(PCCOBJ)/config.h $(PCCOBJ)/cgram.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/external.o: $(PCCOBJ)/external.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CCOMPP) -c -o $@ $<
+
+$(PCCOBJ)/cpp-%.o: $(PCCSRC)/cc/cpp/%.c $(PCCOBJ)/config.h $(PCCOBJ)/external.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -c -o $@ $<
+
+$(PCCOBJ)/cpp-compat.o: $(PCCSRC)/common/compat.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -c -o $@ $<
+
+$(PCCOBJ)/cpp-external.o: $(PCCOBJ)/external.c $(PCCOBJ)/config.h
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -c -o $@ $<
+
+$(PCCOBJ)/y.tab.c $(PCCOBJ)/cgram.h &: $(PCCSRC)/cc/ccom/cgram.y
+	mkdir -p $(PCCOBJ)
+	cd $(PCCOBJ) && yacc -d $(PCCSRC)/cc/ccom/cgram.y
+	cd $(PCCOBJ) && mv y.tab.h cgram.h
+
+$(PCCOBJ)/lex.yy.c: $(PCCSRC)/cc/ccom/scan.l
+	mkdir -p $(PCCOBJ)
+	cd $(PCCOBJ) && lex $(PCCSRC)/cc/ccom/scan.l
+
+$(PCCOBJ)/external.c $(PCCOBJ)/external.h &: $(PCCOBJ)/mkext
+	cd $(PCCOBJ) && ./mkext
+
+$(PCCOBJ)/mkext: $(PCCSRC)/mip/mkext.c $(PCCSRC)/mip/common.c $(PCCSRC)/arch/$(ARCH)/table.c $(PCCOBJ)/config.h
+	mkdir -p $(PCCOBJ)
+	$(HOSTCC) $(HOSTCFLAGS) $(PCCPP) -DMKEXT -o $@ $(PCCSRC)/mip/mkext.c $(PCCSRC)/mip/common.c $(PCCSRC)/arch/$(ARCH)/table.c
+
+$(PCCOBJ)/config.h: $(TOP)/patches/pcc/config.h
+	mkdir -p $(PCCOBJ) $(PCCBIN) $(PCCEXEC) $(PCCDIR)/include
+	sed -e 's/@ARCH@/$(ARCH)/g' \
+	    -e 's|#define LIBEXECDIR "/usr/libexec"|#define LIBEXECDIR "$(PCCEXEC)"|' \
+	    -e 's|#define INCLUDEDIR "/usr/include"|#define INCLUDEDIR "$(PCCDIR)/include"|' \
+	    -e 's/#define HAVE_FGETLN 1/#undef HAVE_FGETLN/' \
+	    -e '/#define sig_atomic_t/d' \
+	    $(TOP)/patches/pcc/config.h > $@
+
+clean:
+	rm -rf $(PCCDIR)

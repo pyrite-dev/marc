@@ -1,6 +1,11 @@
 #!/bin/sh
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
 
+if grep -q "^PCCSTAGE" compile/usr/obj/Makefile.config 2>/dev/null; then
+	PCCSTAGE=1
+	export PCCSTAGE
+fi
+
 if [ "$1" = "all" ]; then
 	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec"
 
@@ -10,8 +15,19 @@ if [ "$1" = "all" ]; then
 	echo ".PHONY: floppy hdd cdrom"
 	echo ".PHONY: $PROGS include clean"
 	echo ""
-	echo "world: kernel libc libm libterm libcurses libutil csu $PROGS"
-	echo ""
+	if [ "$PCCSTAGE" = "1" ]; then
+		echo ".PHONY: pccstage"
+		echo ""
+		echo "world: pccstage kernel libc libm libterm libcurses libutil csu $PROGS"
+		echo "kernel libc libm libterm libcurses libutil csu $PROGS: pccstage"
+		echo ""
+		echo "pccstage:"
+		echo "	\$(MAKE) -f Makefile.pcc"
+		echo ""
+	else
+		echo "world: kernel libc libm libterm libcurses libutil csu $PROGS"
+		echo ""
+	fi
 	echo "kernel: libc csu include"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
@@ -46,6 +62,9 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
 	echo "	\$(MAKE) -f Makefile.cdrom clean"
+	if [ "$PCCSTAGE" = "1" ]; then
+		echo "	\$(MAKE) -f Makefile.pcc clean"
+	fi
 	for i in $PROGS; do
 	echo "	for i in Makefile.$i.*; do \\"
 	echo "		\$(MAKE) -f \$\$i clean || exit 1 ; \\"
@@ -66,7 +85,9 @@ elif [ "$1" = "kernel" ]; then
 	) | ./tools/makedep.sh sys
 	cat compile/usr/obj/files.kernel
 	echo "REQS += \$(ROOT)/lib/libc.a"
-	echo "REQS += \$(shell \$(CC) -print-libgcc-file-name)"
+	if [ "$PCCSTAGE" != "1" ]; then
+		echo "REQS += \$(shell \$(CC) -print-libgcc-file-name)"
+	fi
 	echo ""
 	if [ -f sys/mach/$MACH/Makefile.in ]; then
 		cat sys/mach/$MACH/Makefile.in
@@ -144,11 +165,15 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rf \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/include/* \$(ROOT)/usr/include/"
-	echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
+	if [ "$PCCSTAGE" != "1" ]; then
+		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
+	fi
 	echo "	find \$(ROOT)/usr/include -name dummy | xargs rm -f"
 	echo ""
 	echo "clean:"
 	echo "	rm -rf \$(TOP)/compile/usr/include"
+elif [ "$1" = "pcc" ]; then
+	cat tools/Makefile.pcc
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
 	for i in $1/*; do
 		if [ ! -d external/pcc/arch/$ARCH ]; then
