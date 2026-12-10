@@ -7,7 +7,7 @@ typedef unsigned int dev_t;
 typedef unsigned int ino_t;
 typedef unsigned int nlink_t;
 
-typedef int ssize_t;
+typedef long ssize_t;
 
 typedef int pid_t;
 typedef int uid_t;
