@@ -95,7 +95,7 @@ extern int sc_width, sc_height;
 /*
  * Rewind the line buffer.
  */
-prewind() {
+void prewind(void) {
 	line = curr = linebuf;
 	ln_state    = LN_NORMAL;
 	column	    = 0;
@@ -112,8 +112,7 @@ prewind() {
 	else \
 		column += addon
 
-pappend(c) int c;
-{
+int pappend(int c) {
 	if(c == '\0') {
 		/*
 		 * Terminate any special modes, if necessary.
@@ -396,12 +395,10 @@ pappend(c) int c;
  * lines which are not split for screen width.
  * {{ This is supposed to be more efficient than forw_line(). }}
  */
-off_t forw_raw_line(curr_pos)
-off_t curr_pos;
-{
+off_t forw_raw_line(off_t curr_pos) {
 	register char* p;
 	register int   c;
-	off_t	       new_pos, ch_tell();
+	off_t	       new_pos;
 
 	if(curr_pos == NULL_POSITION || ch_seek(curr_pos) ||
 	   (c = ch_forw_get()) == EOI)
@@ -436,12 +433,10 @@ off_t curr_pos;
  * Analogous to back_line(), but deals with "raw lines".
  * {{ This is supposed to be more efficient than back_line(). }}
  */
-off_t back_raw_line(curr_pos)
-off_t curr_pos;
-{
+off_t back_raw_line(off_t curr_pos) {
 	register char* p;
 	register int   c;
-	off_t	       new_pos, ch_tell();
+	off_t	       new_pos;
 
 	if(curr_pos == NULL_POSITION || curr_pos <= (off_t)0 ||
 	   ch_seek(curr_pos - 1))

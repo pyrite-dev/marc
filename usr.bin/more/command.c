@@ -35,6 +35,8 @@
 #include <sys/param.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
 #include <less.h>
 #include "pathnames.h"
 
@@ -71,7 +73,7 @@ static int   wsearch;	  /* Search for matches (1) or non-matches (0) */
 	flush()
 
 /* backspace in command buffer. */
-static cmd_erase() {
+static int cmd_erase(void) {
 	/*
 	 * backspace past beginning of the string: this usually means
 	 * abort the command.
@@ -91,9 +93,7 @@ static cmd_erase() {
 }
 
 /* set up the display to start a new multi-character command. */
-start_mca(action, prompt) int action;
-char* prompt;
-{
+void start_mca(int action, char* prompt) {
 	lower_left();
 	clear_eol();
 	putstr(prompt);
@@ -105,8 +105,7 @@ char* prompt;
  * process a single character of a multi-character command, such as
  * a number, or the pattern of a search command.
  */
-static cmd_char(c) int c;
-{
+static int cmd_char(int c) {
 	if(c == erase_char)
 		return (cmd_erase());
 	/* in this order, in case werase == erase_char */
@@ -142,10 +141,10 @@ static cmd_char(c) int c;
 	return (0);
 }
 
-prompt() {
+int prompt(void) {
 	extern int   linenums, short_file;
 	extern char *current_name, *firstsearch, *next_name;
-	off_t	     len, pos, ch_length(), position(), forw_line();
+	off_t	     len, pos;
 	char	     pbuf[40];
 
 	/*
@@ -180,11 +179,11 @@ prompt() {
 			putstr(pbuf);
 		}
 		if((pos = position(BOTTOM)) != NULL_POSITION) {
-			(void)sprintf(pbuf, " byte %qd", pos);
+			(void)sprintf(pbuf, " byte %d", (int)pos);
 			putstr(pbuf);
 			if(!ispipe && (len = ch_length())) {
-				(void)sprintf(pbuf, "/%qd pct %qd%%",
-					      len, ((100 * pos) / len));
+				(void)sprintf(pbuf, "/%d pct %d%%",
+					      (int)len, (int)((100 * pos) / len));
 				putstr(pbuf);
 			}
 		}
@@ -203,7 +202,7 @@ prompt() {
 		else if(!ispipe &&
 			(pos = position(BOTTOM)) != NULL_POSITION &&
 			(len = ch_length())) {
-			(void)sprintf(pbuf, " (%qd%%)", ((100 * pos) / len));
+			(void)sprintf(pbuf, " (%d%%)", (int)((100 * pos) / len));
 			putstr(pbuf);
 		}
 		so_exit();
@@ -212,15 +211,14 @@ prompt() {
 }
 
 /* get command character. */
-static getcc() {
+static int getcc(void) {
 	extern int cmdstack;
 	int	   ch;
-	off_t	   position();
 
 	/* left over from error() routine. */
 	if(cmdstack) {
 		ch	 = cmdstack;
-		cmdstack = NULL;
+		cmdstack = 0;
 		return (ch);
 	}
 	if(cp > cmdbuf && position(TOP) == NULL_POSITION) {
@@ -242,8 +240,7 @@ static getcc() {
 }
 
 /* execute a multicharacter command. */
-static exec_mca() {
-	extern int     file;
+static void exec_mca(void) {
 	extern char*   tagfile;
 	register char* p;
 
@@ -272,8 +269,7 @@ static exec_mca() {
 }
 
 /* add a character to a multi-character command. */
-static mca_char(c) int c;
-{
+static int mca_char(int c) {
 	switch(mca) {
 	case 0:	       /* not in a multicharacter command. */
 	case A_PREFIX: /* in the prefix of a command. */
@@ -283,8 +279,8 @@ static mca_char(c) int c;
 		 * Entering digits of a number.
 		 * Terminated by a non-digit.
 		 */
-		if(!isascii(c) || !isdigit(c) &&
-				      c != erase_char && c != kill_char && c != werase_char) {
+		if(!isascii(c) || (!isdigit(c) &&
+				   c != erase_char && c != kill_char && c != werase_char)) {
 			/*
 			 * Not part of the number.
 			 * Treat as a normal command character.
@@ -318,7 +314,7 @@ static mca_char(c) int c;
  * Main command processor.
  * Accept and execute commands until a quit command, then return.
  */
-commands() {
+void commands(void) {
 	register int c;
 	register int action;
 
@@ -452,6 +448,7 @@ commands() {
 			continue;
 		case A_QUIT: /* exit */
 			quit();
+			break;
 		case A_F_SEARCH: /* search for a pattern */
 		case A_B_SEARCH:
 			if(number <= 0)
@@ -567,7 +564,7 @@ commands() {
 	}
 }
 
-editfile() {
+void editfile(void) {
 	extern char* current_file;
 	static int   dolinenumber;
 	static char* editor;
@@ -590,7 +587,7 @@ editfile() {
 	lsystem(buf);
 }
 
-showlist() {
+void showlist(void) {
 	extern int    sc_width;
 	extern char** av;
 	register int  indx, width;

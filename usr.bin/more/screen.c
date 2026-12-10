@@ -40,6 +40,10 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <term.h>
+#include <unistd.h>
 #include <less.h>
 
 #define TERMIOS 1
@@ -49,7 +53,6 @@
 #else
 #if TERMIOS
 #include <termios.h>
-#define TAB3 0
 #include <sys/ioctl.h>
 #else
 #include <sgtty.h>
@@ -111,8 +114,6 @@ int so_width, se_width;	      /* Printing width of standout sequences */
 /*extern*/ char	 PC;	 /* Pad character */
 
 extern int back_scroll;
-char*	   tgetstr();
-char*	   tgoto();
 
 /*
  * Change terminal to "raw mode", or restore to "normal" mode.
@@ -125,8 +126,7 @@ char*	   tgoto();
  *	   etc. are NOT disabled.
  * It doesn't matter whether an input \n is mapped to \r, or vice versa.
  */
-raw_mode(on) int on;
-{
+void raw_mode(int on) {
 #if TERMIO || TERMIOS
 
 #if TERMIO
@@ -164,7 +164,8 @@ raw_mode(on) int on;
 		 * Set the modes to the way we want them.
 		 */
 		s.c_lflag &= ~(ICANON | ECHO | ECHOE | ECHOK | ECHONL);
-		s.c_oflag |= (OPOST | ONLCR | TAB3);
+		s.c_oflag |= (OPOST | ONLCR);
+		s.c_oflag &= ~TAB3;
 #if TERMIO
 		s.c_oflag &= ~(OCRNL | ONOCR | ONLRET);
 #endif
@@ -220,7 +221,7 @@ raw_mode(on) int on;
 /*
  * Get terminal capabilities via termcap.
  */
-get_term() {
+void get_term(void) {
 	char  termbuf[2048];
 	char* sp;
 	char* term;
@@ -233,8 +234,6 @@ get_term() {
 #endif
 #endif
 	static char sbuf[1024];
-
-	char *getenv(), *strcpy();
 
 	/*
 	 * Find out what kind of terminal this is.
@@ -420,26 +419,24 @@ get_term() {
  * terminal-specific screen manipulation.
  */
 
-int putchr();
-
 /*
  * Initialize terminal
  */
-init() {
+void init(void) {
 	tputs(sc_init, sc_height, putchr);
 }
 
 /*
  * Deinitialize terminal
  */
-deinit() {
+void deinit(void) {
 	tputs(sc_deinit, sc_height, putchr);
 }
 
 /*
  * Home cursor (move to upper left corner of screen).
  */
-home() {
+void home(void) {
 	tputs(sc_home, 1, putchr);
 }
 
@@ -447,12 +444,12 @@ home() {
  * Add a blank line (called with cursor at home).
  * Should scroll the display down.
  */
-add_line() {
+void add_line(void) {
 	tputs(sc_addline, sc_height, putchr);
 }
 
-int short_file; /* if file less than a screen */
-lower_left() {
+int  short_file; /* if file less than a screen */
+void lower_left(void) {
 	if(short_file) {
 		putchr('\r');
 		flush();
@@ -463,14 +460,14 @@ lower_left() {
 /*
  * Ring the terminal bell.
  */
-bell() {
+void bell(void) {
 	putchr('\7');
 }
 
 /*
  * Clear the screen.
  */
-clear() {
+void clear(void) {
 	tputs(sc_clear, sc_height, putchr);
 }
 
@@ -478,21 +475,21 @@ clear() {
  * Clear from the cursor to the end of the cursor's line.
  * {{ This must not move the cursor. }}
  */
-clear_eol() {
+void clear_eol(void) {
 	tputs(sc_eol_clear, 1, putchr);
 }
 
 /*
  * Begin "standout" (bold, underline, or whatever).
  */
-so_enter() {
+void so_enter(void) {
 	tputs(sc_s_in, 1, putchr);
 }
 
 /*
  * End "standout".
  */
-so_exit() {
+void so_exit(void) {
 	tputs(sc_s_out, 1, putchr);
 }
 
@@ -500,28 +497,28 @@ so_exit() {
  * Begin "underline" (hopefully real underlining,
  * otherwise whatever the terminal provides).
  */
-ul_enter() {
+void ul_enter(void) {
 	tputs(sc_u_in, 1, putchr);
 }
 
 /*
  * End "underline".
  */
-ul_exit() {
+void ul_exit(void) {
 	tputs(sc_u_out, 1, putchr);
 }
 
 /*
  * Begin "bold"
  */
-bo_enter() {
+void bo_enter(void) {
 	tputs(sc_b_in, 1, putchr);
 }
 
 /*
  * End "bold".
  */
-bo_exit() {
+void bo_exit(void) {
 	tputs(sc_b_out, 1, putchr);
 }
 
@@ -529,7 +526,7 @@ bo_exit() {
  * Erase the character to the left of the cursor
  * and move the cursor left.
  */
-backspace() {
+void backspace(void) {
 	/*
 	 * Try to erase the previous character by overstriking with a space.
 	 */
@@ -541,6 +538,6 @@ backspace() {
 /*
  * Output a plain backspace, without erasing the previous char.
  */
-putbs() {
+void putbs(void) {
 	tputs(sc_backspace, 1, putchr);
 }

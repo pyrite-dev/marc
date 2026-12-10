@@ -228,15 +228,14 @@ static char* kp = kbuf;
  * Indicate that we're not in a prefix command
  * by resetting the command buffer pointer.
  */
-noprefix() {
+void noprefix(void) {
 	kp = kbuf;
 }
 
 /*
  * Decode a command character and return the associated action.
  */
-cmd_decode(c) int c;
-{
+int cmd_decode(int c) {
 	register int action = A_INVALID;
 
 	/*
@@ -256,9 +255,7 @@ cmd_decode(c) int c;
 /*
  * Search a command table for the current command string (in kbuf).
  */
-cmd_search(table, endtable) char* table;
-char* endtable;
-{
+int cmd_search(char* table, char* endtable) {
 	register char *p, *q;
 
 	for(p = table, q = kbuf; p < endtable; p++, q++) {

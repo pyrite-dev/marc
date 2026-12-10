@@ -49,8 +49,6 @@ extern int   squeeze;
 extern int   sigs;
 extern char* line;
 
-off_t ch_tell();
-
 /*
  * Get the next line.
  * A "current" position is passed and a "new" position is returned.
@@ -58,9 +56,7 @@ off_t ch_tell();
  * a line.  The new position is the position of the first character
  * of the NEXT line.  The line obtained is the line starting at curr_pos.
  */
-off_t forw_line(curr_pos)
-off_t curr_pos;
-{
+off_t forw_line(off_t curr_pos) {
 	off_t	     new_pos;
 	register int c;
 
@@ -123,9 +119,7 @@ off_t curr_pos;
  * a line.  The new position is the position of the first character
  * of the PREVIOUS line.  The line obtained is the one starting at new_pos.
  */
-off_t back_line(curr_pos)
-off_t curr_pos;
-{
+off_t back_line(off_t curr_pos) {
 	off_t new_pos, begin_new_pos;
 	int   c;
 

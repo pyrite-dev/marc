@@ -50,6 +50,10 @@
 #include <signal.h>
 #include <setjmp.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <unistd.h>
 #include <less.h>
 #include <fcntl.h>
 #include "pathnames.h"
@@ -64,11 +68,10 @@ static jmp_buf read_label;
  * Pass the specified command to a shell to be executed.
  * Like plain "system()", but handles resetting terminal modes, etc.
  */
-lsystem(cmd) char* cmd;
-{
+void lsystem(char* cmd) {
 	int   inp;
 	char  cmdbuf[256];
-	char *shell, *getenv();
+	char* shell;
 
 	/*
 	 * Print the command which is to be executed,
@@ -140,7 +143,7 @@ lsystem(cmd) char* cmd;
 	 * Since we were ignoring window change signals while we executed
 	 * the system command, we must assume the window changed.
 	 */
-	winch();
+	winch(0);
 #endif
 }
 
@@ -149,10 +152,7 @@ lsystem(cmd) char* cmd;
  * A call to intread() from a signal handler will interrupt
  * any pending iread().
  */
-iread(fd, buf, len) int fd;
-char* buf;
-int   len;
-{
+int iread(int fd, char* buf, int len) {
 	register int n;
 
 	if(setjmp(read_label))
@@ -170,7 +170,7 @@ int   len;
 	return (n);
 }
 
-intread() {
+void intread(void) {
 	(void)sigsetmask(0L);
 	longjmp(read_label, 1);
 }
@@ -180,15 +180,12 @@ intread() {
  * The implementation of this is necessarily very operating system
  * dependent.  This implementation is unabashedly only for Unix systems.
  */
-FILE* popen();
 
-char* glob(filename)
-char* filename;
-{
+char* glob(char* filename) {
 	FILE*	    f;
 	char*	    p;
 	int	    ch;
-	char *	    cmd, *malloc(), *getenv();
+	char*	    cmd;
 	static char buffer[MAXPATHLEN];
 
 	if(filename[0] == '#')
@@ -231,13 +228,8 @@ char* filename;
 	return (buffer);
 }
 
-char* bad_file(filename, message, len)
-char *filename, *message;
-u_int len;
-{
-	extern int  errno;
+char* bad_file(char* filename, char* message, u_int len) {
 	struct stat statbuf;
-	char *	    strcat(), *strerror();
 
 	if(stat(filename, &statbuf) < 0) {
 		(void)sprintf(message, "%s: %s", filename, strerror(errno));
@@ -257,10 +249,7 @@ u_int len;
  * Copy a string, truncating to the specified length if necessary.
  * Unlike strncpy(), the resulting string is guaranteed to be null-terminated.
  */
-strtcpy(to, from, len) char* to, *from;
-int len;
-{
-	char* strncpy();
+void strtcpy(char* to, char* from, int len) {
 
 	(void)strncpy(to, from, (int)len);
 	to[len - 1] = '\0';

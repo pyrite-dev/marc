@@ -42,6 +42,7 @@
  * the signal is received, we call intread to interrupt the iread.
  */
 
+#include <unistd.h>
 #include <less.h>
 #include <signal.h>
 
@@ -68,8 +69,8 @@ extern int reading;
 /*
  * "Stop" (^Z) signal handler.
  */
-static void
-stop() {
+static void stop(int sig) {
+	(void)sig;
 	(void)signal(SIGTSTP, stop);
 	sigs |= S_STOP;
 	if(reading)
@@ -81,7 +82,8 @@ stop() {
 /*
  * "Window" change handler
  */
-void winch() {
+void winch(int sig) {
+	(void)sig;
 	(void)signal(SIGWINCH, winch);
 	sigs |= S_WINCH;
 	if(reading)
@@ -92,7 +94,8 @@ void winch() {
 /*
  * "Window" change handler
  */
-winch() {
+void winch(int sig) {
+	(void)sig;
 	(void)signal(SIGWIND, winch);
 	sigs |= S_WINCH;
 	if(reading)
@@ -101,8 +104,8 @@ winch() {
 #endif
 #endif
 
-static void
-purgeandquit() {
+static void purgeandquit(int sig) {
+	(void)sig;
 
 	purge(); /* purge buffered output */
 	quit();
@@ -111,8 +114,7 @@ purgeandquit() {
 /*
  * Set up the signal handlers.
  */
-init_signals(on) int on;
-{
+void init_signals(int on) {
 	if(on) {
 		/*
 		 * Set signal handlers.
@@ -149,7 +151,7 @@ init_signals(on) int on;
  * Process any signals we have received.
  * A received signal cause a bit to be set in "sigs".
  */
-psignals() {
+void psignals(void) {
 	register int tsignals;
 
 	if((tsignals = sigs) == 0)
