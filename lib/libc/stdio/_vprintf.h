@@ -46,22 +46,26 @@ static
 	int	   i;
 	int	   j;
 	char	   typespec[32];
-	char	   typearg[32];
 	const char num[]  = "0123456789abcdef";
 	int	   r	  = 0;
 	int	   minus  = 0;
-	int	   star	  = 0;
-	int	   swidth = 0;
+	int	   zero	  = 0;
+	int	   width  = 0;
+	int	   wdig	  = 0;
+	int	   prec	  = -1;
+	int	   inprec = 0;
 
 	for(i = 0; format[i] != 0; i++) {
 		if(format[i] == '%') {
 			char c;
 
 			typespec[0] = 0;
-			typearg[0]  = 0;
 			minus	    = 0;
-			star	    = 0;
-			swidth	    = 0;
+			zero	    = 0;
+			width	    = 0;
+			wdig	    = 0;
+			prec	    = -1;
+			inprec	    = 0;
 
 			while((c = format[++i]) != 0) {
 				int brk = 0;
@@ -74,14 +78,23 @@ static
 				}
 				case '*':
 				{
-					star   = 1;
-					swidth = va_arg(ap, int);
+					int v = va_arg(ap, int);
 
-					if(swidth < 0) {
-						minus  = 1;
-						swidth = -swidth;
+					if(inprec) {
+						prec = v < 0 ? -1 : v;
+					} else if(v < 0) {
+						minus = 1;
+						width = -v;
+					} else {
+						width = v;
 					}
 
+					break;
+				}
+				case '.':
+				{
+					inprec = 1;
+					prec   = 0;
 					break;
 				}
 				case 'z':
@@ -123,29 +136,24 @@ static
 				{
 					char* v = va_arg(ap, char*);
 					int   l;
-					int   w;
+					int   pad;
 
 					if(v == NULL) v = "(null)";
 
-					w = star ? swidth : atoi(typearg);
-					l = w - strlen(v);
+					for(l = 0; (prec < 0 || l < prec) && v[l] != 0; l++);
 
-					if(l < 0) l = 0;
+					pad = width - l;
+
+					if(pad < 0) pad = 0;
 
 					if(!minus) {
-						int k = l;
-
-						while(k-- > 0) {
-							HELPER(' ');
-						}
+						while(pad-- > 0) HELPER(' ');
 					}
 
-					for(j = 0; v[j] != 0; j++) HELPER(v[j]);
+					for(j = 0; j < l; j++) HELPER(v[j]);
 
 					if(minus) {
-						while(l-- > 0) {
-							HELPER(' ');
-						}
+						while(pad-- > 0) HELPER(' ');
 					}
 
 					brk = 1;
@@ -201,42 +209,52 @@ static
 					{
 						unsigned long long div = 1;
 						unsigned long long tmp;
-						int		   len	= 1;
-						int		   pad	= 0;
-						char		   fill = ' ';
+						int		   len	   = 1;
+						int		   pad	   = 0;
+						int		   zpad	   = 0;
+						int		   nodigit = 0;
+
+						/* %.0 of zero prints no digits. */
+						if(prec == 0 && mag == 0 && c != 'p') {
+							nodigit = 1;
+							len	= 0;
+						}
 
 						while(mag / div >= (unsigned long long)b) div *= b;
 
 						for(tmp = mag; tmp >= (unsigned long long)b; tmp /= b) len++;
 
-						if(star) {
-							pad = swidth - len - s;
-						} else if(typearg[0] == '.') {
-							fill = '0';
-							pad  = atoi(typearg + 1) - len;
-						} else if(typearg[0] != 0) {
-							if(typearg[0] == '0') fill = '0';
+						if(nodigit) len = 0;
 
-							pad = atoi(typearg) - len - s;
+						if(prec >= 0) {
+							zpad = prec - len;
+						} else if(zero && !minus) {
+							zpad = width - len - (c == 'p' ? 0 : s);
+						}
+
+						if(zpad < 0) zpad = 0;
+
+						if(!(zero && !minus && prec < 0)) {
+							pad = width - len - zpad - (c == 'p' ? 0 : s);
 						}
 
 						if(pad < 0) pad = 0;
 
-						if(fill == ' ' && !minus) {
+						if(!minus) {
 							while(pad-- > 0) HELPER(' ');
 						}
 
 						if(s) HELPER('-');
 
-						if(fill != ' ') {
-							while(pad-- > 0) HELPER(fill);
-						}
+						while(zpad-- > 0) HELPER('0');
 
-						while(div > 0) {
-							HELPER(num[mag / div]);
+						if(!nodigit) {
+							while(div > 0) {
+								HELPER(num[mag / div]);
 
-							mag %= div;
-							div /= b;
+								mag %= div;
+								div /= b;
+							}
 						}
 
 						if(minus) {
@@ -246,11 +264,151 @@ static
 					}
 					case 'c':
 					{
+						int pad = width - 1;
+
+						if(pad < 0) pad = 0;
+
+						if(!minus) {
+							while(pad-- > 0) HELPER(' ');
+						}
+
 						HELPER((char)n);
+
+						if(minus) {
+							while(pad-- > 0) HELPER(' ');
+						}
 						break;
 					}
 					}
 
+					brk = 1;
+					break;
+				}
+				case 'f':
+				case 'F':
+				{
+#ifdef _VPRINTF_NO_FLOAT
+					(void)va_arg(ap, double);
+#else
+					double	    v	  = va_arg(ap, double);
+					int	    s	  = 0;
+					int	    fprec = prec < 0 ? 6 : prec;
+					int	    len;
+					int	    pad;
+					int	    zpad  = 0;
+					int	    trail = 0;
+					int	    bl	  = 0;
+					char	    buf[24];
+					double	    av;
+					double	    frac = 0;
+					const char* word = NULL;
+
+					if(v != v) {
+						word = "nan";
+					} else {
+						if(v < 0) {
+							s = 1;
+							v = -v;
+						}
+
+						av = v;
+
+						if(av != 0 && av / 2 == av) {
+							word = "inf";
+						} else {
+							double		   scale = 1;
+							unsigned long long mag;
+							int		   k;
+
+							for(k = 0; k < fprec; k++) scale *= 10;
+
+							/* Round half up. */
+							av += 0.5 / scale;
+
+							while(av >= 1e19) {
+								av /= 10;
+								trail++;
+							}
+
+							mag = (unsigned long long)av;
+
+							if(trail == 0) frac = av - (double)mag;
+
+							if(mag == 0) buf[bl++] = '0';
+
+							while(mag > 0) {
+								buf[bl++] = num[mag % 10];
+								mag /= 10;
+							}
+						}
+					}
+
+					if(word != NULL) {
+						len = s + 3;
+					} else {
+						len = s + bl + trail + (fprec > 0 ? fprec + 1 : 0);
+					}
+
+					pad = width - len;
+
+					if(pad < 0) pad = 0;
+
+					if(zero && !minus && word == NULL) {
+						zpad = pad;
+						pad  = 0;
+					}
+
+					if(!minus) {
+						while(pad-- > 0) HELPER(' ');
+					}
+
+					if(s) HELPER('-');
+
+					while(zpad-- > 0) HELPER('0');
+
+					if(word != NULL) {
+						for(j = 0; word[j] != 0; j++) HELPER(word[j]);
+					} else {
+						int k;
+
+						for(j = bl - 1; j >= 0; j--) HELPER(buf[j]);
+
+						while(trail-- > 0) HELPER('0');
+
+						if(fprec > 0) {
+							HELPER('.');
+
+							for(k = 0; k < fprec; k++) {
+								int d;
+
+								frac *= 10;
+								d = (int)frac;
+
+								if(d > 9) d = 9;
+								if(d < 0) d = 0;
+
+								HELPER(num[d]);
+								frac -= d;
+							}
+						}
+					}
+
+					if(minus) {
+						while(pad-- > 0) HELPER(' ');
+					}
+#endif
+					brk = 1;
+					break;
+				}
+				case 'e':
+				case 'E':
+				case 'g':
+				case 'G':
+				case 'a':
+				case 'A':
+				{
+					/* TODO */
+					(void)va_arg(ap, double);
 					brk = 1;
 					break;
 				}
@@ -264,14 +422,18 @@ static
 				case '7':
 				case '8':
 				case '9':
-				case '.':
 				{
-					int l = strlen(typearg);
+					int d = c - '0';
 
-					if(l == (sizeof(typearg) - 1)) break;
+					if(inprec) {
+						if(prec < 100000) prec = prec * 10 + d;
+					} else if(c == '0' && !wdig) {
+						zero = 1;
+					} else {
+						wdig = 1;
 
-					typearg[l]     = c;
-					typearg[l + 1] = 0;
+						if(width < 100000) width = width * 10 + d;
+					}
 
 					break;
 				}

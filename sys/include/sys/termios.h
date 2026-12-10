@@ -82,6 +82,15 @@ typedef unsigned char cc_t;
 #define TCSAFLUSH 2
 #define TCSASOFT  0x10
 
+#define TCIFLUSH  1
+#define TCOFLUSH  2
+#define TCIOFLUSH 3
+
+#define TCOOFF 1
+#define TCOON  2
+#define TCIOFF 3
+#define TCION  4
+
 struct termios {
 	tcflag_t c_iflag;
 	tcflag_t c_oflag;
