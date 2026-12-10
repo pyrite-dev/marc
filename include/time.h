@@ -29,6 +29,8 @@ struct tm* localtime(const time_t* clock);
 struct tm* gmtime(const time_t* clock);
 char*	   asctime(const struct tm* tm);
 char*	   ctime(const time_t* clock);
+size_t	   strftime(char* s, size_t max, const char* format, const struct tm* tm);
+int	   nanosleep(const struct timespec* req, struct timespec* rem);
 
 __END_EXTERN_C__
 

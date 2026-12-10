@@ -16,6 +16,7 @@ __BEGIN_EXTERN_C__
 
 int  atoi(const char* nptr);
 long atol(const char* nptr);
+int  abs(int j);
 
 double atof(const char* nptr);
 double strtod(const char* nptr, char** endptr);
@@ -42,6 +43,7 @@ void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, con
 char* getenv(const char* name);
 int   setenv(const char* name, const char* value, int overwrite);
 char* getbsize(int* headerlenp, long* blocksizep);
+char* realpath(const char* path, char* resolved);
 
 int  rand(void);
 void srand(unsigned int seed);

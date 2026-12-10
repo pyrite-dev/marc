@@ -140,7 +140,8 @@ void cnt(char* file) {
 			if(fstat(fd, &sb))
 				err("%s: %s", file, strerror(errno));
 			if(S_ISREG(sb.st_mode)) {
-				(void)printf(" %7qu", sb.st_size);
+				/* off_t is int. */
+				(void)printf(" %7d", sb.st_size);
 				tcharct += sb.st_size;
 				(void)close(fd);
 				return;
