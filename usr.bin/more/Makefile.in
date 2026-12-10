@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/misc/more.help: $(TOP)/usr.bin/more/more.help
+	cp $(TOP)/usr.bin/more/more.help $@
