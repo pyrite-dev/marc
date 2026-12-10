@@ -1,2 +1,6 @@
 TARGETS += $(ROOT)/usr/games/dtextc.dat
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libterm.so
+else
 LIBS += $(ROOT)/lib/libterm.a
+endif

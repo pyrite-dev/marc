@@ -1,6 +1,10 @@
 #!/bin/sh
 echo "include \$(OBJ)/Makefile.config"
 echo ""
+if [ -z "$SHARED" ]; then
+	SHARED=1
+fi
+echo "SHARED = $SHARED"
 if [ -f "$1/Makefile.prelude" ]; then
 	cat $1/Makefile.prelude
 fi
@@ -13,9 +17,14 @@ echo 'CFLAGS += -O2'
 if [ "$PCCSTAGE" = "1" ]; then
 	LIBGCC=""
 else
-	LIBGCC=' $(shell $(CC) -print-libgcc-file-name)'
+	LIBGCC='$(shell $(CC) -print-libgcc-file-name)'
 fi
-echo 'CLINK = $(LD) $(RELOC) -T $(ROOT)/lib/linker.ld -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.a $(ROOT)/lib/libm.a $(ROOT)/lib/libc.a'"$LIBGCC"' --end-group && chmod +x $@ $(CLINK_ADD)'
+echo "LIBGCC = $LIBGCC"
+if [ "$SHARED" != "1" ]; then
+	echo 'CLINK = $(LD) $(RELOC) -T $(ROOT)/lib/linker.ld -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.a $(ROOT)/lib/libm.a $(ROOT)/lib/libc.a $(LIBGCC) --end-group && chmod +x $@ $(CLINK_ADD)'
+else
+	echo 'CLINK = $(LD) -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --as-needed $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) && chmod +x $@ $(CLINK_ADD)'
+fi
 echo ".PHONY: all clean"
 echo ""
 echo "TARGETS += $2"

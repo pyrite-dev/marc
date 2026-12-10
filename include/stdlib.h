@@ -31,6 +31,7 @@ extern libc_realloc_t libc_realloc;
 extern libc_free_t    libc_free;
 
 void exit(int status);
+int  atexit(void (*fn)(void));
 void abort(void);
 
 void* malloc(size_t size);

@@ -37,7 +37,7 @@ _start:
 	addl $12, %esp
 
 	pushl %eax			# main's return value
-	call _exit
+	call exit
 1:
 	jmp 1b
 

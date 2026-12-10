@@ -22,9 +22,10 @@ struct wd_softc {
 };
 
 #define WD_MAX_SECTORS 32
+#define WD_TIMEOUT_MS  5000
 
 static int wait_drq(bus_space_t* space) {
-	unsigned long limit = ticktime(100);
+	unsigned long limit = ticktime(WD_TIMEOUT_MS);
 	unsigned long start = ticks;
 	unsigned char status;
 
@@ -42,7 +43,7 @@ static int wait_drq(bus_space_t* space) {
 }
 
 static int wait_bsy(bus_space_t* space) {
-	unsigned long limit = ticktime(100);
+	unsigned long limit = ticktime(WD_TIMEOUT_MS);
 	unsigned long start = ticks;
 	unsigned char status;
 

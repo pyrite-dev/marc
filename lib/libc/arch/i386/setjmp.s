@@ -2,8 +2,12 @@
 
 .global setjmp
 .global longjmp
+.type setjmp,@function
+.type longjmp,@function
 .set _setjmp, setjmp
 .set _longjmp, longjmp
+.type _setjmp,@function
+.type _longjmp,@function
 
 setjmp:
 	movl 4(%esp), %ecx	# the jmp_buf
@@ -17,6 +21,7 @@ setjmp:
 	movl %eax, 20(%ecx)
 	xorl %eax, %eax
 	ret
+.size setjmp, longjmp - setjmp
 
 longjmp:
 	movl 4(%esp), %ecx	# the jmp_buf
@@ -32,5 +37,8 @@ longjmp:
 	movl 16(%ecx), %esp
 	movl 20(%ecx), %ecx	# the saved return address
 	jmp *%ecx
+.size longjmp, . - longjmp
+.size _setjmp, longjmp - setjmp
+.size _longjmp, . - longjmp
 
 .section .note.GNU-stack,"",@progbits

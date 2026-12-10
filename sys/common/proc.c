@@ -594,19 +594,17 @@ void proc_hchunk_free_all(proc_t* proc) {
 	}
 }
 
-int sys_halloc(int size) {
-	proc_t*	  proc = proc_current();
+void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 	hchunk_t* chunk;
 	char*	  base;
 	size_t	  granted;
 
-	if(proc == NULL) return -ENOMEM;
-	if(size <= 0) return -EINVAL;
+	if(proc == NULL || size == 0) return NULL;
 
-	granted = ((size_t)size + HALLOC_UNIT - 1) & ~(size_t)(HALLOC_UNIT - 1);
+	granted = (size + HALLOC_UNIT - 1) & ~(size_t)(HALLOC_UNIT - 1);
 
 	base = malloc(sizeof(hchunk_t) + granted);
-	if(base == NULL) return -ENOMEM;
+	if(base == NULL) return NULL;
 
 	memset(base + sizeof(hchunk_t), 0, granted);
 
@@ -619,10 +617,65 @@ int sys_halloc(int size) {
 	if(proc->group != NULL && proc_group_add_chunk(proc, chunk) != 0) {
 		proc->hchunks = chunk->next;
 		free(base);
-		return -ENOMEM;
+		return NULL;
 	}
 
-	return (int)(base + sizeof(hchunk_t));
+	return base + sizeof(hchunk_t);
+}
+
+int sys_halloc(int size) {
+	void* base;
+
+	if(size <= 0) return -EINVAL;
+
+	base = proc_hchunk_alloc(proc_current(), (size_t)size);
+
+	return base != NULL ? (int)(paddr_t)base : -ENOMEM;
+}
+
+int sys_hfree(void* ptr) {
+	proc_t*	     proc = proc_current();
+	hchunk_t*    chunk;
+	hchunk_t**   clink;
+	memblock_t** mlink;
+
+	if(proc == NULL || ptr == NULL) return -EINVAL;
+
+	chunk = (hchunk_t*)((char*)ptr - sizeof(hchunk_t));
+
+	if(proc->group != NULL) {
+		for(mlink = &proc->memblocks; *mlink != NULL; mlink = &(*mlink)->next) {
+			memblock_t* mb = *mlink;
+
+			if(mb->block->home != chunk) continue;
+
+			*mlink = mb->next;
+
+			for(clink = &proc->hchunks; *clink != NULL; clink = &(*clink)->next) {
+				if(*clink == chunk) {
+					*clink = chunk->next;
+					break;
+				}
+			}
+
+			group_block_release(proc->group, mb->block);
+			memblock_free(mb);
+
+			return 0;
+		}
+
+		return -EINVAL;
+	}
+
+	for(clink = &proc->hchunks; *clink != NULL; clink = &(*clink)->next) {
+		if(*clink == chunk) {
+			*clink = chunk->next;
+			free(chunk->base);
+			return 0;
+		}
+	}
+
+	return -EINVAL;
 }
 
 void proc_vfork_done(proc_t* proc) {
@@ -643,6 +696,14 @@ void proc_vfork_done(proc_t* proc) {
 	waiter_wakeup(&proc->vforkwait);
 }
 
+#ifdef __m68k__
+int sys_fork(struct iregs* iregs);
+
+int sys_vfork(struct iregs* iregs) {
+	/* Dynamic binaries need their own stack; use fork semantics. */
+	return sys_fork(iregs);
+}
+#else
 int sys_vfork(struct iregs* iregs) {
 	proc_t*	     parent = proc_current();
 	proc_t*	     child;
@@ -725,6 +786,7 @@ int sys_vfork(struct iregs* iregs) {
 
 	return child->pid;
 }
+#endif
 
 int sys_fork(struct iregs* iregs) {
 	proc_t*	     parent = proc_current();

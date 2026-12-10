@@ -1,6 +1,7 @@
 .section .text
 
 .global _syscall
+.type _syscall,@function
 _syscall:
 	pushl %ebx
 	pushl %esi
@@ -19,5 +20,6 @@ _syscall:
 	popl %esi
 	popl %ebx
 	ret
+.size _syscall, . - _syscall
 
 .section .note.GNU-stack,"",@progbits

@@ -6,6 +6,7 @@
 #include <sys/uaccess.h>
 #include <sys/uio.h>
 #include <sys/vfs.h>
+#include <sys/elf.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -81,6 +82,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	char*		strings;
 	char**		new_argv;
 	char**		new_envp;
+	unsigned int*	new_auxv;
 	size_t		argbytes;
 	size_t		envbytes;
 	int		argc;
@@ -229,11 +231,10 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		if(error != -ENOEXEC) break;
 	}
 
-	free((void*)ctx.file);
-	ctx.file = NULL;
 	vnode_put(vnode);
 
 	if(error != 0) {
+		free((void*)ctx.file);
 		if(ctx.raw != NULL) free(ctx.raw);
 		free(argbuf);
 		free(envbuf);
@@ -241,12 +242,54 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	}
 
 	stack_lo = (char*)ctx.base + ctx.span;
-	strings	 = stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size() - argbytes - envbytes;
-	new_argv = (char**)((paddr_t)(strings - sizeof(char*) * (argc + 1)) & ~(paddr_t)(sizeof(char*) - 1));
-	new_envp = new_argv - (envc + 1);
 
 	{
-		char* p = strings;
+		size_t argv_size = sizeof(char*) * (argc + 1);
+		size_t envp_size = sizeof(char*) * (envc + 1);
+		size_t top	 = (size_t)stack_lo + EXEC_STACK_SIZE - _exec_trampoline_size();
+		char*  p;
+
+		if(ctx.dynamic) {
+			unsigned int  auxv_pairs = 7;
+			unsigned int  auxbytes	 = auxv_pairs * 2 * sizeof(unsigned int);
+			unsigned int* auxp;
+
+			p = (char*)top;
+			p -= argbytes + envbytes;
+			strings = p;
+			p -= auxbytes;
+			p	 = (char*)((paddr_t)p & ~(paddr_t)(sizeof(unsigned int) - 1));
+			new_auxv = (unsigned int*)p;
+			p -= envp_size;
+			new_envp = (char**)p;
+			p -= argv_size;
+			new_argv = (char**)p;
+
+			auxp = new_auxv;
+
+			*auxp++ = ELF_AT_PHDR;
+			*auxp++ = (unsigned int)(paddr_t)ctx.phdr;
+			*auxp++ = ELF_AT_PHENT;
+			*auxp++ = ctx.phentsize;
+			*auxp++ = ELF_AT_PHNUM;
+			*auxp++ = ctx.phnum;
+			*auxp++ = ELF_AT_BASE;
+			*auxp++ = (unsigned int)(paddr_t)ctx.interp_base;
+			*auxp++ = ELF_AT_ENTRY;
+			*auxp++ = (unsigned int)(paddr_t)ctx.main_entry;
+			*auxp++ = ELF_AT_PAGESZ;
+			*auxp++ = 4096;
+			*auxp++ = ELF_AT_NULL;
+			*auxp++ = 0;
+
+		} else {
+			strings	 = (char*)top - argbytes - envbytes;
+			new_argv = (char**)((paddr_t)(strings - argv_size) & ~(paddr_t)(sizeof(char*) - 1));
+			new_envp = new_argv - (envc + 1);
+			new_auxv = NULL;
+		}
+
+		p = strings;
 
 		for(i = 0; i < argc; i++) {
 			size_t len = strlen(kargv[i]) + 1;
@@ -285,6 +328,9 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc->image	 = ctx.raw;
 	proc->image_size = ctx.raw_size;
 
+	free((void*)ctx.file);
+	ctx.file = NULL;
+
 	proc->brk      = stack_lo;
 	proc->brk_base = stack_lo;
 	proc->brk_max  = stack_lo;
@@ -313,7 +359,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	proc_vfork_done(proc);
 
-	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv, new_envp);
+	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv, new_envp, ctx.dynamic ? (void*)new_argv : (void*)new_envp, ctx.dynamic ? (void*)new_auxv : NULL);
 
 	return -ENOEXEC;
 

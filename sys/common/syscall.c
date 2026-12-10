@@ -75,6 +75,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_brk((void*)args->arg1);
 	case SYS_halloc:
 		return sys_halloc((int)args->arg1);
+	case SYS_hfree:
+		return sys_hfree((void*)args->arg1);
 	case SYS_dup2:
 		return sys_dup2((int)args->arg1, (int)args->arg2);
 	case SYS_fcntl:

@@ -16,6 +16,12 @@ struct exec_ctx {
 	void*		     base; /* 16-aligned load base inside raw */
 	size_t		     span; /* bytes the sections occupy from base */
 	void*		     entry;
+	void*		     main_entry;
+	void*		     interp_base;
+	void*		     phdr;
+	unsigned int	     phnum;
+	unsigned int	     phentsize;
+	int		     dynamic;
 };
 
 __BEGIN_EXTERN_C__
@@ -26,7 +32,7 @@ int exec_region(struct exec_ctx* ctx, size_t span);
 int exec_elf_load(struct exec_ctx* ctx);
 
 void   _exec_jump(void* frame, void* entry, int argc, char** argv);
-void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp);
+void   _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp, void* frame_anchor, void* auxv);
 size_t _exec_trampoline_size(void);
 
 extern const int _exec_elf_machine;
