@@ -75,7 +75,7 @@ static void ldso_memset(void* dst, int c, unsigned int len) {
 }
 
 static void ldso_memcpy(void* dst, const void* src, unsigned int len) {
-	unsigned char*	       d = dst;
+	unsigned char*	     d = dst;
 	const unsigned char* s = src;
 
 	while(len-- != 0) *d++ = *s++;
@@ -878,14 +878,14 @@ out:
 }
 
 static void ldso_install_ops(struct link_map* main_map) {
-	unsigned int addr;
+	unsigned int	 addr;
 	struct ldso_ops* ops;
 
 	(void)main_map;
 
 	if(ldso_find_global("__ldso_ops", &addr) != 0) return;
 
-	ops = (struct ldso_ops*)addr;
+	ops	     = (struct ldso_ops*)addr;
 	ops->dlopen  = ldso_dlopen;
 	ops->dlsym   = ldso_dlsym;
 	ops->dlclose = ldso_dlclose;

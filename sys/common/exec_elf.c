@@ -12,7 +12,6 @@
 
 #include <sys/elf.h>
 
-
 #define ELF_MAX_SECTIONS 64
 
 #ifdef EXEC_ELF_REL
@@ -327,7 +326,6 @@ out:
 	free(hdr);
 	return error;
 }
-
 
 #else
 

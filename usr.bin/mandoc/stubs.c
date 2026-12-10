@@ -1,22 +1,48 @@
 #include <stddef.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/mman.h>
 #include <zlib.h>
 
 void* mmap(void* a, size_t l, int p, int f, int fd, off_t o) {
+	char*	buf;
+	size_t	done;
+	ssize_t r;
+
 	(void)a;
-	(void)l;
 	(void)p;
 	(void)f;
-	(void)fd;
-	(void)o;
-	return MAP_FAILED;
+	if(l == 0 || fd < 0) {
+		errno = EINVAL;
+		return MAP_FAILED;
+	}
+	if((buf = malloc(l)) == NULL) {
+		errno = ENOMEM;
+		return MAP_FAILED;
+	}
+	if(o != 0 && lseek(fd, o, SEEK_SET) == -1) {
+		free(buf);
+		return MAP_FAILED;
+	}
+	done = 0;
+	while(done < l) {
+		if((r = read(fd, buf + done, l - done)) <= 0) {
+			if(r == 0)
+				errno = EIO;
+			free(buf);
+			return MAP_FAILED;
+		}
+		done += (size_t)r;
+	}
+	return buf;
 }
 
 int munmap(void* a, size_t l) {
-	(void)a;
 	(void)l;
-	return -1;
+	free(a);
+	return 0;
 }
 
 gzFile
