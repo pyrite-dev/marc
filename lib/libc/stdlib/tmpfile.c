@@ -83,9 +83,8 @@ static int _gettemp(char* path, int* doopen) {
 
 	for(;;) {
 		if(doopen) {
-			/* TODO: O_EXCL */
 			if((*doopen =
-				open(path, O_CREAT | O_RDWR, 0600)) >= 0)
+				open(path, O_CREAT | O_EXCL | O_RDWR, 0600)) >= 0)
 				return (1);
 			if(errno != EEXIST)
 				return (0);

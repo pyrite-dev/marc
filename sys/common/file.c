@@ -333,6 +333,11 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	if(error != 0) return -error;
 
 	error = vfs_lookup(name, &vnode);
+	if(error == 0 && (flags & (O_CREAT | O_EXCL)) == (O_CREAT | O_EXCL)) {
+		vnode_put(vnode);
+		return -EEXIST;
+	}
+
 	if(error == ENOENT && (flags & O_CREAT)) {
 		error = vfs_lookup_parent(name, &dir, base, sizeof(base));
 		if(error != 0) return -error;

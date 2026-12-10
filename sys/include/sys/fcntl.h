@@ -9,6 +9,7 @@
 #define O_TRUNC	   0x10
 #define O_APPEND   0x20
 #define O_CLOEXEC  0x40
+#define O_EXCL	   0x80
 
 #define F_DUPFD 0
 #define F_GETFD 1

@@ -132,6 +132,7 @@ elif [ "$1" = "cdrom" ]; then
 		cat sys/mach/$MACH/cdrom/Makefile.in
 	fi
 elif [ "$1" = "include" ]; then
+	echo "include \$(OBJ)/Makefile.config"
 	echo ".PHONY: all include clean"
 	echo ""
 	echo "all: include"
@@ -143,6 +144,7 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rf \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/include/* \$(ROOT)/usr/include/"
+	echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	echo "	find \$(ROOT)/usr/include -name dummy | xargs rm -f"
 	echo ""
 	echo "clean:"

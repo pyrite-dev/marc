@@ -8,7 +8,7 @@
 #define _PATH_MAILDIR "/var/mail/"
 #define _PATH_NOLOGIN "/sbin/nologin"
 #define _PATH_SHELLS  "/etc/shells"
-#define _PATH_TMP     "/tmp"
+#define _PATH_TMP     "/tmp/"
 #define _PATH_TTY     "/dev/tty"
 
 #endif
