@@ -34,6 +34,7 @@ compile:
 	$(INHERIT) $(MAKE) depend
 
 depend:
+	mkdir -p $(ROOT)/etc
 	mkdir -p $(ROOT)/lib
 	mkdir -p $(ROOT)/bin
 	mkdir -p $(ROOT)/sbin
@@ -41,6 +42,14 @@ depend:
 	mkdir -p $(ROOT)/usr/sbin
 	mkdir -p $(ROOT)/usr/games
 	mkdir -p $(ROOT)/usr/libexec
+	mkdir -p $(ROOT)/usr/share/man/man1
+	mkdir -p $(ROOT)/usr/share/man/man2
+	mkdir -p $(ROOT)/usr/share/man/man3
+	mkdir -p $(ROOT)/usr/share/man/man4
+	mkdir -p $(ROOT)/usr/share/man/man5
+	mkdir -p $(ROOT)/usr/share/man/man6
+	mkdir -p $(ROOT)/usr/share/man/man7
+	mkdir -p $(ROOT)/usr/share/man/man8
 	mkdir -p $(ROOT)/var/run
 	mkdir -p $(ROOT)/var/log
 	mkdir -p $(ROOT)/var/mail
@@ -60,10 +69,8 @@ depend:
 	echo $(INHERIT) | tr ' ' '\n' >> $(OBJ)/Makefile.config
 
 copy:
-	rm -rf compile/etc
-	cp -rf etc compile/etc
-	rm -rf compile/usr/share
-	cp -rf usr.share compile/usr/share
+	cp -rf etc/* compile/etc/
+	cp -rf usr.share/* compile/usr/share/
 	cp lib/linker.ld $(ROOT)/lib/
 	if [ "x$(RELOC)" = "x-r" ]; then cp lib/linker.reloc.ld $(ROOT)/lib/linker.ld ; fi
 
