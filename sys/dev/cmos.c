@@ -6,8 +6,8 @@
 
 #include <stddef.h>
 
-#define CMOS_INDEX   0x70
-#define CMOS_DATA    0x71
+#define CMOS_INDEX 0x70
+#define CMOS_DATA  0x71
 
 #define RTC_SECONDS  0x00
 #define RTC_MINUTES  0x02
@@ -19,9 +19,9 @@
 #define RTC_STATUS_B 0x0b
 #define RTC_CENTURY  0x32
 
-#define RTC_UIP	     0x80
+#define RTC_UIP	      0x80
 #define RTC_DM_BINARY 0x04
-#define RTC_24H	     0x02
+#define RTC_24H	      0x02
 
 static unsigned char cmos_read(unsigned char reg) {
 	outb(CMOS_INDEX, reg);
@@ -39,7 +39,7 @@ static int leap_year(int year) {
 
 static unsigned long days_since_epoch(int year, int month, int day) {
 	static const int mdays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-	unsigned long	 days = 0;
+	unsigned long	 days	   = 0;
 	int		 i;
 
 	for(i = 1970; i < year; i++) days += 365 + leap_year(i);
@@ -50,14 +50,14 @@ static unsigned long days_since_epoch(int year, int month, int day) {
 }
 
 static int cmos_gettime(struct device* self, time_t* now) {
-	unsigned char sec = 0;
-	unsigned char min = 0;
-	unsigned char hour = 0;
-	unsigned char day = 0;
-	unsigned char mon = 0;
-	unsigned char year = 0;
+	unsigned char sec     = 0;
+	unsigned char min     = 0;
+	unsigned char hour    = 0;
+	unsigned char day     = 0;
+	unsigned char mon     = 0;
+	unsigned char year    = 0;
 	unsigned char century = 0;
-	unsigned char status = 0;
+	unsigned char status  = 0;
 	int	      year_full;
 	int	      pm;
 	int	      i;
@@ -91,12 +91,12 @@ static int cmos_gettime(struct device* self, time_t* now) {
 	pm     = (hour & 0x80) != 0;
 
 	if(!binary) {
-		sec	= (unsigned char)bcd_to_bin(sec);
-		min	= (unsigned char)bcd_to_bin(min);
-		hour	= (unsigned char)bcd_to_bin(hour & 0x7f);
-		day	= (unsigned char)bcd_to_bin(day);
-		mon	= (unsigned char)bcd_to_bin(mon);
-		year	= (unsigned char)bcd_to_bin(year);
+		sec  = (unsigned char)bcd_to_bin(sec);
+		min  = (unsigned char)bcd_to_bin(min);
+		hour = (unsigned char)bcd_to_bin(hour & 0x7f);
+		day  = (unsigned char)bcd_to_bin(day);
+		mon  = (unsigned char)bcd_to_bin(mon);
+		year = (unsigned char)bcd_to_bin(year);
 	} else {
 		hour &= 0x7f;
 	}
