@@ -61,8 +61,8 @@ _start:
 	jsr	main
 	lea	12(%sp),%sp
 
-	movel	%d0,%d1		/* exit status */
-	moveq	#1,%d0		/* SYS_exit */
-	trap	#0
+	movel	%d0,%sp@-	/* exit status */
+	jsr	exit
+	addql	#4,%sp
 1:	bra	1b
 #endif

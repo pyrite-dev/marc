@@ -3,6 +3,8 @@
 machine	micro960
 ident	GENERIC
 
+makeoptions NOSHARED="1"
+
 makeoptions CC="i960-unknown-elf-gcc"
 makeoptions CFLAGS="-msa"
 

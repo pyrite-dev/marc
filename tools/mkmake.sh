@@ -6,6 +6,12 @@ if grep -q "^PCCSTAGE" compile/usr/obj/Makefile.config 2>/dev/null; then
 	export PCCSTAGE
 fi
 
+SHARED=1
+if grep -q "^NOSHARED" compile/usr/obj/Makefile.config 2>/dev/null; then
+	SHARED=0
+fi
+export SHARED
+
 if [ "$1" = "all" ]; then
 	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec"
 
@@ -34,6 +40,11 @@ if [ "$1" = "all" ]; then
 	echo "libc libm libterm libcurses libutil csu: include"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
+	if [ "$SHARED" = "1" ]; then
+		echo "libm libterm libutil: libc"
+		echo "libcurses: libterm libc"
+		echo ""
+	fi
 	echo "floppy: world"
 	echo "	\$(MAKE) -f Makefile.floppy"
 	echo ""
@@ -96,7 +107,7 @@ elif [ "$1" = "kernel" ]; then
 elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" ]; then
 	mkdir -p compile/usr/obj/lib/$1
 	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
-	(
+	SRCS="$(
 		FILES="`ls -d lib/$1/* | grep -v Makefile | grep -v arch`"
 
 		eval find \
@@ -108,12 +119,46 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 				lib/$1/arch/$ARCH \
 				$MATCH
 		fi
-	) | ./tools/makedep.sh lib/$1
+	)"
+	printf '%s\n' "$SRCS" | ./tools/makedep.sh lib/$1
 	if [ -f lib/$1/Makefile.in ]; then
 		cat lib/$1/Makefile.in
 	else
 		echo "\$(ROOT)/lib/$1.a: \$(OBJS)"
 		echo "	\$(AR) \$(ARFLAGS) \$@ \$(OBJS)"
+	fi
+
+	if [ "$SHARED" = "1" ]; then
+		mkdir -p compile/usr/obj/lib/$1-pic
+		PICFLAGS="-fPIC"
+		if [ "$PCCSTAGE" = "1" ]; then
+			PICFLAGS=""
+		fi
+		printf '%s\n' "$SRCS" | ./tools/makedep.sh lib/$1-pic PICOBJS "$PICFLAGS"
+
+		case "$1" in
+		libc)
+			SHLIB_DEPS=""
+			;;
+		libm|libterm|libutil)
+			SHLIB_DEPS="\$(ROOT)/lib/libc.so"
+			;;
+		libcurses)
+			SHLIB_DEPS="\$(ROOT)/lib/libterm.so \$(ROOT)/lib/libc.so"
+			;;
+		esac
+
+		echo ""
+		echo "TARGETS += \$(ROOT)/lib/$1.so"
+		echo "all: \$(ROOT)/lib/$1.so"
+		echo "\$(ROOT)/lib/$1.so: \$(PICOBJS) $SHLIB_DEPS"
+		echo "	\$(LD) -shared --hash-style=sysv -soname $1.so -o \$@ \$(PICOBJS) --no-as-needed $SHLIB_DEPS \$(LIBGCC) && chmod 755 \$@"
+		echo ""
+		echo "clean: clean-$1-so"
+		echo ".PHONY: clean-$1-so"
+		echo "clean-$1-so:"
+		echo "	rm -f \$(ROOT)/lib/$1.so \$(PICOBJS)"
+		echo ""
 	fi
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
@@ -176,12 +221,19 @@ elif [ "$1" = "pcc" ]; then
 	cat tools/Makefile.pcc
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
 	for i in $1/*; do
-		if [ ! -d external/pcc/arch/$ARCH ]; then
+		if [ "$PCCSTAGE" != "1" ] || [ "$ARCH" != "i386" ]; then
 			if [ "$i" = "usr.bin/cc" -o "$i" = "usr.bin/cpp" -o "$i" = "usr.libexec/ccom" ]; then
 				continue
 			fi
 		fi
-
+		if [ "$i" = "usr.libexec/ld.so" ] && [ "$SHARED" != "1" ]; then
+			rm -f compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+			continue
+		fi
+		if [ "$i" = "usr.bin/dltest" ] && [ "$SHARED" != "1" ]; then
+			rm -f compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+			continue
+		fi
 		mkdir -p compile/usr/obj/$i
 		(
 			output="`echo $i | sed 's/\./\//'`"
@@ -200,7 +252,11 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 						$MATCH
 				fi
 			) | ./tools/makedep.sh $i
-			echo "\$(ROOT)/$output: \$(OBJS) \$(LIBS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/crt0.o"
+			if [ "$SHARED" != "1" ]; then
+				echo "\$(ROOT)/$output: \$(OBJS) \$(LIBS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/crt0.o"
+			else
+				echo "\$(ROOT)/$output: \$(OBJS) \$(LIBS) \$(ROOT)/lib/libc.a \$(ROOT)/lib/libm.a \$(ROOT)/lib/libutil.a \$(ROOT)/lib/libc.so \$(ROOT)/lib/libm.so \$(ROOT)/lib/libutil.so \$(ROOT)/lib/crt0.o"
+			fi
 			echo "	\$(CLINK)"
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in

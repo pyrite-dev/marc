@@ -66,7 +66,7 @@ size_t _exec_trampoline_size(void) {
 	return (size_t)(_exec_trampoline_end - _exec_trampoline);
 }
 
-void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp) {
+void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp, void* frame_anchor, void* auxv) {
 	unsigned int* frame;
 	void*	      trampoline;
 
@@ -75,13 +75,14 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	trampoline = (char*)top - _exec_trampoline_size();
 	memcpy(trampoline, _exec_trampoline, _exec_trampoline_size());
 
-	frame = (unsigned int*)((unsigned int)envp & ~15U);
+	frame = (unsigned int*)((unsigned int)frame_anchor & ~15U);
 
-	frame -= 4;
+	frame -= 5;
 	frame[0] = (unsigned int)trampoline;
 	frame[1] = (unsigned int)argc;
 	frame[2] = (unsigned int)argv;
 	frame[3] = (unsigned int)envp;
+	frame[4] = (unsigned int)auxv;
 
 	sched_preempt_enable();
 

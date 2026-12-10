@@ -1,2 +1,6 @@
 TARGETS += $(ROOT)/usr/bin/ex $(ROOT)/usr/bin/view
-LIBS += $(ROOT)/lib/libterm.a 
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libterm.so
+else
+LIBS += $(ROOT)/lib/libterm.a
+endif
