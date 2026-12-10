@@ -35,6 +35,11 @@
 #define VIA_INT_VBLANK 0x02 /* vertical retrace (CA1), about 60.15 Hz */
 #define VIA_INT_ONESEC 0x01
 
+#define VIA_RTC_DATA   0x01
+#define VIA_RTC_CLK	   0x02
+#define VIA_RTC_ENB	   0x04
+#define VIA_RTC_OFFSET 2082844800UL
+
 struct via_intr_ops {
 	void (*irq)(void* arg, unsigned char ifr);
 	void (*tick)(void* arg);
