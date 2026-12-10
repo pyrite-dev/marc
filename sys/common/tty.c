@@ -333,15 +333,17 @@ int tty_write(struct tty* tty, struct uio* uio, int flags) {
 	intr_flags_t  irq;
 	unsigned char c;
 	unsigned int  oflag;
+	unsigned int  lflag;
 	size_t	      initial;
 	int	      st;
 	int	      bg;
 
 	irq   = spinlock_lock_irqsave(&tty->lock);
 	oflag = tty->termios.c_oflag;
+	lflag = tty->termios.c_lflag;
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
-	if(oflag & TOSTOP) {
+	if(lflag & TOSTOP) {
 		bg = tty_background(tty, SIGTTOU);
 		if(bg > 0) return EINTR;
 	}
@@ -490,6 +492,13 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		if(changed && pgrp != 0) proc_post_signal_group(pgrp, SIGWINCH);
 		return 0;
 	}
+
+	case TIOCGETD:
+		*(int*)data = TTYDISC;
+		return 0;
+
+	case TIOCSETD:
+		return *(int*)data == TTYDISC ? 0 : EINVAL;
 
 	case TIOCSPGRP:
 		irq	    = spinlock_lock_irqsave(&tty->lock);
