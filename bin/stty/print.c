@@ -32,20 +32,16 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "stty.h"
 #include "extern.h"
 
-static void binit  __P((char*));
-static void bput   __P((char*));
-static char* ccval __P((struct cchar*, int));
+static void  binit(char* lb);
+static void  bput(char* s);
+static char* ccval(struct cchar* p, int c);
 
-void
-		print(tp, wp, ldisc, fmt) struct termios* tp;
-struct winsize* wp;
-int		ldisc;
-enum FMT	fmt;
-{
+void print(struct termios* tp, struct winsize* wp, int ldisc, enum FMT fmt) {
 	struct cchar* p;
 	long	      tmp;
 	u_char*	      cc;
@@ -56,29 +52,19 @@ enum FMT	fmt;
 
 	/* Line discipline. */
 	if(ldisc != TTYDISC) {
-		switch(ldisc) {
-		case TABLDISC:
-			cnt += printf("tablet disc; ");
-			break;
-		case SLIPDISC:
-			cnt += printf("slip disc; ");
-			break;
-		default:
-			cnt += printf("#%d disc; ", ldisc);
-			break;
-		}
+		cnt += printf("#%d disc; ", ldisc);
 	}
 
 	/* Line speed. */
-	ispeed = cfgetispeed(tp);
-	ospeed = cfgetospeed(tp);
+	ispeed = (int)cfgetispeed(tp);
+	ospeed = (int)cfgetospeed(tp);
 	if(ispeed != ospeed)
 		cnt +=
 		    printf("ispeed %d baud; ospeed %d baud;", ispeed, ospeed);
 	else
 		cnt += printf("speed %d baud;", ispeed);
 	if(fmt >= BSD)
-		cnt += printf(" %d rows; %d columns;", wp->ws_row, wp->ws_col);
+		cnt += printf(" %d rows; %d columns;", (int)wp->ws_row, (int)wp->ws_col);
 	if(cnt)
 		(void)printf("\n");
 
@@ -96,17 +82,9 @@ enum FMT	fmt;
 	put("-echo", ECHO, 1);
 	put("-echoe", ECHOE, 0);
 	put("-echok", ECHOK, 0);
-	put("-echoke", ECHOKE, 0);
 	put("-echonl", ECHONL, 0);
-	put("-echoctl", ECHOCTL, 0);
-	put("-echoprt", ECHOPRT, 0);
-	put("-altwerase", ALTWERASE, 0);
 	put("-noflsh", NOFLSH, 0);
 	put("-tostop", TOSTOP, 0);
-	put("-flusho", FLUSHO, 0);
-	put("-pendin", PENDIN, 0);
-	put("-nokerninfo", NOKERNINFO, 0);
-	put("-extproc", EXTPROC, 0);
 
 	/* input flags */
 	tmp = tp->c_iflag;
@@ -118,7 +96,6 @@ enum FMT	fmt;
 	put("-ixon", IXON, 1);
 	put("-ixoff", IXOFF, 0);
 	put("-ixany", IXANY, 1);
-	put("-imaxbel", IMAXBEL, 1);
 	put("-ignbrk", IGNBRK, 0);
 	put("-brkint", BRKINT, 1);
 	put("-inpck", INPCK, 0);
@@ -130,7 +107,7 @@ enum FMT	fmt;
 	binit("oflags");
 	put("-opost", OPOST, 1);
 	put("-onlcr", ONLCR, 1);
-	put("-oxtabs", OXTABS, 1);
+	put("-oxtabs", TAB3, 1);
 
 	/* control flags (hardware state) */
 	tmp = tp->c_cflag;
@@ -155,8 +132,6 @@ enum FMT	fmt;
 	put("-hupcl", HUPCL, 1);
 	put("-clocal", CLOCAL, 0);
 	put("-cstopb", CSTOPB, 0);
-	put("-crtscts", CRTSCTS, 0);
-	put("-mdmbuf", MDMBUF, 0);
 
 	/* special control characters */
 	cc = tp->c_cc;
@@ -192,9 +167,7 @@ enum FMT	fmt;
 static int   col;
 static char* label;
 
-static void
-    binit(lb) char* lb;
-{
+static void binit(char* lb) {
 
 	if(col) {
 		(void)printf("\n");
@@ -203,15 +176,13 @@ static void
 	label = lb;
 }
 
-static void
-    bput(s) char* s;
-{
+static void bput(char* s) {
 
 	if(col == 0) {
 		col = printf("%s: %s", label, s);
 		return;
 	}
-	if((col + strlen(s)) > LINELENGTH) {
+	if((col + (int)strlen(s)) > LINELENGTH) {
 		(void)printf("\n\t");
 		col = printf("%s", s) + 8;
 		return;
@@ -219,21 +190,17 @@ static void
 	col += printf(" %s", s);
 }
 
-static char*
-	      ccval(p, c)
-struct cchar* p;
-int	      c;
-{
+static char* ccval(struct cchar* p, int c) {
 	static char buf[5];
 	char*	    bp;
-
-	if(c == _POSIX_VDISABLE)
-		return ("<undef>");
 
 	if(p->sub == VMIN || p->sub == VTIME) {
 		(void)snprintf(buf, sizeof(buf), "%d", c);
 		return (buf);
 	}
+	if(c == _POSIX_VDISABLE)
+		return ("<undef>");
+
 	bp = buf;
 	if(c & 0200) {
 		*bp++ = 'M';

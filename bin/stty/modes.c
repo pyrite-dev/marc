@@ -31,6 +31,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "stty.h"
+#include "extern.h"
 
 struct modes {
 	char* name;
@@ -69,11 +70,7 @@ struct modes cmodes[] = {
     {"-hup", 0, HUPCL},
     {"clocal", CLOCAL, 0},
     {"-clocal", 0, CLOCAL},
-    {"crtscts", CRTSCTS, 0},
-    {"-crtscts", 0, CRTSCTS},
-    {"mdmbuf", MDMBUF, 0},
-    {"-mdmbuf", 0, MDMBUF},
-    {NULL},
+    {NULL, 0, 0},
 };
 
 struct modes imodes[] = {
@@ -107,9 +104,7 @@ struct modes imodes[] = {
     {"-ixany", 0, IXANY},
     {"decctlq", 0, IXANY},
     {"-decctlq", IXANY, 0},
-    {"imaxbel", IMAXBEL, 0},
-    {"-imaxbel", 0, IMAXBEL},
-    {NULL},
+    {NULL, 0, 0},
 };
 
 struct modes lmodes[] = {
@@ -123,24 +118,10 @@ struct modes lmodes[] = {
     {"-crtbs", 0, ECHOE},
     {"echok", ECHOK, 0},
     {"-echok", 0, ECHOK},
-    {"echoke", ECHOKE, 0},
-    {"-echoke", 0, ECHOKE},
-    {"crtkill", ECHOKE, 0},
-    {"-crtkill", 0, ECHOKE},
-    {"altwerase", ALTWERASE, 0},
-    {"-altwerase", 0, ALTWERASE},
     {"iexten", IEXTEN, 0},
     {"-iexten", 0, IEXTEN},
     {"echonl", ECHONL, 0},
     {"-echonl", 0, ECHONL},
-    {"echoctl", ECHOCTL, 0},
-    {"-echoctl", 0, ECHOCTL},
-    {"ctlecho", ECHOCTL, 0},
-    {"-ctlecho", 0, ECHOCTL},
-    {"echoprt", ECHOPRT, 0},
-    {"-echoprt", 0, ECHOPRT},
-    {"prterase", ECHOPRT, 0},
-    {"-prterase", 0, ECHOPRT},
     {"isig", ISIG, 0},
     {"-isig", 0, ISIG},
     {"icanon", ICANON, 0},
@@ -149,19 +130,11 @@ struct modes lmodes[] = {
     {"-noflsh", 0, NOFLSH},
     {"tostop", TOSTOP, 0},
     {"-tostop", 0, TOSTOP},
-    {"flusho", FLUSHO, 0},
-    {"-flusho", 0, FLUSHO},
-    {"pendin", PENDIN, 0},
-    {"-pendin", 0, PENDIN},
-    {"crt", ECHOE | ECHOKE | ECHOCTL, ECHOK | ECHOPRT},
-    {"-crt", ECHOK, ECHOE | ECHOKE | ECHOCTL},
-    {"newcrt", ECHOE | ECHOKE | ECHOCTL, ECHOK | ECHOPRT},
-    {"-newcrt", ECHOK, ECHOE | ECHOKE | ECHOCTL},
-    {"nokerninfo", NOKERNINFO, 0},
-    {"-nokerninfo", 0, NOKERNINFO},
-    {"kerninfo", 0, NOKERNINFO},
-    {"-kerninfo", NOKERNINFO, 0},
-    {NULL},
+    {"crt", ECHOE, ECHOK},
+    {"-crt", ECHOK, ECHOE},
+    {"newcrt", ECHOE, ECHOK},
+    {"-newcrt", ECHOK, ECHOE},
+    {NULL, 0, 0},
 };
 
 struct modes omodes[] = {
@@ -171,19 +144,16 @@ struct modes omodes[] = {
     {"-litout", OPOST, 0},
     {"onlcr", ONLCR, 0},
     {"-onlcr", 0, ONLCR},
-    {"tabs", 0, OXTABS}, /* "preserve" tabs */
-    {"-tabs", OXTABS, 0},
-    {"oxtabs", OXTABS, 0},
-    {"-oxtabs", 0, OXTABS},
-    {NULL},
+    {"tabs", 0, TAB3}, /* "preserve" tabs */
+    {"-tabs", TAB3, 0},
+    {"oxtabs", TAB3, 0},
+    {"-oxtabs", 0, TAB3},
+    {NULL, 0, 0},
 };
 
 #define CHK(s) (*name == s[0] && !strcmp(name, s))
 
-int	     msearch(argvp, ip)
-char***	     argvp;
-struct info* ip;
-{
+int msearch(char*** argvp, struct info* ip) {
 	struct modes* mp;
 	char*	      name;
 
@@ -191,29 +161,29 @@ struct info* ip;
 
 	for(mp = cmodes; mp->name; ++mp)
 		if(CHK(mp->name)) {
-			ip->t.c_cflag &= ~mp->unset;
-			ip->t.c_cflag |= mp->set;
+			ip->t.c_cflag &= ~(tcflag_t)mp->unset;
+			ip->t.c_cflag |= (tcflag_t)mp->set;
 			ip->set = 1;
 			return (1);
 		}
 	for(mp = imodes; mp->name; ++mp)
 		if(CHK(mp->name)) {
-			ip->t.c_iflag &= ~mp->unset;
-			ip->t.c_iflag |= mp->set;
+			ip->t.c_iflag &= ~(tcflag_t)mp->unset;
+			ip->t.c_iflag |= (tcflag_t)mp->set;
 			ip->set = 1;
 			return (1);
 		}
 	for(mp = lmodes; mp->name; ++mp)
 		if(CHK(mp->name)) {
-			ip->t.c_lflag &= ~mp->unset;
-			ip->t.c_lflag |= mp->set;
+			ip->t.c_lflag &= ~(tcflag_t)mp->unset;
+			ip->t.c_lflag |= (tcflag_t)mp->set;
 			ip->set = 1;
 			return (1);
 		}
 	for(mp = omodes; mp->name; ++mp)
 		if(CHK(mp->name)) {
-			ip->t.c_oflag &= ~mp->unset;
-			ip->t.c_oflag |= mp->set;
+			ip->t.c_oflag &= ~(tcflag_t)mp->unset;
+			ip->t.c_oflag |= (tcflag_t)mp->set;
 			ip->set = 1;
 			return (1);
 		}

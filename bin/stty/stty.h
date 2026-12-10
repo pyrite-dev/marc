@@ -61,3 +61,5 @@ enum FMT {
 };
 
 #define LINELENGTH 72
+
+#define CTRL(c) ((c) & 037)

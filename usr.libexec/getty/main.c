@@ -56,27 +56,11 @@
 #define GETTY_TIMEOUT 60 /* seconds */
 
 /*
- * Default special characters, from 4.4BSD <sys/ttydefaults.h>;
- * Marc has no such header, so the values live here.  CBRK is
- * CEOL (unset).  Marc's termios has no VDSUSP, VREPRINT or
- * VDISCARD slots: the ds/rp/fl characters are kept in the dummy
- * cells below so init.c's tables keep their shape, and never
- * reach the tty.
+ * ds/rp/fl are kept so tables keep their shape...
  */
-#define CEOF	 ((char)4) /* ^D */
-#define CEOL	 ((char)0)
-#define CERASE	 ((char)0177) /* DEL */
-#define CINTR	 ((char)3)    /* ^C */
-#define CKILL	 ((char)025)  /* ^U */
-#define CQUIT	 ((char)034)  /* ^\ */
-#define CSUSP	 ((char)032)  /* ^Z */
-#define CDSUSP	 ((char)031)  /* ^Y */
-#define CSTART	 ((char)021)  /* ^Q */
-#define CSTOP	 ((char)023)  /* ^S */
-#define CLNEXT	 ((char)026)  /* ^V */
-#define CDISCARD ((char)017)  /* ^O */
-#define CWERASE	 ((char)027)  /* ^W */
-#define CREPRINT ((char)022)  /* ^R */
+#define CDSUSP	 ((char)031) /* ^Y */
+#define CDISCARD ((char)017) /* ^O */
+#define CREPRINT ((char)022) /* ^R */
 #define CBRK	 CEOL
 #define CRPRNT	 CREPRINT
 #define CFLUSH	 CDISCARD

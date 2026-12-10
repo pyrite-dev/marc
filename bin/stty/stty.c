@@ -41,10 +41,7 @@
 #include "stty.h"
 #include "extern.h"
 
-int   main(argc, argv)
-int   argc;
-char* argv[];
-{
+int main(int argc, char* argv[]) {
 	struct info i;
 	enum FMT    fmt;
 	int	    ch;
@@ -84,7 +81,7 @@ args:
 	if(tcgetattr(i.fd, &i.t) < 0)
 		err(1, "tcgetattr");
 	if(ioctl(i.fd, TIOCGWINSZ, &i.win) < 0)
-		warn("TIOCGWINSZ: %s\n", strerror(errno));
+		warn("TIOCGWINSZ");
 
 	checkredirect(); /* conversion aid */
 
@@ -124,6 +121,7 @@ args:
 
 		if(!strncmp(*argv, "gfmt1", sizeof("gfmt1") - 1)) {
 			gread(&i.t, *argv + sizeof("gfmt1") - 1);
+			i.set = 1;
 			continue;
 		}
 
@@ -131,14 +129,14 @@ args:
 		usage();
 	}
 
-	if(i.set && tcsetattr(i.fd, 0, &i.t) < 0)
+	if(i.set && tcsetattr(i.fd, TCSANOW, &i.t) < 0)
 		err(1, "tcsetattr");
 	if(i.wset && ioctl(i.fd, TIOCSWINSZ, &i.win) < 0)
 		warn("TIOCSWINSZ");
 	exit(0);
 }
 
-void usage() {
+void usage(void) {
 
 	(void)fprintf(stderr, "usage: stty: [-a|-e|-g] [-f file] [options]\n");
 	exit(1);

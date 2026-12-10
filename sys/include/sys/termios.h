@@ -22,7 +22,6 @@ typedef unsigned char cc_t;
 
 #define OPOST  (1 << 0)
 #define ONLCR  (1 << 1)
-#define TOSTOP (1 << 2)
 #define OCRNL  (1 << 2)
 #define ONOCR  (1 << 3)
 #define ONLRET (1 << 4)
@@ -49,6 +48,7 @@ typedef unsigned char cc_t;
 #define ECHONL (1 << 5)
 #define NOFLSH (1 << 6)
 #define IEXTEN (1 << 7)
+#define TOSTOP (1 << 8)
 
 #define VINTR	0
 #define VQUIT	1
@@ -64,6 +64,23 @@ typedef unsigned char cc_t;
 #define VWERASE 11
 #define VLNEXT	12
 #define VEOL2	13
+
+#define TTYDISC 0
+
+/* default control characters */
+#define CINTR	0x03
+#define CQUIT	0x1c
+#define CERASE	0x7f
+#define CKILL	0x15
+#define CEOF	0x04
+#define CTIME	0
+#define CMIN	1
+#define CSTART	0x11
+#define CSTOP	0x13
+#define CSUSP	0x1a
+#define CEOL	0
+#define CWERASE 0x17
+#define CLNEXT	0x16
 
 #define B0	0
 #define B300	300
