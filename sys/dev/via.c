@@ -1,6 +1,8 @@
 #include <sys/device.h>
+#include <sys/errno.h>
 #include <sys/interrupt.h>
 #include <sys/bus.h>
+#include <sys/rtc.h>
 #include <sys/sched.h>
 #include <sys/time.h>
 
@@ -85,6 +87,89 @@ static void via_timer_init(struct via_softc* softc, unsigned int count) {
 	bus_space_write8(&softc->space, VIA_IFR, 0xff);
 }
 
+static unsigned char via_rtc_transfer(struct via_softc* softc, unsigned char command) {
+	unsigned char orb  = bus_space_read8(&softc->space, VIA_ORB);
+	unsigned char ddrb = bus_space_read8(&softc->space, VIA_DDRB);
+	unsigned char value = 0;
+	unsigned char current;
+	int	      i;
+
+	bus_space_write8(&softc->space, VIA_DDRB, ddrb | VIA_RTC_DATA | VIA_RTC_CLK | VIA_RTC_ENB);
+
+	orb &= ~(VIA_RTC_DATA | VIA_RTC_CLK | VIA_RTC_ENB);
+
+	/* Shift the command out on the rising edge of the clock. */
+	for(i = 7; i >= 0; i--) {
+		unsigned char bit = (command >> i) & 1;
+
+		bus_space_write8(&softc->space, VIA_ORB, orb | bit);
+		bus_space_write8(&softc->space, VIA_ORB, orb | bit | VIA_RTC_CLK);
+	}
+
+	/* The data line is open-collector: release it before reading. */
+	bus_space_write8(&softc->space, VIA_DDRB, ddrb & ~VIA_RTC_DATA);
+
+	for(i = 0; i < 8; i++) {
+		current = bus_space_read8(&softc->space, VIA_ORB);
+		bus_space_write8(&softc->space, VIA_ORB, current & ~VIA_RTC_CLK);
+
+		current = bus_space_read8(&softc->space, VIA_ORB);
+		bus_space_write8(&softc->space, VIA_ORB, current | VIA_RTC_CLK);
+
+		value = (unsigned char)((value << 1) | ((bus_space_read8(&softc->space, VIA_ORB) & VIA_RTC_DATA) ? 1 : 0));
+	}
+
+	bus_space_write8(&softc->space, VIA_DDRB, ddrb);
+	bus_space_write8(&softc->space, VIA_ORB, orb | VIA_RTC_ENB);
+
+	return value;
+}
+
+static unsigned long via_rtc_read_raw(struct via_softc* softc) {
+	unsigned long value = 0;
+
+	value |= (unsigned long)via_rtc_transfer(softc, 0x81);
+	value |= (unsigned long)via_rtc_transfer(softc, 0x85) << 8;
+	value |= (unsigned long)via_rtc_transfer(softc, 0x89) << 16;
+	value |= (unsigned long)via_rtc_transfer(softc, 0x8d) << 24;
+
+	return value;
+}
+
+static int via_rtc_gettime(struct device* self, time_t* now) {
+	struct via_softc* softc = self->softc;
+	unsigned long	  raw = 0;
+	unsigned long	  previous;
+	intr_flags_t	  flags;
+	int		  i;
+
+	if(softc == NULL) return -ENODEV;
+
+	flags = _intr_save();
+
+	previous = via_rtc_read_raw(softc);
+
+	for(i = 0; i < 3; i++) {
+		raw = via_rtc_read_raw(softc);
+		if(raw == previous) break;
+
+		previous = raw;
+	}
+
+	_intr_restore(flags);
+
+	if(i == 3) return -EIO;
+	if(raw < VIA_RTC_OFFSET) return -EINVAL;
+
+	*now = (time_t)(raw - VIA_RTC_OFFSET);
+
+	return 0;
+}
+
+static const struct rtc_ops via_rtc_ops = {
+    via_rtc_gettime,
+};
+
 static int via_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
 }
@@ -114,6 +199,8 @@ static int via_attach(struct device* parent, struct device* self, struct device_
 	via_timer_init(softc, count);
 
 	hz = clock / count;
+
+	rtc_register(self, &via_rtc_ops);
 
 	return 0;
 }
