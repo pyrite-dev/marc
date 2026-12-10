@@ -4,11 +4,13 @@
 #define _PATH_BSHELL  "/bin/sh"
 #define _PATH_DEFPATH "/usr/bin:/bin:/usr/sbin:/sbin"
 #define _PATH_DEVNULL "/dev/null"
+#define _PATH_NOLOGIN "/sbin/nologin"
+#define _PATH_VI      "/usr/bin/vi"
+#define _PATH_SHELLS  "/etc/shells"
+#define _PATH_TTY     "/dev/tty"
+
 #define _PATH_DEV     "/dev/"
 #define _PATH_MAILDIR "/var/mail/"
-#define _PATH_NOLOGIN "/sbin/nologin"
-#define _PATH_SHELLS  "/etc/shells"
 #define _PATH_TMP     "/tmp/"
-#define _PATH_TTY     "/dev/tty"
 
 #endif

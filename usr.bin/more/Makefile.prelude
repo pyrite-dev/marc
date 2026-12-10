@@ -1,0 +1,6 @@
+CPPFLAGS += -I$(TOP)/usr.bin/more
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libterm.so
+else
+LIBS += $(ROOT)/lib/libterm.a
+endif
