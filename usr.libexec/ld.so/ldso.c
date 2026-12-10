@@ -459,19 +459,24 @@ static int ldso_apply_one(struct link_map* map, unsigned int offset, unsigned in
 
 		sym = &map->syms[symidx];
 
-		if(sym->shndx == ELF_SHN_UNDEF) {
+		if(ELF32_ST_BIND(sym->info) == STB_LOCAL) {
+			if(sym->shndx == ELF_SHN_ABS)
+				S = sym->value;
+			else if(sym->shndx != ELF_SHN_UNDEF)
+				S = (unsigned int)map->base + sym->value;
+		} else {
 			if(!ldso_name_ok(map, sym->name)) return -1;
 
 			if(ldso_find_global(map->strtab + sym->name, &S) != 0) {
-				if(ELF32_ST_BIND(sym->info) == STB_WEAK)
+				if(sym->shndx == ELF_SHN_ABS)
+					S = sym->value;
+				else if(sym->shndx != ELF_SHN_UNDEF)
+					S = (unsigned int)map->base + sym->value;
+				else if(ELF32_ST_BIND(sym->info) == STB_WEAK)
 					S = 0;
 				else
 					return -1;
 			}
-		} else if(sym->shndx == ELF_SHN_ABS) {
-			S = sym->value;
-		} else {
-			S = (unsigned int)map->base + sym->value;
 		}
 	}
 
