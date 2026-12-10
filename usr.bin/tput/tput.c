@@ -71,15 +71,20 @@ int main(int argc, char** argv) {
 		case 'c':
 			if(!strcmp(p, "clear"))
 				p = "cl";
+			else if(!strcmp(p, "cols"))
+				p = "co";
 			break;
 		case 'i':
 			if(!strcmp(p, "init"))
 				p = "is";
 			break;
 		case 'l':
-			if(!strcmp(p, "longname"))
+			if(!strcmp(p, "longname")) {
 				prlongname(tbuf);
-			continue;
+				continue;
+			} else if(!strcmp(p, "lines"))
+				p = "li";
+			break;
 		case 'r':
 			if(!strcmp(p, "reset"))
 				p = "rs";
@@ -183,7 +188,7 @@ setospeed(void) {
 	extern short   ospeed;
 	struct termios t;
 
-	if(tcgetattr(STDOUT_FILENO, &t) != -1)
+	if(tcgetattr(STDOUT_FILENO, &t) == -1)
 		ospeed = 0;
 	else
 		ospeed = cfgetospeed(&t);
@@ -191,7 +196,7 @@ setospeed(void) {
 
 static int
 outc(int c) {
-	(void)putchar(c);
+	return (putchar(c));
 }
 
 static void
