@@ -150,14 +150,30 @@ short altset[NMUSH + 1][256];
 char  preamble[200]; /* match prefix (filename, line no.) */
 
 int fd;
-char *
-grepxlat(),
-    *fold(), *pfile(), *alternate(), *isolate();
-char * gotamatch(), *kanji(), *linesave(), *submatch();
 char** args;
 
-main(argc, argv) int argc;
-char* argv[];
+char *pfile(char *pfname);
+int egsecute(char *file);
+int chimaera(char *file, char *pat);
+char *linesave(char str[], register int count);
+char *submatch(char file[], char pat[], char str[], register char *strend, register char *k, int altindex);
+char *kanji(register char *str, register char *s, register char *k);
+int gosper(char *pattern);
+char *gotamatch(register char *file, register char *s);
+char *fold(char *line);
+int strindex(char *s, char *t);
+char *grepxlat(char *pattern);
+char *alternate(char *regexpr);
+int execstrategy(char *file);
+int nlcount(char *bstart, char *bstop);
+char *isolate(char *regexpr);
+char *savematch(register char *s);
+int flushmatches(void);
+int oops(char *message);
+int kernighan(char *args[]);
+
+int 
+main (int argc, char *argv[])
 {
 	int c, oflag;
 	int errflag = 0;
@@ -313,8 +329,10 @@ char* argv[];
 	exit((nsuccess == 2) ? 2 : (nsuccess == 0));
 }
 
-char* pfile(pfname) /* absorb expression from file */
-char* pfname;
+char *
+pfile ( /* absorb expression from file */
+    char *pfname
+)
 {
 	int	     fd;
 	struct stat  patstat;
@@ -350,7 +368,8 @@ char* pfname;
 	return (pat);
 }
 
-egsecute(file) char* file;
+int 
+egsecute (char *file)
 {
 	extern int errno;
 
@@ -370,9 +389,11 @@ egsecute(file) char* file;
 		close(fd);
 }
 
-chimaera(file, pat) /* "reach out and boyer-moore search someone" */
-    char* file,
-    *pat; /* -- soon-to-be-popular bumper sticker */
+int 
+chimaera ( /* "reach out and boyer-moore search someone" */
+    char *file,
+    char *pat /* -- soon-to-be-popular bumper sticker */
+)
 {
 	register char *k, *strend, *s;
 	register int   j, count;
@@ -463,9 +484,11 @@ chimaera(file, pat) /* "reach out and boyer-moore search someone" */
 	}
 }
 
-char*	     linesave(str, count) /* accumulate partial line at end of buffer */
-char	     str[];
-register int count;
+char *
+linesave ( /* accumulate partial line at end of buffer */
+    char str[],
+    register int count
+)
 {
 	register int j;
 
@@ -497,10 +520,8 @@ register int count;
  * against full compiled r.e. if statistics do not warrant handing off to
  * standard egrep.
  */
-char*	       submatch(file, pat, str, strend, k, altindex)
-char	       file[], pat[], str[];
-register char *strend, *k;
-int	       altindex;
+char *
+submatch (char file[], char pat[], char str[], register char *strend, register char *k, int altindex)
 {
 	register char* s;
 	char *	       t, c;
@@ -548,8 +569,8 @@ int	       altindex;
  * counting intervening 8-bit codes.  If odd, reject unaligned Kanji pattern.
  * SS2/3 checks are for intermixed Japanase Katakana or Kanji2.
  */
-char*	       kanji(str, s, k)
-register char *str, *s, *k;
+char *
+kanji (register char *str, register char *s, register char *k)
 {
 	register int j = 0;
 
@@ -569,7 +590,10 @@ register char *str, *s, *k;
 /*
  * Compute "Boyer-Moore" delta table -- put skip distance in delta0[c]
  */
-gosper(pattern) char* pattern; /* ... HAKMEM lives ... */
+int 
+gosper (
+    char *pattern /* ... HAKMEM lives ... */
+)
 {
 	register int  i, j;
 	unsigned char c;
@@ -612,8 +636,8 @@ gosper(pattern) char* pattern; /* ... HAKMEM lives ... */
  * Print, count, or stop on full match. Result is either the location for
  * continued search, or NULL to stop.
  */
-char*	       gotamatch(file, s)
-register char *file, *s;
+char *
+gotamatch (register char *file, register char *s)
 {
 	char* savematch();
 	int   squirrel = 0; /* nonzero to squirrel away FIRSTFEW matches */
@@ -664,8 +688,8 @@ register char *file, *s;
 	return ((firstflag && !cflag) ? NULL : s);
 }
 
-char* fold(line)
-char* line;
+char *
+fold (char *line)
 {
 	static char    fline[BUFSIZE];
 	register char *s, *t = fline;
@@ -676,9 +700,11 @@ char* line;
 	return (fline);
 }
 
-strindex(s, t) /* the easy way, as in K&P, p. 192 */
-    char* s,
-    *t;
+int 
+strindex ( /* the easy way, as in K&P, p. 192 */
+    char *s,
+    char *t
+)
 {
 	int i, n;
 
@@ -689,8 +715,10 @@ strindex(s, t) /* the easy way, as in K&P, p. 192 */
 	return (-1);
 }
 
-char* grepxlat(pattern) /* grep pattern meta conversion */
-char* pattern;
+char *
+grepxlat ( /* grep pattern meta conversion */
+    char *pattern
+)
 {
 	register char *p, *s;
 	static char    newpat[BUFSIZE];
@@ -721,8 +749,8 @@ char* pattern;
  * wake of the elegant aho/corrasick "trie"-based fgrep, generalizing
  * altpat[] to arbitrary size is not useful.
  */
-char* alternate(regexpr)
-char* regexpr;
+char *
+alternate (char *regexpr)
 {
 	register int   i, j;
 	register char *start, *stop;
@@ -787,7 +815,8 @@ char* regexpr;
  * since it's hard to rewind.
  */
 
-execstrategy(file) char* file;
+int 
+execstrategy (char *file)
 {
 	int pctmatch;
 
@@ -798,9 +827,11 @@ execstrategy(file) char* file;
 		flushmatches();
 }
 
-nlcount(bstart, bstop) /* flail interval to totalize newlines. */
-    char* bstart,
-    *bstop;
+int 
+nlcount ( /* flail interval to totalize newlines. */
+    char *bstart,
+    char *bstop
+)
 {
 	register char* s     = bstart;
 	register char* t     = bstop;
@@ -814,8 +845,10 @@ nlcount(bstart, bstop) /* flail interval to totalize newlines. */
 	return (count);
 }
 
-char* isolate(regexpr) /* isolate longest metacharacter-free string */
-char* regexpr;
+char *
+isolate ( /* isolate longest metacharacter-free string */
+    char *regexpr
+)
 {
 	char* dummyexpr;
 
@@ -833,8 +866,10 @@ char* regexpr;
 char*	   matches[FIRSTFEW];
 static int mcount = 0;
 
-char*	       savematch(s) /* horde matches during statistics gathering */
-register char* s;
+char *
+savematch ( /* horde matches during statistics gathering */
+    register char *s
+)
 {
 	char* p;
 	char* start = s;
@@ -855,7 +890,8 @@ register char* s;
 	return (s);
 }
 
-flushmatches() {
+int 
+flushmatches (void) {
 	int n;
 
 	flushflag = 1;
@@ -864,14 +900,17 @@ flushmatches() {
 	mcount = 0;
 }
 
-oops(message) char* message;
+int 
+oops (char *message)
 {
 	fprintf(stderr, "%s: %s\n", progname, message);
 	exit(2);
 }
 
-kernighan(args) /* "let others do the hard part ..." */
-    char* args[];
+int 
+kernighan ( /* "let others do the hard part ..." */
+    char *args[]
+)
 {
 	/*
 	 * We may have already run grep on some of the files; remove them
