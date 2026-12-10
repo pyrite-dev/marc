@@ -59,6 +59,7 @@ void kmain(void) {
 	device_start();
 	_intr_restore(flags);
 
+	rtc_init();
 	vfs_init();
 	select_init();
 	file_init();

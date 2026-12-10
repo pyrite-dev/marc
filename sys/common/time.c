@@ -2,6 +2,7 @@
 #include <sys/times.h>
 #include <sys/uaccess.h>
 #include <sys/errno.h>
+#include <sys/rtc.h>
 
 #include <stddef.h>
 
@@ -44,7 +45,7 @@ void microtime(struct timeval* tv) {
 		return;
 	}
 
-	tv->tv_sec  = (time_t)(t / (unsigned long)hz);
+	tv->tv_sec  = boottime + (time_t)(t / (unsigned long)hz);
 	tv->tv_usec = (long)(((unsigned long long)(t % (unsigned long)hz) * 1000000) / (unsigned long)hz);
 }
 

@@ -29,3 +29,4 @@ file dev/cd.c		cd
 file dev/md.c		md
 file dev/fd.c		fd
 file dev/vga.c		vga
+file dev/cmos.c		cmos
