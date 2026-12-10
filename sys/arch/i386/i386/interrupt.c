@@ -176,7 +176,7 @@ void _intr_set(unsigned int vector, intr_raw_handler_t handler) {
 unsigned char inb(unsigned short port) {
 	unsigned char value;
 
-	__asm__ __volatile__("inb %w1, %b0" : "=a"(value) : "Nd"(port));
+	__asm__ __volatile__("inb %w1, %b0" : "=a"(value) : "d"(port));
 
 	return value;
 }
@@ -184,7 +184,7 @@ unsigned char inb(unsigned short port) {
 unsigned short inw(unsigned short port) {
 	unsigned short value;
 
-	__asm__ __volatile__("inw %w1, %w0" : "=a"(value) : "Nd"(port));
+	__asm__ __volatile__("inw %w1, %w0" : "=a"(value) : "d"(port));
 
 	return value;
 }
@@ -192,19 +192,19 @@ unsigned short inw(unsigned short port) {
 unsigned int inl(unsigned short port) {
 	unsigned int value;
 
-	__asm__ __volatile__("inl %w1, %0" : "=a"(value) : "Nd"(port));
+	__asm__ __volatile__("inl %w1, %0" : "=a"(value) : "d"(port));
 
 	return value;
 }
 
 void outb(unsigned short port, unsigned char value) {
-	__asm__ __volatile__("outb %b0, %w1" ::"a"(value), "Nd"(port));
+	__asm__ __volatile__("outb %b0, %w1" ::"a"(value), "d"(port));
 }
 
 void outw(unsigned short port, unsigned short value) {
-	__asm__ __volatile__("outw %w0, %w1" ::"a"(value), "Nd"(port));
+	__asm__ __volatile__("outw %w0, %w1" ::"a"(value), "d"(port));
 }
 
 void outl(unsigned short port, unsigned int value) {
-	__asm__ __volatile__("outl %0, %w1" ::"a"(value), "Nd"(port));
+	__asm__ __volatile__("outl %0, %w1" ::"a"(value), "d"(port));
 }

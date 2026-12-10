@@ -306,8 +306,10 @@ permute(unsigned char* cp, C_block* out, C_block* p, int chars_in) {
 }
 #endif /* LARGEDATA */
 
+typedef C_block C_block_row[1 << CHUNKBITS];
+
 STATIC void init_des(void);
-STATIC void init_perm(C_block perm[64 / CHUNKBITS][1 << CHUNKBITS], unsigned char p[64], int chars_in, int chars_out);
+STATIC void init_perm(C_block_row perm[64 / CHUNKBITS], unsigned char p[64], int chars_in, int chars_out);
 STATIC void permute(unsigned char* cp, C_block* out, C_block* p, int chars_in);
 #ifdef DEBUG
 STATIC void prtab(char* s, unsigned char* t, int num_rows);
@@ -1665,7 +1667,7 @@ init_des(void) {
  * "perm" must be all-zeroes on entry to this routine.
  */
 STATIC void
-init_perm(C_block perm[64 / CHUNKBITS][1 << CHUNKBITS], unsigned char p[64], int chars_in, int chars_out) {
+init_perm(C_block_row perm[64 / CHUNKBITS], unsigned char p[64], int chars_in, int chars_out) {
 	int i, j, k, l;
 
 	for(k = 0; k < chars_out * 8; k++) { /* each output bit position */
