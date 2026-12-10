@@ -28,6 +28,7 @@
  */
 
 #include <sys/types.h>
+#include <sys/ttydefaults.h>
 
 #include <err.h>
 #include <errno.h>
@@ -38,29 +39,26 @@
 #include "stty.h"
 #include "extern.h"
 
-__BEGIN_DECLS
-void f_all	  __P((struct info*));
-void f_cbreak	  __P((struct info*));
-void f_columns	  __P((struct info*));
-void f_dec	  __P((struct info*));
-void f_everything __P((struct info*));
-void f_extproc	  __P((struct info*));
-void f_ispeed	  __P((struct info*));
-void f_nl	  __P((struct info*));
-void f_ospeed	  __P((struct info*));
-void f_raw	  __P((struct info*));
-void f_rows	  __P((struct info*));
-void f_sane	  __P((struct info*));
-void f_size	  __P((struct info*));
-void f_speed	  __P((struct info*));
-void f_tty	  __P((struct info*));
-__END_DECLS
+static void f_all(struct info* ip);
+static void f_cbreak(struct info* ip);
+static void f_columns(struct info* ip);
+static void f_dec(struct info* ip);
+static void f_everything(struct info* ip);
+static void f_ispeed(struct info* ip);
+static void f_nl(struct info* ip);
+static void f_ospeed(struct info* ip);
+static void f_raw(struct info* ip);
+static void f_rows(struct info* ip);
+static void f_sane(struct info* ip);
+static void f_size(struct info* ip);
+static void f_speed(struct info* ip);
+static void f_tty(struct info* ip);
 
 static struct key {
-	char* name;		      /* name */
-	void(*f) __P((struct info*)); /* function */
-#define F_NEEDARG 0x01		      /* needs an argument */
-#define F_OFFOK	  0x02		      /* can turn off */
+	char* name;		    /* name */
+	void (*f)(struct info* ip); /* function */
+#define F_NEEDARG 0x01		    /* needs an argument */
+#define F_OFFOK	  0x02		    /* can turn off */
 	int flags;
 } keys[] = {
     {"all", f_all, 0},
@@ -70,7 +68,6 @@ static struct key {
     {"cooked", f_sane, 0},
     {"dec", f_dec, 0},
     {"everything", f_everything, 0},
-    {"extproc", f_extproc, F_OFFOK},
     {"ispeed", f_ispeed, F_NEEDARG},
     {"new", f_tty, 0},
     {"nl", f_nl, F_OFFOK},
@@ -84,19 +81,12 @@ static struct key {
     {"tty", f_tty, 0},
 };
 
-static int
-    c_key(a, b)
-	const void *a,
-    *b;
-{
+static int c_key(const void* a, const void* b) {
 
 	return (strcmp(((struct key*)a)->name, ((struct key*)b)->name));
 }
 
-int	     ksearch(argvp, ip)
-char***	     argvp;
-struct info* ip;
-{
+int ksearch(char*** argvp, struct info* ip) {
 	char*	    name;
 	struct key *kp, tmp;
 
@@ -123,20 +113,16 @@ struct info* ip;
 	return (1);
 }
 
-void
-    f_all(ip) struct info* ip;
-{
+static void f_all(struct info* ip) {
 	print(&ip->t, &ip->win, ip->ldisc, BSD);
 }
 
-void
-    f_cbreak(ip) struct info* ip;
-{
+static void f_cbreak(struct info* ip) {
 
 	if(ip->off)
 		f_sane(ip);
 	else {
-		ip->t.c_iflag |= BRKINT | IXON | IMAXBEL;
+		ip->t.c_iflag |= BRKINT | IXON;
 		ip->t.c_oflag |= OPOST;
 		ip->t.c_lflag |= ISIG | IEXTEN;
 		ip->t.c_lflag &= ~ICANON;
@@ -144,59 +130,34 @@ void
 	}
 }
 
-void
-    f_columns(ip) struct info* ip;
-{
+static void f_columns(struct info* ip) {
 
-	ip->win.ws_col = atoi(ip->arg);
+	ip->win.ws_col = (unsigned short)atoi(ip->arg);
 	ip->wset       = 1;
 }
 
-void
-    f_dec(ip) struct info* ip;
-{
+static void f_dec(struct info* ip) {
 
 	ip->t.c_cc[VERASE] = (u_char)0177;
 	ip->t.c_cc[VKILL]  = CTRL('u');
 	ip->t.c_cc[VINTR]  = CTRL('c');
-	ip->t.c_lflag &= ~ECHOPRT;
-	ip->t.c_lflag |= ECHOE | ECHOKE | ECHOCTL;
+	ip->t.c_lflag |= ECHOE;
 	ip->t.c_iflag &= ~IXANY;
 	ip->set = 1;
 }
 
-void
-    f_everything(ip) struct info* ip;
-{
+static void f_everything(struct info* ip) {
 
 	print(&ip->t, &ip->win, ip->ldisc, BSD);
 }
 
-void
-    f_extproc(ip) struct info* ip;
-{
+static void f_ispeed(struct info* ip) {
 
-	if(ip->off) {
-		int tmp = 0;
-		(void)ioctl(ip->fd, TIOCEXT, &tmp);
-	} else {
-		int tmp = 1;
-		(void)ioctl(ip->fd, TIOCEXT, &tmp);
-	}
+	cfsetispeed(&ip->t, (speed_t)atoi(ip->arg));
 	ip->set = 1;
 }
 
-void
-    f_ispeed(ip) struct info* ip;
-{
-
-	cfsetispeed(&ip->t, atoi(ip->arg));
-	ip->set = 1;
-}
-
-void
-    f_nl(ip) struct info* ip;
-{
+static void f_nl(struct info* ip) {
 
 	if(ip->off) {
 		ip->t.c_iflag |= ICRNL;
@@ -208,17 +169,13 @@ void
 	ip->set = 1;
 }
 
-void
-    f_ospeed(ip) struct info* ip;
-{
+static void f_ospeed(struct info* ip) {
 
-	cfsetospeed(&ip->t, atoi(ip->arg));
+	cfsetospeed(&ip->t, (speed_t)atoi(ip->arg));
 	ip->set = 1;
 }
 
-void
-    f_raw(ip) struct info* ip;
-{
+static void f_raw(struct info* ip) {
 
 	if(ip->off)
 		f_sane(ip);
@@ -230,48 +187,38 @@ void
 	}
 }
 
-void
-    f_rows(ip) struct info* ip;
-{
+static void f_rows(struct info* ip) {
 
-	ip->win.ws_row = atoi(ip->arg);
+	ip->win.ws_row = (unsigned short)atoi(ip->arg);
 	ip->wset       = 1;
 }
 
-void
-    f_sane(ip) struct info* ip;
-{
+static void f_sane(struct info* ip) {
 
 	ip->t.c_cflag = TTYDEF_CFLAG | (ip->t.c_cflag & CLOCAL);
 	ip->t.c_iflag = TTYDEF_IFLAG;
 	ip->t.c_iflag |= ICRNL;
 	/* preserve user-preference flags in lflag */
-#define LKEEP (ECHOKE | ECHOE | ECHOK | ECHOPRT | ECHOCTL | ALTWERASE | TOSTOP | NOFLSH)
+#define LKEEP (ECHOE | ECHOK | TOSTOP | NOFLSH)
 	ip->t.c_lflag = TTYDEF_LFLAG | (ip->t.c_lflag & LKEEP);
 	ip->t.c_oflag = TTYDEF_OFLAG;
 	ip->set	      = 1;
 }
 
-void
-    f_size(ip) struct info* ip;
-{
+static void f_size(struct info* ip) {
 
-	(void)printf("%d %d\n", ip->win.ws_row, ip->win.ws_col);
+	(void)printf("%d %d\n", (int)ip->win.ws_row, (int)ip->win.ws_col);
 }
 
-void
-    f_speed(ip) struct info* ip;
-{
+static void f_speed(struct info* ip) {
 
-	(void)printf("%d\n", cfgetospeed(&ip->t));
+	(void)printf("%d\n", (int)cfgetospeed(&ip->t));
 }
 
-void
-    f_tty(ip) struct info* ip;
-{
+static void f_tty(struct info* ip) {
 	int tmp;
 
 	tmp = TTYDISC;
-	if(ioctl(0, TIOCSETD, &tmp) < 0)
+	if(ioctl(ip->fd, TIOCSETD, &tmp) < 0)
 		err(1, "TIOCSETD");
 }

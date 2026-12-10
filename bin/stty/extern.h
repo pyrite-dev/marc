@@ -33,16 +33,13 @@
  *	@(#)extern.h	8.1 (Berkeley) 5/31/93
  */
 
-int c_cchars	   __P((const void*, const void*));
-int c_modes	   __P((const void*, const void*));
-int csearch	   __P((char***, struct info*));
-void checkredirect __P((void));
-void gprint	   __P((struct termios*, struct winsize*, int));
-void gread	   __P((struct termios*, char*));
-int ksearch	   __P((char***, struct info*));
-int msearch	   __P((char***, struct info*));
-void optlist	   __P((void));
-void print	   __P((struct termios*, struct winsize*, int, enum FMT));
-void usage	   __P((void));
+int  csearch(char*** argvp, struct info* ip);
+void checkredirect(void);
+void gprint(struct termios* tp, struct winsize* wp, int ldisc);
+void gread(struct termios* tp, char* s);
+int  ksearch(char*** argvp, struct info* ip);
+int  msearch(char*** argvp, struct info* ip);
+void print(struct termios* tp, struct winsize* wp, int ldisc, enum FMT fmt);
+void usage(void);
 
 extern struct cchar cchars1[], cchars2[];

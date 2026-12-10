@@ -36,33 +36,28 @@
 #include "stty.h"
 #include "extern.h"
 
-static void
-    gerr(s) char* s;
-{
+static void gerr(char* s) {
 	if(s)
 		errx(1, "illegal gfmt1 option -- %s", s);
 	else
 		errx(1, "illegal gfmt1 option");
 }
 
-void
-		gprint(tp, wp, ldisc) struct termios* tp;
-struct winsize* wp;
-int		ldisc;
-{
+void gprint(struct termios* tp, struct winsize* wp, int ldisc) {
 	struct cchar* cp;
 
+	(void)wp;
+	(void)ldisc;
 	(void)printf("gfmt1:cflag=%x:iflag=%x:lflag=%x:oflag=%x:",
-		     tp->c_cflag, tp->c_iflag, tp->c_lflag, tp->c_oflag);
+		     (unsigned int)tp->c_cflag, (unsigned int)tp->c_iflag,
+		     (unsigned int)tp->c_lflag, (unsigned int)tp->c_oflag);
 	for(cp = cchars1; cp->name; ++cp)
 		(void)printf("%s=%x:", cp->name, tp->c_cc[cp->sub]);
-	(void)printf("ispeed=%d:ospeed=%d\n", cfgetispeed(tp), cfgetospeed(tp));
+	(void)printf("ispeed=%d:ospeed=%d\n", (int)cfgetispeed(tp),
+		     (int)cfgetospeed(tp));
 }
 
-void
-      gread(tp, s) struct termios* tp;
-char* s;
-{
+void gread(struct termios* tp, char* s) {
 	struct cchar* cp;
 	char *	      ep, *p;
 	long	      tmp;
@@ -80,36 +75,36 @@ char* s;
 
 #define CHK(s) (*p == s[0] && !strcmp(p, s))
 		if(CHK("cflag")) {
-			tp->c_cflag = tmp;
+			tp->c_cflag = (tcflag_t)tmp;
 			continue;
 		}
 		if(CHK("iflag")) {
-			tp->c_iflag = tmp;
+			tp->c_iflag = (tcflag_t)tmp;
 			continue;
 		}
 		if(CHK("ispeed")) {
 			(void)sscanf(ep, "%ld", &tmp);
-			tp->c_ispeed = tmp;
+			tp->c_ispeed = (speed_t)tmp;
 			continue;
 		}
 		if(CHK("lflag")) {
-			tp->c_lflag = tmp;
+			tp->c_lflag = (tcflag_t)tmp;
 			continue;
 		}
 		if(CHK("oflag")) {
-			tp->c_oflag = tmp;
+			tp->c_oflag = (tcflag_t)tmp;
 			continue;
 		}
 		if(CHK("ospeed")) {
 			(void)sscanf(ep, "%ld", &tmp);
-			tp->c_ospeed = tmp;
+			tp->c_ospeed = (speed_t)tmp;
 			continue;
 		}
 		for(cp = cchars1; cp->name != NULL; ++cp)
 			if(CHK(cp->name)) {
 				if(cp->sub == VMIN || cp->sub == VTIME)
 					(void)sscanf(ep, "%ld", &tmp);
-				tp->c_cc[cp->sub] = tmp;
+				tp->c_cc[cp->sub] = (u_char)tmp;
 				break;
 			}
 		if(cp->name == NULL)

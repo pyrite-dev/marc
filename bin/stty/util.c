@@ -44,7 +44,7 @@
  * and 2 are both ttys, but not the same, assume that 1 was incorrectly
  * redirected.
  */
-void checkredirect() {
+void checkredirect(void) {
 	struct stat sb1, sb2;
 
 	if(isatty(STDOUT_FILENO) && isatty(STDERR_FILENO) &&
