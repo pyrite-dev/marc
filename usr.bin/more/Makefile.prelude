@@ -4,3 +4,4 @@ LIBS += $(ROOT)/lib/libterm.so
 else
 LIBS += $(ROOT)/lib/libterm.a
 endif
+TARGETS += $(ROOT)/usr/share/misc/more.help
