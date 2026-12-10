@@ -84,6 +84,11 @@ static
 
 					break;
 				}
+				case 'z':
+				case 't':
+					/* size_t/ptrdiff_t are long. */
+					c = 'l';
+					/* FALLTHROUGH */
 				case 'l':
 				{
 					int l = strlen(typespec);
@@ -92,6 +97,25 @@ static
 
 					typespec[l]	= c;
 					typespec[l + 1] = 0;
+
+					break;
+				}
+				case 'j':
+				case 'q':
+				{
+					int l = strlen(typespec);
+
+					/* intmax_t/quad are long long. */
+
+					if(l == (sizeof(typespec) - 1)) break;
+
+					typespec[l]	= 'l';
+					typespec[l + 1] = 0;
+
+					if(l + 1 == (sizeof(typespec) - 1)) break;
+
+					typespec[l + 1] = 'l';
+					typespec[l + 2] = 0;
 
 					break;
 				}
