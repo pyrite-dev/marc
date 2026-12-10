@@ -42,14 +42,9 @@ depend:
 	mkdir -p $(ROOT)/usr/sbin
 	mkdir -p $(ROOT)/usr/games
 	mkdir -p $(ROOT)/usr/libexec
-	mkdir -p $(ROOT)/usr/share/man/man1
-	mkdir -p $(ROOT)/usr/share/man/man2
-	mkdir -p $(ROOT)/usr/share/man/man3
-	mkdir -p $(ROOT)/usr/share/man/man4
-	mkdir -p $(ROOT)/usr/share/man/man5
-	mkdir -p $(ROOT)/usr/share/man/man6
-	mkdir -p $(ROOT)/usr/share/man/man7
-	mkdir -p $(ROOT)/usr/share/man/man8
+	for i in 1 2 3 4 5 6 7 8; do \
+		mkdir -p $(ROOT)/usr/share/man/man$$i ; \
+	done
 	mkdir -p $(ROOT)/var/run
 	mkdir -p $(ROOT)/var/log
 	mkdir -p $(ROOT)/var/mail

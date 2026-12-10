@@ -14,14 +14,14 @@ echo 'CLINK = $(LD) $(RELOC) -T $(ROOT)/lib/linker.ld -o $@ $(OBJS) $(ROOT)/lib/
 echo ".PHONY: all clean"
 echo ""
 echo "TARGETS += $2"
-find $1 -name "*.1" -or -name "*.6" | while read a; do
+find $1 -name "*.1" -or -name "*.2" -or -name "*.3" -or -name "*.4" -or -name "*.5" -or -name "*.6" -or -name "*.7" -or -name "*.8" | while read a; do
 	num="`echo $a | rev | cut -d. -f1 | rev`"
 	doc="`echo $a | rev | cut -d/ -f1 | rev`"
 	echo "TARGETS += \$(ROOT)/usr/share/man/man$num/$doc"
 done
 echo "all: \$(TARGETS)"
 echo ""
-find $1 -name "*.1" -or -name "*.6" | while read a; do
+find $1 -name "*.1" -or -name "*.2" -or -name "*.3" -or -name "*.4" -or -name "*.5" -or -name "*.6" -or -name "*.7" -or -name "*.8" | while read a; do
 	num="`echo $a | rev | cut -d. -f1 | rev`"
 	doc="`echo $a | rev | cut -d/ -f1 | rev`"
 	echo "\$(ROOT)/usr/share/man/man$num/$doc: \$(TOP)/$a"
