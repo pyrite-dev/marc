@@ -34,6 +34,8 @@
 
 #include <sys/types.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <less.h>
 
 #define WHITESP(c) ((c) == ' ' || (c) == '\t')
@@ -53,8 +55,7 @@ extern char* line;
  * and "tagpattern" to the search pattern which should be used
  * to find the tag.
  */
-findtag(tag) register char* tag;
-{
+void findtag(char* tag) {
 	register char* p;
 	register FILE* f;
 	register int   taglen;
@@ -143,8 +144,8 @@ findtag(tag) register char* tag;
  *	regcmp vs. re_comp) behave differently in the presence of
  *	parentheses (which are almost always found in a tag).
  */
-tagsearch() {
-	off_t pos, linepos, forw_raw_line();
+int tagsearch(void) {
+	off_t pos, linepos;
 	int   linenum;
 
 	pos	= (off_t)0;

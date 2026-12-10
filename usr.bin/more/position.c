@@ -43,6 +43,7 @@
  */
 
 #include <sys/types.h>
+#include <stdlib.h>
 #include <less.h>
 
 static off_t* table; /* The position table */
@@ -59,9 +60,7 @@ extern int sc_height;
  *	the bottom line on the screen
  *	the line after the bottom line on the screen
  */
-off_t position(where)
-int   where;
-{
+off_t position(int where) {
 	switch(where) {
 	case BOTTOM:
 		where = sc_height - 2;
@@ -78,9 +77,7 @@ int   where;
 /*
  * Add a new file position to the bottom of the position table.
  */
-add_forw_pos(pos)
-    off_t pos;
-{
+void add_forw_pos(off_t pos) {
 	register int i;
 
 	/*
@@ -94,9 +91,7 @@ add_forw_pos(pos)
 /*
  * Add a new file position to the top of the position table.
  */
-add_back_pos(pos)
-    off_t pos;
-{
+void add_back_pos(off_t pos) {
 	register int i;
 
 	/*
@@ -107,7 +102,7 @@ add_back_pos(pos)
 	table[0] = pos;
 }
 
-copytable() {
+void copytable(void) {
 	register int a, b;
 
 	for(a = 0; a < sc_height && table[a] == NULL_POSITION; a++);
@@ -120,9 +115,8 @@ copytable() {
 /*
  * Initialize the position table, done whenever we clear the screen.
  */
-pos_clear() {
+void pos_clear(void) {
 	register int i;
-	extern char *malloc(), *realloc();
 
 	if(table == 0) {
 		tablesize = sc_height > 25 ? sc_height : 25;
@@ -141,9 +135,7 @@ pos_clear() {
  * Check the position table to see if the position falls within its range.
  * Return the position table entry if found, -1 if not.
  */
-onscreen(pos)
-    off_t pos;
-{
+int onscreen(off_t pos) {
 	register int i;
 
 	if(pos < table[0])

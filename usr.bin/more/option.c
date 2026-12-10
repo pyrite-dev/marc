@@ -33,6 +33,8 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include <less.h>
 
 int top_scroll;	   /* Repaint screen from top */
@@ -48,9 +50,7 @@ int tagoption;
 char*	   firstsearch;
 extern int sc_height;
 
-option(argc, argv) int argc;
-char** argv;
-{
+int option(int argc, char** argv) {
 	extern char* optarg;
 	extern int   optind;
 	static int   sc_window_set = 0;
