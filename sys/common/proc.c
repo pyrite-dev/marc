@@ -15,9 +15,9 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define PROC_STACK_SIZE 4096
-
 #define KSTACK_SIZE 8192
+
+#define PROC_STACK_SIZE KSTACK_SIZE
 
 static spinlock_t proc_lock;
 static proc_t*	  proc_list;
