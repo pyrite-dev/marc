@@ -1,1 +1,2 @@
 CPPFLAGS += -I$(TOP)/usr.bin/mandoc/shim
+TARGETS += $(ROOT)/usr/bin/man
