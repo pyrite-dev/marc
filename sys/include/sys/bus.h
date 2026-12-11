@@ -75,79 +75,79 @@ BUS(unsigned char, b, 8);
 BUS(unsigned short, w, 16);
 BUS(unsigned int, l, 32);
 
-#define BUS_REGION_IO_NONE
+#define BUS_MULTI_IO_NONE
 
 #ifdef HAS_IO
-#define BUS_REGION_READ8 \
+#define BUS_MULTI_READ8 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		insb(space->port + offset, out, count); \
 		return; \
 	}
-#define BUS_REGION_WRITE8 \
+#define BUS_MULTI_WRITE8 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		outsb(space->port + offset, in, count); \
 		return; \
 	}
-#define BUS_REGION_READ16 \
+#define BUS_MULTI_READ16 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		insw(space->port + offset, out, count); \
 		return; \
 	}
-#define BUS_REGION_WRITE16 \
+#define BUS_MULTI_WRITE16 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		outsw(space->port + offset, in, count); \
 		return; \
 	}
-#define BUS_REGION_READ32 \
+#define BUS_MULTI_READ32 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		insl(space->port + offset, out, count); \
 		return; \
 	}
-#define BUS_REGION_WRITE32 \
+#define BUS_MULTI_WRITE32 \
 	if(space->port != DEVICE_LOCATOR_UNSET) { \
 		outsl(space->port + offset, in, count); \
 		return; \
 	}
 #else
-#define BUS_REGION_READ8   BUS_REGION_IO_NONE
-#define BUS_REGION_WRITE8  BUS_REGION_IO_NONE
-#define BUS_REGION_READ16  BUS_REGION_IO_NONE
-#define BUS_REGION_WRITE16 BUS_REGION_IO_NONE
-#define BUS_REGION_READ32  BUS_REGION_IO_NONE
-#define BUS_REGION_WRITE32 BUS_REGION_IO_NONE
+#define BUS_MULTI_READ8   BUS_MULTI_IO_NONE
+#define BUS_MULTI_WRITE8  BUS_MULTI_IO_NONE
+#define BUS_MULTI_READ16  BUS_MULTI_IO_NONE
+#define BUS_MULTI_WRITE16 BUS_MULTI_IO_NONE
+#define BUS_MULTI_READ32  BUS_MULTI_IO_NONE
+#define BUS_MULTI_WRITE32 BUS_MULTI_IO_NONE
 #endif
 
-#define BUS_REGION(type, n, rio, wio) \
-	static __inline void bus_space_read_region##n(bus_space_t* space, paddr_t offset, void* data, size_t count) { \
+#define BUS_MULTI(type, n, rio, wio) \
+	static __inline void bus_space_read_multi##n(bus_space_t* space, paddr_t offset, void* data, size_t count) { \
 		type*  out = data; \
 		size_t i; \
 		rio \
-		for(i = 0; i < count; i++) out[i] = bus_space_read##n(space, offset + i); \
+		for(i = 0; i < count; i++) out[i] = bus_space_read##n(space, offset); \
 	} \
 \
-	static __inline void bus_space_write_region##n(bus_space_t* space, paddr_t offset, const void* data, size_t count) { \
+	static __inline void bus_space_write_multi##n(bus_space_t* space, paddr_t offset, const void* data, size_t count) { \
 		const type* in = data; \
 		size_t	    i; \
 		wio \
-		for(i = 0; i < count; i++) bus_space_write##n(space, offset + i, in[i]); \
+		for(i = 0; i < count; i++) bus_space_write##n(space, offset, in[i]); \
 	}
 
-BUS_REGION(unsigned char, 8, BUS_REGION_READ8, BUS_REGION_WRITE8);
-BUS_REGION(unsigned short, 16, BUS_REGION_READ16, BUS_REGION_WRITE16);
-BUS_REGION(unsigned int, 32, BUS_REGION_READ32, BUS_REGION_WRITE32);
+BUS_MULTI(unsigned char, 8, BUS_MULTI_READ8, BUS_MULTI_WRITE8);
+BUS_MULTI(unsigned short, 16, BUS_MULTI_READ16, BUS_MULTI_WRITE16);
+BUS_MULTI(unsigned int, 32, BUS_MULTI_READ32, BUS_MULTI_WRITE32);
 
-#undef BUS_REGION_READ8
-#undef BUS_REGION_WRITE8
-#undef BUS_REGION_READ16
-#undef BUS_REGION_WRITE16
-#undef BUS_REGION_READ32
-#undef BUS_REGION_WRITE32
-#undef BUS_REGION_IO_NONE
-#undef BUS_REGION
+#undef BUS_MULTI_READ8
+#undef BUS_MULTI_WRITE8
+#undef BUS_MULTI_READ16
+#undef BUS_MULTI_WRITE16
+#undef BUS_MULTI_READ32
+#undef BUS_MULTI_WRITE32
+#undef BUS_MULTI_IO_NONE
+#undef BUS_MULTI
 #undef BUS
 #undef BUS_IO_READ
 #undef BUS_IO_WRITE
 
-#endif /* __KERNEL__ */
+#endif
 
 #endif
