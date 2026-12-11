@@ -88,9 +88,9 @@ static int wd_transfer_many(struct disk* disk, unsigned int sector, void* data_,
 			if(wait_drq(&softc->wdc->space) != 0) goto fail;
 
 			if(read) {
-				bus_space_read_region16(&softc->wdc->space, WD_DR, data, 512 / 2);
+				bus_space_read_multi16(&softc->wdc->space, WD_DR, data, 512 / 2);
 			} else {
-				bus_space_write_region16(&softc->wdc->space, WD_DR, data, 512 / 2);
+				bus_space_write_multi16(&softc->wdc->space, WD_DR, data, 512 / 2);
 			}
 
 			data += 512;
