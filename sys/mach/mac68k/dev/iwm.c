@@ -2,15 +2,12 @@
 #include <sys/bus.h>
 
 #include <machine/mac_hw.h>
+#include <machine/mac_machine.h>
 
 #include "iwm.h"
 #include "../../../dev/via.h"
 
-#ifdef __mc68020__
-#define IWM_VIA(n) MACII_VIA1(n)
-#else
-#define IWM_VIA(n) MAC_VIA(n)
-#endif
+#define IWM_VIA(n) (*(volatile unsigned char*)(mac68k_machine.via_addr + 512 * (n)))
 
 #include <stdlib.h>
 #include <string.h>
@@ -747,10 +744,23 @@ static void iwm_detach(struct device* self) {
 	self->softc = NULL;
 }
 
+static void iwm_scan(struct device* self) {
+	paddr_t locators[DEVICE_LOCATOR_COUNT];
+	int	i;
+	int	drive;
+
+	for(drive = 0; drive < 2; drive++) {
+		for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) locators[i] = DEVICE_LOCATOR_UNSET;
+		locators[DEVICE_LOCATOR_DRIVE] = drive;
+
+		device_attach_any(self, "fd", locators);
+	}
+}
+
 struct device_driver iwm_driver = {
     "iwm",
     iwm_match,
     iwm_attach,
     NULL,
     iwm_detach,
-    NULL};
+    iwm_scan};

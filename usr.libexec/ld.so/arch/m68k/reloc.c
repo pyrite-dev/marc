@@ -56,7 +56,7 @@ int ldso_self_reloc(void* base) {
 
 		while((char*)r < (char*)base + rela + relasz) {
 			if(ELF32_R_TYPE(r->info) != R_RELATIVE) return -1;
-			ldso_put32((char*)base + r->offset, (unsigned int)base + (unsigned int)r->addend);
+			*(unsigned int*)((char*)base + r->offset) = (unsigned int)base + (unsigned int)r->addend;
 			r++;
 		}
 	}
@@ -65,7 +65,7 @@ int ldso_self_reloc(void* base) {
 
 		while((char*)r < (char*)base + rel + relsz) {
 			if(ELF32_R_TYPE(r->info) != R_RELATIVE) return -1;
-			ldso_put32((char*)base + r->offset, ldso_get32((char*)base + r->offset) + (unsigned int)base);
+			*(unsigned int*)((char*)base + r->offset) += (unsigned int)base;
 			r++;
 		}
 	}

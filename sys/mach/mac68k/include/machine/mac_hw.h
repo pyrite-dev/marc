@@ -5,6 +5,7 @@
 #define MAC_MEMTOP    (*(volatile unsigned int*)0x0108)	  /* end of RAM */
 #define MAC_SCRNBASE  (*(volatile unsigned int*)0x0824)	  /* main screen buffer */
 #define MAC_SCREENROW (*(volatile unsigned short*)0x0106) /* row bytes of screen buffer */
+#define MAC_ROMBASE   (*(volatile unsigned int*)0x02ae)	  /* ROM base address */
 
 #define MAC_VIDEO_RESERVE 0xd900
 

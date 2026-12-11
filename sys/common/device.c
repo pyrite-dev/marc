@@ -177,16 +177,6 @@ static int device_configure(struct device* node, struct device_config* config) {
 	return count;
 }
 
-static int device_config_is_template(struct device_config* config) {
-	int i;
-
-	for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) {
-		if(config->locators[i] == DEVICE_LOCATOR_ANY) return 1;
-	}
-
-	return 0;
-}
-
 int device_attach_any(struct device* parent, const char* name, paddr_t* locators) {
 	int i;
 	int j;
@@ -196,7 +186,6 @@ int device_attach_any(struct device* parent, const char* name, paddr_t* locators
 		struct device_config config = devices[i];
 
 		if(config.unit != DEVICE_UNIT_ANY) continue;
-		if(!device_config_is_template(&config)) continue;
 		if(!device_parent_match(parent, &config)) continue;
 		if(name != NULL && strcmp(config.name, name) != 0) continue;
 
@@ -208,7 +197,11 @@ int device_attach_any(struct device* parent, const char* name, paddr_t* locators
 		}
 		if(j < DEVICE_LOCATOR_COUNT) continue;
 
-		count += device_attach(parent, &config);
+		if(device_attach(parent, &config)) {
+			count++;
+
+			if(name != NULL) break;
+		}
 	}
 
 	return count;
@@ -243,7 +236,7 @@ void device_init(void) {
 	}
 
 	for(i = 0; devices[i].name != NULL; i++) {
-		if(device_config_is_template(&devices[i])) continue;
+		if(devices[i].unit == DEVICE_UNIT_ANY) continue;
 
 		device_configure(root, &devices[i]);
 	}

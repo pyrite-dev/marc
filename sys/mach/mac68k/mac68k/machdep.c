@@ -5,6 +5,7 @@
 
 #include <machine/bootinfo.h>
 #include <machine/mac_hw.h>
+#include <machine/mac_machine.h>
 
 #include "../../../dev/via.h"
 
@@ -24,15 +25,22 @@ void machdep_init(void) {
 	}
 	boot_args[i] = 0;
 
-#if defined(__mc68020__) || defined(__mc68030__) || defined(__mc68040__) || defined(__mc68060__)
-	/* clear both Mac II VIAs until a driver asks for them */
-	MACII_VIA1(VIA_IER) = 0x7f;
-	MACII_VIA1(VIA_IFR) = 0xff;
-	MACII_VIA2(VIA_IER) = 0x7f;
-	MACII_VIA2(VIA_IFR) = 0xff;
-#else
-	MAC_VIA(VIA_IER) = 0x7f; /* disable all VIA interrupts until a driver asks for them */
-	MAC_VIA(VIA_IFR) = 0x7f; /* and clear anything that is already pending */
-#endif
+	mac68k_identify();
+
+	if(mac68k_machine.model == MAC68K_MODEL_II) {
+		volatile unsigned char* via1 = (volatile unsigned char*)mac68k_machine.via_addr;
+		volatile unsigned char* via2 = via1 + 0x2000;
+
+		via1[512 * VIA_IER] = 0x7f;
+		via1[512 * VIA_IFR] = 0xff;
+		via2[512 * VIA_IER] = 0x7f;
+		via2[512 * VIA_IFR] = 0xff;
+	} else if(mac68k_machine.via_addr != 0) {
+		volatile unsigned char* via = (volatile unsigned char*)mac68k_machine.via_addr;
+
+		via[512 * VIA_IER] = 0x7f; /* disable all VIA interrupts until a driver asks for them */
+		via[512 * VIA_IFR] = 0x7f; /* and clear anything that is already pending */
+	}
+
 	kmem_init(&_end, (void*)(MAC_MEMTOP - MAC_VIDEO_RESERVE));
 }

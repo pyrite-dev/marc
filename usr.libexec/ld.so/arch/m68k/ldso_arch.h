@@ -2,6 +2,6 @@
 #define __LDSO_ARCH_H__
 
 #define LDSO_MACHINE 4
-#define LDSO_R_COPY  0xffffffffU
+#define LDSO_R_COPY  19
 
 #endif

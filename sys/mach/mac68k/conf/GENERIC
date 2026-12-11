@@ -1,9 +1,7 @@
-# MACPLUS kernel for mac68k (Macintosh Plus and 512Ke)
+# GENERIC kernel for mac68k (for Macintosh Plus and newer)
 
 machine	mac68k
-ident	MACPLUS
-
-makeoptions NOSHARED="1"
+ident	GENERIC
 
 makeoptions CC="m68k-apple-macos-gcc"
 makeoptions CFLAGS="-m68000 -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -Wall -Wno-array-bounds -std=gnu90"
@@ -26,14 +24,18 @@ makeoptions CPP="m68k-apple-macos-cpp"
 makeoptions CPPFLAGS="-m68000"
 
 mainbus0	at root
-via0		at mainbus0 addr 0xefe1fe stride 512 irq 1 speed 200 clock 392000
-mackbd0		at via0
-macfb0		at mainbus0
-scc0		at mainbus0 addr 0x9ffff8 waddr 0xbffff9 irq 2 clock 3672000 baud 9600
-ncr0		at mainbus0 addr 0x580000 waddr 0x580001 stride 16
-iwm0		at mainbus0 addr 0xdfe1ff stride 512
-fd0		at iwm0 drive 0
-fd1		at iwm0 drive 1
+
+# Devices are attached by mainbus based on the detected machine model
+via*		at mainbus0 addr ? stride ? irq ? speed ? clock ?
+macfb*		at mainbus0
+scc*		at mainbus0 addr ? waddr ? irq ? clock ? baud ?
+ncr*		at mainbus0 addr ? waddr ? stride ?
+iwm*		at mainbus0 addr ? stride ?
+nubus*		at mainbus0
+
+adb*		at via?
+mackbd*		at via?
+fd*		at iwm? drive ?
 
 include "mach/mac68k/conf/files.mac68k"
 include "dev/files.dev"

@@ -301,10 +301,19 @@ static void ncr_detach(struct device* self) {
 	free(softc);
 }
 
+static void ncr_scan(struct device* self) {
+	paddr_t locators[DEVICE_LOCATOR_COUNT];
+	int	i;
+
+	for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) locators[i] = DEVICE_LOCATOR_UNSET;
+
+	device_attach_any(self, "scsibus", locators);
+}
+
 struct device_driver ncr_driver = {
     "ncr",
     ncr_match,
     ncr_attach,
     NULL,
     ncr_detach,
-    NULL};
+    ncr_scan};

@@ -1,3 +1,22 @@
+BINS = \
+	$(ROOT)/bin/cat \
+	$(ROOT)/bin/chmod \
+	$(ROOT)/bin/cp \
+	$(ROOT)/bin/echo \
+	$(ROOT)/bin/ed \
+	$(ROOT)/bin/hostname \
+	$(ROOT)/bin/kill \
+	$(ROOT)/bin/ls \
+	$(ROOT)/bin/mv \
+	$(ROOT)/bin/pwd \
+	$(ROOT)/bin/rm \
+	$(ROOT)/bin/rmdir \
+	$(ROOT)/bin/sh \
+	$(ROOT)/bin/stty \
+	$(ROOT)/bin/test
+
+SBINS = $(ROOT)/sbin/init $(ROOT)/sbin/nologin
+
 floppy/boot_block.bin: $(OBJS)
 	$(LD) -T $(TOP)/external/macboot/boot_block.ld -o $@ $<
 
@@ -6,7 +25,15 @@ $(FLOPPY): floppy/boot_block.bin
 	mkdir -p floppy/fs
 	mkdir -p floppy/fs/usr
 	mkdir -p floppy/fs/bin
-	cp $(ROOT)/bin/sh floppy/fs/bin/sh
+	mkdir -p floppy/fs/lib
+	mkdir -p floppy/fs/usr/libexec
+	cp $(BINS) floppy/fs/bin/
+	cp $(SBINS) floppy/fs/sbin/
+	cp $(ROOT)/etc/* floppy/fs/etc/
+ifeq ($(SHARED),1)
+	cp $(ROOT)/lib/libc.so floppy/fs/lib/libc.so
+	cp $(ROOT)/usr/libexec/ld.so floppy/fs/usr/libexec/ld.so
+endif
 	cp $(KERNEL) floppy/fs/kernel
 	touch floppy/fs/cmdline
 	mke2fs -t ext2 -d floppy/fs floppy/fs.img $(FLOPPY_IMAGE_SIZE)
