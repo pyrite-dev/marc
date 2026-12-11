@@ -1,0 +1,13 @@
+$(ROOT)/usr/share/jove/jove.rc: $(TOP)/external/jove/doc/jove.rc.in
+	mkdir -p $(ROOT)/usr/share/jove
+	sed 's%__ETCDIR__%/etc/jove%g' $(TOP)/external/jove/doc/jove.rc.in > $@
+
+$(ROOT)/usr/bin/teachjove: $(TOP)/external/jove/teachjove
+	cp $(TOP)/external/jove/teachjove $@
+
+$(ROOT)/usr/share/jove/teach-jove: $(TOP)/external/jove/doc/teach-jove
+	mkdir -p $(ROOT)/usr/share/jove
+	cp $(TOP)/external/jove/doc/teach-jove $@
+
+$(ROOT)/usr/share/man/man1/jove.1: $(TOP)/external/jove/doc/jove.nr
+	sed 's%<TMPDIR>%/tmp%g' < $(TOP)/external/jove/doc/jove.nr | sed 's%<LIBDIR>%/usr/libexec/jove%g' | sed 's%<SHAREDIR>%/usr/share/jove%g' | sed 's%<SHELL>%/bin/sh%g' > $@

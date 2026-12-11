@@ -4,3 +4,6 @@
 [submodule "external/pcc"]
 	path = external/pcc
 	url = https://github.com/portablecc/pcc
+[submodule "external/jove"]
+	path = external/jove
+	url = https://github.com/jonmacs/jove
