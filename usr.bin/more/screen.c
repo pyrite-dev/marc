@@ -106,8 +106,8 @@ int so_width, se_width;	      /* Printing width of standout sequences */
  * and needed by, the termcap library.
  * It may be necessary on some systems to declare them extern here.
  */
-/*extern*/ short ospeed; /* Terminal output baud rate */
-/*extern*/ char	 PC;	 /* Pad character */
+extern short ospeed; /* Terminal output baud rate */
+extern char  PC;     /* Pad character */
 
 extern int back_scroll;
 

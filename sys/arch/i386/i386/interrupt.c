@@ -208,3 +208,27 @@ void outw(unsigned short port, unsigned short value) {
 void outl(unsigned short port, unsigned int value) {
 	__asm__ __volatile__("outl %0, %w1" ::"a"(value), "d"(port));
 }
+
+void insb(unsigned short port, void* data, unsigned int count) {
+	__asm__ __volatile__("rep insb" : "+d"(port), "+c"(count), "+D"(data) : : "memory");
+}
+
+void insw(unsigned short port, void* data, unsigned int count) {
+	__asm__ __volatile__("rep insw" : "+d"(port), "+c"(count), "+D"(data) : : "memory");
+}
+
+void insl(unsigned short port, void* data, unsigned int count) {
+	__asm__ __volatile__("rep insl" : "+d"(port), "+c"(count), "+D"(data) : : "memory");
+}
+
+void outsb(unsigned short port, const void* data, unsigned int count) {
+	__asm__ __volatile__("rep outsb" : "+d"(port), "+c"(count), "+S"(data) : : "memory");
+}
+
+void outsw(unsigned short port, const void* data, unsigned int count) {
+	__asm__ __volatile__("rep outsw" : "+d"(port), "+c"(count), "+S"(data) : : "memory");
+}
+
+void outsl(unsigned short port, const void* data, unsigned int count) {
+	__asm__ __volatile__("rep outsl" : "+d"(port), "+c"(count), "+S"(data) : : "memory");
+}

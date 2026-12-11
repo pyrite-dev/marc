@@ -151,6 +151,10 @@ struct ext2_data {
 
 	struct ext2_inode_cache inode_cache[EXT2_INODE_CACHE];
 
+	/* cached directory block for sequential readdir */
+	unsigned int   dir_block;
+	unsigned char* dir_buffer;
+
 	/* cached indirect block contents, invalidated on writes */
 	unsigned int  ind_key;
 	unsigned int  dind_key;
@@ -247,6 +251,8 @@ static void ext2_invalidate_caches(struct ext2_data* data) {
 
 static int ext2_write_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
+
+	if(block == data->dir_block) data->dir_block = 0;
 
 	if(block == 0) return EIO;
 
@@ -2084,11 +2090,15 @@ static int ext2_readdir(struct vnode* vnode, off_t index, unsigned int* ino, cha
 	unsigned int	  b;
 	int		  error;
 
-	error = ext2_read_inode(data, vnode->data.dev, &inode);
-	if(error != 0) return error;
+	mutex_lock(&data->lock);
 
-	buffer = malloc(data->block_size);
-	if(buffer == NULL) return ENOMEM;
+	error = ext2_read_inode(data, vnode->data.dev, &inode);
+	if(error != 0) {
+		mutex_unlock(&data->lock);
+		return error;
+	}
+
+	buffer = data->dir_buffer;
 
 	blocks = (ltohl(inode.i_size) + data->block_size - 1) / data->block_size;
 
@@ -2096,10 +2106,13 @@ static int ext2_readdir(struct vnode* vnode, off_t index, unsigned int* ino, cha
 		unsigned int phys = ext2_get_block_address(data, &inode, b);
 		unsigned int offset;
 
-		error = ext2_read_block(data, phys, buffer);
-		if(error != 0) {
-			free(buffer);
-			return error;
+		if(data->dir_block != phys) {
+			error = ext2_read_block(data, phys, buffer);
+			if(error != 0) {
+				mutex_unlock(&data->lock);
+				return error;
+			}
+			data->dir_block = phys;
 		}
 
 		offset = 0;
@@ -2114,7 +2127,7 @@ static int ext2_readdir(struct vnode* vnode, off_t index, unsigned int* ino, cha
 					unsigned int name_len = de->name_len;
 
 					if(name_len + 1 > name_size) {
-						free(buffer);
+						mutex_unlock(&data->lock);
 						return ENAMETOOLONG;
 					}
 
@@ -2122,7 +2135,7 @@ static int ext2_readdir(struct vnode* vnode, off_t index, unsigned int* ino, cha
 					name[name_len] = 0;
 					*ino	       = ltohl(de->inode);
 
-					free(buffer);
+					mutex_unlock(&data->lock);
 					return 0;
 				}
 				current_index++;
@@ -2131,7 +2144,7 @@ static int ext2_readdir(struct vnode* vnode, off_t index, unsigned int* ino, cha
 		}
 	}
 
-	free(buffer);
+	mutex_unlock(&data->lock);
 
 	return ENOENT;
 }
@@ -2350,6 +2363,12 @@ static int ext2_mount(struct mount* mount, dev_t dev) {
 		goto fail;
 	}
 
+	data->dir_buffer = malloc(data->block_size);
+	if(data->dir_buffer == NULL) {
+		error = ENOMEM;
+		goto fail;
+	}
+
 	data->ind      = malloc(data->block_size);
 	data->dind     = malloc(data->block_size);
 	data->dind_sub = malloc(data->block_size);
@@ -2424,6 +2443,7 @@ fail:
 	free(data->dind);
 	free(data->dind_sub);
 	free(data->bgd);
+	free(data->dir_buffer);
 	free(data);
 
 	return error;
@@ -2441,6 +2461,7 @@ static int ext2_unmount(struct mount* mount) {
 	free(data->dind);
 	free(data->dind_sub);
 	free(data->bgd);
+	free(data->dir_buffer);
 	free(data);
 
 	mount->data = NULL;

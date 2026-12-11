@@ -46,6 +46,9 @@
 #if defined(mach_i386)
 #define	CPPMDADD { "-D__i386__", NULL, }
 #define DEFLIBS { "-lc", 0 }
+#elif defined(mach_m68k)
+#define	CPPMDADD { "-D__m68k__", NULL, }
+#define DEFLIBS { "-lc", 0 }
 #else
 #error defines for arch missing
 #endif
