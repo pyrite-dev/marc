@@ -53,7 +53,7 @@ __END_EXTERN_C__
 #define BUS(type, sz, n) \
 	static __inline type bus_space_read##n(bus_space_t* space, paddr_t offset) { \
 		volatile type* ptr; \
-		paddr_t stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
+		paddr_t	       stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
 		BUS_IO_READ(sz) \
 \
 		ptr = (volatile type*)(space->rbase + offset * stride); \
@@ -63,7 +63,7 @@ __END_EXTERN_C__
 \
 	static __inline void bus_space_write##n(bus_space_t* space, paddr_t offset, type value) { \
 		volatile type* ptr; \
-		paddr_t stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
+		paddr_t	       stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
 		BUS_IO_WRITE(sz, value) \
 \
 		ptr = (volatile type*)(space->wbase + offset * stride); \
@@ -109,7 +109,7 @@ BUS(unsigned int, l, 32);
 		return; \
 	}
 #else
-#define BUS_MULTI_READ8   BUS_MULTI_IO_NONE
+#define BUS_MULTI_READ8	  BUS_MULTI_IO_NONE
 #define BUS_MULTI_WRITE8  BUS_MULTI_IO_NONE
 #define BUS_MULTI_READ16  BUS_MULTI_IO_NONE
 #define BUS_MULTI_WRITE16 BUS_MULTI_IO_NONE
@@ -121,15 +121,13 @@ BUS(unsigned int, l, 32);
 	static __inline void bus_space_read_multi##n(bus_space_t* space, paddr_t offset, void* data, size_t count) { \
 		type*  out = data; \
 		size_t i; \
-		rio \
-		for(i = 0; i < count; i++) out[i] = bus_space_read##n(space, offset); \
+		rio for(i = 0; i < count; i++) out[i] = bus_space_read##n(space, offset); \
 	} \
 \
 	static __inline void bus_space_write_multi##n(bus_space_t* space, paddr_t offset, const void* data, size_t count) { \
 		const type* in = data; \
 		size_t	    i; \
-		wio \
-		for(i = 0; i < count; i++) bus_space_write##n(space, offset, in[i]); \
+		wio for(i = 0; i < count; i++) bus_space_write##n(space, offset, in[i]); \
 	}
 
 BUS_MULTI(unsigned char, 8, BUS_MULTI_READ8, BUS_MULTI_WRITE8);
