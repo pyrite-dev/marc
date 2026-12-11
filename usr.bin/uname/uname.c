@@ -125,6 +125,6 @@ int main(int argc, char** argv) {
 
 static void
 usage(void) {
-	fprintf(stderr, "usage: uname [-amprsv]\n");
+	fprintf(stderr, "usage: uname [-amrsv]\n");
 	exit(EXIT_FAILURE);
 }
