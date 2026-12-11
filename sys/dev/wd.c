@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/bus.h>
 #include <sys/cons.h>
+#include <sys/interrupt.h>
 #include <sys/time.h>
 #include <sys/disk.h>
 #include <sys/diskdev.h>
@@ -69,7 +70,6 @@ static int wd_transfer_many(struct disk* disk, unsigned int sector, void* data_,
 		unsigned int n	 = count - done;
 		unsigned int lba = sector + done;
 		unsigned int s;
-		int	     i;
 
 		/* bound the time the controller lock is held */
 		if(n > WD_MAX_SECTORS) n = WD_MAX_SECTORS;
@@ -88,18 +88,9 @@ static int wd_transfer_many(struct disk* disk, unsigned int sector, void* data_,
 			if(wait_drq(&softc->wdc->space) != 0) goto fail;
 
 			if(read) {
-				for(i = 0; i < 512; i += 2) {
-					unsigned short word = bus_space_read16(&softc->wdc->space, WD_DR);
-
-					data[i + 0] = (word >> 0) & 0xff;
-					data[i + 1] = (word >> 8) & 0xff;
-				}
+				bus_space_read_region16(&softc->wdc->space, WD_DR, data, 512 / 2);
 			} else {
-				for(i = 0; i < 512; i += 2) {
-					unsigned short word = ((unsigned short)data[i + 1] << 8) | data[i + 0];
-
-					bus_space_write16(&softc->wdc->space, WD_DR, word);
-				}
+				bus_space_write_region16(&softc->wdc->space, WD_DR, data, 512 / 2);
 			}
 
 			data += 512;

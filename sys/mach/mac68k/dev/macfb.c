@@ -106,9 +106,36 @@ static void macfb_glyph_row(struct macfb_softc* softc, int cx, int cy, const uns
 	}
 }
 
+static unsigned char macfb_reverse(unsigned char value) {
+	value = (unsigned char)((value >> 4) | (value << 4));
+	value = (unsigned char)(((value & 0xcc) >> 2) | ((value & 0x33) << 2));
+	value = (unsigned char)(((value & 0xaa) >> 1) | ((value & 0x55) << 1));
+
+	return value;
+}
+
 static void macfb_draw_glyph(struct macfb_softc* softc, int c) {
 	const unsigned char* glyph = font[c & 0x7f];
 	int		     row;
+
+	if(softc->bpp == 1) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)softc->y * 8 * softc->row_bytes + softc->x;
+
+		for(row = 0; row < 8; row++) rowp[row * softc->row_bytes] = (unsigned char)~macfb_reverse(glyph[row]);
+		return;
+	}
+
+	if(softc->bpp == 8) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)softc->y * 8 * softc->row_bytes + (unsigned int)softc->x * 8;
+
+		for(row = 0; row < 8; row++) {
+			unsigned char ink = glyph[row];
+			int	      i;
+
+			for(i = 0; i < 8; i++) rowp[row * softc->row_bytes + i] = (ink & (1 << i)) ? 0x00 : 0xff;
+		}
+		return;
+	}
 
 	for(row = 0; row < 8; row++) macfb_glyph_row(softc, softc->x, softc->y, glyph, row);
 }
@@ -116,6 +143,22 @@ static void macfb_draw_glyph(struct macfb_softc* softc, int c) {
 static void macfb_clear_glyph(struct macfb_softc* softc, int cx, int cy) {
 	int row;
 	int i;
+
+	if(softc->bpp == 1) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)cy * 8 * softc->row_bytes + cx;
+
+		for(row = 0; row < 8; row++) rowp[row * softc->row_bytes] = 0xff;
+		return;
+	}
+
+	if(softc->bpp == 8) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)cy * 8 * softc->row_bytes + (unsigned int)cx * 8;
+
+		for(row = 0; row < 8; row++) {
+			for(i = 0; i < 8; i++) rowp[row * softc->row_bytes + i] = 0xff;
+		}
+		return;
+	}
 
 	for(row = 0; row < 8; row++) {
 		for(i = 0; i < 8; i++) macfb_set_pixel(softc, cx * 8 + i, cy * 8 + row, 0);
@@ -141,6 +184,22 @@ static void macfb_cursor_toggle(struct macfb_softc* softc) {
 
 	if(softc->x < 0 || softc->y < 0) return;
 	if(softc->x >= (int)softc->cols || softc->y >= (int)softc->rows) return;
+
+	if(softc->bpp == 1) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)softc->y * 8 * softc->row_bytes + softc->x;
+
+		for(j = 0; j < 8; j++) rowp[j * softc->row_bytes] ^= 0xff;
+		return;
+	}
+
+	if(softc->bpp == 8) {
+		volatile unsigned char* rowp = softc->screen + (unsigned int)softc->y * 8 * softc->row_bytes + (unsigned int)softc->x * 8;
+
+		for(j = 0; j < 8; j++) {
+			for(i = 0; i < 8; i++) rowp[j * softc->row_bytes + i] ^= 0xff;
+		}
+		return;
+	}
 
 	for(j = 0; j < 8; j++) {
 		for(i = 0; i < 8; i++) {

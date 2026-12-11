@@ -134,15 +134,23 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 
 	spinlock_lock(&softc->lock);
 
-	bus_space_write8(&softc->space, NCR_DATA, (1 << target) | (1 << 7));
+	bus_space_write8(&softc->space, NCR_TCR, 0);
+	bus_space_write8(&softc->space, NCR_ICR, 0);
+	bus_space_write8(&softc->space, NCR_MODE, 0);
+
+	bus_space_write8(&softc->space, NCR_DATA, 1 << 7);
 	bus_space_write8(&softc->space, NCR_MODE, NCR_MODE_ARB);
 
 	for(i = 0; i < NCR_ARB_GUARD; i++) {
-		if(!(bus_space_read8(&softc->space, NCR_ICR) & NCR_ICR_AIP)) break;
+		if(bus_space_read8(&softc->space, NCR_ICR) & NCR_ICR_AIP) break;
 	}
+	if(i == NCR_ARB_GUARD) goto error;
 
-	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_SEL | NCR_ICR_DATA);
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_BSY | NCR_ICR_SEL);
 	bus_space_write8(&softc->space, NCR_MODE, 0);
+	bus_space_write8(&softc->space, NCR_DATA, (1 << 7) | (1 << target));
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_BSY | NCR_ICR_SEL | NCR_ICR_DATA);
+	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_SEL | NCR_ICR_DATA);
 
 	for(i = 0; i < NCR_SELECT_TIMEOUT; i++) {
 		if(bus_space_read8(&softc->space, NCR_CSR) & NCR_CSR_BSY) break;
@@ -153,7 +161,7 @@ static int ncr_exec_command(struct device* hba, unsigned int target, unsigned in
 		return -1;
 	}
 
-	bus_space_write8(&softc->space, NCR_ICR, NCR_ICR_DATA);
+	bus_space_write8(&softc->space, NCR_ICR, 0);
 
 	bus_space_write8(&softc->space, NCR_TCR, NCR_TCR_CD);
 
