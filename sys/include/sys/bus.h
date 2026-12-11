@@ -51,7 +51,7 @@ __END_EXTERN_C__
 #endif
 
 #define BUS(type, sz, n) \
-	static inline type bus_space_read##n(bus_space_t* space, paddr_t offset) { \
+	static __inline type bus_space_read##n(bus_space_t* space, paddr_t offset) { \
 		volatile type* ptr; \
 		paddr_t stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
 		BUS_IO_READ(sz) \
@@ -61,7 +61,7 @@ __END_EXTERN_C__
 		return ptr[space->rem / sizeof(type)]; \
 	} \
 \
-	static inline void bus_space_write##n(bus_space_t* space, paddr_t offset, type value) { \
+	static __inline void bus_space_write##n(bus_space_t* space, paddr_t offset, type value) { \
 		volatile type* ptr; \
 		paddr_t stride = space->stride == DEVICE_LOCATOR_UNSET ? sizeof(type) : space->stride; \
 		BUS_IO_WRITE(sz, value) \
@@ -118,14 +118,14 @@ BUS(unsigned int, l, 32);
 #endif
 
 #define BUS_REGION(type, n, rio, wio) \
-	static inline void bus_space_read_region##n(bus_space_t* space, paddr_t offset, void* data, size_t count) { \
+	static __inline void bus_space_read_region##n(bus_space_t* space, paddr_t offset, void* data, size_t count) { \
 		type*  out = data; \
 		size_t i; \
 		rio \
 		for(i = 0; i < count; i++) out[i] = bus_space_read##n(space, offset + i); \
 	} \
 \
-	static inline void bus_space_write_region##n(bus_space_t* space, paddr_t offset, const void* data, size_t count) { \
+	static __inline void bus_space_write_region##n(bus_space_t* space, paddr_t offset, const void* data, size_t count) { \
 		const type* in = data; \
 		size_t	    i; \
 		wio \
