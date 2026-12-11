@@ -220,23 +220,36 @@ elif [ "$1" = "include" ]; then
 elif [ "$1" = "pcc" ]; then
 	cat tools/Makefile.pcc
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
+	PROGDIRS=""
 	for i in $1/*; do
+		if [ -d "$i" ] && [ ! -f "$i/files" ] && [ ! -f "$i/Makefile.prelude" ] && [ ! -f "$i/Makefile.in" ] && [ -z "`ls $i/*.c $i/*.s $i/*.S 2>/dev/null`" ]; then
+			for j in $i/*; do
+				if [ -d "$j" ]; then
+					PROGDIRS="$PROGDIRS $j"
+				fi
+			done
+		else
+			PROGDIRS="$PROGDIRS $i"
+		fi
+	done
+	for i in $PROGDIRS; do
 		if [ "$PCCSTAGE" != "1" ] || [ "$ARCH" != "i386" ]; then
 			if [ "$i" = "usr.bin/cc" -o "$i" = "usr.bin/cpp" -o "$i" = "usr.libexec/ccom" ]; then
 				continue
 			fi
 		fi
 		if [ "$i" = "usr.libexec/ld.so" ] && [ "$SHARED" != "1" ]; then
-			rm -f compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+			rm -f compile/usr/obj/Makefile.`echo $i | tr / .`
 			continue
 		fi
 		if [ "$i" = "usr.bin/dltest" ] && [ "$SHARED" != "1" ]; then
-			rm -f compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+			rm -f compile/usr/obj/Makefile.`echo $i | tr / .`
 			continue
 		fi
 		mkdir -p compile/usr/obj/$i
+		output="`echo $i | sed 's/\./\//'`"
+		mkdir -p compile/`dirname $output`
 		(
-			output="`echo $i | sed 's/\./\//'`"
 			./tools/prelude.sh $i "\$(ROOT)/$output"
 			(
 				if [ -f $i/files ]; then
@@ -261,6 +274,6 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in
 			fi
-		) > compile/usr/obj/Makefile.`echo $i | sed s%/%.%`
+		) > compile/usr/obj/Makefile.`echo $i | tr / .`
 	done
 fi

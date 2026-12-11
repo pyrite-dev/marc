@@ -1,5 +1,5 @@
 CPPFLAGS += -DBSDPOSIX_STDC -DPIPEPROCS -DNO_SETLOCALE -I$(TOP)/usr.bin/jove -I$(TOP)/external/jove -DLG_JBUFSIZ=12 -DNBUF=16
-TARGETS += $(ROOT)/usr/share/jove/jove.rc $(ROOT)/usr/bin/teachjove $(ROOT)/usr/share/jove/teach-jove $(ROOT)/usr/share/man/man1/jove.1
+TARGETS += $(ROOT)/usr/share/jove/jove.rc $(ROOT)/usr/bin/teachjove $(ROOT)/usr/share/jove/teach-jove $(ROOT)/usr/share/man/man1/jove.1 $(ROOT)/usr/share/man/man1/teachjove.1 $(ROOT)/usr/share/jove/cmds.txt
 ifeq ($(SHARED),1)
 LIBS += $(ROOT)/lib/libterm.so
 else
