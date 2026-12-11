@@ -11,3 +11,10 @@ $(ROOT)/usr/share/jove/teach-jove: $(TOP)/external/jove/doc/teach-jove
 
 $(ROOT)/usr/share/man/man1/jove.1: $(TOP)/external/jove/doc/jove.nr
 	sed 's%<TMPDIR>%/tmp%g' < $(TOP)/external/jove/doc/jove.nr | sed 's%<LIBDIR>%/usr/libexec/jove%g' | sed 's%<SHAREDIR>%/usr/share/jove%g' | sed 's%<SHELL>%/bin/sh%g' > $@
+
+$(ROOT)/usr/share/man/man1/teachjove.1: $(TOP)/external/jove/doc/teachjove.nr
+	sed 's%<SHAREDIR>%/usr/share/jove%g' < $(TOP)/external/jove/doc/teachjove.nr > $@
+
+$(ROOT)/usr/share/jove/cmds.txt: $(TOP)/usr.bin/jove/cmds.txt
+	mkdir -p $(ROOT)/usr/share/jove
+	cp $(TOP)/usr.bin/jove/cmds.txt $@

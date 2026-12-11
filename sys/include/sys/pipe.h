@@ -15,6 +15,7 @@ __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
 #define PIPE_SIZE 4096
+#define PIPE_BUF  512
 
 int  pipe_create(pipe_t** result);
 void pipe_attach(pipe_t* pipe, int is_read);
