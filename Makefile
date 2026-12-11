@@ -1,4 +1,4 @@
-.PHONY: all compile world depend copy format clean mrproper floppy hdd cdrom
+.PHONY: all depend copy format clean mrproper floppy hdd cdrom
 
 MACH = micro960
 ifeq ($(MACH), mac68k)
