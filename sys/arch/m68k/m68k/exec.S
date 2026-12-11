@@ -12,9 +12,10 @@ _exec_jump:
 
 	movel	%a0,%usp
 
-#if defined(__mc68020__) || defined(__mc68030__) || defined(__mc68040__) || defined(__mc68060__)
+	cmpl	#68010,m68k_cpu
+	blt	9f
 	clrw	-(%sp)			/* format word */
-#endif
+9:
 	movel	%a1,-(%sp)		/* user PC */
 	movew	#0x0000,-(%sp)		/* user SR */
 	rte

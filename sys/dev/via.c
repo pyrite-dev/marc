@@ -6,6 +6,10 @@
 #include <sys/sched.h>
 #include <sys/time.h>
 
+#ifdef __m68k__
+#include <machine/mac_machine.h>
+#endif
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -227,10 +231,23 @@ static void via_detach(struct device* self) {
 	self->softc = NULL;
 }
 
+#ifdef __m68k__
+static void via_scan(struct device* self) {
+	paddr_t locators[DEVICE_LOCATOR_COUNT];
+	int	i;
+
+	for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) locators[i] = DEVICE_LOCATOR_UNSET;
+
+	device_attach_any(self, mac68k_machine.adb ? "adb" : "mackbd", locators);
+}
+#else
+#define via_scan NULL
+#endif
+
 struct device_driver via_driver = {
     "via",
     via_match,
     via_attach,
     via_enable_ints,
     via_detach,
-    NULL};
+    via_scan};

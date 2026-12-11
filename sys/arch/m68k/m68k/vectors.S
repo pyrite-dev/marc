@@ -8,18 +8,11 @@
 	.set	CTX_USP, 72
 
 	/*
-	 * 68010 and later push a format word ahead of SR/PC; 68000 pushes
-	 * just SR and PC.
+	 * 68000 exceptions push SR/PC; 68010+ push a format word above them.
+	 * The offsets of SR/PC are the same; only the frame size differs.
 	 */
-#if defined(__mc68020__) || defined(__mc68030__) || defined(__mc68040__) || defined(__mc68060__)
-	.set	FRAME_SIZE, 8
 	.set	FRAME_SR, 0
 	.set	FRAME_PC, 2
-#else
-	.set	FRAME_SIZE, 6
-	.set	FRAME_SR, 0
-	.set	FRAME_PC, 2
-#endif
 
 	.macro SAVE_CONTEXT
 	oriw	#0x0700,%sr
@@ -32,7 +25,11 @@
 	movel	%d0,CTX_SR(%sp)
 	movel	FRAME_PC(%a0),%d0
 	movel	%d0,CTX_PC(%sp)
-	lea	FRAME_SIZE(%a0),%a1
+	movel	#6,%d0
+	cmpl	#68010,m68k_cpu
+	blt	1f
+	movel	#8,%d0
+1:	lea	(%a0,%d0),%a1
 	movel	%a1,CTX_SP(%sp)
 	movel	%usp,%a0
 	movel	%a0,CTX_USP(%sp)
@@ -44,9 +41,10 @@
 	movel	%a1,%usp
 	moveml	4(%sp),%d1-%d7
 	moveml	36(%sp),%a1-%a6
-#if defined(__mc68020__) || defined(__mc68030__) || defined(__mc68040__) || defined(__mc68060__)
+	cmpl	#68010,m68k_cpu
+	blt	9f
 	clrw	-(%a0)			/* format word sits above SR/PC */
-#endif
+9:
 	movel	CTX_PC(%sp),%d0
 	movel	%d0,-(%a0)
 	movel	CTX_SR(%sp),%d0
