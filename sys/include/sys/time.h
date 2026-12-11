@@ -4,8 +4,6 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 
-typedef long time_t;
-
 struct timeval {
 	time_t tv_sec;
 	long   tv_usec;
