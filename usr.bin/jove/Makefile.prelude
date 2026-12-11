@@ -1,0 +1,7 @@
+CPPFLAGS += -DBSDPOSIX_STDC -DPIPEPROCS -DNO_SETLOCALE -I$(TOP)/usr.bin/jove -I$(TOP)/external/jove
+TARGETS += $(ROOT)/usr/share/jove/jove.rc $(ROOT)/usr/bin/teachjove $(ROOT)/usr/share/jove/teach-jove $(ROOT)/usr/share/man/man1/jove.1
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libterm.so
+else
+LIBS += $(ROOT)/lib/libterm.a
+endif
