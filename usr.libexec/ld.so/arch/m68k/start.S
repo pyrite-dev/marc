@@ -20,7 +20,7 @@ _start:
 	bne	2b
 
 	movel	%d4,%sp@-
-	jbsr	ldso_self_reloc
+	bsrw	ldso_self_reloc		/* must not need self-relocation yet */
 	addql	#4,%sp
 	tstl	%d0
 	bne	9f
@@ -29,7 +29,7 @@ _start:
 	movel	%d7,%sp@-		/* envp */
 	movel	%d6,%sp@-		/* argv */
 	movel	%d5,%sp@-		/* argc */
-	jbsr	ldso_main
+	bsrw	ldso_main
 	lea	16(%sp),%sp
 	tstl	%d0
 	beq	9f

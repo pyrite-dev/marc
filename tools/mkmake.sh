@@ -132,6 +132,14 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		mkdir -p compile/usr/obj/lib/$1-pic
 		PICFLAGS="-fPIC"
 		if [ "$PCCSTAGE" = "1" ]; then
+			# PIC in PCC i386 is currently broken and kernel
+			# panics the system. Link with 32-bit text
+			# relocations instead.
+			PICFLAGS=""
+		elif grep -q "m68000" compile/usr/obj/Makefile.config 2>/dev/null; then
+			# 68000 PIC uses 16-bit GOT offsets. Large shared
+			# objects such as libc.so cannot fit in one GOT, so
+			# link them with 32-bit text relocations instead.
 			PICFLAGS=""
 		fi
 		printf '%s\n' "$SRCS" | ./tools/makedep.sh lib/$1-pic PICOBJS "$PICFLAGS"
