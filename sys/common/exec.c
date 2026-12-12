@@ -13,11 +13,13 @@
 #include <string.h>
 #include <limits.h>
 
-#define EXEC_STACK_SIZE 8192
-#define EXEC_MAX_ARGS	ARG_MAX / sizeof(char*)
-#define EXEC_ARG_BYTES	4096
-#define EXEC_MAX_ENV	32
-#define EXEC_ENV_BYTES	1024
+#define EXEC_STACK_SIZE	      8192
+#define EXEC_MAX_ARGS	      ARG_MAX / sizeof(char*)
+#define EXEC_ARG_BYTES	      4096
+#define EXEC_MAX_ENV	      32
+#define EXEC_ENV_BYTES	      1024
+#define EXEC_SCRIPT_LINE      256
+#define EXEC_MAX_SCRIPT_DEPTH 4
 
 int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 	struct iovec iov;
@@ -57,6 +59,102 @@ static int (*const exec_backends[])(struct exec_ctx*) = {
     NULL,
 };
 
+static int exec_script(struct vnode* vnode, char* pathbuf, size_t pathbuf_size, int* argcp, char** kargv, char** argbufp, size_t* argbytesp) {
+	struct iovec iov;
+	struct uio   uio;
+	char	     line[EXEC_SCRIPT_LINE];
+	char*	     newargv[EXEC_MAX_ARGS + 1];
+	char*	     newbuf;
+	char*	     p;
+	char*	     interp;
+	char*	     optarg;
+	char*	     end;
+	size_t	     n;
+	size_t	     bytes;
+	int	     argc;
+	int	     newargc;
+	int	     i;
+	int	     error;
+
+	iov.iov_base = line;
+	iov.iov_len  = sizeof(line) - 1;
+
+	error = uio_init(&uio, &iov, 1, 0, UIO_READ, UIO_SYSSPACE);
+	if(error != 0) return -error;
+
+	error = vnode->ops->read(vnode, &uio);
+	if(error != 0) return -error;
+
+	n = sizeof(line) - 1 - uio.uio_resid;
+	if(n < 2 || line[0] != '#' || line[1] != '!') return -ENOEXEC;
+
+	end = memchr(line, '\n', n);
+	if(end == NULL) {
+		if(n == sizeof(line) - 1) return -ENOEXEC;
+		end = line + n;
+	}
+	*end = '\0';
+	if(end > line && end[-1] == '\r') end[-1] = '\0';
+
+	p = line + 2;
+	while(*p == ' ' || *p == '\t') p++;
+	interp = p;
+	while(*p != '\0' && *p != ' ' && *p != '\t') p++;
+	if(p == interp) return -ENOEXEC;
+	if(*p != '\0') *p++ = '\0';
+
+	while(*p == ' ' || *p == '\t') p++;
+	optarg = p;
+	end    = p + strlen(p);
+	while(end > optarg && (end[-1] == ' ' || end[-1] == '\t')) *--end = '\0';
+	if(*optarg == '\0') optarg = NULL;
+
+	if(strlen(interp) >= pathbuf_size) return -ENAMETOOLONG;
+
+	argc	= *argcp;
+	newargc = 2 + (optarg != NULL) + (argc > 0 ? argc - 1 : 0);
+	if(newargc > EXEC_MAX_ARGS) return -E2BIG;
+
+	newbuf = malloc(EXEC_ARG_BYTES);
+	if(newbuf == NULL) return -ENOMEM;
+
+	bytes	   = 0;
+	i	   = 0;
+	newargv[i] = newbuf + bytes;
+	bytes += strlen(interp) + 1;
+	strcpy(newargv[i++], interp);
+	if(optarg != NULL) {
+		newargv[i] = newbuf + bytes;
+		bytes += strlen(optarg) + 1;
+		strcpy(newargv[i++], optarg);
+	}
+	newargv[i] = newbuf + bytes;
+	bytes += strlen(pathbuf) + 1;
+	strcpy(newargv[i++], pathbuf);
+	for(argc = argc > 0 ? 1 : 0; argc < *argcp; argc++) {
+		newargv[i] = newbuf + bytes;
+		bytes += strlen(kargv[argc]) + 1;
+		if(bytes > EXEC_ARG_BYTES) {
+			free(newbuf);
+			return -E2BIG;
+		}
+		strcpy(newargv[i++], kargv[argc]);
+	}
+	if(bytes > EXEC_ARG_BYTES) {
+		free(newbuf);
+		return -E2BIG;
+	}
+
+	strcpy(pathbuf, interp);
+	memcpy(kargv, newargv, sizeof(char*) * newargc);
+	*argcp = newargc;
+	free(*argbufp);
+	*argbufp   = newbuf;
+	*argbytesp = bytes;
+
+	return 0;
+}
+
 int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	struct exec_ctx ctx;
 	struct stat	estat;
@@ -79,6 +177,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	size_t		envbytes;
 	int		argc;
 	int		envc;
+	int		depth;
 	int		i;
 	int		error;
 
@@ -150,53 +249,74 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		}
 	}
 
-	error = vfs_lookup(pathbuf, &vnode);
-	if(error != 0) {
-		free(argbuf);
-		free(envbuf);
-		return -error;
-	}
-
-	if(vnode->type != VNODE_REG || vnode->ops == NULL || vnode->ops->read == NULL) {
-		vnode_put(vnode);
-		free(argbuf);
-		free(envbuf);
-		return -ENOEXEC;
-	}
-
-	{
-		struct stat stat;
-
-		error = vnode_stat(vnode, &stat);
+	depth = 0;
+	for(;;) {
+		error = vfs_lookup(pathbuf, &vnode);
 		if(error != 0) {
-			vnode_put(vnode);
 			free(argbuf);
 			free(envbuf);
 			return -error;
 		}
 
-		estat = stat;
-
-		if(!perm_allowed(proc, &stat, PERM_EXEC, 0)) {
+		if(vnode->type != VNODE_REG || vnode->ops == NULL || vnode->ops->read == NULL) {
 			vnode_put(vnode);
 			free(argbuf);
 			free(envbuf);
-			return -EACCES;
+			return -ENOEXEC;
 		}
-	}
 
-	memset(&ctx, 0, sizeof(ctx));
-	ctx.vnode = vnode;
+		{
+			struct stat stat;
 
-	error = -ENOEXEC;
-	for(i = 0; exec_backends[i] != NULL; i++) {
-		error = exec_backends[i](&ctx);
-		if(error != -ENOEXEC) break;
-	}
+			error = vnode_stat(vnode, &stat);
+			if(error != 0) {
+				vnode_put(vnode);
+				free(argbuf);
+				free(envbuf);
+				return -error;
+			}
 
-	vnode_put(vnode);
+			estat = stat;
 
-	if(error != 0) {
+			if(!perm_allowed(proc, &stat, PERM_EXEC, 0)) {
+				vnode_put(vnode);
+				free(argbuf);
+				free(envbuf);
+				return -EACCES;
+			}
+		}
+
+		memset(&ctx, 0, sizeof(ctx));
+		ctx.vnode = vnode;
+
+		error = -ENOEXEC;
+		for(i = 0; exec_backends[i] != NULL; i++) {
+			error = exec_backends[i](&ctx);
+			if(error != -ENOEXEC) break;
+		}
+
+		if(error == 0) {
+			vnode_put(vnode);
+			break;
+		}
+
+		if(error == -ENOEXEC) {
+			error = exec_script(vnode, pathbuf, sizeof(pathbuf), &argc, kargv, &argbuf, &argbytes);
+			vnode_put(vnode);
+			if(error == 0) {
+				if(ctx.raw != NULL) free(ctx.raw);
+				if(depth >= EXEC_MAX_SCRIPT_DEPTH) {
+					free(argbuf);
+					free(envbuf);
+					return -ELOOP;
+				}
+				depth++;
+				continue;
+			}
+		} else {
+			vnode_put(vnode);
+		}
+
 		if(ctx.raw != NULL) free(ctx.raw);
 		free(argbuf);
 		free(envbuf);

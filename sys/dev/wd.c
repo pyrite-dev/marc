@@ -175,15 +175,12 @@ static int wd_attach(struct device* parent, struct device* self, struct device_a
 	}
 	spinlock_unlock(&softc->wdc->lock);
 
-	strcpy(self->desc, "<");
-	memcpy(self->desc + 1, buffer + 54, 40);
-	self->desc[41] = 0;
-	for(i = 40; i >= 1; i--) {
+	memcpy(self->desc, buffer + 54, 40);
+	self->desc[40] = 0;
+	for(i = 39; i >= 0; i--) {
 		if(self->desc[i] != ' ') break;
 		self->desc[i] = 0;
 	}
-
-	strcat(self->desc, ">");
 
 	if(diskdev_init(self, NULL, &wd_disk_ops, nsectors, BDEV_MAJOR_DISK, CDEV_MAJOR_DISK, 0) == DEVICE_ERROR) {
 		free(softc);
