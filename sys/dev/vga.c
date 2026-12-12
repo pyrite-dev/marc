@@ -30,6 +30,11 @@ struct vga_softc {
 	thread_t      thread;
 	unsigned char stack[4096];
 
+	unsigned short buffer[VGA_WIDTH * VGA_HEIGHT];
+	unsigned int   dirty;
+
+	int defer_flush;
+
 	int x;
 	int y;
 
@@ -103,30 +108,70 @@ static unsigned short vga_entry(struct vga_softc* softc, int c) {
 	return (unsigned short)c | ((unsigned short)((bg << 4) | (fg & 0x0F)) << 8);
 }
 
+static void vga_mark_dirty(struct vga_softc* softc, int y) {
+	if(y < 0 || y >= VGA_HEIGHT) return;
+
+	softc->dirty |= 1U << y;
+}
+
+static void vga_flush_locked(struct vga_softc* softc) {
+	unsigned int dirty = softc->dirty;
+	int	     x, y;
+
+	for(y = 0; y < VGA_HEIGHT; y++) {
+		if(!(dirty & (1U << y))) continue;
+
+		for(x = 0; x < VGA_WIDTH; x++)
+			bus_space_write16(&softc->space, y * VGA_WIDTH + x, softc->buffer[y * VGA_WIDTH + x]);
+	}
+
+	softc->dirty = 0;
+
+	vga_set_cursor(softc->x, softc->y);
+}
+
+static void vga_flush(struct vga_softc* softc) {
+	intr_flags_t flags = spinlock_lock_irqsave(&softc->lock);
+
+	vga_flush_locked(softc);
+
+	spinlock_unlock_irqrestore(&softc->lock, flags);
+}
+
 static void vga_clear_cells(struct vga_softc* softc, int x0, int y0, int x1, int y1) {
 	int x, y;
 
-	for(y = y0; y <= y1; y++)
-		for(x = x0; x <= x1; x++)
-			bus_space_write16(&softc->space, y * VGA_WIDTH + x, vga_entry(softc, ' '));
+	for(y = y0; y <= y1; y++) {
+		for(x = x0; x <= x1; x++) softc->buffer[y * VGA_WIDTH + x] = vga_entry(softc, ' ');
+
+		vga_mark_dirty(softc, y);
+	}
 }
 
 static void vga_scroll_up(struct vga_softc* softc, int top, int bottom, int n) {
-	int i;
+	int rows = bottom - top + 1;
 
-	if(n > bottom - top + 1) n = bottom - top + 1;
-	for(i = (top + n) * VGA_WIDTH; i < (bottom + 1) * VGA_WIDTH; i++)
-		bus_space_write16(&softc->space, i - n * VGA_WIDTH, bus_space_read16(&softc->space, i));
+	if(n > rows) n = rows;
+
+	memmove(&softc->buffer[top * VGA_WIDTH], &softc->buffer[(top + n) * VGA_WIDTH],
+		(size_t)(rows - n) * VGA_WIDTH * sizeof(unsigned short));
+
 	vga_clear_cells(softc, 0, bottom - n + 1, VGA_WIDTH - 1, bottom);
+
+	for(; top <= bottom; top++) vga_mark_dirty(softc, top);
 }
 
 static void vga_scroll_down(struct vga_softc* softc, int top, int bottom, int n) {
-	int i;
+	int rows = bottom - top + 1;
 
-	if(n > bottom - top + 1) n = bottom - top + 1;
-	for(i = (bottom + 1) * VGA_WIDTH - 1; i >= (top + n) * VGA_WIDTH; i--)
-		bus_space_write16(&softc->space, i, bus_space_read16(&softc->space, i - n * VGA_WIDTH));
+	if(n > rows) n = rows;
+
+	memmove(&softc->buffer[(top + n) * VGA_WIDTH], &softc->buffer[top * VGA_WIDTH],
+		(size_t)(rows - n) * VGA_WIDTH * sizeof(unsigned short));
+
 	vga_clear_cells(softc, 0, top, VGA_WIDTH - 1, top + n - 1);
+
+	for(; top <= bottom; top++) vga_mark_dirty(softc, top);
 }
 
 static void vga_index(struct vga_softc* softc) {
@@ -191,7 +236,6 @@ static void vga_sgr(struct vga_softc* softc) {
 
 static void vga_csi(struct vga_softc* softc, int c) {
 	int n = vga_count(softc, 0);
-	int i;
 
 	softc->wrap_pending = 0;
 	switch(c) {
@@ -282,9 +326,9 @@ static void vga_csi(struct vga_softc* softc, int c) {
 		break;
 	case 'P':
 		if(n > VGA_WIDTH - softc->x) n = VGA_WIDTH - softc->x;
-		for(i = softc->x; i < VGA_WIDTH - n; i++)
-			bus_space_write16(&softc->space, softc->y * VGA_WIDTH + i,
-					  bus_space_read16(&softc->space, softc->y * VGA_WIDTH + i + n));
+		memmove(&softc->buffer[softc->y * VGA_WIDTH + softc->x],
+			&softc->buffer[softc->y * VGA_WIDTH + softc->x + n],
+			(size_t)(VGA_WIDTH - softc->x - n) * sizeof(unsigned short));
 		vga_clear_cells(softc, VGA_WIDTH - n, softc->y, VGA_WIDTH - 1, softc->y);
 		break;
 	case 'S':
@@ -300,9 +344,9 @@ static void vga_csi(struct vga_softc* softc, int c) {
 		break;
 	case '@':
 		if(n > VGA_WIDTH - softc->x) n = VGA_WIDTH - softc->x;
-		for(i = VGA_WIDTH - 1; i >= softc->x + n; i--)
-			bus_space_write16(&softc->space, softc->y * VGA_WIDTH + i,
-					  bus_space_read16(&softc->space, softc->y * VGA_WIDTH + i - n));
+		memmove(&softc->buffer[softc->y * VGA_WIDTH + softc->x + n],
+			&softc->buffer[softc->y * VGA_WIDTH + softc->x],
+			(size_t)(VGA_WIDTH - softc->x - n) * sizeof(unsigned short));
 		vga_clear_cells(softc, softc->x, softc->y, softc->x + n - 1, softc->y);
 		break;
 	case 'm':
@@ -352,10 +396,7 @@ enum {
 	VGA_ESC_STRING_ESC
 };
 
-static void vga_putc(struct tty* tty, int c) {
-	struct vga_softc* softc = tty->device->softc;
-	intr_flags_t	  flags = spinlock_lock_irqsave(&softc->lock);
-
+static void vga_putc_locked(struct vga_softc* softc, int c) {
 	c &= 0xFF;
 	switch(softc->esc_state) {
 	case VGA_ESC_ESC:
@@ -482,7 +523,9 @@ static void vga_putc(struct tty* tty, int c) {
 			softc->x	    = 0;
 			vga_index(softc);
 		}
-		bus_space_write16(&softc->space, softc->y * VGA_WIDTH + softc->x, vga_entry(softc, c));
+		softc->buffer[softc->y * VGA_WIDTH + softc->x] = vga_entry(softc, c);
+		vga_mark_dirty(softc, softc->y);
+
 		if(softc->x == VGA_WIDTH - 1)
 			softc->wrap_pending = 1;
 		else
@@ -491,7 +534,27 @@ static void vga_putc(struct tty* tty, int c) {
 	/* ignore other control characters (BEL, NUL, ...) */
 
 done:
-	vga_set_cursor(softc->x, softc->y);
+	return;
+}
+
+static void vga_putc_buffered(struct tty* tty, int c) {
+	struct vga_softc* softc = tty->device->softc;
+	intr_flags_t	  flags;
+
+	flags = spinlock_lock_irqsave(&softc->lock);
+	vga_putc_locked(softc, c);
+	spinlock_unlock_irqrestore(&softc->lock, flags);
+}
+
+static void vga_putc(struct tty* tty, int c) {
+	struct vga_softc* softc = tty->device->softc;
+	intr_flags_t	  flags;
+
+	flags = spinlock_lock_irqsave(&softc->lock);
+
+	vga_putc_locked(softc, c);
+	if(!softc->defer_flush) vga_flush_locked(softc);
+
 	spinlock_unlock_irqrestore(&softc->lock, flags);
 }
 
@@ -510,11 +573,28 @@ static void vga_thread(void* arg) {
 	unsigned char	  data;
 
 	while(1) {
-		intr_flags_t flags = spinlock_lock_irqsave(&softc->waiter_lock);
-		while(!tty_output_getc(&softc->tty, &data)) waiter_sleep(&softc->waiter, &softc->waiter_lock, flags);
+		int	     processed = 0;
+		intr_flags_t flags	   = spinlock_lock_irqsave(&softc->waiter_lock);
+
+		for(;;) {
+			if(!tty_output_getc(&softc->tty, &data)) {
+				if(processed) break;
+
+				waiter_sleep(&softc->waiter, &softc->waiter_lock, flags);
+				continue;
+			}
+
+			spinlock_unlock_irqrestore(&softc->waiter_lock, flags);
+
+			vga_putc_buffered(&softc->tty, data);
+			processed = 1;
+
+			flags = spinlock_lock_irqsave(&softc->waiter_lock);
+		}
+
 		spinlock_unlock_irqrestore(&softc->waiter_lock, flags);
 
-		vga_putc(&softc->tty, data);
+		vga_flush(softc);
 	}
 }
 
@@ -522,6 +602,7 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 	struct vga_softc* softc;
 	unsigned short	  cursor;
 	int		  save, ok;
+	int		  i;
 
 	outb(0x3d4, 0x0f);
 	save = inb(0x3d5);
@@ -552,10 +633,18 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 
 	softc->scroll_bottom = VGA_HEIGHT - 1;
 
+	for(i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
+		softc->buffer[i] = bus_space_read16(&softc->space, i);
+
+	softc->defer_flush = 1;
+
 	if(ttydev_init(self, &softc->tty, NULL, &vga_tty_ops, 9600) == DEVICE_ERROR) {
 		free(softc);
 		return -1;
 	}
+
+	softc->defer_flush = 0;
+	vga_flush(softc);
 
 	softc->tty.ws_row = VGA_HEIGHT;
 	softc->tty.ws_col = VGA_WIDTH;
