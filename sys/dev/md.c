@@ -64,7 +64,7 @@ static int md_attach(struct device* parent, struct device* self, struct device_a
 	softc->base	= (unsigned char*)initrd_start;
 	softc->nsectors = size / 512;
 
-	snprintf(self->desc, sizeof(self->desc), "<%u KB>", size / 1024);
+	snprintf(self->desc, sizeof(self->desc), "%u KB", size / 1024);
 
 	if(diskdev_init(self, NULL, &md_disk_ops, softc->nsectors, BDEV_MAJOR_MD, CDEV_MAJOR_MD, 0) == DEVICE_ERROR) {
 		free(softc);
