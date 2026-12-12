@@ -1,16 +1,96 @@
 #include <sys/uaccess.h>
 #include <sys/errno.h>
+#include <sys/proc.h>
+#include <machine/pmap.h>
+
+#include <setjmp.h>
 #include <string.h>
 
-/* TODO */
+static jmp_buf	    uaccess_jmp;
+static int	    uaccess_active;
+static unsigned int uaccess_flags;
+
+static unsigned int uaccess_getflags(void) {
+	unsigned int flags;
+
+	__asm__ __volatile__("pushfl; popl %0" : "=r"(flags));
+
+	return flags;
+}
+
+int uaccess_fault(void) {
+	if(!uaccess_active) return 0;
+
+	uaccess_active = 0;
+
+	__asm__ __volatile__("pushl %0; popfl" ::"r"(uaccess_flags) : "memory");
+
+	longjmp(uaccess_jmp, 1);
+
+	return 1;
+}
+
+static pmap_t uaccess_pmap(void) {
+	proc_t* proc = proc_current();
+
+	if(proc == NULL) return pmap_kernel();
+
+	return proc->pmap;
+}
+
+static int uaccess_range_ok(const void* addr, size_t len, int write) {
+	pmap_t pmap = uaccess_pmap();
+
+	if(pmap == NULL || pmap == pmap_kernel()) return 1;
+
+	return pmap_user_ok(pmap, addr, len, write);
+}
+
+static int uaccess_byte_ok(const void* addr) {
+	pmap_t pmap = uaccess_pmap();
+
+	if(pmap == NULL || pmap == pmap_kernel()) return 1;
+
+	return pmap_user_ok(pmap, addr, 1, 0);
+}
+
+static int uaccess_enter(void) {
+	if(uaccess_active) return -1;
+
+	uaccess_flags = uaccess_getflags();
+
+	if(setjmp(uaccess_jmp) != 0) return -1;
+
+	uaccess_active = 1;
+
+	return 0;
+}
+
+static void uaccess_leave(void) {
+	uaccess_active = 0;
+}
 
 int copyin(void* kaddr, const void* uaddr, size_t len) {
+	if(len == 0) return 0;
+	if(!uaccess_range_ok(uaddr, len, 0)) return EFAULT;
+	if(uaccess_enter() != 0) return EFAULT;
+
 	memcpy(kaddr, uaddr, len);
+
+	uaccess_leave();
+
 	return 0;
 }
 
 int copyout(void* uaddr, const void* kaddr, size_t len) {
+	if(len == 0) return 0;
+	if(!uaccess_range_ok(uaddr, len, 1)) return EFAULT;
+	if(uaccess_enter() != 0) return EFAULT;
+
 	memcpy(uaddr, kaddr, len);
+
+	uaccess_leave();
+
 	return 0;
 }
 
@@ -19,14 +99,27 @@ int copyinstr(void* kaddr, const void* uaddr, size_t maxlen, size_t* copied) {
 	const char* src = (const char*)uaddr;
 	size_t	    i;
 
+	if(copied != NULL) *copied = 0;
+	if(maxlen == 0) return ENAMETOOLONG;
+
+	if(uaccess_enter() != 0) return EFAULT;
+
 	for(i = 0; i < maxlen; i++) {
+		if(!uaccess_byte_ok(src + i)) {
+			uaccess_leave();
+			return EFAULT;
+		}
+
 		dst[i] = src[i];
 
 		if(dst[i] == '\0') {
+			uaccess_leave();
 			if(copied != NULL) *copied = i + 1;
 			return 0;
 		}
 	}
+
+	uaccess_leave();
 
 	if(copied != NULL) *copied = maxlen;
 

@@ -15,6 +15,7 @@ typedef struct memblock	 memblock_t;
 #include <sys/resource.h>
 #include <machine/regs.h>
 #include <machine/proc.h>
+#include <machine/pmap.h>
 
 #include <signal.h>
 
@@ -65,6 +66,7 @@ struct proc {
 	void*  brk;
 	void*  brk_base;
 	void*  brk_max;
+	pmap_t pmap;
 
 	hchunk_t* hchunks;
 	void*	  old_image;

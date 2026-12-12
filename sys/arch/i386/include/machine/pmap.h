@@ -1,15 +1,21 @@
 #ifndef __MACHINE_PMAP_H__
 #define __MACHINE_PMAP_H__
 
-/* TODO */
+#include <stddef.h>
+
+#define I386_PAGE_SHIFT 12
+#define I386_PAGE_SIZE	(1U << I386_PAGE_SHIFT)
+#define I386_PAGE_MASK	(I386_PAGE_SIZE - 1)
 
 typedef struct pmap* pmap_t;
 
 struct pmap {
-	unsigned int reserved;
+	unsigned int* pd;
+	int	      refs;
 };
 
 pmap_t pmap_kernel(void);
+void   pmap_ref(pmap_t pmap);
 
 void pmap_bootstrap(void);
 
@@ -17,5 +23,9 @@ pmap_t pmap_create(void);
 void   pmap_destroy(pmap_t pmap);
 
 void pmap_activate(pmap_t pmap);
+
+int  pmap_map_user(pmap_t pmap, const void* addr, size_t size);
+void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size);
+int  pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write);
 
 #endif
