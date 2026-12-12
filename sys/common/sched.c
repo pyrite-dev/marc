@@ -413,7 +413,7 @@ void sched_preempt(thread_context_t* context) {
 		resched_pending = 0;
 		last_tick	= ticks;
 
-		*context = next->context;
+		_sched_restore(context, &next->context);
 		return;
 	}
 

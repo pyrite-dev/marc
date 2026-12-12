@@ -83,6 +83,8 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	char**		new_argv;
 	char**		new_envp;
 	unsigned int*	new_auxv;
+	pmap_t		old_pmap;
+	pmap_t		new_pmap;
 	size_t		argbytes;
 	size_t		envbytes;
 	int		argc;
@@ -310,6 +312,24 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		new_envp[envc] = NULL;
 	}
 
+	new_pmap = pmap_create();
+	if(new_pmap == NULL) {
+		free((void*)ctx.file);
+		free(ctx.raw);
+		free(argbuf);
+		free(envbuf);
+		return -ENOMEM;
+	}
+
+	if(pmap_map_user(new_pmap, ctx.raw, ctx.raw_size) != 0) {
+		pmap_destroy(new_pmap);
+		free((void*)ctx.file);
+		free(ctx.raw);
+		free(argbuf);
+		free(envbuf);
+		return -ENOMEM;
+	}
+
 	file_close_cloexec(proc);
 
 	proc_hchunk_free_all(proc);
@@ -325,6 +345,8 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		proc->stack	= NULL;
 	}
 
+	old_pmap	 = proc->pmap;
+	proc->pmap	 = new_pmap;
 	proc->image	 = ctx.raw;
 	proc->image_size = ctx.raw_size;
 
@@ -358,6 +380,9 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc->sgid = proc->egid;
 
 	proc_vfork_done(proc);
+
+	pmap_activate(proc->pmap);
+	if(old_pmap != NULL && old_pmap != pmap_kernel()) pmap_destroy(old_pmap);
 
 	_exec_start(stack_lo, stack_lo + EXEC_STACK_SIZE, ctx.entry, argc, new_argv, new_envp, ctx.dynamic ? (void*)new_argv : (void*)new_envp, ctx.dynamic ? (void*)new_auxv : NULL);
 

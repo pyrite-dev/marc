@@ -3,6 +3,8 @@
 #include <sys/panic.h>
 #include <sys/syscall.h>
 #include <sys/io.h>
+#include <sys/proc.h>
+#include <sys/uaccess.h>
 
 #include <machine/syscall.h>
 
@@ -44,6 +46,14 @@ static const char* exception_names[] = {
     "reserved",
 };
 
+static unsigned int i386_get_cr2(void) {
+	unsigned int value;
+
+	__asm__ __volatile__("mov %%cr2, %0" : "=r"(value));
+
+	return value;
+}
+
 void i386_trap(unsigned int vector, struct iregs* iregs) {
 	const char* name;
 
@@ -59,6 +69,29 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		outb(0x20, 0x20);
 
 		return;
+	}
+
+	if(vector == 14) {
+		unsigned int address = i386_get_cr2();
+
+		/* A fault during copyin/copyout is recoverable. */
+		if(uaccess_fault()) return;
+
+		if((iregs->cs & 3) == 3) {
+			proc_t* proc = proc_current();
+
+			if(proc != NULL) {
+				/* The trap gate cleared IF; signal delivery may sleep. */
+				__asm__ __volatile__("sti" ::: "memory");
+
+				proc_post_signal(proc, SIGSEGV);
+				signal_deliver(iregs);
+				return;
+			}
+		}
+
+		kprintf("\r\npage fault at 0x%x, eip 0x%x, cs 0x%x, eflags 0x%x\r\n", address, iregs->eip, iregs->cs, iregs->eflags);
+		panic("page fault");
 	}
 
 	if(vector < sizeof(exception_names) / sizeof(exception_names[0])) {
