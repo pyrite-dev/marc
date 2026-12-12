@@ -11,6 +11,8 @@ __BEGIN_EXTERN_C__
 int copyin(void* kaddr, const void* uaddr, size_t len);
 int copyout(void* uaddr, const void* kaddr, size_t len);
 int copyinstr(void* kaddr, const void* uaddr, size_t maxlen, size_t* copied);
+
+int uaccess_fault(void);
 #endif
 
 __END_EXTERN_C__

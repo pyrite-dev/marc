@@ -7,6 +7,8 @@ extern void*	    multiboot_info;
 
 extern char _kernel_stack;
 
+unsigned int i386_phys_end;
+
 struct multiboot_info {
 	unsigned int flags;
 	unsigned int mem_lower;
@@ -31,10 +33,14 @@ void machdep_init(void) {
 	void*		       start = &_kernel_stack;
 	void*		       end   = (void*)0x1000000;
 
+	i386_phys_end = (unsigned int)end;
+
 	/* if multiboot magic is not present, it was probably not booted from multiboot bootloader */
 	if(multiboot_magic == MULTIBOOT_MAGIC && info != NULL) {
 		if(info->flags & 0x1) {
 			end = (void*)(0x100000 + (info->mem_upper << 10));
+
+			i386_phys_end = (unsigned int)end;
 		}
 
 		if(info->flags & 0x8 && info->mods_count > 0) {

@@ -69,6 +69,8 @@ static proc_t* proc_alloc(void) {
 	proc->rlimit[RLIMIT_NOFILE].rlim_cur = NFILE;
 	proc->rlimit[RLIMIT_NOFILE].rlim_max = NFILE;
 
+	proc->pmap = pmap_kernel();
+
 	return proc;
 }
 
@@ -95,6 +97,7 @@ static void proc_free(proc_t* proc) {
 	}
 	if(proc->old_image != NULL) free(proc->old_image);
 	if(proc->stack != NULL) free(proc->stack);
+	if(proc->pmap != NULL && proc->pmap != pmap_kernel()) pmap_destroy(proc->pmap);
 	if(proc->thread != NULL && proc->thread->kstack_base != NULL) free(proc->thread->kstack_base);
 	free(proc->thread);
 	free(proc);
@@ -614,7 +617,15 @@ void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 	chunk->size   = sizeof(hchunk_t) + granted;
 	proc->hchunks = chunk;
 
+	if(proc->pmap != pmap_kernel() && pmap_map_user(proc->pmap, base, chunk->size) != 0) {
+		proc->hchunks = chunk->next;
+		free(base);
+		return NULL;
+	}
+
 	if(proc->group != NULL && proc_group_add_chunk(proc, chunk) != 0) {
+		if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, base, chunk->size);
+
 		proc->hchunks = chunk->next;
 		free(base);
 		return NULL;
@@ -658,6 +669,8 @@ int sys_hfree(void* ptr) {
 				}
 			}
 
+			if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, chunk->base, chunk->size);
+
 			group_block_release(proc->group, mb->block);
 			memblock_free(mb);
 
@@ -670,6 +683,9 @@ int sys_hfree(void* ptr) {
 	for(clink = &proc->hchunks; *clink != NULL; clink = &(*clink)->next) {
 		if(*clink == chunk) {
 			*clink = chunk->next;
+
+			if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, chunk->base, chunk->size);
+
 			free(chunk->base);
 			return 0;
 		}
@@ -772,6 +788,9 @@ int sys_vfork(struct iregs* iregs) {
 	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
+	child->pmap = parent->pmap;
+	pmap_ref(child->pmap);
+
 	proc_insert(child);
 
 	_vfork_context(&child->vfork_thread_ctx, iregs, child->pid);
@@ -865,6 +884,15 @@ int sys_fork(struct iregs* iregs) {
 		mblink	= &nmb->next;
 	}
 
+	child->pmap = pmap_create();
+	if(child->pmap == NULL) goto fail_child;
+
+	if(pmap_map_user(child->pmap, child->image, child->image_size) != 0) goto fail_child;
+
+	for(mb = child->memblocks; mb != NULL; mb = mb->next) {
+		if(pmap_map_user(child->pmap, mb->block->home, mb->block->size) != 0) goto fail_child;
+	}
+
 	group->members++;
 
 	cthread->state	    = THREAD_WAITING;
@@ -927,6 +955,10 @@ int sys_fork(struct iregs* iregs) {
 	return child->pid;
 
 fail_child:
+	if(child->pmap != NULL && child->pmap != pmap_kernel()) {
+		pmap_destroy(child->pmap);
+		child->pmap = pmap_kernel();
+	}
 	if(cthread->kstack_base != NULL) free(cthread->kstack_base);
 	while((mb = child->memblocks) != NULL) {
 		child->memblocks = mb->next;

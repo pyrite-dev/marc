@@ -86,7 +86,7 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 
 	sched_preempt_enable();
 
-	pmap_activate(pmap_kernel());
+	pmap_activate(proc_current()->pmap);
 
 	_exec_jump(frame, entry, argc, argv);
 }

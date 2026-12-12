@@ -1,24 +1,304 @@
 #include <machine/pmap.h>
+#include <machine/param.h>
 
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
-/* TODO */
+#define PAGE_SHIFT 12
+#define PAGE_SIZE  (1U << PAGE_SHIFT)
+#define PAGE_MASK  (PAGE_SIZE - 1)
+#define PD_ENTRIES 1024
+#define PT_ENTRIES 1024
+
+#define PTE_PRESENT (1U << 0)
+#define PTE_WRITE   (1U << 1)
+#define PTE_USER    (1U << 2)
+
+struct page_alloc {
+	struct page_alloc* next;
+	void*		   raw;
+	void*		   page;
+};
 
 static struct pmap kernel_pmap;
+static unsigned int* kernel_pd;
+static pmap_t	     active_pmap;
+
+static struct page_alloc* page_allocs;
+
+extern unsigned int i386_phys_end;
+
+static void write_cr3(unsigned int value) {
+	__asm__ __volatile__("mov %0, %%cr3" ::"r"(value) : "memory");
+}
+
+static void invlpg(unsigned int addr) {
+	__asm__ __volatile__("invlpg (%0)" ::"r"(addr) : "memory");
+}
+
+static void* pmap_alloc_page(void) {
+	struct page_alloc* alloc;
+	unsigned int	    raw;
+	unsigned int	    page;
+
+	raw = (unsigned int)malloc(PAGE_SIZE * 2);
+	if(raw == 0) return NULL;
+
+	page = (raw + PAGE_MASK) & ~PAGE_MASK;
+
+	alloc = malloc(sizeof(*alloc));
+	if(alloc == NULL) {
+		free((void*)raw);
+		return NULL;
+	}
+
+	memset((void*)page, 0, PAGE_SIZE);
+
+	alloc->raw  = (void*)raw;
+	alloc->page = (void*)page;
+	alloc->next = page_allocs;
+	page_allocs = alloc;
+
+	return (void*)page;
+}
+
+static void pmap_free_page(void* page) {
+	struct page_alloc** link;
+
+	for(link = &page_allocs; *link != NULL; link = &(*link)->next) {
+		struct page_alloc* alloc = *link;
+
+		if(alloc->page != page) continue;
+
+		*link = alloc->next;
+		free(alloc->raw);
+		free(alloc);
+		return;
+	}
+}
+
+static void pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) {
+	unsigned int addr;
+
+	start &= ~PAGE_MASK;
+	end    = (end + PAGE_MASK) & ~PAGE_MASK;
+
+	for(addr = start; addr < end; addr += PAGE_SIZE) {
+		unsigned int  pdi = addr >> 22;
+		unsigned int  pti = (addr >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+		unsigned int* pt;
+
+		if(!(pmap->pd[pdi] & PTE_PRESENT)) {
+			pt = pmap_alloc_page();
+			if(pt == NULL) return;
+
+			pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE;
+		}
+
+		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+		pt[pti] = (addr & ~PAGE_MASK) | PTE_PRESENT | PTE_WRITE;
+	}
+}
+
+static void pmap_enable(void) {
+	unsigned int cr0;
+
+	__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
+	cr0 |= 0x80000000U; /* PG */
+	__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
+}
 
 pmap_t pmap_kernel(void) {
 	return &kernel_pmap;
 }
 
 void pmap_bootstrap(void) {
+	unsigned int phys_end = i386_phys_end;
+
+	if(phys_end == 0) phys_end = 0x1000000U;
+	if(phys_end <= 0x100000U) phys_end = 0x1000000U;
+
+	kernel_pd = pmap_alloc_page();
+	if(kernel_pd == NULL) return;
+
+	kernel_pmap.pd = kernel_pd;
+
+	pmap_map_identity(&kernel_pmap, 0, phys_end);
+
+	active_pmap = &kernel_pmap;
+
+	write_cr3((unsigned int)kernel_pd);
+	pmap_enable();
 }
 
 pmap_t pmap_create(void) {
-	return pmap_kernel();
+	pmap_t	     pmap;
+	unsigned int* pd;
+
+	pmap = malloc(sizeof(*pmap));
+	if(pmap == NULL) return NULL;
+
+	pd = pmap_alloc_page();
+	if(pd == NULL) {
+		free(pmap);
+		return NULL;
+	}
+
+	memcpy(pd, kernel_pd, PAGE_SIZE);
+
+	pmap->pd   = pd;
+	pmap->refs = 1;
+
+	return pmap;
+}
+
+void pmap_ref(pmap_t pmap) {
+	if(pmap == NULL || pmap == &kernel_pmap) return;
+
+	pmap->refs++;
 }
 
 void pmap_destroy(pmap_t pmap) {
+	int i;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return;
+
+	if(--pmap->refs > 0) return;
+
+	if(pmap == active_pmap) pmap_activate(&kernel_pmap);
+
+	for(i = 0; i < PD_ENTRIES; i++) {
+		unsigned int pde = pmap->pd[i];
+
+		if(!(pde & PTE_PRESENT)) continue;
+		if(pde == kernel_pd[i]) continue;
+
+		pmap_free_page((void*)(pde & ~PAGE_MASK));
+	}
+
+	pmap_free_page(pmap->pd);
+	free(pmap);
 }
 
 void pmap_activate(pmap_t pmap) {
+	if(pmap == NULL) pmap = &kernel_pmap;
+	if(pmap == active_pmap) return;
+
+	active_pmap = pmap;
+
+	write_cr3((unsigned int)pmap->pd);
+}
+
+int pmap_map_user(pmap_t pmap, const void* addr, size_t size) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
+
+	if(pmap == NULL || pmap == &kernel_pmap || size == 0) return 0;
+
+	if((unsigned int)addr >= VM_USER_TOP) return -1;
+	if(size > (size_t)(VM_USER_TOP - (unsigned int)addr)) return -1;
+
+	start = (unsigned int)addr & ~PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PAGE_MASK) & ~PAGE_MASK;
+
+	if(end < start) return -1;
+
+	for(page = start; page < end; page += PAGE_SIZE) {
+		unsigned int  pdi = page >> 22;
+		unsigned int  pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+		unsigned int* pt;
+
+		if(pmap->pd[pdi] == kernel_pd[pdi]) {
+			pt = pmap_alloc_page();
+			if(pt == NULL) return -1;
+
+			if(kernel_pd[pdi] & PTE_PRESENT) {
+				memcpy(pt, (void*)(kernel_pd[pdi] & ~PAGE_MASK), PAGE_SIZE);
+			}
+
+			pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE | PTE_USER;
+		}
+
+		if(!(pmap->pd[pdi] & PTE_PRESENT)) return -1;
+
+		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+		pt[pti] = (page & ~PAGE_MASK) | PTE_PRESENT | PTE_WRITE | PTE_USER;
+
+		if(pmap == active_pmap) invlpg(page);
+	}
+
+	return 0;
+}
+
+void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
+
+	if(pmap == NULL || pmap == &kernel_pmap || size == 0) return;
+
+	start = (unsigned int)addr & ~PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PAGE_MASK) & ~PAGE_MASK;
+
+	if(end < start) return;
+
+	for(page = start; page < end; page += PAGE_SIZE) {
+		unsigned int  pdi = page >> 22;
+		unsigned int  pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+		unsigned int* pt;
+
+		if(pmap->pd[pdi] == kernel_pd[pdi]) continue;
+		if(!(pmap->pd[pdi] & PTE_PRESENT)) continue;
+
+		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+		if(kernel_pd[pdi] & PTE_PRESENT) {
+			unsigned int* kpt = (unsigned int*)(kernel_pd[pdi] & ~PAGE_MASK);
+
+			pt[pti] = kpt[pti];
+		} else {
+			pt[pti] = 0;
+		}
+
+		if(pmap == active_pmap) invlpg(page);
+	}
+}
+
+int pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return 0;
+	if(size == 0) return 1;
+
+	if((unsigned int)addr >= VM_USER_TOP) return 0;
+	if(size > (size_t)(VM_USER_TOP - (unsigned int)addr)) return 0;
+
+	start = (unsigned int)addr & ~PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PAGE_MASK) & ~PAGE_MASK;
+
+	if(end < start || end > VM_USER_TOP) return 0;
+
+	for(page = start; page < end; page += PAGE_SIZE) {
+		unsigned int pdi = page >> 22;
+		unsigned int pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+		unsigned int pde = pmap->pd[pdi];
+		unsigned int* pt;
+		unsigned int pte;
+
+		if(!(pde & PTE_PRESENT) || !(pde & PTE_USER)) return 0;
+
+		pt  = (unsigned int*)(pde & ~PAGE_MASK);
+		pte = pt[pti];
+
+		if(!(pte & PTE_PRESENT) || !(pte & PTE_USER)) return 0;
+		if(write && !(pte & PTE_WRITE)) return 0;
+	}
+
+	return 1;
 }
