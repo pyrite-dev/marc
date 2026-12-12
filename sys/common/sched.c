@@ -49,6 +49,8 @@ int thread_init(thread_t* thread, void* stack, size_t stack_size, void (*entry)(
 	thread->tnext = NULL;
 	thread->twhen = 0;
 
+	thread->uaccess_active = 0;
+
 	thread->stack_base = stack;
 	thread->stack_size = stack_size;
 

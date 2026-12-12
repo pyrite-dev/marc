@@ -175,6 +175,7 @@ void start_tty(const char* name, const char* getty) {
 	args = construct_argv(g);
 
 	execvp(args[0], args);
+	_exit(1);
 }
 
 static void collect_child(pid_t pid) {
@@ -183,6 +184,7 @@ static void collect_child(pid_t pid) {
 
 	if((name = hmget(sessions, pid)) == NULL) return;
 	if((ent = getttynam(name)) == NULL) return;
+	if(!(ent->ty_status & TTY_ON)) return;
 
 	start_tty(ent->ty_name, ent->ty_getty);
 }
@@ -192,7 +194,7 @@ state_func_t read_ttys(void) {
 
 	setttyent();
 	while((ent = getttyent()) != NULL) {
-		start_tty(ent->ty_name, ent->ty_getty);
+		if(ent->ty_status & TTY_ON) start_tty(ent->ty_name, ent->ty_getty);
 	}
 	endttyent();
 
