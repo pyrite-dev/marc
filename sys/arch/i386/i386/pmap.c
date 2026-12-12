@@ -1,6 +1,8 @@
 #include <machine/pmap.h>
 #include <machine/param.h>
 
+#include <sys/panic.h>
+
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,7 +80,7 @@ static void pmap_free_page(void* page) {
 	}
 }
 
-static void pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) {
+static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) {
 	unsigned int addr;
 
 	start &= ~PAGE_MASK;
@@ -91,7 +93,7 @@ static void pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end)
 
 		if(!(pmap->pd[pdi] & PTE_PRESENT)) {
 			pt = pmap_alloc_page();
-			if(pt == NULL) return;
+			if(pt == NULL) return -1;
 
 			pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE;
 		}
@@ -100,6 +102,8 @@ static void pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end)
 
 		pt[pti] = (addr & ~PAGE_MASK) | PTE_PRESENT | PTE_WRITE;
 	}
+
+	return 0;
 }
 
 static void pmap_enable(void) {
@@ -121,11 +125,11 @@ void pmap_bootstrap(void) {
 	if(phys_end <= 0x100000U) phys_end = 0x1000000U;
 
 	kernel_pd = pmap_alloc_page();
-	if(kernel_pd == NULL) return;
+	if(kernel_pd == NULL) panic("pmap_bootstrap: no memory");
 
 	kernel_pmap.pd = kernel_pd;
 
-	pmap_map_identity(&kernel_pmap, 0, phys_end);
+	if(pmap_map_identity(&kernel_pmap, 0, phys_end) != 0) panic("pmap_bootstrap: no memory");
 
 	active_pmap = &kernel_pmap;
 
@@ -173,7 +177,7 @@ void pmap_destroy(pmap_t pmap) {
 		unsigned int pde = pmap->pd[i];
 
 		if(!(pde & PTE_PRESENT)) continue;
-		if(pde == kernel_pd[i]) continue;
+		if((pde & ~PAGE_MASK) == (kernel_pd[i] & ~PAGE_MASK)) continue;
 
 		pmap_free_page((void*)(pde & ~PAGE_MASK));
 	}
@@ -211,7 +215,7 @@ int pmap_map_user(pmap_t pmap, const void* addr, size_t size) {
 		unsigned int  pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
 		unsigned int* pt;
 
-		if(pmap->pd[pdi] == kernel_pd[pdi]) {
+		if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) {
 			pt = pmap_alloc_page();
 			if(pt == NULL) return -1;
 
@@ -251,7 +255,7 @@ void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size) {
 		unsigned int  pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
 		unsigned int* pt;
 
-		if(pmap->pd[pdi] == kernel_pd[pdi]) continue;
+		if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) continue;
 		if(!(pmap->pd[pdi] & PTE_PRESENT)) continue;
 
 		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);

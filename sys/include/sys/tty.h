@@ -77,8 +77,6 @@ struct tty {
 	unsigned int state;
 	unsigned int open_count;
 
-	struct proc* sigproc;
-
 	pid_t t_pgrp;
 
 	unsigned int out_reserved;
