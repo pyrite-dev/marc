@@ -23,7 +23,7 @@ struct page_alloc {
 	void*		   page;
 };
 
-static struct pmap kernel_pmap;
+static struct pmap   kernel_pmap;
 static unsigned int* kernel_pd;
 static pmap_t	     active_pmap;
 
@@ -41,8 +41,8 @@ static void invlpg(unsigned int addr) {
 
 static void* pmap_alloc_page(void) {
 	struct page_alloc* alloc;
-	unsigned int	    raw;
-	unsigned int	    page;
+	unsigned int	   raw;
+	unsigned int	   page;
 
 	raw = (unsigned int)malloc(PAGE_SIZE * 2);
 	if(raw == 0) return NULL;
@@ -84,7 +84,7 @@ static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) 
 	unsigned int addr;
 
 	start &= ~PAGE_MASK;
-	end    = (end + PAGE_MASK) & ~PAGE_MASK;
+	end = (end + PAGE_MASK) & ~PAGE_MASK;
 
 	for(addr = start; addr < end; addr += PAGE_SIZE) {
 		unsigned int  pdi = addr >> 22;
@@ -138,7 +138,7 @@ void pmap_bootstrap(void) {
 }
 
 pmap_t pmap_create(void) {
-	pmap_t	     pmap;
+	pmap_t	      pmap;
 	unsigned int* pd;
 
 	pmap = malloc(sizeof(*pmap));
@@ -289,11 +289,11 @@ int pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write) {
 	if(end < start || end > VM_USER_TOP) return 0;
 
 	for(page = start; page < end; page += PAGE_SIZE) {
-		unsigned int pdi = page >> 22;
-		unsigned int pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
-		unsigned int pde = pmap->pd[pdi];
+		unsigned int  pdi = page >> 22;
+		unsigned int  pti = (page >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+		unsigned int  pde = pmap->pd[pdi];
 		unsigned int* pt;
-		unsigned int pte;
+		unsigned int  pte;
 
 		if(!(pde & PTE_PRESENT) || !(pde & PTE_USER)) return 0;
 

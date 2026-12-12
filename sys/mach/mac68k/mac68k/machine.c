@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 struct mac68k_machine_info mac68k_machine;
-int			 m68k_cpu;
+int			   m68k_cpu;
 
 static const struct mac68k_machine_info early_machine = {
     .name	= "Macintosh 128K/512K",
@@ -100,14 +100,14 @@ static const struct mac68k_machine_info ii_machine = {
 };
 
 static const struct mac68k_machine_info unsupported_machine = {
-    .name    = "Unsupported Macintosh",
-    .model   = MAC68K_MODEL_UNSUPPORTED,
-    .cpu	= M68K_CPU_68020,
+    .name  = "Unsupported Macintosh",
+    .model = MAC68K_MODEL_UNSUPPORTED,
+    .cpu   = M68K_CPU_68020,
 };
 
 void mac68k_identify(void) {
-	unsigned int  rombase = MAC_ROMBASE;
-	unsigned char romver  = *(volatile unsigned char*)(rombase + 9);
+	unsigned int			  rombase = MAC_ROMBASE;
+	unsigned char			  romver  = *(volatile unsigned char*)(rombase + 9);
 	const struct mac68k_machine_info* model;
 
 	/*
@@ -128,5 +128,5 @@ void mac68k_identify(void) {
 	}
 
 	mac68k_machine = *model;
-	m68k_cpu	= model->cpu; /* FIXME: we probably shouldn't determine the cpu by the mac model */
+	m68k_cpu       = model->cpu; /* FIXME: we probably shouldn't determine the cpu by the mac model */
 }
