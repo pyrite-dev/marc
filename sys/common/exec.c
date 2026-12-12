@@ -26,14 +26,6 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 
 	if(size == 0) return 0;
 
-	if(ctx->file != NULL) {
-		if(offset < 0 || (size_t)offset > ctx->file_size) return -EIO;
-		if(size > ctx->file_size - (size_t)offset) return -EIO;
-
-		memcpy(buffer, ctx->file + offset, size);
-		return 0;
-	}
-
 	iov.iov_base = buffer;
 	iov.iov_len  = size;
 
@@ -67,8 +59,6 @@ static int (*const exec_backends[])(struct exec_ctx*) = {
 
 int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	struct exec_ctx ctx;
-	struct iovec	iov;
-	struct uio	uio;
 	struct stat	estat;
 	struct vnode*	vnode;
 	proc_t*		proc;
@@ -198,35 +188,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	memset(&ctx, 0, sizeof(ctx));
 	ctx.vnode = vnode;
 
-	if(estat.st_size > 0) {
-		size_t done = 0;
-
-		ctx.file = malloc(estat.st_size);
-		if(ctx.file != NULL) {
-			ctx.file_size = estat.st_size;
-
-			while(done < ctx.file_size) {
-				size_t want = ctx.file_size - done;
-
-				iov.iov_base = (void*)(ctx.file + done);
-				iov.iov_len  = want;
-
-				error = uio_init(&uio, &iov, 1, (off_t)done, UIO_READ, UIO_SYSSPACE);
-				if(error == 0) error = vnode->ops->read(vnode, &uio);
-				if(error != 0 || uio.uio_resid == want) {
-					free((void*)ctx.file);
-					ctx.file = NULL;
-					vnode_put(vnode);
-					free(argbuf);
-					free(envbuf);
-					return error != 0 ? -error : -EIO;
-				}
-
-				done += want - uio.uio_resid;
-			}
-		}
-	}
-
 	error = -ENOEXEC;
 	for(i = 0; exec_backends[i] != NULL; i++) {
 		error = exec_backends[i](&ctx);
@@ -236,7 +197,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	vnode_put(vnode);
 
 	if(error != 0) {
-		free((void*)ctx.file);
 		if(ctx.raw != NULL) free(ctx.raw);
 		free(argbuf);
 		free(envbuf);
@@ -314,7 +274,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	new_pmap = pmap_create();
 	if(new_pmap == NULL) {
-		free((void*)ctx.file);
 		free(ctx.raw);
 		free(argbuf);
 		free(envbuf);
@@ -323,7 +282,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	if(pmap_map_user(new_pmap, ctx.raw, ctx.raw_size) != 0) {
 		pmap_destroy(new_pmap);
-		free((void*)ctx.file);
 		free(ctx.raw);
 		free(argbuf);
 		free(envbuf);
@@ -349,9 +307,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc->pmap	 = new_pmap;
 	proc->image	 = ctx.raw;
 	proc->image_size = ctx.raw_size;
-
-	free((void*)ctx.file);
-	ctx.file = NULL;
 
 	proc->brk      = stack_lo;
 	proc->brk_base = stack_lo;

@@ -537,6 +537,7 @@ static void proc_group_free_chunks(proc_t* proc) {
 
 void proc_group_leave(proc_t* proc) {
 	swapgroup_t* group = proc->group;
+	proc_t*	     last;
 
 	if(group == NULL) return;
 
@@ -554,7 +555,36 @@ void proc_group_leave(proc_t* proc) {
 	proc->image	 = NULL;
 	proc->image_size = 0;
 
-	if(--group->members == 0) free(group);
+	if(--group->members == 0) {
+		free(group);
+		return;
+	}
+	if(group->members != 1) return;
+
+	for(last = proc_list; last != NULL; last = last->next) {
+		if(last->group == group) break;
+	}
+	if(last == NULL) return;
+
+	sched_preempt_disable();
+	proc_swap_to(last);
+
+	while(last->memblocks != NULL) {
+		memblock_t* mb = last->memblocks;
+
+		last->memblocks = mb->next;
+		group_block_drop(group, mb->block);
+		memblock_free(mb);
+	}
+	if(last->image_mb != NULL) {
+		group_block_drop(group, last->image_mb->block);
+		memblock_free(last->image_mb);
+		last->image_mb = NULL;
+	}
+	last->group = NULL;
+	sched_preempt_enable();
+
+	free(group);
 }
 
 void proc_swap_to(proc_t* proc) {

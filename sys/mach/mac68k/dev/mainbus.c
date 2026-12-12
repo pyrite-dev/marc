@@ -31,7 +31,7 @@ static void mainbus_scan(struct device* self) {
 	}
 
 	mainbus_clear(locators);
-	locators[DEVICE_LOCATOR_ADDR]   = mac68k_machine.via_addr;
+	locators[DEVICE_LOCATOR_ADDR]	= mac68k_machine.via_addr;
 	locators[DEVICE_LOCATOR_STRIDE] = mac68k_machine.via_stride;
 	locators[DEVICE_LOCATOR_IRQ]	= mac68k_machine.via_irq;
 	locators[DEVICE_LOCATOR_SPEED]	= mac68k_machine.via_speed;
@@ -58,7 +58,7 @@ static void mainbus_scan(struct device* self) {
 	}
 
 	mainbus_clear(locators);
-	locators[DEVICE_LOCATOR_ADDR]   = mac68k_machine.iwm_addr;
+	locators[DEVICE_LOCATOR_ADDR]	= mac68k_machine.iwm_addr;
 	locators[DEVICE_LOCATOR_STRIDE] = mac68k_machine.iwm_stride;
 	device_attach_any(self, "iwm", locators);
 

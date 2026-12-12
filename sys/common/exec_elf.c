@@ -15,11 +15,21 @@
 #define ELF_MAX_SECTIONS 64
 
 #ifdef EXEC_ELF_REL
+
+#define ELF_CHUNK 4096
+
+static paddr_t rel_symaddr(struct exec_ctx* ctx, const unsigned int* secofs, const struct elf32_sym* sym) {
+	if(sym->shndx == ELF_SHN_UNDEF) return 0;
+	if(sym->shndx == ELF_SHN_ABS) return sym->value;
+	if(sym->shndx == ELF_SHN_COMMON) return sym->size;
+	return (paddr_t)ctx->base + secofs[sym->shndx] + sym->value;
+}
+
 int exec_elf_load(struct exec_ctx* ctx) {
 	struct elf32_ehdr* hdr;
 	struct elf32_shdr* shdrs;
 	struct elf32_sym*  syms;
-	paddr_t*	   symaddr;
+	unsigned char*	   chunk;
 	unsigned int*	   secofs;
 	unsigned int	   base_addr;
 	unsigned int	   top;
@@ -29,11 +39,11 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	unsigned int	   i;
 	int		   error;
 
-	syms	= NULL;
-	symaddr = NULL;
-	secofs	= NULL;
-	hdr	= NULL;
-	shdrs	= NULL;
+	syms   = NULL;
+	chunk  = NULL;
+	secofs = NULL;
+	hdr    = NULL;
+	shdrs  = NULL;
 
 	hdr = malloc(sizeof(*hdr));
 	if(hdr == NULL) {
@@ -173,8 +183,8 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		if(error != 0) goto out;
 	}
 
-	symaddr = malloc(sizeof(*symaddr) * nsyms);
-	if(symaddr == NULL) {
+	chunk = malloc(ELF_CHUNK);
+	if(chunk == NULL) {
 		error = -ENOMEM;
 		goto out;
 	}
@@ -182,17 +192,13 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	cend = top;
 
 	for(i = 0; i < nsyms; i++) {
-		if(syms[i].shndx == ELF_SHN_UNDEF) {
-			symaddr[i] = 0;
-		} else if(syms[i].shndx == ELF_SHN_ABS) {
-			symaddr[i] = syms[i].value;
-		} else if(syms[i].shndx == ELF_SHN_COMMON) {
+		if(syms[i].shndx == ELF_SHN_COMMON) {
+			unsigned int size = syms[i].size;
+
 			if(syms[i].value > 1) cend = (cend + syms[i].value - 1) & ~(syms[i].value - 1);
-			symaddr[i] = (paddr_t)ctx->base + cend;
-			cend += syms[i].size;
-		} else if(syms[i].shndx < hdr->shnum) {
-			symaddr[i] = (paddr_t)ctx->base + secofs[syms[i].shndx] + syms[i].value;
-		} else {
+			syms[i].size = (unsigned int)((paddr_t)ctx->base + cend);
+			cend += size;
+		} else if(syms[i].shndx != ELF_SHN_UNDEF && syms[i].shndx != ELF_SHN_ABS && syms[i].shndx >= hdr->shnum) {
 			error = -ENOEXEC;
 			goto out;
 		}
@@ -200,30 +206,26 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 	{
 		struct elf32_shdr* strtab = &shdrs[shdrs[symtab].link];
-		char*		   names;
+		unsigned int	   off;
 
-		names = malloc(strtab->size);
-		if(names == NULL) {
-			error = -ENOMEM;
-			goto out;
+		for(off = 0; off < strtab->size && ctx->entry == NULL; off += ELF_CHUNK - 6) {
+			unsigned int len = strtab->size - off;
+
+			if(len > ELF_CHUNK) len = ELF_CHUNK;
+
+			error = exec_read(ctx, (off_t)strtab->offset + off, chunk, len);
+			if(error != 0) goto out;
+
+			for(i = 0; i < nsyms; i++) {
+				if(syms[i].name == 0 || syms[i].shndx == ELF_SHN_UNDEF) continue;
+				if(syms[i].name < off || syms[i].name + 7 > off + len) continue;
+				if(syms[i].name + 7 > strtab->size) continue;
+				if(memcmp(chunk + syms[i].name - off, "_start", 7) != 0) continue;
+
+				ctx->entry = (void*)rel_symaddr(ctx, secofs, &syms[i]);
+				break;
+			}
 		}
-
-		error = exec_read(ctx, (off_t)strtab->offset, names, strtab->size);
-		if(error != 0) {
-			free(names);
-			goto out;
-		}
-
-		for(i = 0; i < nsyms; i++) {
-			if(syms[i].name == 0 || syms[i].shndx == ELF_SHN_UNDEF) continue;
-			if(syms[i].name + 7 > strtab->size) continue;
-			if(memcmp(names + syms[i].name, "_start", 7) != 0) continue;
-
-			ctx->entry = (void*)symaddr[i];
-			break;
-		}
-
-		free(names);
 	}
 
 	if(ctx->entry == NULL) {
@@ -232,10 +234,9 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	}
 
 	for(i = 0; i < hdr->shnum; i++) {
-		unsigned char* table;
-		unsigned int   nrel;
-		unsigned int   r;
-		int	       rela;
+		unsigned int nrel;
+		unsigned int done;
+		int	     rela;
 
 		rela = shdrs[i].type == ELF_SHT_RELA;
 		if(!rela && shdrs[i].type != ELF_SHT_REL) continue;
@@ -243,16 +244,18 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		if(shdrs[i].entsize != (rela ? sizeof(struct elf32_rela) : sizeof(struct elf32_rel))) continue;
 		if((shdrs[shdrs[i].info].flags & ELF_SHF_ALLOC) == 0) continue;
 
-		nrel  = shdrs[i].size / shdrs[i].entsize;
-		table = malloc(shdrs[i].size);
-		if(table == NULL) {
-			error = -ENOMEM;
-			goto out;
-		}
+		nrel = shdrs[i].size / shdrs[i].entsize;
 
-		error = exec_read(ctx, (off_t)shdrs[i].offset, table, shdrs[i].size);
-		if(error == 0) {
-			for(r = 0; r < nrel; r++) {
+		for(done = 0; done < nrel; done += ELF_CHUNK / shdrs[i].entsize) {
+			unsigned int count = nrel - done;
+			unsigned int r;
+
+			if(count > ELF_CHUNK / shdrs[i].entsize) count = ELF_CHUNK / shdrs[i].entsize;
+
+			error = exec_read(ctx, (off_t)shdrs[i].offset + done * shdrs[i].entsize, chunk, count * shdrs[i].entsize);
+			if(error != 0) break;
+
+			for(r = 0; r < count; r++) {
 				unsigned int offset;
 				unsigned int info;
 				paddr_t	     addend = 0;
@@ -262,13 +265,13 @@ int exec_elf_load(struct exec_ctx* ctx) {
 				paddr_t	     P;
 
 				if(rela) {
-					struct elf32_rela* rel = &((struct elf32_rela*)table)[r];
+					struct elf32_rela* rel = &((struct elf32_rela*)chunk)[r];
 
 					offset = rel->offset;
 					info   = rel->info;
 					addend = rel->addend;
 				} else {
-					struct elf32_rel* rel = &((struct elf32_rel*)table)[r];
+					struct elf32_rel* rel = &((struct elf32_rel*)chunk)[r];
 
 					offset = rel->offset;
 					info   = rel->info;
@@ -289,7 +292,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					linked = shdrs[syms[sym].shndx].addr + syms[sym].value;
 				}
 
-				bias = symaddr[sym] - linked;
+				bias = rel_symaddr(ctx, secofs, &syms[sym]) - linked;
 
 				P = (paddr_t)ctx->base + secofs[shdrs[i].info] + offset;
 				if(P + 4 > (paddr_t)ctx->base + ctx->span) {
@@ -303,16 +306,16 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					/* for a section symbol, ld -r has already
 					   folded the symbol value into the in-place
 					   addend; do not count it twice */
-					Seff = symaddr[sym];
+					Seff = rel_symaddr(ctx, secofs, &syms[sym]);
 					if((syms[sym].info & 0xf) == 3) Seff -= syms[sym].value;
 
 					error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, Seff, addend, rela);
 				}
 				if(error != 0) break;
 			}
+			if(error != 0) break;
 		}
 
-		free(table);
 		if(error != 0) goto out;
 	}
 
@@ -320,7 +323,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 
 out:
 	free(secofs);
-	free(symaddr);
+	free(chunk);
 	free(syms);
 	free(shdrs);
 	free(hdr);

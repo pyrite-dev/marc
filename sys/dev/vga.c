@@ -574,7 +574,7 @@ static void vga_thread(void* arg) {
 
 	while(1) {
 		int	     processed = 0;
-		intr_flags_t flags	   = spinlock_lock_irqsave(&softc->waiter_lock);
+		intr_flags_t flags     = spinlock_lock_irqsave(&softc->waiter_lock);
 
 		for(;;) {
 			if(!tty_output_getc(&softc->tty, &data)) {
