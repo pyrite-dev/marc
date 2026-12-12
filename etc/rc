@@ -1,2 +1,3 @@
 #!/bin/sh
 /bin/hostname -s marc
+#TERM=vt100 /bin/sh

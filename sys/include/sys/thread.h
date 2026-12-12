@@ -50,9 +50,9 @@ struct thread {
 	unsigned long twhen;
 
 	/* copyin/copyout fault recovery */
-	jmp_buf	      uaccess_jmp;
-	int	      uaccess_active;
-	unsigned int  uaccess_flags;
+	jmp_buf	     uaccess_jmp;
+	int	     uaccess_active;
+	unsigned int uaccess_flags;
 };
 
 __BEGIN_EXTERN_C__
