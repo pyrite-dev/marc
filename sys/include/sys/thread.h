@@ -14,6 +14,7 @@ enum THREAD_STATE {
 #include <sys/waiter.h>
 #include <sys/file.h>
 #include <machine/thread.h>
+#include <machine/setjmp.h>
 
 #include <stddef.h>
 
@@ -47,6 +48,11 @@ struct thread {
 
 	thread_t*     tnext;
 	unsigned long twhen;
+
+	/* copyin/copyout fault recovery */
+	jmp_buf	      uaccess_jmp;
+	int	      uaccess_active;
+	unsigned int  uaccess_flags;
 };
 
 __BEGIN_EXTERN_C__

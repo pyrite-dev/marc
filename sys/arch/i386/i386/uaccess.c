@@ -1,14 +1,11 @@
 #include <sys/uaccess.h>
 #include <sys/errno.h>
 #include <sys/proc.h>
+#include <sys/thread.h>
 #include <machine/pmap.h>
 
 #include <setjmp.h>
 #include <string.h>
-
-static jmp_buf	    uaccess_jmp;
-static int	    uaccess_active;
-static unsigned int uaccess_flags;
 
 static unsigned int uaccess_getflags(void) {
 	unsigned int flags;
@@ -19,13 +16,15 @@ static unsigned int uaccess_getflags(void) {
 }
 
 int uaccess_fault(void) {
-	if(!uaccess_active) return 0;
+	thread_t* thread = thread_current();
 
-	uaccess_active = 0;
+	if(thread == NULL || !thread->uaccess_active) return 0;
 
-	__asm__ __volatile__("pushl %0; popfl" ::"r"(uaccess_flags) : "memory");
+	thread->uaccess_active = 0;
 
-	longjmp(uaccess_jmp, 1);
+	__asm__ __volatile__("pushl %0; popfl" ::"r"(thread->uaccess_flags) : "memory");
+
+	longjmp(thread->uaccess_jmp, 1);
 
 	return 1;
 }
@@ -55,19 +54,23 @@ static int uaccess_byte_ok(const void* addr) {
 }
 
 static int uaccess_enter(void) {
-	if(uaccess_active) return -1;
+	thread_t* thread = thread_current();
 
-	uaccess_flags = uaccess_getflags();
+	if(thread == NULL || thread->uaccess_active) return -1;
 
-	if(setjmp(uaccess_jmp) != 0) return -1;
+	thread->uaccess_flags = uaccess_getflags();
 
-	uaccess_active = 1;
+	if(setjmp(thread->uaccess_jmp) != 0) return -1;
+
+	thread->uaccess_active = 1;
 
 	return 0;
 }
 
 static void uaccess_leave(void) {
-	uaccess_active = 0;
+	thread_t* thread = thread_current();
+
+	if(thread != NULL) thread->uaccess_active = 0;
 }
 
 int copyin(void* kaddr, const void* uaddr, size_t len) {

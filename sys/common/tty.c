@@ -147,7 +147,7 @@ int tty_open(struct tty* tty, int flags, int mode) {
 	if(tty->open_count == 0) tty->state |= TS_ISOPEN;
 
 	tty->open_count++;
-	tty->sigproc = proc = proc_current();
+	proc = proc_current();
 
 	if(tty->t_pgrp == 0 && proc != NULL) tty->t_pgrp = proc->pgid;
 
@@ -164,7 +164,10 @@ int tty_close(struct tty* tty) {
 	if(tty->open_count != 0) {
 		tty->open_count--;
 
-		if(tty->open_count == 0) tty->state &= ~TS_ISOPEN;
+		if(tty->open_count == 0) {
+			tty->state &= ~TS_ISOPEN;
+			tty->t_pgrp = 0;
+		}
 	}
 
 	spinlock_unlock_irqrestore(&tty->lock, irq);
@@ -501,6 +504,8 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		return *(int*)data == TTYDISC ? 0 : EINVAL;
 
 	case TIOCSPGRP:
+		if(*(pid_t*)data <= 0) return EINVAL;
+
 		irq	    = spinlock_lock_irqsave(&tty->lock);
 		tty->t_pgrp = *(pid_t*)data;
 		spinlock_unlock_irqrestore(&tty->lock, irq);
@@ -665,7 +670,7 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 			pid_t	  pgrp;
 
 			reader = tty->rwait.head;
-			target = reader != NULL ? reader->proc : tty->sigproc;
+			target = reader != NULL ? reader->proc : NULL;
 			pgrp   = tty->t_pgrp;
 
 			spinlock_unlock_irqrestore(&tty->lock, irq);
