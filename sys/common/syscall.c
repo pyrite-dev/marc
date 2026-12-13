@@ -10,6 +10,7 @@
 #include <sys/osinfo.h>
 #include <sys/utsname.h>
 #include <sys/uaccess.h>
+#include <sys/vm86.h>
 #include <machine/syscall.h>
 
 #include <stdio.h>
@@ -201,6 +202,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_writev((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
 	case SYS_chroot:
 		return sys_chroot((const char*)args->arg1);
+#ifdef __i386__
+	case SYS_vm86:
+		return sys_vm86(iregs, (int)args->arg1, (struct vm86_regs*)args->arg2, (void*)args->arg3, (size_t)args->arg4);
+#endif
 	default:
 		return -ENOSYS;
 	}

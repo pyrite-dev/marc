@@ -3,4 +3,6 @@
 
 typedef unsigned int intr_flags_t;
 
+void i386_vm86_iomap(int allow);
+
 #endif

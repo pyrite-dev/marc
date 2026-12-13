@@ -86,6 +86,7 @@
 #define SYS_writev	 79
 #define SYS_chroot	 80
 #define SYS_hfree	 81
+#define SYS_vm86	 82
 
 #define HALLOC_UNIT 4096
 
