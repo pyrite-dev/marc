@@ -29,6 +29,10 @@
 	pushal
 	subl $28, %esp
 
+	movw $0x10, %ax
+	movw %ax, %ds
+	movw %ax, %es
+
 	# %ecx = 4 for vectors with a hardware error code, else 0
 	movl 68(%esp), %eax
 	xorl %ecx, %ecx
@@ -64,6 +68,8 @@
 
 	testl $3, IREGS_CS(%esp)
 	jne 92f
+	testl $0x20000, IREGS_EFLAGS(%esp)
+	jne 92f
 
 	# ring 0 ...
 	leal 84(%esp,%ecx), %eax
@@ -72,7 +78,7 @@
 	movl $16, IREGS_SS(%esp)	# I386_SEG_KDATA
 	jmp 93f
 92:
-	# ring 3 ...
+	# ring 3 / VM86 ...
 	movl 84(%esp,%ecx), %eax
 	movl %eax, IREGS_USP(%esp)
 	movl 88(%esp,%ecx), %eax
@@ -96,9 +102,11 @@
 	movl %ecx, IREGS_KTOP(%esp)
 
 	testl $3, IREGS_CS(%esp)
+	jne 95f
+	testl $0x20000, IREGS_EFLAGS(%esp)
 	je 94f
-
-	# ring 3...
+95:
+	# ring 3 / VM86...
 	movl %ecx, %edx
 	leal -IREGS_SIZE(%ecx), %edi
 	movl %esp, %esi
@@ -167,7 +175,10 @@ i386_trap_restore:
 
 	movl IREGS_ESP(%esp), %edi
 	testl $3, IREGS_CS(%esp)
+	jne 7f
+	testl $0x20000, IREGS_EFLAGS(%esp)
 	je 1f
+7:
 	subl $60, %edi
 	jmp 2f
 1:
@@ -194,7 +205,10 @@ i386_trap_restore:
 	movl IREGS_EFLAGS(%esp), %eax
 	movl %eax, 48(%edi)
 	testl $3, IREGS_CS(%esp)
+	jne 8f
+	testl $0x20000, IREGS_EFLAGS(%esp)
 	je 3f
+8:
 	movl IREGS_USP(%esp), %eax
 	movl %eax, 52(%edi)
 	movl IREGS_SS(%esp), %eax
@@ -203,8 +217,15 @@ i386_trap_restore:
 	movl IREGS_CS(%esp), %eax
 	andl $3, %eax
 	testl %eax, %eax
-	setne %al
-	movzbl %al, %eax
+	jne 9f
+	testl $0x20000, IREGS_EFLAGS(%esp)
+	je 10f
+9:
+	movl $1, %eax
+	jmp 11f
+10:
+	xorl %eax, %eax
+11:
 	movl %eax, i386_user_mode
 
 	movl 60(%esp), %eax		# ds

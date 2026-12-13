@@ -5,6 +5,7 @@
 #include <sys/io.h>
 #include <sys/proc.h>
 #include <sys/uaccess.h>
+#include <sys/vm86.h>
 
 #include <machine/syscall.h>
 
@@ -70,6 +71,8 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 
 		return;
 	}
+
+	if(vm86_trap(vector, iregs)) return;
 
 	if(vector == 14) {
 		unsigned int address = i386_get_cr2();

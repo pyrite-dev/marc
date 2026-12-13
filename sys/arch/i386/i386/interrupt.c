@@ -4,6 +4,7 @@
 #include <machine/pmap.h>
 #include <machine/regs.h>
 
+#include <stddef.h>
 #include <string.h>
 
 #define IDT_VECTORS  256
@@ -57,6 +58,7 @@ struct i386_tss {
 	unsigned int ldt;
 	unsigned int trap;
 	unsigned int iomap;
+	unsigned char iomap_bitmap[8192];
 } __packed;
 
 static unsigned long long i386_gdt[6];
@@ -133,9 +135,10 @@ void _intr_init(void) {
 	i386_gdt[5] = i386_tss_desc((unsigned int)&i386_tss, sizeof(i386_tss) - 1);
 
 	memset(&i386_tss, 0, sizeof(i386_tss));
+	memset(i386_tss.iomap_bitmap, 0xff, sizeof(i386_tss.iomap_bitmap));
 	i386_tss.esp0  = INT_STACK_TOP;
 	i386_tss.ss0   = I386_SEG_KDATA;
-	i386_tss.iomap = sizeof(i386_tss);
+	i386_tss.iomap = offsetof(struct i386_tss, iomap_bitmap);
 
 	desc.limit = sizeof(i386_gdt) - 1;
 	desc.base  = (unsigned int)i386_gdt;
@@ -171,6 +174,10 @@ void _intr_set(unsigned int vector, intr_raw_handler_t handler) {
 	if(vector >= IDT_VECTORS) return;
 
 	i386_set_gate(vector, (void (*)(void))handler, GATE_INTR_32);
+}
+
+void i386_vm86_iomap(int allow) {
+	memset(i386_tss.iomap_bitmap, allow ? 0x00 : 0xff, sizeof(i386_tss.iomap_bitmap));
 }
 
 unsigned char inb(unsigned short port) {
