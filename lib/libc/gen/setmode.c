@@ -143,7 +143,7 @@ getmode(void* bbox, mode_t omode) {
 		BITCMD* newset; \
 		setlen += SET_LEN_INCR; \
 		newset = realloc(saveset, sizeof(BITCMD) * setlen); \
-		if(!saveset) \
+		if(!newset) \
 			return (NULL); \
 		set	= newset + (set - saveset); \
 		saveset = newset; \
@@ -323,7 +323,7 @@ void* setmode(char* p) {
 }
 
 static BITCMD*
-addcmd(BITCMD* set, int oparg, int who, int op, u_int mask) {
+addcmd(BITCMD* set, int op, int who, int oparg, u_int mask) {
 	switch(op) {
 	case '=':
 		set->cmd  = '-';
