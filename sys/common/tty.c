@@ -432,6 +432,19 @@ int tty_poll(struct tty* tty, int events) {
 	return ready;
 }
 
+int tty_fionread(struct tty* tty) {
+	intr_flags_t irq;
+	int	     count;
+
+	irq = spinlock_lock_irqsave(&tty->lock);
+
+	count = (int)((tty->termios.c_lflag & ICANON) ? tty->canq.count : tty->rawq.count);
+
+	spinlock_unlock_irqrestore(&tty->lock, irq);
+
+	return count;
+}
+
 static void tty_drain(struct tty* tty) {
 	intr_flags_t irq;
 

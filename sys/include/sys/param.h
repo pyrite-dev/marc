@@ -26,7 +26,7 @@
 #define MAXHOSTNAMELEN 32
 #define MAXNAMLEN      PATH_MAX
 
-#define NFILE  32
+#define NFILE  128
 #define NOFILE NFILE
 
 #endif
