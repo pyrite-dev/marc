@@ -4,16 +4,19 @@ _syscall:
 	pushl	%ebx
 	pushl	%esi
 	pushl	%edi
+	pushl	%ebp
 
-	movl	16(%esp),%eax
-	movl	20(%esp),%ebx
-	movl	24(%esp),%ecx
-	movl	28(%esp),%edx
-	movl	32(%esp),%esi
-	movl	36(%esp),%edi
+	movl	20(%esp),%eax
+	movl	24(%esp),%ebx
+	movl	28(%esp),%ecx
+	movl	32(%esp),%edx
+	movl	36(%esp),%esi
+	movl	40(%esp),%edi
+	movl	44(%esp),%ebp
 
 	int	$0x80
 
+	popl	%ebp
 	popl	%edi
 	popl	%esi
 	popl	%ebx

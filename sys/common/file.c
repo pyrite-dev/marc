@@ -718,7 +718,7 @@ struct selinfo* file_selinfo(int fd, int write) {
 	return si;
 }
 
-static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
+static int file_read_msg(struct file* file, struct iovec* iov, int iovcnt, int flags, struct sockaddr* addr, int* addrlen, int* msgflags) {
 	size_t total;
 	int    result;
 	int    i;
@@ -731,7 +731,7 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 
 	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
 
-	if(total == 0) return 0;
+	if(total == 0 && !(file->socket != NULL && file->socket->type == SOCK_DGRAM)) return 0;
 
 	if(file->socket != NULL) {
 		struct uio uio;
@@ -742,7 +742,7 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 			return -error;
 		}
 
-		error = file->socket->ops->recv(file->socket, &uio, (file->flags & O_NONBLOCK) != 0);
+		error = file->socket->ops->recv(file->socket, &uio, (file->flags & O_NONBLOCK) != 0, flags, addr, addrlen, msgflags);
 
 		result = (int)(total - uio.uio_resid);
 
@@ -851,7 +851,7 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 	return result;
 }
 
-static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
+static int file_write_msg(struct file* file, struct iovec* iov, int iovcnt, int flags, const struct sockaddr* addr, int addrlen) {
 	size_t total;
 	int    result;
 	int    i;
@@ -864,7 +864,7 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 
 	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
 
-	if(total == 0) return 0;
+	if(total == 0 && !(file->socket != NULL && file->socket->type == SOCK_DGRAM)) return 0;
 
 	if(file->socket != NULL) {
 		struct uio uio;
@@ -875,7 +875,7 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 			return -error;
 		}
 
-		error = file->socket->ops->send(file->socket, &uio, (file->flags & O_NONBLOCK) != 0);
+		error = file->socket->ops->send(file->socket, &uio, (file->flags & O_NONBLOCK) != 0, flags, addr, addrlen);
 
 		result = (int)(total - uio.uio_resid);
 
@@ -993,6 +993,14 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 	}
 
 	return result;
+}
+
+static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
+	return file_read_msg(file, iov, iovcnt, 0, NULL, NULL, NULL);
+}
+
+static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
+	return file_write_msg(file, iov, iovcnt, 0, NULL, 0);
 }
 
 int sys_read(int fd, void* buffer, size_t count) {
@@ -1121,7 +1129,6 @@ int sys_writev(int fd, const struct iovec* uiov, int iovcnt) {
 
 	return result;
 }
-
 
 static struct file* file_alloc_socket(struct socket* so) {
 	struct file* file = malloc(sizeof(*file));
@@ -1415,15 +1422,13 @@ int sys_send(int fd, const void* buf, size_t len, int flags) {
 	int	       error;
 	int	       result;
 
-	if(flags != 0) return -EOPNOTSUPP;
-
 	so = file_get_socket(fd, &file, &error);
 	if(so == NULL) return -error;
 
 	iov.iov_base = (void*)buf;
 	iov.iov_len  = len;
 
-	result = file_write(file, &iov, 1);
+	result = file_write_msg(file, &iov, 1, flags, NULL, 0);
 
 	file_put(file);
 
@@ -1437,17 +1442,216 @@ int sys_recv(int fd, void* buf, size_t len, int flags) {
 	int	       error;
 	int	       result;
 
-	if(flags != 0) return -EOPNOTSUPP;
-
 	so = file_get_socket(fd, &file, &error);
 	if(so == NULL) return -error;
 
 	iov.iov_base = buf;
 	iov.iov_len  = len;
 
-	result = file_read(file, &iov, 1);
+	result = file_read_msg(file, &iov, 1, flags, NULL, NULL, NULL);
 
 	file_put(file);
+
+	return result;
+}
+
+int sys_sendmsg(int fd, const struct msghdr* msg, int flags) {
+	struct file*   file;
+	struct socket* so;
+	struct msghdr  hdr;
+	struct iovec*  iov;
+	char	       addrbuf[SOCKADDR_MAX];
+	int	       copied = 0;
+	int	       error;
+	int	       result;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = copyin(&hdr, msg, sizeof(hdr));
+	if(error != 0) {
+		file_put(file);
+		return -error;
+	}
+
+	if(hdr.msg_control != NULL || hdr.msg_controllen != 0) {
+		file_put(file);
+		return -EOPNOTSUPP;
+	}
+
+	if(hdr.msg_iovlen < 0 || hdr.msg_iovlen > IOV_MAX) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	error = file_copy_iov(&iov, hdr.msg_iov, hdr.msg_iovlen);
+	if(error != 0) {
+		file_put(file);
+		return -error;
+	}
+
+	if(hdr.msg_name != NULL) {
+		error = file_copy_sockaddr((const struct sockaddr*)hdr.msg_name, (int)hdr.msg_namelen, addrbuf, &copied);
+		if(error != 0) {
+			free(iov);
+			file_put(file);
+			return -error;
+		}
+	}
+
+	result = file_write_msg(file, iov, hdr.msg_iovlen, flags, hdr.msg_name != NULL ? (const struct sockaddr*)addrbuf : NULL, copied);
+
+	free(iov);
+	file_put(file);
+
+	return result;
+}
+
+int sys_recvmsg(int fd, struct msghdr* msg, int flags) {
+	struct file*   file;
+	struct socket* so;
+	struct msghdr  hdr;
+	struct iovec*  iov;
+	char	       addrbuf[SOCKADDR_MAX];
+	int	       addrlen	= 0;
+	int	       msgflags = 0;
+	int	       error;
+	int	       result;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = copyin(&hdr, msg, sizeof(hdr));
+	if(error != 0) {
+		file_put(file);
+		return -error;
+	}
+
+	if(hdr.msg_control != NULL || hdr.msg_controllen != 0) {
+		file_put(file);
+		return -EOPNOTSUPP;
+	}
+
+	if(hdr.msg_iovlen < 0 || hdr.msg_iovlen > IOV_MAX) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	error = file_copy_iov(&iov, hdr.msg_iov, hdr.msg_iovlen);
+	if(error != 0) {
+		file_put(file);
+		return -error;
+	}
+
+	if(hdr.msg_name != NULL) {
+		addrlen = (int)hdr.msg_namelen;
+		if(addrlen < 0) {
+			free(iov);
+			file_put(file);
+			return -EINVAL;
+		}
+		if(addrlen > SOCKADDR_MAX) addrlen = SOCKADDR_MAX;
+	}
+
+	result = file_read_msg(file, iov, hdr.msg_iovlen, flags, hdr.msg_name != NULL ? (struct sockaddr*)addrbuf : NULL, hdr.msg_name != NULL ? &addrlen : NULL, &msgflags);
+
+	free(iov);
+	file_put(file);
+
+	if(result < 0) return result;
+
+	if(hdr.msg_name != NULL) {
+		int n = addrlen < (int)hdr.msg_namelen ? addrlen : (int)hdr.msg_namelen;
+
+		if(n > 0) {
+			error = copyout(hdr.msg_name, addrbuf, (size_t)n);
+			if(error != 0) return -error;
+		}
+	}
+
+	hdr.msg_namelen	   = (socklen_t)addrlen;
+	hdr.msg_controllen = 0;
+	hdr.msg_flags	   = msgflags;
+
+	error = copyout(msg, &hdr, sizeof(hdr));
+	if(error != 0) return -error;
+
+	return result;
+}
+
+int sys_sendto(int fd, const void* buf, size_t len, int flags, const struct sockaddr* addr, int addrlen) {
+	struct file*   file;
+	struct socket* so;
+	struct iovec   iov;
+	char	       addrbuf[SOCKADDR_MAX];
+	int	       copied = 0;
+	int	       error;
+	int	       result;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	if(addr != NULL) {
+		error = file_copy_sockaddr(addr, addrlen, addrbuf, &copied);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+	}
+
+	iov.iov_base = (void*)buf;
+	iov.iov_len  = len;
+
+	result = file_write_msg(file, &iov, 1, flags, addr != NULL ? (const struct sockaddr*)addrbuf : NULL, copied);
+
+	file_put(file);
+
+	return result;
+}
+
+int sys_recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, int* addrlen) {
+	struct file*   file;
+	struct socket* so;
+	struct iovec   iov;
+	char	       addrbuf[SOCKADDR_MAX];
+	int	       userlen = 0;
+	int	       fulllen = 0;
+	int	       error;
+	int	       result;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	if(addr != NULL) {
+		error = copyin(&userlen, addrlen, sizeof(userlen));
+		if(error == 0 && userlen < 0) error = EINVAL;
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+		fulllen = SOCKADDR_MAX;
+	}
+
+	iov.iov_base = buf;
+	iov.iov_len  = len;
+
+	result = file_read_msg(file, &iov, 1, flags, addr != NULL ? (struct sockaddr*)addrbuf : NULL, addr != NULL ? &fulllen : NULL, NULL);
+
+	file_put(file);
+
+	if(result < 0) return result;
+
+	if(addr != NULL) {
+		int n = userlen < fulllen ? userlen : fulllen;
+
+		if(n > 0) {
+			error = copyout(addr, addrbuf, (size_t)n);
+			if(error != 0) return -error;
+		}
+
+		error = copyout(addrlen, &fulllen, sizeof(fulllen));
+		if(error != 0) return -error;
+	}
 
 	return result;
 }

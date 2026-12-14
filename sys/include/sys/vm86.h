@@ -36,22 +36,22 @@
 #define VM86_SCREEN_BITMAP 0x0001
 
 struct vm86_regs {
-	long ebx;
-	long ecx;
-	long edx;
-	long esi;
-	long edi;
-	long ebp;
-	long eax;
-	long __null_ds;
-	long __null_es;
-	long __null_fs;
-	long __null_gs;
-	long orig_eax;
-	long eip;
+	long	       ebx;
+	long	       ecx;
+	long	       edx;
+	long	       esi;
+	long	       edi;
+	long	       ebp;
+	long	       eax;
+	long	       __null_ds;
+	long	       __null_es;
+	long	       __null_fs;
+	long	       __null_gs;
+	long	       orig_eax;
+	long	       eip;
 	unsigned short cs, __csh;
-	long eflags;
-	long esp;
+	long	       eflags;
+	long	       esp;
 	unsigned short ss, __ssh;
 	/* specific to vm86: */
 	unsigned short es, __esh;
@@ -65,22 +65,22 @@ struct revectored_struct {
 };
 
 struct vm86_info_struct {
-	unsigned long force_return_for_pic:1;
-	unsigned long vm86dbg_active:1;
-	unsigned long vm86dbg_TFpendig:1;
-	unsigned long unused:28;
-	unsigned long is_vm86pus:1;
+	unsigned long force_return_for_pic : 1;
+	unsigned long vm86dbg_active : 1;
+	unsigned long vm86dbg_TFpendig : 1;
+	unsigned long unused : 28;
+	unsigned long is_vm86pus : 1;
 	unsigned char vm86dbg_intxxtab[32];
 };
 
 struct vm86_struct {
-	struct vm86_regs regs;
-	unsigned long flags;
-	unsigned long screen_bitmap;
-	unsigned long cpu_type;
+	struct vm86_regs	 regs;
+	unsigned long		 flags;
+	unsigned long		 screen_bitmap;
+	unsigned long		 cpu_type;
 	struct revectored_struct int_revectored;
 	struct revectored_struct int21_revectored;
-	struct vm86_info_struct info;
+	struct vm86_info_struct	 info;
 };
 
 __BEGIN_EXTERN_C__
