@@ -5,8 +5,13 @@
 #include <sys/cdefs.h>
 #include <sys/vm86.h>
 
-#define VBE_BUF_SEG 0x7100
-#define VBE_BUF_LEN 512
+#define VM86_CODE_SEG	0x7000
+#define VM86_CODE_PHYS	(VM86_CODE_SEG << 4)
+#define VM86_STACK_SEG	0x8000
+#define VM86_STACK_ESP	0xfff8
+
+#define VM86_INFO_SEG	0x7100
+#define VM86_MODE_SEG	0x7200
 
 #define VGA_FB 0xa0000
 
@@ -61,8 +66,81 @@ struct vbe_mode_info {
 	unsigned char  reserved[206];
 } __packed;
 
+static int vm86_init(void) {
+	unsigned char* code = (unsigned char*)VM86_CODE_PHYS;
+
+	if(vm86(VM86_PLUS_INSTALL_CHECK, NULL) != 0) return -1;
+
+	code[0] = 0xcd; /* int 0x10 */
+	code[1] = 0x10;
+	code[2] = 0xf4; /* hlt */
+
+	return 0;
+}
+
+static void vm86_write16(unsigned int seg, unsigned int off, unsigned int value) {
+	*(volatile unsigned short*)((((seg & 0xffff) << 4) + (off & 0xffff)) & 0xfffff) = (unsigned short)value;
+}
+
 static int bios10(struct vm86_regs* regs, void* buffer, size_t buflen) {
-	return vm86(0x10, regs, buffer, buflen);
+	struct vm86_struct info;
+	unsigned int	       phys;
+
+	memset(&info, 0, sizeof(info));
+
+	info.regs	  = *regs;
+	info.regs.cs	  = VM86_CODE_SEG;
+	info.regs.eip	  = 0;
+	info.regs.ss	  = VM86_STACK_SEG;
+	info.regs.esp	  = VM86_STACK_ESP;
+	info.cpu_type	  = CPU_386;
+	info.info.is_vm86pus = 1;
+
+	phys = ((unsigned int)regs->es << 4) + ((unsigned int)regs->edi & 0xffff);
+
+	if(buffer != NULL && buflen != 0) memcpy((void*)phys, buffer, buflen);
+
+	for(;;) {
+		unsigned int cs;
+		unsigned int eip;
+		unsigned int flags;
+		unsigned int segoffs;
+		unsigned int sp;
+		unsigned int ss;
+		int	     r;
+
+		r = vm86(VM86_ENTER, &info);
+		if(r < 0) return -1;
+		if(VM86_TYPE(r) == VM86_SIGNAL) break; /* hlt */
+		if(VM86_TYPE(r) != VM86_INTx) return -1;
+
+		ss    = info.regs.ss & 0xffff;
+		sp    = info.regs.esp & 0xffff;
+		flags = info.regs.eflags & 0xffff;
+		cs    = info.regs.cs & 0xffff;
+		eip   = info.regs.eip & 0xffff;
+
+		if(((ss << 4) + 0x10000) > 0x100000) return -1;
+
+		segoffs = *(volatile unsigned int*)(VM86_ARG(r) * 4);
+
+		sp = (sp - 2) & 0xffff;
+		vm86_write16(ss, sp, flags);
+		sp = (sp - 2) & 0xffff;
+		vm86_write16(ss, sp, cs);
+		sp = (sp - 2) & 0xffff;
+		vm86_write16(ss, sp, eip);
+
+		info.regs.esp = (info.regs.esp & 0xffff0000U) | sp;
+		info.regs.cs  = (segoffs >> 16) & 0xffff;
+		info.regs.eip = segoffs & 0xffff;
+	}
+
+	*regs = info.regs;
+
+	if(buffer != NULL && buflen != 0) memcpy(buffer, (void*)phys, buflen);
+
+	return 0;
 }
 
 static int vesa_get_info(struct vesa_info* info, int* present) {
@@ -74,10 +152,10 @@ static int vesa_get_info(struct vesa_info* info, int* present) {
 
 	memset(&regs, 0, sizeof(regs));
 	regs.eax = 0x4f00;
-	regs.es	 = VBE_BUF_SEG;
-	regs.ds	 = VBE_BUF_SEG;
-	regs.fs	 = VBE_BUF_SEG;
-	regs.gs	 = VBE_BUF_SEG;
+	regs.es	 = VM86_INFO_SEG;
+	regs.ds	 = VM86_INFO_SEG;
+	regs.fs	 = VM86_INFO_SEG;
+	regs.gs	 = VM86_INFO_SEG;
 	regs.edi = 0;
 
 	if(bios10(&regs, info, sizeof(*info)) != 0) return -1;
@@ -98,10 +176,10 @@ static int vesa_get_mode_info(int mode, struct vbe_mode_info* info) {
 	memset(&regs, 0, sizeof(regs));
 	regs.eax = 0x4f01;
 	regs.ecx = mode;
-	regs.es	 = VBE_BUF_SEG;
-	regs.ds	 = VBE_BUF_SEG;
-	regs.fs	 = VBE_BUF_SEG;
-	regs.gs	 = VBE_BUF_SEG;
+	regs.es	 = VM86_MODE_SEG;
+	regs.ds	 = VM86_MODE_SEG;
+	regs.fs	 = VM86_MODE_SEG;
+	regs.gs	 = VM86_MODE_SEG;
 	regs.edi = 0;
 
 	if(bios10(&regs, info, sizeof(*info)) != 0) return -1;
@@ -244,6 +322,11 @@ int main(void) {
 	int		     mode	 = -1;
 	int		     graphics	 = 0;
 
+	if(vm86_init() != 0) {
+		printf("v86demo: vm86 unavailable\n");
+		return 1;
+	}
+
 	if(vesa_get_info(&vesa, &vbe_present) == 0) {
 		mode = vesa_find_mode(&vesa, 640, 480, 8, &mode_info);
 
@@ -251,7 +334,7 @@ int main(void) {
 	}
 
 	if(mode < 0 && vbe_present) {
-		/* Some VM86 paths do not return the info block; try the standard mode directly. */
+		/* The BIOS may not have returned a usable mode list; try the standard mode directly. */
 		if(vesa_get_mode_info(0x0101, &mode_info) == 0 && (mode_info.mode_attributes & 0x19) == 0x19 &&
 		   mode_info.x_resolution == 640 && mode_info.y_resolution == 480 && mode_info.number_of_planes == 1 &&
 		   mode_info.memory_model == 4 && mode_info.bits_per_pixel == 8) {
