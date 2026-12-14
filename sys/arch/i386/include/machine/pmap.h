@@ -15,6 +15,7 @@ struct pmap {
 };
 
 pmap_t pmap_kernel(void);
+pmap_t pmap_current(void);
 void   pmap_ref(pmap_t pmap);
 
 void pmap_bootstrap(void);
