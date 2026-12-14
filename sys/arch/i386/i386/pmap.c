@@ -16,6 +16,7 @@
 #define PTE_PRESENT (1U << 0)
 #define PTE_WRITE   (1U << 1)
 #define PTE_USER    (1U << 2)
+#define PTE_PCD	    (1U << 4)
 
 struct page_alloc {
 	struct page_alloc* next;
@@ -80,7 +81,7 @@ static void pmap_free_page(void* page) {
 	}
 }
 
-static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) {
+static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end, unsigned int flags) {
 	unsigned int addr;
 
 	start &= ~PAGE_MASK;
@@ -100,7 +101,7 @@ static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end) 
 
 		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
 
-		pt[pti] = (addr & ~PAGE_MASK) | PTE_PRESENT | PTE_WRITE;
+		pt[pti] = (addr & ~PAGE_MASK) | PTE_PRESENT | PTE_WRITE | flags;
 	}
 
 	return 0;
@@ -133,12 +134,29 @@ void pmap_bootstrap(void) {
 
 	kernel_pmap.pd = kernel_pd;
 
-	if(pmap_map_identity(&kernel_pmap, 0, phys_end) != 0) panic("pmap_bootstrap: no memory");
+	if(pmap_map_identity(&kernel_pmap, 0, phys_end, 0) != 0) panic("pmap_bootstrap: no memory");
 
 	active_pmap = &kernel_pmap;
 
 	write_cr3((unsigned int)kernel_pd);
 	pmap_enable();
+}
+
+int pmap_map_kernel(unsigned int addr, unsigned int size) {
+	unsigned int page;
+	unsigned int end;
+
+	if(size == 0) return 0;
+	if(addr + size < addr) return -1;
+
+	if(pmap_map_identity(&kernel_pmap, addr, addr + size, PTE_PCD) != 0) return -1;
+
+	end = (addr + size + PAGE_MASK) & ~PAGE_MASK;
+	for(page = addr & ~PAGE_MASK; page < end; page += PAGE_SIZE) {
+		invlpg(page);
+	}
+
+	return 0;
 }
 
 pmap_t pmap_create(void) {

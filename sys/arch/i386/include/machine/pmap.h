@@ -25,6 +25,7 @@ void   pmap_destroy(pmap_t pmap);
 
 void pmap_activate(pmap_t pmap);
 
+int  pmap_map_kernel(unsigned int addr, unsigned int size);
 int  pmap_map_user(pmap_t pmap, const void* addr, size_t size);
 void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size);
 int  pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write);
