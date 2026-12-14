@@ -1804,6 +1804,41 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		return 0;
 	}
 
+	if(cmd == FIONREAD) {
+		int value;
+		int handled = 1;
+
+		if(file->socket != NULL) {
+			value = file->socket->ops->size(file->socket);
+		} else if(file->pipe != NULL) {
+			value = pipe_size(file->pipe);
+		} else if(file->is_block || (file->vnode != NULL && file->vnode->type == VNODE_REG)) {
+			off_t size;
+
+			if(file_device_size(file, &size) != 0) {
+				file_put(file);
+				return -ENOTTY;
+			}
+
+			value = size > file->offset ? (int)(size - file->offset) : 0;
+		} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_TTY) {
+			struct tty* tty = ttydev_find(file->dev);
+
+			value = tty != NULL ? tty_fionread(tty) : 0;
+		} else {
+			handled = 0;
+			value	= 0;
+		}
+
+		if(handled) {
+			error = copyout(data, &value, sizeof(value));
+
+			file_put(file);
+
+			return -error;
+		}
+	}
+
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		file_put(file);
 		return -ENOTTY;
