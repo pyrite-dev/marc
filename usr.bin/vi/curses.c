@@ -24,6 +24,7 @@
 #define _ALL_SOURCE
 #endif
 #include <termios.h>
+#include <sys/ioctl.h>
 #ifdef AIX
 #undef _XOPEN_SOURCE
 #undef _ALL_SOURCE
