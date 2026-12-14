@@ -255,11 +255,11 @@ int vm86_trap(unsigned int vector, struct iregs* iregs) {
 			unsigned int ss	     = iregs->ss & 0xffff;
 			unsigned int sp	     = iregs->usp & 0xffff;
 
-			sp = (sp - 2) & 0xffff;
+			sp					    = (sp - 2) & 0xffff;
 			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->eflags;
-			sp = (sp - 2) & 0xffff;
+			sp					    = (sp - 2) & 0xffff;
 			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->cs;
-			sp = (sp - 2) & 0xffff;
+			sp					    = (sp - 2) & 0xffff;
 			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->eip;
 
 			iregs->usp = sp;
@@ -374,7 +374,7 @@ int sys_vm86(struct iregs* iregs, unsigned long cmd, unsigned long arg) {
 	return -EIO;
 }
 
-#define VM86_KERNEL_CODE_SEG 0x7000
+#define VM86_KERNEL_CODE_SEG  0x7000
 #define VM86_KERNEL_STACK_SEG 0x8000
 
 int vm86_bios_int(int vector, struct vm86_bios_regs* regs) {
@@ -413,13 +413,13 @@ int vm86_bios_int(int vector, struct vm86_bios_regs* regs) {
 	vm86_ctx.ss	= VM86_KERNEL_STACK_SEG;
 
 	p    = stub;
-	*p++ = 0x60;				/* pusha */
+	*p++ = 0x60;				 /* pusha */
 	p    = vm86_emit_seg(p, 0xd8, regs->ds); /* ds */
 	p    = vm86_emit_seg(p, 0xc0, regs->es); /* es */
 	p    = vm86_emit_seg(p, 0xe0, regs->ds); /* fs */
 	p    = vm86_emit_seg(p, 0xe8, regs->ds); /* gs */
-	*p++ = 0x61;				/* popa */
-	*p++ = 0xea;				/* jmp far imm16:imm16 */
+	*p++ = 0x61;				 /* popa */
+	*p++ = 0xea;				 /* jmp far imm16:imm16 */
 	*p++ = 0;
 	*p++ = 0;
 	*p++ = VM86_KERNEL_CODE_SEG & 0xff;

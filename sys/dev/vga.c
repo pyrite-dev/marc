@@ -184,7 +184,7 @@ static int vga_attach(struct device* parent, struct device* self, struct device_
 
 	vt100_init(&softc->vt, softc->buffer, VGA_WIDTH, VGA_HEIGHT);
 
-	cursor	   = vga_get_cursor();
+	cursor	    = vga_get_cursor();
 	softc->vt.x = cursor % VGA_WIDTH;
 	softc->vt.y = cursor / VGA_WIDTH;
 

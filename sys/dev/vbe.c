@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/io.h>
 #include <sys/vm86.h>
+#include <machine/pmap.h>
 
 #include "fb.h"
 
@@ -69,6 +70,8 @@ struct vbe_softc {
 	unsigned int win_size; /* bytes */
 	unsigned int win_gran; /* bytes */
 	int	     cur_bank;
+	unsigned int lfb_base; /* 0 = banked window */
+	unsigned int fb_size;
 };
 
 static int vbe_bios(unsigned int eax, unsigned int ebx, unsigned int ecx, unsigned int edx, unsigned short seg) {
@@ -118,11 +121,14 @@ static int vbe_mode_usable(const struct vbe_mode_info* info, int width, int heig
 	if(info->x_resolution != width || info->y_resolution != height) return 0;
 	if(info->bits_per_pixel != bpp) return 0;
 	if(info->number_of_planes != 1) return 0;
-	if(bpp == 8 && info->memory_model != 4) return 0;   /* packed pixel */
-	if(bpp >= 16 && info->memory_model != 6) return 0;  /* direct color */
-	if((info->win_a_attributes & 0x07) != 0x07) return 0; /* exists, readable, writable */
-	if(info->win_size == 0 || info->win_granularity == 0) return 0;
-	if(info->win_a_segment == 0) return 0;
+	if(bpp == 8 && info->memory_model != 4) return 0;  /* packed pixel */
+	if(bpp >= 16 && info->memory_model != 6) return 0; /* direct color */
+	if((info->mode_attributes & 0x80) == 0 || info->phys_base_ptr == 0) {
+		/* no linear framebuffer: banked window must work */
+		if((info->win_a_attributes & 0x07) != 0x07) return 0; /* exists, readable, writable */
+		if(info->win_size == 0 || info->win_granularity == 0) return 0;
+		if(info->win_a_segment == 0) return 0;
+	}
 	if(info->bytes_per_scanline < width * (bpp / 8)) return 0;
 
 	return 1;
@@ -138,6 +144,13 @@ static int vbe_set_bank(struct vbe_softc* softc, int bank) {
 
 static int vbe_write(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len) {
 	struct vbe_softc* softc = fb->softc;
+
+	if(softc->lfb_base != 0) {
+		if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
+
+		memcpy((void*)(softc->lfb_base + offset), data, len);
+		return 0;
+	}
 
 	while(len > 0) {
 		unsigned int win_off = offset % softc->win_size;
@@ -199,31 +212,50 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	}
 
 	if(mode < 0) return -1;
-	if(vbe_bios(0x4f02, (unsigned int)mode, 0, 0, 0) != 0) return -1;
 
-	self->softc = softc = malloc(sizeof(*softc));
-	if(softc == NULL) return -1;
+	{
+		unsigned int fb_size = (unsigned int)info.bytes_per_scanline * (unsigned int)info.y_resolution;
+		int	     use_lfb = vbe.version >= 0x0200 && (info.mode_attributes & 0x80) != 0 && info.phys_base_ptr != 0;
 
-	memset(softc, 0, sizeof(*softc));
+		if(use_lfb && pmap_map_kernel(info.phys_base_ptr, fb_size) != 0) use_lfb = 0;
+		if(!use_lfb && ((info.win_a_attributes & 0x07) != 0x07 || info.win_size == 0 || info.win_a_segment == 0))
+			return -1;
+		if(vbe_bios(0x4f02, (unsigned int)mode | (use_lfb ? 0x4000 : 0), 0, 0, 0) != 0) {
+			if(!use_lfb) return -1;
 
-	softc->transport.width		  = info.x_resolution;
-	softc->transport.height		  = info.y_resolution;
-	softc->transport.pitch		  = info.bytes_per_scanline;
-	softc->transport.bpp		  = info.bits_per_pixel;
-	softc->transport.red_mask_size	  = info.red_mask_size;
-	softc->transport.red_mask_pos	  = info.red_mask_pos;
-	softc->transport.green_mask_size  = info.green_mask_size;
-	softc->transport.green_mask_pos	  = info.green_mask_pos;
-	softc->transport.blue_mask_size	  = info.blue_mask_size;
-	softc->transport.blue_mask_pos	  = info.blue_mask_pos;
-	softc->transport.write		  = vbe_write;
-	softc->transport.set_palette	  = vbe_set_palette;
-	softc->win_base			  = (unsigned int)info.win_a_segment << 4;
-	softc->win_size			  = (unsigned int)info.win_size * 1024;
-	softc->win_gran			  = (unsigned int)info.win_granularity * 1024;
-	softc->cur_bank			  = -1;
+			if((info.win_a_attributes & 0x07) != 0x07 || info.win_size == 0 || info.win_a_segment == 0) return -1;
+			if(vbe_bios(0x4f02, (unsigned int)mode, 0, 0, 0) != 0) return -1;
 
-	snprintf(self->desc, sizeof(self->desc), "%dx%dx%d", softc->transport.width, softc->transport.height, softc->transport.bpp);
+			use_lfb = 0;
+		}
+
+		self->softc = softc = malloc(sizeof(*softc));
+		if(softc == NULL) return -1;
+
+		memset(softc, 0, sizeof(*softc));
+		softc->lfb_base = use_lfb ? info.phys_base_ptr : 0;
+		softc->fb_size	= fb_size;
+	}
+
+	softc->transport.width		 = info.x_resolution;
+	softc->transport.height		 = info.y_resolution;
+	softc->transport.pitch		 = info.bytes_per_scanline;
+	softc->transport.bpp		 = info.bits_per_pixel;
+	softc->transport.red_mask_size	 = info.red_mask_size;
+	softc->transport.red_mask_pos	 = info.red_mask_pos;
+	softc->transport.green_mask_size = info.green_mask_size;
+	softc->transport.green_mask_pos	 = info.green_mask_pos;
+	softc->transport.blue_mask_size	 = info.blue_mask_size;
+	softc->transport.blue_mask_pos	 = info.blue_mask_pos;
+	softc->transport.write		 = vbe_write;
+	softc->transport.set_palette	 = vbe_set_palette;
+	softc->win_base			 = (unsigned int)info.win_a_segment << 4;
+	softc->win_size			 = (unsigned int)info.win_size * 1024;
+	softc->win_gran			 = (unsigned int)info.win_granularity * 1024;
+	softc->cur_bank			 = -1;
+
+	snprintf(self->desc, sizeof(self->desc), "%dx%dx%d%s", softc->transport.width, softc->transport.height, softc->transport.bpp,
+		 softc->lfb_base != 0 ? " LFB" : " banked");
 
 	return 0;
 }
