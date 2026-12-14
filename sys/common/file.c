@@ -3,6 +3,7 @@
 #include <sys/buf.h>
 #include <sys/cdev.h>
 #include <sys/pipe.h>
+#include <sys/socket.h>
 #include <sys/select.h>
 #include <sys/tty.h>
 #include <sys/ttydev.h>
@@ -38,6 +39,8 @@ struct file {
 	char* path;
 
 	pipe_t* pipe;
+
+	struct socket* socket;
 
 	off_t	      cache_blkno;
 	int	      cache_valid;
@@ -160,6 +163,12 @@ static void file_release(struct file* file) {
 
 	if(file->pipe != NULL) {
 		pipe_detach(file->pipe, (file->flags & 3) == O_RDONLY);
+		free(file);
+		return;
+	}
+
+	if(file->socket != NULL) {
+		socket_close(file->socket);
 		free(file);
 		return;
 	}
@@ -667,7 +676,9 @@ int file_poll(int fd, int events, int* ready) {
 
 	if(file == NULL) return EBADF;
 
-	if(file->pipe != NULL) {
+	if(file->socket != NULL) {
+		*ready = file->socket->ops->poll(file->socket, events);
+	} else if(file->pipe != NULL) {
 		*ready = pipe_poll(file->pipe, (file->flags & 3) == O_RDONLY, events);
 	} else if(file->vnode != NULL && (file->vnode->type == VNODE_REG || file->vnode->type == VNODE_DIR)) {
 		*ready = events;
@@ -692,7 +703,9 @@ struct selinfo* file_selinfo(int fd, int write) {
 
 	if(file == NULL) return NULL;
 
-	if(file->pipe != NULL) {
+	if(file->socket != NULL) {
+		si = file->socket->ops->selinfo(file->socket, write);
+	} else if(file->pipe != NULL) {
 		si = pipe_selinfo(file->pipe, write);
 	} else if(!file->is_block && DEVICE_MAJOR(file->dev) == CDEV_MAJOR_TTY) {
 		struct tty* tty = ttydev_find(file->dev);
@@ -719,6 +732,24 @@ static int file_read(struct file* file, struct iovec* iov, int iovcnt) {
 	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
 
 	if(total == 0) return 0;
+
+	if(file->socket != NULL) {
+		struct uio uio;
+		int	   error;
+
+		error = uio_init(&uio, iov, iovcnt, 0, UIO_READ, UIO_USERSPACE);
+		if(error != 0) {
+			return -error;
+		}
+
+		error = file->socket->ops->recv(file->socket, &uio, (file->flags & O_NONBLOCK) != 0);
+
+		result = (int)(total - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		return result;
+	}
 
 	if(file->pipe != NULL) {
 		struct uio uio;
@@ -834,6 +865,24 @@ static int file_write(struct file* file, struct iovec* iov, int iovcnt) {
 	for(i = 0; i < iovcnt; i++) total += iov[i].iov_len;
 
 	if(total == 0) return 0;
+
+	if(file->socket != NULL) {
+		struct uio uio;
+		int	   error;
+
+		error = uio_init(&uio, iov, iovcnt, 0, UIO_WRITE, UIO_USERSPACE);
+		if(error != 0) {
+			return -error;
+		}
+
+		error = file->socket->ops->send(file->socket, &uio, (file->flags & O_NONBLOCK) != 0);
+
+		result = (int)(total - uio.uio_resid);
+
+		if(result == 0 && error != 0) result = -error;
+
+		return result;
+	}
 
 	if(file->pipe != NULL) {
 		struct uio uio;
@@ -1073,6 +1122,336 @@ int sys_writev(int fd, const struct iovec* uiov, int iovcnt) {
 	return result;
 }
 
+
+static struct file* file_alloc_socket(struct socket* so) {
+	struct file* file = malloc(sizeof(*file));
+
+	if(file == NULL) return NULL;
+
+	memset(file, 0, sizeof(*file));
+
+	file->flags  = O_RDWR;
+	file->ref    = 1;
+	file->socket = so;
+
+	return file;
+}
+
+static int file_socket_fd(struct socket* so) {
+	struct file* file = file_alloc_socket(so);
+	int	     fd;
+
+	if(file == NULL) {
+		socket_close(so);
+		return -ENOMEM;
+	}
+
+	fd = file_fdalloc(file);
+	if(fd < 0) {
+		file->ref = 0;
+		file_release(file);
+		return fd;
+	}
+
+	return fd;
+}
+
+static struct socket* file_get_socket(int fd, struct file** filep, int* error) {
+	struct file* file = file_get(fd);
+
+	*filep = file;
+
+	if(file == NULL) {
+		*error = EBADF;
+		return NULL;
+	}
+
+	if(file->socket == NULL) {
+		file_put(file);
+		*filep = NULL;
+		*error = ENOTSOCK;
+		return NULL;
+	}
+
+	*error = 0;
+
+	return file->socket;
+}
+
+#define SOCKADDR_MAX 128
+
+static int file_copy_sockaddr(const struct sockaddr* addr, int len, char* buf, int* copied) {
+	int n = len;
+	int error;
+
+	if(len < 0) return EINVAL;
+	if(n > SOCKADDR_MAX) n = SOCKADDR_MAX;
+
+	memset(buf, 0, SOCKADDR_MAX);
+
+	error = copyin(buf, addr, (size_t)n);
+	if(error != 0) return error;
+
+	*copied = n;
+
+	return 0;
+}
+
+int sys_socket(int domain, int type, int protocol) {
+	struct socket* so;
+	int	       error = socket_create(domain, type, protocol, &so);
+
+	if(error != 0) return -error;
+
+	return file_socket_fd(so);
+}
+
+int sys_bind(int fd, const struct sockaddr* addr, int len) {
+	struct file*   file;
+	struct socket* so;
+	char	       buf[SOCKADDR_MAX];
+	int	       copied;
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = file_copy_sockaddr(addr, len, buf, &copied);
+	if(error == 0) error = so->ops->bind(so, (const struct sockaddr*)buf, copied);
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_listen(int fd, int backlog) {
+	struct file*   file;
+	struct socket* so;
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = so->ops->listen(so, backlog);
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_connect(int fd, const struct sockaddr* addr, int len) {
+	struct file*   file;
+	struct socket* so;
+	char	       buf[SOCKADDR_MAX];
+	int	       copied;
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = file_copy_sockaddr(addr, len, buf, &copied);
+	if(error == 0) error = so->ops->connect(so, (const struct sockaddr*)buf, copied);
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_accept(int fd, struct sockaddr* addr, int* len) {
+	struct file*   file;
+	struct socket* so;
+	struct socket* newso;
+	char	       buf[SOCKADDR_MAX];
+	int	       userlen = 0;
+	int	       error;
+	int	       newfd;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	if(addr != NULL) {
+		if(len == NULL) {
+			file_put(file);
+			return -EINVAL;
+		}
+
+		error = copyin(&userlen, len, sizeof(userlen));
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+
+		if(userlen < 0) {
+			file_put(file);
+			return -EINVAL;
+		}
+	}
+
+	error = so->ops->accept(so, &newso, (file->flags & O_NONBLOCK) != 0);
+
+	file_put(file);
+
+	if(error != 0) return -error;
+
+	newfd = file_socket_fd(newso);
+	if(newfd < 0) return newfd;
+
+	if(addr != NULL) {
+		int fulllen = SOCKADDR_MAX;
+		int n;
+
+		if(newso->ops->sockname(newso, (struct sockaddr*)buf, &fulllen, 1) == 0) {
+			n = userlen < fulllen ? userlen : fulllen;
+			(void)copyout(addr, buf, (size_t)n);
+			(void)copyout(len, &fulllen, sizeof(fulllen));
+		}
+	}
+
+	return newfd;
+}
+
+int sys_socketpair(int domain, int type, int protocol, int* sv) {
+	struct socket* so1;
+	struct socket* so2;
+	int	       fds[2];
+	int	       error;
+
+	error = socket_create(domain, type, protocol, &so1);
+	if(error != 0) return -error;
+
+	error = socket_create(domain, type, protocol, &so2);
+	if(error != 0) {
+		socket_close(so1);
+		return -error;
+	}
+
+	error = so1->ops->socketpair(so1, so2);
+	if(error != 0) {
+		socket_close(so1);
+		socket_close(so2);
+		return -error;
+	}
+
+	fds[0] = file_socket_fd(so1);
+	if(fds[0] < 0) {
+		socket_close(so2);
+		return fds[0];
+	}
+
+	fds[1] = file_socket_fd(so2);
+	if(fds[1] < 0) {
+		sys_close(fds[0]);
+		return fds[1];
+	}
+
+	error = copyout(sv, fds, sizeof(fds));
+	if(error != 0) {
+		sys_close(fds[0]);
+		sys_close(fds[1]);
+		return -error;
+	}
+
+	return 0;
+}
+
+int sys_shutdown(int fd, int how) {
+	struct file*   file;
+	struct socket* so;
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = so->ops->shutdown(so, how);
+
+	file_put(file);
+
+	return -error;
+}
+
+static int sys_sockname(int fd, struct sockaddr* addr, int* len, int peer) {
+	struct file*   file;
+	struct socket* so;
+	char	       buf[SOCKADDR_MAX];
+	int	       userlen;
+	int	       fulllen = SOCKADDR_MAX;
+	int	       error;
+	int	       n;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = copyin(&userlen, len, sizeof(userlen));
+	if(error == 0 && userlen < 0) error = EINVAL;
+	if(error == 0) error = so->ops->sockname(so, (struct sockaddr*)buf, &fulllen, peer);
+
+	file_put(file);
+
+	if(error != 0) return -error;
+
+	n = userlen < fulllen ? userlen : fulllen;
+
+	error = copyout(addr, buf, (size_t)n);
+	if(error != 0) return -error;
+
+	error = copyout(len, &fulllen, sizeof(fulllen));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_getsockname(int fd, struct sockaddr* addr, int* len) {
+	return sys_sockname(fd, addr, len, 0);
+}
+
+int sys_getpeername(int fd, struct sockaddr* addr, int* len) {
+	return sys_sockname(fd, addr, len, 1);
+}
+
+int sys_send(int fd, const void* buf, size_t len, int flags) {
+	struct file*   file;
+	struct socket* so;
+	struct iovec   iov;
+	int	       error;
+	int	       result;
+
+	if(flags != 0) return -EOPNOTSUPP;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	iov.iov_base = (void*)buf;
+	iov.iov_len  = len;
+
+	result = file_write(file, &iov, 1);
+
+	file_put(file);
+
+	return result;
+}
+
+int sys_recv(int fd, void* buf, size_t len, int flags) {
+	struct file*   file;
+	struct socket* so;
+	struct iovec   iov;
+	int	       error;
+	int	       result;
+
+	if(flags != 0) return -EOPNOTSUPP;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	iov.iov_base = buf;
+	iov.iov_len  = len;
+
+	result = file_read(file, &iov, 1);
+
+	file_put(file);
+
+	return result;
+}
+
 static int file_device_size(struct file* file, off_t* size) {
 	if(file->vnode != NULL && file->vnode->type == VNODE_REG) {
 		if(file->vnode->ops == NULL || file->vnode->ops->size == NULL) return ENOTTY;
@@ -1112,6 +1491,11 @@ int sys_lseek(int fd, off_t offset, int whence) {
 	off_t	     new_offset;
 
 	if(file == NULL) return -EBADF;
+
+	if(file->socket != NULL) {
+		file_put(file);
+		return -ESPIPE;
+	}
 
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		/* a directory offset is an entry index */
@@ -1221,7 +1605,7 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		return -ENOTTY;
 	}
 
-	if(file->pipe != NULL) {
+	if(file->pipe != NULL || file->socket != NULL) {
 		file_put(file);
 		return -ENOTTY;
 	}
@@ -1464,6 +1848,12 @@ int sys_fstat(int fd, struct stat* buf) {
 
 	if(file->vnode != NULL) {
 		error = vnode_stat(file->vnode, &stat);
+	} else if(file->socket != NULL) {
+		stat.st_mode  = S_IFSOCK | 0600;
+		stat.st_nlink = 1;
+		stat.st_size  = file->socket->ops->size(file->socket);
+
+		error = 0;
 	} else if(file->pipe != NULL) {
 		stat.st_mode  = S_IFIFO | 0600;
 		stat.st_nlink = 1;
@@ -1501,6 +1891,8 @@ int sys_unlink(const char* path) {
 
 	error = copyinstr(name, path, sizeof(name), NULL);
 	if(error != 0) return -error;
+
+	if(socket_unlink_path(name) == 0) return 0;
 
 	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
 	if(error != 0) return -error;
@@ -1937,6 +2329,10 @@ static int canon_global(const char* name, char* out, size_t out_size) {
 	strcpy(out, root);
 	strcat(out, rel);
 	return 0;
+}
+
+int file_canon_path(const char* path, char* out, size_t out_size) {
+	return canon_global(path, out, out_size);
 }
 
 static int path_canonicalize(const char* path, char* out, size_t out_size) {

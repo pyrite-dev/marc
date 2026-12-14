@@ -12,6 +12,7 @@ struct proc;
 struct vnode;
 struct selinfo;
 struct iovec;
+struct sockaddr;
 
 __BEGIN_EXTERN_C__
 
@@ -40,6 +41,18 @@ int sys_ftruncate(int fd, off_t length);
 int sys_stat(const char* path, struct stat* buf);
 int sys_fstat(int fd, struct stat* buf);
 int sys_pipe(int* fds);
+int file_canon_path(const char* path, char* out, size_t out_size);
+int sys_socket(int domain, int type, int protocol);
+int sys_bind(int fd, const struct sockaddr* addr, int len);
+int sys_listen(int fd, int backlog);
+int sys_accept(int fd, struct sockaddr* addr, int* len);
+int sys_connect(int fd, const struct sockaddr* addr, int len);
+int sys_socketpair(int domain, int type, int protocol, int* sv);
+int sys_shutdown(int fd, int how);
+int sys_getsockname(int fd, struct sockaddr* addr, int* len);
+int sys_getpeername(int fd, struct sockaddr* addr, int* len);
+int sys_send(int fd, const void* buf, size_t len, int flags);
+int sys_recv(int fd, void* buf, size_t len, int flags);
 int sys_chdir(const char* path);
 int sys_getcwd(char* buf, size_t size);
 int sys_access(const char* path, int mode);
