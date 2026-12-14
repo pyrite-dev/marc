@@ -34,10 +34,26 @@ static void vt100_clear_cells(struct vt100* vt, int x0, int y0, int x1, int y1) 
 	}
 }
 
+static void vt100_note_scroll(struct vt100* vt, int top, int bottom, int delta) {
+	if(vt->scroll_pending == 0) {
+		vt->scroll_pending	  = 1;
+		vt->scroll_delta	  = delta;
+		vt->scroll_pending_top	  = top;
+		vt->scroll_pending_bottom = bottom;
+	} else if(vt->scroll_pending > 0 && vt->scroll_pending_top == top && vt->scroll_pending_bottom == bottom &&
+		  ((vt->scroll_delta > 0) == (delta > 0))) {
+		vt->scroll_delta += delta;
+	} else {
+		vt->scroll_pending = -1;
+	}
+}
+
 static void vt100_scroll_up(struct vt100* vt, int top, int bottom, int n) {
 	int rows = bottom - top + 1;
 
 	if(n > rows) n = rows;
+
+	vt100_note_scroll(vt, top, bottom, n);
 
 	memmove(&vt->cells[top * vt->cols], &vt->cells[(top + n) * vt->cols],
 		(size_t)(rows - n) * (size_t)vt->cols * sizeof(unsigned short));
@@ -51,6 +67,8 @@ static void vt100_scroll_down(struct vt100* vt, int top, int bottom, int n) {
 	int rows = bottom - top + 1;
 
 	if(n > rows) n = rows;
+
+	vt100_note_scroll(vt, top, bottom, -n);
 
 	memmove(&vt->cells[(top + n) * vt->cols], &vt->cells[top * vt->cols],
 		(size_t)(rows - n) * (size_t)vt->cols * sizeof(unsigned short));

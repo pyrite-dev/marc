@@ -16,6 +16,9 @@ struct fb_transport {
 	unsigned char blue_mask_size;
 	unsigned char blue_mask_pos;
 
+	const unsigned char (*palette)[3];
+	unsigned int		palette_size;
+
 	int (*write)(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len);
 	int (*set_palette)(struct device* fb, int index, int r, int g, int b);
 };

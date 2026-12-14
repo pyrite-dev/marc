@@ -19,6 +19,10 @@ struct vt100 {
 
 	int scroll_top;
 	int scroll_bottom;
+	int scroll_pending;
+	int scroll_delta;
+	int scroll_pending_top;
+	int scroll_pending_bottom;
 
 	int	      save_x;
 	int	      save_y;
