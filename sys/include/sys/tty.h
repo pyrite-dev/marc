@@ -97,6 +97,7 @@ int tty_read(struct tty* tty, struct uio* uio, int flags);
 int tty_write(struct tty* tty, struct uio* uio, int flags);
 
 int tty_poll(struct tty* tty, int events);
+int tty_fionread(struct tty* tty);
 
 int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags);
 

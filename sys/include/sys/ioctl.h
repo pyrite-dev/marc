@@ -53,6 +53,7 @@
 #define FIOCLEX	 _IO('f', 1)
 #define FIONCLEX _IO('f', 2)
 #define FIONBIO	 _IOW('f', 3, int)
+#define FIONREAD _IOR('f', 4, int)
 
 #include <sys/termios.h>
 #include <sys/types.h>
