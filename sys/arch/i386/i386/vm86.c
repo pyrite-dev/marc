@@ -57,7 +57,28 @@ static unsigned int vm86_seg_gs;
 
 static volatile int vm86_active;
 
+struct vm86_kernel_save {
+	unsigned int ebx;
+	unsigned int esi;
+	unsigned int edi;
+	unsigned int ebp;
+	unsigned int esp;
+	unsigned int eip;
+	unsigned int eflags;
+};
+
+struct vm86_kernel_save vm86_kernel_save;
+
+static int		      vm86_kernel;
+static int		      vm86_kernel_retval;
+static struct vm86_bios_regs* vm86_kernel_regs;
+static pmap_t		      vm86_kernel_pmap;
+static pmap_t		      vm86_kernel_old_pmap;
+static unsigned char	      vm86_kernel_stack[1024];
+
 void _vm86_enter(struct vm86_context* ctx);
+int  _vm86_kernel_enter(struct vm86_context* ctx);
+void _vm86_kernel_return(void);
 
 static unsigned char* vm86_emit_seg(unsigned char* p, unsigned char op, unsigned int value) {
 	*p++ = 0xb8; /* mov ax, imm16 */
@@ -75,6 +96,41 @@ static void vm86_finish(struct iregs* iregs, int retval) {
 
 	/* Leave VM86 mode before touching user memory. */
 	vm86_active = 0;
+
+	if(vm86_kernel) {
+		vm86_kernel = 0;
+		if(retval == VM86_UNKNOWN) vm86_kernel_retval = -EIO;
+
+		i386_vm86_iomap(0);
+		sched_preempt_enable();
+
+		if(vm86_kernel_regs != NULL) {
+			vm86_kernel_regs->eax = iregs->eax;
+			vm86_kernel_regs->ebx = iregs->ebx;
+			vm86_kernel_regs->ecx = iregs->ecx;
+			vm86_kernel_regs->edx = iregs->edx;
+			vm86_kernel_regs->esi = iregs->esi;
+			vm86_kernel_regs->edi = iregs->edi;
+			vm86_kernel_regs->ebp = iregs->ebp;
+		}
+
+		pmap_activate(vm86_kernel_old_pmap);
+
+		/* land in _vm86_kernel_return so it restores the caller */
+		memset(iregs, 0, sizeof(*iregs));
+		iregs->eip    = (reg_t)_vm86_kernel_return;
+		iregs->cs     = I386_SEG_KCODE;
+		iregs->eflags = 0x202;
+		iregs->esp    = (reg_t)(vm86_kernel_stack + sizeof(vm86_kernel_stack));
+		iregs->usp    = iregs->esp;
+		iregs->ss     = I386_SEG_KDATA;
+		iregs->eax    = (reg_t)vm86_kernel_retval;
+		iregs->ds     = I386_SEG_KDATA;
+		iregs->es     = I386_SEG_KDATA;
+
+		__asm__ __volatile__("pushl $0x23\n\tpopl %%fs\n\tpushl $0x23\n\tpopl %%gs" ::: "memory");
+		return;
+	}
 
 	i386_vm86_iomap(0);
 	sched_preempt_enable();
@@ -177,6 +233,7 @@ int vm86_trap(unsigned int vector, struct iregs* iregs) {
 	switch(opcode) {
 	case 0xf4: /* hlt: normal completion */
 		iregs->eip = ip;
+		if(vm86_kernel) vm86_kernel_retval = 0;
 		vm86_finish(iregs, VM86_SIGNAL);
 		return 1;
 	case 0xcd:
@@ -192,6 +249,25 @@ int vm86_trap(unsigned int vector, struct iregs* iregs) {
 		n = *(volatile unsigned char*)lin2;
 
 		iregs->eip = (ip + 2) & 0xffff;
+
+		if(vm86_kernel) {
+			unsigned int segoffs = *(volatile unsigned int*)(n * 4);
+			unsigned int ss	     = iregs->ss & 0xffff;
+			unsigned int sp	     = iregs->usp & 0xffff;
+
+			sp = (sp - 2) & 0xffff;
+			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->eflags;
+			sp = (sp - 2) & 0xffff;
+			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->cs;
+			sp = (sp - 2) & 0xffff;
+			*(volatile unsigned short*)((ss << 4) + sp) = (unsigned short)iregs->eip;
+
+			iregs->usp = sp;
+			iregs->cs  = (segoffs >> 16) & 0xffff;
+			iregs->eip = segoffs & 0xffff;
+			return 1;
+		}
+
 		vm86_finish(iregs, VM86_INTx + (int)(n << 8));
 		return 1;
 	}
@@ -296,4 +372,75 @@ int sys_vm86(struct iregs* iregs, unsigned long cmd, unsigned long arg) {
 	vm86_active = 0;
 
 	return -EIO;
+}
+
+#define VM86_KERNEL_CODE_SEG 0x7000
+#define VM86_KERNEL_STACK_SEG 0x8000
+
+int vm86_bios_int(int vector, struct vm86_bios_regs* regs) {
+	unsigned char  stub[32];
+	unsigned char* p;
+	unsigned char* code;
+
+	if(vm86_active) return -EBUSY;
+	if(vector < 0 || vector > 255 || regs == NULL) return -EINVAL;
+
+	if(vm86_kernel_pmap == NULL) {
+		vm86_kernel_pmap = pmap_create();
+		if(vm86_kernel_pmap == NULL) return -ENOMEM;
+
+		if(pmap_map_user(vm86_kernel_pmap, (void*)0, VM86_LOW_TOP) != 0) return -ENOMEM;
+	}
+
+	code	= (unsigned char*)(VM86_KERNEL_CODE_SEG << 4);
+	code[0] = 0xcd; /* int imm8 */
+	code[1] = (unsigned char)vector;
+	code[2] = 0xf4; /* hlt */
+
+	memset(&vm86_ctx, 0, sizeof(vm86_ctx));
+
+	vm86_ctx.eax	= regs->eax;
+	vm86_ctx.ebx	= regs->ebx;
+	vm86_ctx.ecx	= regs->ecx;
+	vm86_ctx.edx	= regs->edx;
+	vm86_ctx.esi	= regs->esi;
+	vm86_ctx.edi	= regs->edi;
+	vm86_ctx.ebp	= regs->ebp;
+	vm86_ctx.eflags = VM86_EFLAGS;
+	vm86_ctx.eip	= 0;
+	vm86_ctx.cs	= VM86_STUB_SEG;
+	vm86_ctx.esp	= 0xfff8;
+	vm86_ctx.ss	= VM86_KERNEL_STACK_SEG;
+
+	p    = stub;
+	*p++ = 0x60;				/* pusha */
+	p    = vm86_emit_seg(p, 0xd8, regs->ds); /* ds */
+	p    = vm86_emit_seg(p, 0xc0, regs->es); /* es */
+	p    = vm86_emit_seg(p, 0xe0, regs->ds); /* fs */
+	p    = vm86_emit_seg(p, 0xe8, regs->ds); /* gs */
+	*p++ = 0x61;				/* popa */
+	*p++ = 0xea;				/* jmp far imm16:imm16 */
+	*p++ = 0;
+	*p++ = 0;
+	*p++ = VM86_KERNEL_CODE_SEG & 0xff;
+	*p++ = (VM86_KERNEL_CODE_SEG >> 8) & 0xff;
+
+	memcpy((void*)VM86_STUB_PHYS, stub, (size_t)(p - stub));
+
+	vm86_seg_ds = regs->ds;
+	vm86_seg_es = regs->es;
+	vm86_seg_fs = regs->ds;
+	vm86_seg_gs = regs->ds;
+
+	vm86_kernel_regs     = regs;
+	vm86_kernel_retval   = -EIO;
+	vm86_kernel_old_pmap = pmap_current();
+	vm86_kernel	     = 1;
+	vm86_active	     = 1;
+
+	pmap_activate(vm86_kernel_pmap);
+	i386_vm86_iomap(1);
+	sched_preempt_disable();
+
+	return _vm86_kernel_enter(&vm86_ctx);
 }

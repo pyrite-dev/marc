@@ -118,6 +118,10 @@ pmap_t pmap_kernel(void) {
 	return &kernel_pmap;
 }
 
+pmap_t pmap_current(void) {
+	return active_pmap;
+}
+
 void pmap_bootstrap(void) {
 	unsigned int phys_end = i386_phys_end;
 

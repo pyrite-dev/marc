@@ -29,4 +29,14 @@ file dev/cd.c		cd
 file dev/md.c		md
 file dev/fd.c		fd
 file dev/vga.c		vga
+file dev/vbe.c		vbe
 file dev/cmos.c		cmos
+file dev/fbcons.c	fbcons
+
+# TODO: add or condition
+!ifdrv vga
+file dev/vt100.c
+!endif
+!ifdrv !vga
+file dev/vt100.c	fbcons
+!endif

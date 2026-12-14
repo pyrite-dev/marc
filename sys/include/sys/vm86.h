@@ -94,6 +94,21 @@ struct iregs;
 
 int sys_vm86(struct iregs* iregs, unsigned long cmd, unsigned long arg);
 int vm86_trap(unsigned int vector, struct iregs* iregs);
+
+/* buffers must live below 1MB */
+struct vm86_bios_regs {
+	unsigned int   eax;
+	unsigned int   ebx;
+	unsigned int   ecx;
+	unsigned int   edx;
+	unsigned int   esi;
+	unsigned int   edi;
+	unsigned int   ebp;
+	unsigned short ds;
+	unsigned short es;
+};
+
+int vm86_bios_int(int vector, struct vm86_bios_regs* regs);
 #endif
 
 #endif

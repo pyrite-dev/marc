@@ -38,3 +38,52 @@ _vm86_enter:
 	iret
 
 .section .note.GNU-stack,"",@progbits
+
+.section .text
+
+.global _vm86_kernel_enter
+_vm86_kernel_enter:
+	movl 4(%esp), %eax
+	movl $vm86_kernel_save, %edx
+	movl %ebx, 0(%edx)
+	movl %esi, 4(%edx)
+	movl %edi, 8(%edx)
+	movl %ebp, 12(%edx)
+	leal 4(%esp), %ecx
+	movl %ecx, 16(%edx)
+	movl (%esp), %ecx
+	movl %ecx, 20(%edx)
+	pushfl
+	popl %ecx
+	movl %ecx, 24(%edx)
+
+	cli
+
+	pushl VM86_SS(%eax)
+	pushl VM86_ESP(%eax)
+	pushl VM86_EFLAGS(%eax)
+	pushl VM86_CS(%eax)
+	pushl VM86_EIP(%eax)
+
+	movl VM86_EBX(%eax), %ebx
+	movl VM86_ECX(%eax), %ecx
+	movl VM86_EDX(%eax), %edx
+	movl VM86_ESI(%eax), %esi
+	movl VM86_EDI(%eax), %edi
+	movl VM86_EBP(%eax), %ebp
+	movl VM86_EAX(%eax), %eax
+
+	iret
+
+.global _vm86_kernel_return
+_vm86_kernel_return:
+	movl $vm86_kernel_save, %edx
+	movl 16(%edx), %esp
+	movl 0(%edx), %ebx
+	movl 4(%edx), %esi
+	movl 8(%edx), %edi
+	movl 12(%edx), %ebp
+	movl 20(%edx), %ecx
+	pushl 24(%edx)
+	popfl
+	jmp *%ecx
