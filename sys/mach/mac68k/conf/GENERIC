@@ -28,6 +28,7 @@ mainbus0	at root
 # Devices are attached by mainbus based on the detected machine model
 via*		at mainbus0 addr ? stride ? irq ? speed ? clock ?
 macfb*		at mainbus0
+fbcons*		at macfb?
 scc*		at mainbus0 addr ? waddr ? irq ? clock ? baud ?
 ncr*		at mainbus0 addr ? waddr ? stride ?
 iwm*		at mainbus0 addr ? stride ?
