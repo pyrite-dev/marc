@@ -87,6 +87,17 @@
 #define SYS_chroot	 80
 #define SYS_hfree	 81
 #define SYS_vm86	 82
+#define SYS_socket	 83
+#define SYS_bind	 84
+#define SYS_listen	 85
+#define SYS_accept	 86
+#define SYS_connect	 87
+#define SYS_socketpair	 88
+#define SYS_shutdown	 89
+#define SYS_getsockname	 90
+#define SYS_getpeername	 91
+#define SYS_send	 92
+#define SYS_recv	 93
 
 #define HALLOC_UNIT 4096
 
