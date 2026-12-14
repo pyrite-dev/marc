@@ -37,7 +37,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		inner.arg2   = args->arg3;
 		inner.arg3   = args->arg4;
 		inner.arg4   = args->arg5;
-		inner.arg5   = 0;
+		inner.arg5   = args->arg6;
+		inner.arg6   = 0;
 
 		return syscall_call(&inner, iregs);
 	}
@@ -225,6 +226,14 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_send((int)args->arg1, (const void*)args->arg2, (size_t)args->arg3, (int)args->arg4);
 	case SYS_recv:
 		return sys_recv((int)args->arg1, (void*)args->arg2, (size_t)args->arg3, (int)args->arg4);
+	case SYS_sendmsg:
+		return sys_sendmsg((int)args->arg1, (const struct msghdr*)args->arg2, (int)args->arg3);
+	case SYS_recvmsg:
+		return sys_recvmsg((int)args->arg1, (struct msghdr*)args->arg2, (int)args->arg3);
+	case SYS_sendto:
+		return sys_sendto((int)args->arg1, (const void*)args->arg2, (size_t)args->arg3, (int)args->arg4, (const struct sockaddr*)args->arg5, (int)args->arg6);
+	case SYS_recvfrom:
+		return sys_recvfrom((int)args->arg1, (void*)args->arg2, (size_t)args->arg3, (int)args->arg4, (struct sockaddr*)args->arg5, (int*)args->arg6);
 #ifdef __i386__
 	case SYS_vm86:
 		return sys_vm86(iregs, (unsigned long)args->arg1, (unsigned long)args->arg2);

@@ -3,6 +3,7 @@
 
 #include <sys/cdefs.h>
 #include <sys/types.h>
+#include <sys/uio.h>
 
 #include <stddef.h>
 
@@ -21,7 +22,16 @@
 
 #define SOMAXCONN 8
 
-typedef unsigned int socklen_t;
+#define MSG_OOB	      0x01
+#define MSG_PEEK      0x02
+#define MSG_DONTROUTE 0x04
+#define MSG_EOR	      0x08
+#define MSG_TRUNC     0x10
+#define MSG_CTRUNC    0x20
+#define MSG_WAITALL   0x40
+#define MSG_DONTWAIT  0x80
+
+typedef unsigned int  socklen_t;
 typedef unsigned char sa_family_t;
 
 struct sockaddr {
@@ -30,8 +40,17 @@ struct sockaddr {
 	char	      sa_data[14];
 };
 
-struct uio;
 struct selinfo;
+
+struct msghdr {
+	void*	      msg_name;
+	socklen_t     msg_namelen;
+	struct iovec* msg_iov;
+	int	      msg_iovlen;
+	void*	      msg_control;
+	socklen_t     msg_controllen;
+	int	      msg_flags;
+};
 struct socket;
 
 __BEGIN_EXTERN_C__
@@ -47,6 +66,10 @@ int	getsockname(int fd, struct sockaddr* addr, socklen_t* len);
 int	getpeername(int fd, struct sockaddr* addr, socklen_t* len);
 ssize_t send(int fd, const void* buf, size_t len, int flags);
 ssize_t recv(int fd, void* buf, size_t len, int flags);
+ssize_t sendto(int fd, const void* buf, size_t len, int flags, const struct sockaddr* addr, socklen_t addrlen);
+ssize_t recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, socklen_t* addrlen);
+ssize_t sendmsg(int fd, const struct msghdr* msg, int flags);
+ssize_t recvmsg(int fd, struct msghdr* msg, int flags);
 
 #ifdef __KERNEL__
 struct sockops {
@@ -56,8 +79,8 @@ struct sockops {
 	int (*accept)(struct socket* so, struct socket** result, int nonblock);
 	int (*connect)(struct socket* so, const struct sockaddr* addr, int len);
 	int (*socketpair)(struct socket* so1, struct socket* so2);
-	int (*send)(struct socket* so, struct uio* uio, int nonblock);
-	int (*recv)(struct socket* so, struct uio* uio, int nonblock);
+	int (*send)(struct socket* so, struct uio* uio, int nonblock, int flags, const struct sockaddr* addr, int addrlen);
+	int (*recv)(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags);
 	int (*shutdown)(struct socket* so, int how);
 	void (*detach)(struct socket* so);
 	int (*poll)(struct socket* so, int events);

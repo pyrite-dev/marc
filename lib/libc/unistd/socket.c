@@ -56,3 +56,19 @@ ssize_t send(int fd, const void* buf, size_t len, int flags) {
 ssize_t recv(int fd, void* buf, size_t len, int flags) {
 	return sockret(_syscall(SYS_recv, fd, (reg_t)buf, (reg_t)len, flags, 0));
 }
+
+ssize_t sendmsg(int fd, const struct msghdr* msg, int flags) {
+	return sockret(_syscall(SYS_sendmsg, fd, (reg_t)msg, flags, 0, 0));
+}
+
+ssize_t recvmsg(int fd, struct msghdr* msg, int flags) {
+	return sockret(_syscall(SYS_recvmsg, fd, (reg_t)msg, flags, 0, 0));
+}
+
+ssize_t sendto(int fd, const void* buf, size_t len, int flags, const struct sockaddr* addr, socklen_t addrlen) {
+	return sockret(_syscall(SYS_sendto, fd, (reg_t)buf, (reg_t)len, flags, (reg_t)addr, (reg_t)addrlen));
+}
+
+ssize_t recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, socklen_t* addrlen) {
+	return sockret(_syscall(SYS_recvfrom, fd, (reg_t)buf, (reg_t)len, flags, (reg_t)addr, (reg_t)addrlen));
+}
