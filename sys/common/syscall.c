@@ -1,6 +1,7 @@
 #include <sys/syscall.h>
 #include <sys/errno.h>
 #include <sys/file.h>
+#include <sys/socket.h>
 #include <sys/select.h>
 #include <sys/interrupt.h>
 #include <sys/proc.h>
@@ -202,6 +203,28 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_writev((int)args->arg1, (const struct iovec*)args->arg2, (int)args->arg3);
 	case SYS_chroot:
 		return sys_chroot((const char*)args->arg1);
+	case SYS_socket:
+		return sys_socket((int)args->arg1, (int)args->arg2, (int)args->arg3);
+	case SYS_bind:
+		return sys_bind((int)args->arg1, (const struct sockaddr*)args->arg2, (int)args->arg3);
+	case SYS_listen:
+		return sys_listen((int)args->arg1, (int)args->arg2);
+	case SYS_accept:
+		return sys_accept((int)args->arg1, (struct sockaddr*)args->arg2, (int*)args->arg3);
+	case SYS_connect:
+		return sys_connect((int)args->arg1, (const struct sockaddr*)args->arg2, (int)args->arg3);
+	case SYS_socketpair:
+		return sys_socketpair((int)args->arg1, (int)args->arg2, (int)args->arg3, (int*)args->arg4);
+	case SYS_shutdown:
+		return sys_shutdown((int)args->arg1, (int)args->arg2);
+	case SYS_getsockname:
+		return sys_getsockname((int)args->arg1, (struct sockaddr*)args->arg2, (int*)args->arg3);
+	case SYS_getpeername:
+		return sys_getpeername((int)args->arg1, (struct sockaddr*)args->arg2, (int*)args->arg3);
+	case SYS_send:
+		return sys_send((int)args->arg1, (const void*)args->arg2, (size_t)args->arg3, (int)args->arg4);
+	case SYS_recv:
+		return sys_recv((int)args->arg1, (void*)args->arg2, (size_t)args->arg3, (int)args->arg4);
 #ifdef __i386__
 	case SYS_vm86:
 		return sys_vm86(iregs, (unsigned long)args->arg1, (unsigned long)args->arg2);

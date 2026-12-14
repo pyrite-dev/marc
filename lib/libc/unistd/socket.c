@@ -1,0 +1,58 @@
+#include <errno.h>
+
+#include <sys/socket.h>
+#include <sys/syscall.h>
+#include <sys/types.h>
+
+static int sockret(int r) {
+	if(r < 0) {
+		errno = -r;
+		return -1;
+	}
+
+	return r;
+}
+
+int socket(int domain, int type, int protocol) {
+	return sockret(_syscall(SYS_socket, domain, type, protocol, 0, 0));
+}
+
+int bind(int fd, const struct sockaddr* addr, socklen_t len) {
+	return sockret(_syscall(SYS_bind, fd, (reg_t)addr, (reg_t)len, 0, 0));
+}
+
+int listen(int fd, int backlog) {
+	return sockret(_syscall(SYS_listen, fd, backlog, 0, 0, 0));
+}
+
+int accept(int fd, struct sockaddr* addr, socklen_t* len) {
+	return sockret(_syscall(SYS_accept, fd, (reg_t)addr, (reg_t)len, 0, 0));
+}
+
+int connect(int fd, const struct sockaddr* addr, socklen_t len) {
+	return sockret(_syscall(SYS_connect, fd, (reg_t)addr, (reg_t)len, 0, 0));
+}
+
+int socketpair(int domain, int type, int protocol, int sv[2]) {
+	return sockret(_syscall(SYS_socketpair, domain, type, protocol, (reg_t)sv, 0));
+}
+
+int shutdown(int fd, int how) {
+	return sockret(_syscall(SYS_shutdown, fd, how, 0, 0, 0));
+}
+
+int getsockname(int fd, struct sockaddr* addr, socklen_t* len) {
+	return sockret(_syscall(SYS_getsockname, fd, (reg_t)addr, (reg_t)len, 0, 0));
+}
+
+int getpeername(int fd, struct sockaddr* addr, socklen_t* len) {
+	return sockret(_syscall(SYS_getpeername, fd, (reg_t)addr, (reg_t)len, 0, 0));
+}
+
+ssize_t send(int fd, const void* buf, size_t len, int flags) {
+	return sockret(_syscall(SYS_send, fd, (reg_t)buf, (reg_t)len, flags, 0));
+}
+
+ssize_t recv(int fd, void* buf, size_t len, int flags) {
+	return sockret(_syscall(SYS_recv, fd, (reg_t)buf, (reg_t)len, flags, 0));
+}
