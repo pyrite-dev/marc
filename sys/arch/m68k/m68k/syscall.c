@@ -7,6 +7,7 @@ void _syscall_args(struct iregs* iregs, struct syscall_args* args) {
 	args->arg3   = iregs->d[3];
 	args->arg4   = iregs->d[4];
 	args->arg5   = iregs->d[5];
+	args->arg6   = iregs->d[6];
 }
 
 void _syscall_return(struct iregs* iregs, reg_t v) {

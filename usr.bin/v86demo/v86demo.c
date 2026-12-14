@@ -5,13 +5,13 @@
 #include <sys/cdefs.h>
 #include <sys/vm86.h>
 
-#define VM86_CODE_SEG	0x7000
-#define VM86_CODE_PHYS	(VM86_CODE_SEG << 4)
-#define VM86_STACK_SEG	0x8000
-#define VM86_STACK_ESP	0xfff8
+#define VM86_CODE_SEG  0x7000
+#define VM86_CODE_PHYS (VM86_CODE_SEG << 4)
+#define VM86_STACK_SEG 0x8000
+#define VM86_STACK_ESP 0xfff8
 
-#define VM86_INFO_SEG	0x7100
-#define VM86_MODE_SEG	0x7200
+#define VM86_INFO_SEG 0x7100
+#define VM86_MODE_SEG 0x7200
 
 #define VGA_FB 0xa0000
 
@@ -84,16 +84,16 @@ static void vm86_write16(unsigned int seg, unsigned int off, unsigned int value)
 
 static int bios10(struct vm86_regs* regs, void* buffer, size_t buflen) {
 	struct vm86_struct info;
-	unsigned int	       phys;
+	unsigned int	   phys;
 
 	memset(&info, 0, sizeof(info));
 
-	info.regs	  = *regs;
-	info.regs.cs	  = VM86_CODE_SEG;
-	info.regs.eip	  = 0;
-	info.regs.ss	  = VM86_STACK_SEG;
-	info.regs.esp	  = VM86_STACK_ESP;
-	info.cpu_type	  = CPU_386;
+	info.regs	     = *regs;
+	info.regs.cs	     = VM86_CODE_SEG;
+	info.regs.eip	     = 0;
+	info.regs.ss	     = VM86_STACK_SEG;
+	info.regs.esp	     = VM86_STACK_ESP;
+	info.cpu_type	     = CPU_386;
 	info.info.is_vm86pus = 1;
 
 	phys = ((unsigned int)regs->es << 4) + ((unsigned int)regs->edi & 0xffff);

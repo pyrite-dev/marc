@@ -12,8 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define UN_BUFSIZE 4096
-#define UN_PATHMAX 108
+#define UN_BUFSIZE	4096
+#define UN_PATHMAX	108
+#define UN_DGRAM_MAX	4096
+#define UN_DGRAM_QMAX	16
+#define UN_DGRAM_QBYTES 16384
 
 enum un_state {
 	UN_UNBOUND,
@@ -23,36 +26,81 @@ enum un_state {
 	UN_CONNECTED
 };
 
-struct unpcb {
-	spinlock_t     lock;
-	waiter_t       rwait;
-	waiter_t       wwait;
-	struct selinfo sel_read;
-	struct selinfo sel_write;
-	int	       state;
-	int	       closed;
-	int	       shut_rd;
-	int	       shut_wr;
-	int	       rd_eof;
-	int	       wr_broken;
-	struct socket* peer;
-	unsigned int   head;
-	unsigned int   tail;
-	unsigned int   count;
-	unsigned char  buf[UN_BUFSIZE];
-	char	       path[UN_PATHMAX];
-	int	       bound;
-	int	       registered;
-	struct socket* reg_next;
-	struct socket* queue;
-	struct socket* next;
-	unsigned int   qlen;
-	unsigned int   backlog;
+struct un_dgram {
+	struct un_dgram* next;
+	int		 len;
+	int		 from_bound;
+	char		 from[UN_PATHMAX];
+	unsigned char	 data[1];
 };
 
-static spinlock_t    un_reg_lock;
+struct unpcb {
+	spinlock_t	 lock;
+	waiter_t	 rwait;
+	waiter_t	 wwait;
+	struct selinfo	 sel_read;
+	struct selinfo	 sel_write;
+	int		 state;
+	int		 closed;
+	int		 shut_rd;
+	int		 shut_wr;
+	int		 rd_eof;
+	int		 wr_broken;
+	struct socket*	 peer;
+	unsigned int	 head;
+	unsigned int	 tail;
+	unsigned int	 count;
+	char		 path[UN_PATHMAX];
+	int		 bound;
+	int		 registered;
+	struct socket*	 reg_next;
+	struct socket*	 queue;
+	struct socket*	 next;
+	unsigned int	 qlen;
+	unsigned int	 backlog;
+	struct un_dgram* dg_head;
+	struct un_dgram* dg_tail;
+	unsigned int	 dg_count;
+	unsigned int	 dg_bytes;
+	unsigned char	 buf[UN_BUFSIZE];
+};
+
+static int un_is_dgram(struct socket* so) {
+	return so->type == SOCK_DGRAM;
+}
+
+static void un_fill_addr(const char* path, int bound, struct sockaddr* addr, int* addrlen) {
+	struct sockaddr_un sun;
+	int		   full;
+	int		   n;
+
+	if(addr == NULL || addrlen == NULL) return;
+
+	memset(&sun, 0, sizeof(sun));
+	sun.sun_family = AF_UNIX;
+	if(bound) strcpy(sun.sun_path, path);
+
+	full	    = sun.sun_path[0] != '\0' ? 2 + (int)strlen(sun.sun_path) + 1 : 2;
+	sun.sun_len = (unsigned char)full;
+
+	n = *addrlen;
+	if(n > full) n = full;
+	if(n > 0) memcpy(addr, &sun, (size_t)n);
+	*addrlen = full;
+}
+
+static void un_free_dgrams(struct un_dgram* dg) {
+	while(dg != NULL) {
+		struct un_dgram* next = dg->next;
+
+		free(dg);
+		dg = next;
+	}
+}
+
+static spinlock_t     un_reg_lock;
 static struct socket* un_registry;
-static spinlock_t    sock_ref_lock;
+static spinlock_t     sock_ref_lock;
 
 static struct unpcb* un_of(struct socket* so) {
 	return (struct unpcb*)so->data;
@@ -86,13 +134,13 @@ void socket_close(struct socket* so) {
 static int un_attach(struct socket* so, int type, int protocol) {
 	struct unpcb* un;
 
-	if(type != SOCK_STREAM) return ESOCKTNOSUPPORT;
+	if(type != SOCK_STREAM && type != SOCK_DGRAM) return ESOCKTNOSUPPORT;
 	if(protocol != 0) return EPROTONOSUPPORT;
 
-	un = malloc(sizeof(*un));
+	un = malloc(type == SOCK_DGRAM ? sizeof(*un) - UN_BUFSIZE : sizeof(*un));
 	if(un == NULL) return ENOMEM;
 
-	memset(un, 0, sizeof(*un));
+	memset(un, 0, type == SOCK_DGRAM ? sizeof(*un) - UN_BUFSIZE : sizeof(*un));
 	spinlock_init(&un->lock);
 	waiter_init(&un->rwait);
 	waiter_init(&un->wwait);
@@ -158,8 +206,8 @@ static int un_bind(struct socket* so, const struct sockaddr* addr, int len) {
 		return EADDRINUSE;
 	}
 
-	un->reg_next  = un_registry;
-	un_registry   = so;
+	un->reg_next   = un_registry;
+	un_registry    = so;
 	un->registered = 1;
 
 	spinlock_unlock(&un_reg_lock);
@@ -169,14 +217,14 @@ static int un_bind(struct socket* so, const struct sockaddr* addr, int len) {
 }
 
 static void un_unregister(struct socket* so) {
-	struct unpcb*   un = un_of(so);
+	struct unpcb*	un = un_of(so);
 	struct socket** pp;
 	intr_flags_t	flags = spinlock_lock_irqsave(&un_reg_lock);
 
 	for(pp = &un_registry; *pp != NULL; pp = &un_of(*pp)->reg_next) {
 		if(*pp == so) {
-			*pp	      = un->reg_next;
-			un->reg_next  = NULL;
+			*pp	       = un->reg_next;
+			un->reg_next   = NULL;
 			un->registered = 0;
 			break;
 		}
@@ -207,10 +255,29 @@ int socket_unlink_path(const char* path) {
 	return 0;
 }
 
+static struct socket* un_lookup(const char* path) {
+	struct socket* p;
+	intr_flags_t   flags = spinlock_lock_irqsave(&un_reg_lock);
+
+	for(p = un_registry; p != NULL; p = un_of(p)->reg_next) {
+		if(strcmp(un_of(p)->path, path) == 0) break;
+	}
+
+	if(p != NULL) socket_ref(p);
+
+	spinlock_unlock_irqrestore(&un_reg_lock, flags);
+
+	return p;
+}
+
 static int un_listen(struct socket* so, int backlog) {
-	struct unpcb* un    = un_of(so);
-	intr_flags_t  flags = spinlock_lock_irqsave(&un->lock);
+	struct unpcb* un = un_of(so);
+	intr_flags_t  flags;
 	int	      error = 0;
+
+	if(un_is_dgram(so)) return EOPNOTSUPP;
+
+	flags = spinlock_lock_irqsave(&un->lock);
 
 	if(un->state == UN_CONNECTED || un->state == UN_CONNECTING || un->closed) {
 		error = EINVAL;
@@ -241,6 +308,60 @@ static void un_wake_peer(struct socket* peer, int rd_eof, int wr_broken) {
 	selwakeup(&un->sel_write);
 }
 
+static int un_connect_dgram(struct socket* so, const struct sockaddr* addr, int len) {
+	struct unpcb*  un = un_of(so);
+	char	       path[UN_PATHMAX];
+	struct socket* dest;
+	struct socket* old;
+	intr_flags_t   flags;
+	int	       error;
+
+	if(len >= 2 && addr->sa_family == AF_UNSPEC) {
+		flags	      = spinlock_lock_irqsave(&un->lock);
+		old	      = un->peer;
+		un->peer      = NULL;
+		un->rd_eof    = 0;
+		un->wr_broken = 0;
+		if(!un->closed) un->state = un->bound ? UN_BOUND : UN_UNBOUND;
+		spinlock_unlock_irqrestore(&un->lock, flags);
+
+		if(old != NULL) socket_release(old);
+
+		return 0;
+	}
+
+	error = un_parse_path(addr, len, path);
+	if(error != 0) return error;
+
+	dest = un_lookup(path);
+	if(dest == NULL) return ECONNREFUSED;
+
+	if(!un_is_dgram(dest)) {
+		socket_release(dest);
+		return EPROTOTYPE;
+	}
+
+	flags = spinlock_lock_irqsave(&un->lock);
+
+	if(un->closed) {
+		spinlock_unlock_irqrestore(&un->lock, flags);
+		socket_release(dest);
+		return EINVAL;
+	}
+
+	old	      = un->peer;
+	un->peer      = dest;
+	un->state     = UN_CONNECTED;
+	un->rd_eof    = 0;
+	un->wr_broken = 0;
+
+	spinlock_unlock_irqrestore(&un->lock, flags);
+
+	if(old != NULL) socket_release(old);
+
+	return 0;
+}
+
 static int un_connect(struct socket* so, const struct sockaddr* addr, int len) {
 	struct unpcb*  un = un_of(so);
 	char	       path[UN_PATHMAX];
@@ -250,6 +371,8 @@ static int un_connect(struct socket* so, const struct sockaddr* addr, int len) {
 	struct unpcb*  sun;
 	intr_flags_t   flags;
 	int	       error;
+
+	if(un_is_dgram(so)) return un_connect_dgram(so, addr, len);
 
 	error = un_parse_path(addr, len, path);
 	if(error != 0) return error;
@@ -300,13 +423,13 @@ static int un_connect(struct socket* so, const struct sockaddr* addr, int len) {
 		goto fail;
 	}
 
-	sun		= un_of(server);
-	sun->state	= UN_CONNECTED;
-	sun->bound	= lun->bound;
+	sun	   = un_of(server);
+	sun->state = UN_CONNECTED;
+	sun->bound = lun->bound;
 	strcpy(sun->path, lun->path);
-	sun->peer	= so;
+	sun->peer = so;
 	socket_ref(so);
-	sun->next	= NULL;
+	sun->next = NULL;
 
 	if(lun->queue == NULL) {
 		lun->queue = server;
@@ -321,10 +444,10 @@ static int un_connect(struct socket* so, const struct sockaddr* addr, int len) {
 
 	spinlock_unlock_irqrestore(&lun->lock, flags);
 
-	flags	      = spinlock_lock_irqsave(&un->lock);
-	un->peer      = server;
+	flags	 = spinlock_lock_irqsave(&un->lock);
+	un->peer = server;
 	socket_ref(server);
-	un->state     = UN_CONNECTED;
+	un->state = UN_CONNECTED;
 	spinlock_unlock_irqrestore(&un->lock, flags);
 
 	waiter_wakeup(&lun->rwait);
@@ -342,8 +465,12 @@ fail:
 }
 
 static int un_accept(struct socket* so, struct socket** result, int nonblock) {
-	struct unpcb* un    = un_of(so);
-	intr_flags_t  flags = spinlock_lock_irqsave(&un->lock);
+	struct unpcb* un = un_of(so);
+	intr_flags_t  flags;
+
+	if(un_is_dgram(so)) return EOPNOTSUPP;
+
+	flags = spinlock_lock_irqsave(&un->lock);
 
 	if(un->state != UN_LISTENING) {
 		spinlock_unlock_irqrestore(&un->lock, flags);
@@ -369,8 +496,8 @@ static int un_accept(struct socket* so, struct socket** result, int nonblock) {
 		}
 	}
 
-	*result	  = un->queue;
-	un->queue = un_of(*result)->next;
+	*result		     = un->queue;
+	un->queue	     = un_of(*result)->next;
 	un_of(*result)->next = NULL;
 	un->qlen--;
 
@@ -394,64 +521,172 @@ static int un_socketpair(struct socket* so1, struct socket* so2) {
 	return 0;
 }
 
-static int un_recv(struct socket* so, struct uio* uio, int nonblock) {
-	struct unpcb* un    = un_of(so);
-	intr_flags_t  flags = spinlock_lock_irqsave(&un->lock);
-	int	      error = 0;
+static void un_peer_addr(struct socket* so, struct sockaddr* addr, int* addrlen) {
+	struct unpcb*  un = un_of(so);
+	struct socket* peer;
+	char	       path[UN_PATHMAX];
+	int	       bound = 0;
+	intr_flags_t   flags;
+
+	if(addr == NULL || addrlen == NULL) return;
+
+	flags = spinlock_lock_irqsave(&un->lock);
+	peer  = un->peer;
+	if(peer != NULL) socket_ref(peer);
+	spinlock_unlock_irqrestore(&un->lock, flags);
+
+	path[0] = '\0';
+
+	if(peer != NULL) {
+		flags = spinlock_lock_irqsave(&un_of(peer)->lock);
+		bound = un_of(peer)->bound;
+		if(bound) strcpy(path, un_of(peer)->path);
+		spinlock_unlock_irqrestore(&un_of(peer)->lock, flags);
+		socket_release(peer);
+	}
+
+	un_fill_addr(path, bound, addr, addrlen);
+}
+
+static int un_recv_stream(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen) {
+	struct unpcb* un     = un_of(so);
+	intr_flags_t  lflags = spinlock_lock_irqsave(&un->lock);
+	int	      error  = 0;
+	unsigned int  head;
+	unsigned int  count;
 
 	if(un->state != UN_CONNECTED) {
-		spinlock_unlock_irqrestore(&un->lock, flags);
+		spinlock_unlock_irqrestore(&un->lock, lflags);
 		return ENOTCONN;
 	}
 
 	while(un->count == 0) {
 		if(un->shut_rd || un->rd_eof || un->closed) {
-			spinlock_unlock_irqrestore(&un->lock, flags);
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			un_peer_addr(so, addr, addrlen);
 			return 0;
 		}
 
 		if(nonblock) {
-			spinlock_unlock_irqrestore(&un->lock, flags);
+			spinlock_unlock_irqrestore(&un->lock, lflags);
 			return EWOULDBLOCK;
 		}
 
-		waiter_sleep(&un->rwait, &un->lock, flags);
+		waiter_sleep(&un->rwait, &un->lock, lflags);
 
 		if(signal_pending_eintr(proc_current())) {
-			spinlock_unlock_irqrestore(&un->lock, flags);
+			spinlock_unlock_irqrestore(&un->lock, lflags);
 			return EINTR;
 		}
 	}
 
 	if(un->shut_rd) {
-		spinlock_unlock_irqrestore(&un->lock, flags);
+		spinlock_unlock_irqrestore(&un->lock, lflags);
+		un_peer_addr(so, addr, addrlen);
 		return 0;
 	}
 
-	while(un->count > 0 && uio->uio_resid > 0) {
-		size_t n   = un->count;
-		size_t seg = UN_BUFSIZE - un->head;
+	head  = un->head;
+	count = un->count;
+
+	while(count > 0 && uio->uio_resid > 0) {
+		size_t n   = count;
+		size_t seg = UN_BUFSIZE - head;
 
 		if(n > uio->uio_resid) n = uio->uio_resid;
 		if(seg > n) seg = n;
 
-		error = uiomove(un->buf + un->head, seg, uio);
+		error = uiomove(un->buf + head, seg, uio);
 
-		un->head  = (un->head + seg) % UN_BUFSIZE;
-		un->count -= seg;
+		head = (head + seg) % UN_BUFSIZE;
+		count -= seg;
 
 		if(error != 0) break;
 	}
 
-	spinlock_unlock_irqrestore(&un->lock, flags);
+	if(!(flags & MSG_PEEK)) {
+		un->head  = head;
+		un->count = count;
+	}
 
-	waiter_wakeup(&un->wwait);
-	selwakeup(&un->sel_write);
+	spinlock_unlock_irqrestore(&un->lock, lflags);
+
+	if(!(flags & MSG_PEEK)) {
+		waiter_wakeup(&un->wwait);
+		selwakeup(&un->sel_write);
+	}
+
+	un_peer_addr(so, addr, addrlen);
 
 	return error;
 }
 
-static int un_send(struct socket* so, struct uio* uio, int nonblock) {
+static int un_recv_dgram(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags) {
+	struct unpcb*	 un = un_of(so);
+	struct un_dgram* dg;
+	intr_flags_t	 lflags = spinlock_lock_irqsave(&un->lock);
+	int		 error;
+
+	while(un->dg_head == NULL) {
+		if(un->shut_rd || un->rd_eof || un->closed) {
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			un_fill_addr("", 0, addr, addrlen);
+			return 0;
+		}
+
+		if(nonblock) {
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			return EWOULDBLOCK;
+		}
+
+		waiter_sleep(&un->rwait, &un->lock, lflags);
+
+		if(signal_pending_eintr(proc_current())) {
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			return EINTR;
+		}
+	}
+
+	dg = un->dg_head;
+
+	if(msgflags != NULL && (size_t)dg->len > uio->uio_resid) *msgflags |= MSG_TRUNC;
+
+	un_fill_addr(dg->from, dg->from_bound, addr, addrlen);
+
+	if(flags & MSG_PEEK) {
+		error = uiomove(dg->data, (size_t)dg->len, uio);
+		spinlock_unlock_irqrestore(&un->lock, lflags);
+		return error;
+	}
+
+	un->dg_head = dg->next;
+	if(un->dg_head == NULL) un->dg_tail = NULL;
+	un->dg_count--;
+	un->dg_bytes -= (unsigned int)dg->len;
+
+	spinlock_unlock_irqrestore(&un->lock, lflags);
+
+	waiter_wakeup(&un->wwait);
+	selwakeup(&un->sel_write);
+
+	error = uiomove(dg->data, (size_t)dg->len, uio);
+
+	free(dg);
+
+	return error;
+}
+
+static int un_recv(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags) {
+	if(flags & ~(MSG_PEEK | MSG_DONTWAIT)) return EOPNOTSUPP;
+	if(flags & MSG_DONTWAIT) nonblock = 1;
+	if(msgflags != NULL) *msgflags = 0;
+
+	if(un_is_dgram(so)) return un_recv_dgram(so, uio, nonblock, flags, addr, addrlen, msgflags);
+
+	return un_recv_stream(so, uio, nonblock, flags, addr, addrlen);
+}
+
+static int un_send_stream(struct socket* so, struct uio* uio, int nonblock) {
 	struct unpcb*  un = un_of(so);
 	struct socket* peer;
 	struct unpcb*  pun;
@@ -518,7 +753,7 @@ static int un_send(struct socket* so, struct uio* uio, int nonblock) {
 
 			error = uiomove(pun->buf + pun->tail, seg, uio);
 
-			pun->tail   = (pun->tail + seg) % UN_BUFSIZE;
+			pun->tail = (pun->tail + seg) % UN_BUFSIZE;
 			pun->count += seg;
 
 			if(error != 0) break;
@@ -537,10 +772,156 @@ static int un_send(struct socket* so, struct uio* uio, int nonblock) {
 	return error;
 }
 
+static int un_send_dgram(struct socket* so, struct uio* uio, int nonblock, const struct sockaddr* addr, int addrlen) {
+	struct unpcb*	 un   = un_of(so);
+	struct socket*	 dest = NULL;
+	struct unpcb*	 pun;
+	struct un_dgram* dg;
+	char		 path[UN_PATHMAX];
+	char		 from[UN_PATHMAX];
+	int		 from_bound;
+	size_t		 total = uio->uio_resid;
+	intr_flags_t	 lflags;
+	int		 error;
+
+	if(total > UN_DGRAM_MAX) return EMSGSIZE;
+
+	lflags = spinlock_lock_irqsave(&un->lock);
+
+	if(un->closed || un->shut_wr) {
+		spinlock_unlock_irqrestore(&un->lock, lflags);
+		return EPIPE;
+	}
+
+	from_bound = un->bound;
+	strcpy(from, un->path);
+
+	if(addr == NULL && un->peer != NULL) {
+		dest = un->peer;
+		socket_ref(dest);
+	}
+
+	spinlock_unlock_irqrestore(&un->lock, lflags);
+
+	if(addr != NULL) {
+		error = un_parse_path(addr, addrlen, path);
+		if(error != 0) return error;
+
+		dest = un_lookup(path);
+		if(dest == NULL) return ECONNREFUSED;
+
+		if(!un_is_dgram(dest)) {
+			socket_release(dest);
+			return EPROTOTYPE;
+		}
+	}
+
+	if(dest == NULL) return EDESTADDRREQ;
+
+	dg = malloc(sizeof(*dg) - 1 + (total > 0 ? total : 1));
+	if(dg == NULL) {
+		socket_release(dest);
+		return ENOMEM;
+	}
+
+	dg->next       = NULL;
+	dg->len	       = (int)total;
+	dg->from_bound = from_bound;
+	strcpy(dg->from, from);
+
+	error = uiomove(dg->data, total, uio);
+	if(error != 0) {
+		uio->uio_resid = total;
+		free(dg);
+		socket_release(dest);
+		return error;
+	}
+
+	pun    = un_of(dest);
+	lflags = spinlock_lock_irqsave(&pun->lock);
+
+	for(;;) {
+		if(pun->closed || pun->shut_rd) {
+			spinlock_unlock_irqrestore(&pun->lock, lflags);
+			uio->uio_resid = total;
+			free(dg);
+			socket_release(dest);
+			return ECONNREFUSED;
+		}
+
+		if(pun->peer != NULL && pun->peer != so) {
+			spinlock_unlock_irqrestore(&pun->lock, lflags);
+			uio->uio_resid = total;
+			free(dg);
+			socket_release(dest);
+			return EPERM;
+		}
+
+		if(pun->dg_count < UN_DGRAM_QMAX && pun->dg_bytes + total <= UN_DGRAM_QBYTES) break;
+
+		if(nonblock) {
+			spinlock_unlock_irqrestore(&pun->lock, lflags);
+			uio->uio_resid = total;
+			free(dg);
+			socket_release(dest);
+			return EWOULDBLOCK;
+		}
+
+		waiter_sleep(&pun->wwait, &pun->lock, lflags);
+
+		if(signal_pending_eintr(proc_current())) {
+			spinlock_unlock_irqrestore(&pun->lock, lflags);
+			uio->uio_resid = total;
+			free(dg);
+			socket_release(dest);
+			return EINTR;
+		}
+	}
+
+	if(pun->dg_tail != NULL) {
+		pun->dg_tail->next = dg;
+	} else {
+		pun->dg_head = dg;
+	}
+	pun->dg_tail = dg;
+	pun->dg_count++;
+	pun->dg_bytes += (unsigned int)total;
+
+	spinlock_unlock_irqrestore(&pun->lock, lflags);
+
+	waiter_wakeup(&pun->rwait);
+	selwakeup(&pun->sel_read);
+
+	socket_release(dest);
+
+	return 0;
+}
+
+static int un_send(struct socket* so, struct uio* uio, int nonblock, int flags, const struct sockaddr* addr, int addrlen) {
+	if(flags & ~MSG_DONTWAIT) return EOPNOTSUPP;
+	if(flags & MSG_DONTWAIT) nonblock = 1;
+
+	if(un_is_dgram(so)) return un_send_dgram(so, uio, nonblock, addr, addrlen);
+
+	if(addr != NULL) {
+		struct unpcb* un = un_of(so);
+		int	      connected;
+		intr_flags_t  lflags = spinlock_lock_irqsave(&un->lock);
+
+		connected = un->state == UN_CONNECTED;
+		spinlock_unlock_irqrestore(&un->lock, lflags);
+
+		return connected ? EISCONN : ENOTCONN;
+	}
+
+	return un_send_stream(so, uio, nonblock);
+}
+
 static int un_shutdown(struct socket* so, int how) {
-	struct unpcb*  un = un_of(so);
-	struct socket* peer;
-	intr_flags_t   flags;
+	struct unpcb*	 un = un_of(so);
+	struct socket*	 peer;
+	struct un_dgram* dg = NULL;
+	intr_flags_t	 flags;
 
 	if(how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) return EINVAL;
 
@@ -552,9 +933,14 @@ static int un_shutdown(struct socket* so, int how) {
 	}
 
 	if(how == SHUT_RD || how == SHUT_RDWR) {
-		un->shut_rd = 1;
-		un->count   = 0;
-		un->head    = un->tail;
+		un->shut_rd  = 1;
+		un->count    = 0;
+		un->head     = un->tail;
+		dg	     = un->dg_head;
+		un->dg_head  = NULL;
+		un->dg_tail  = NULL;
+		un->dg_count = 0;
+		un->dg_bytes = 0;
 	}
 
 	if(how == SHUT_WR || how == SHUT_RDWR) un->shut_wr = 1;
@@ -563,6 +949,8 @@ static int un_shutdown(struct socket* so, int how) {
 	if(peer != NULL) socket_ref(peer);
 
 	spinlock_unlock_irqrestore(&un->lock, flags);
+
+	un_free_dgrams(dg);
 
 	waiter_wakeup(&un->rwait);
 	waiter_wakeup(&un->wwait);
@@ -578,26 +966,34 @@ static int un_shutdown(struct socket* so, int how) {
 }
 
 static void un_detach(struct socket* so) {
-	struct unpcb*  un = un_of(so);
-	struct socket* peer;
-	struct socket* queue;
-	intr_flags_t   flags = spinlock_lock_irqsave(&un->lock);
+	struct unpcb*	 un = un_of(so);
+	struct socket*	 peer;
+	struct socket*	 queue;
+	struct un_dgram* dg;
+	intr_flags_t	 flags = spinlock_lock_irqsave(&un->lock);
 
 	if(un->closed) {
 		spinlock_unlock_irqrestore(&un->lock, flags);
 		return;
 	}
 
-	un->closed = 1;
-	peer	   = un->peer;
-	un->peer   = NULL;
-	queue	   = un->queue;
-	un->queue  = NULL;
-	un->qlen   = 0;
+	un->closed   = 1;
+	peer	     = un->peer;
+	un->peer     = NULL;
+	queue	     = un->queue;
+	un->queue    = NULL;
+	un->qlen     = 0;
+	dg	     = un->dg_head;
+	un->dg_head  = NULL;
+	un->dg_tail  = NULL;
+	un->dg_count = 0;
+	un->dg_bytes = 0;
 
 	spinlock_unlock_irqrestore(&un->lock, flags);
 
 	if(un->registered) un_unregister(so);
+
+	un_free_dgrams(dg);
 
 	waiter_wakeup(&un->rwait);
 	waiter_wakeup(&un->wwait);
@@ -627,7 +1023,7 @@ static int un_poll(struct socket* so, int events) {
 	flags = spinlock_lock_irqsave(&un->lock);
 
 	if(events & SEL_READ) {
-		if(un->count > 0 || un->rd_eof || un->shut_rd || un->closed) ready |= SEL_READ;
+		if(un->count > 0 || un->dg_head != NULL || un->rd_eof || un->shut_rd || un->closed) ready |= SEL_READ;
 		if(un->state == UN_LISTENING && un->queue != NULL) ready |= SEL_READ;
 	}
 
@@ -635,6 +1031,7 @@ static int un_poll(struct socket* so, int events) {
 	if(peer != NULL) socket_ref(peer);
 
 	if((events & SEL_WRITE) && un->state == UN_CONNECTED && (un->wr_broken || un->shut_wr)) ready |= SEL_WRITE;
+	if((events & SEL_WRITE) && un_is_dgram(so) && peer == NULL && !un->closed && !un->shut_wr) ready |= SEL_WRITE;
 
 	spinlock_unlock_irqrestore(&un->lock, flags);
 
@@ -642,7 +1039,12 @@ static int un_poll(struct socket* so, int events) {
 		struct unpcb* pun = un_of(peer);
 
 		flags = spinlock_lock_irqsave(&pun->lock);
-		if(pun->count < UN_BUFSIZE || pun->closed || pun->shut_rd) ready |= SEL_WRITE;
+		if(un_is_dgram(so)) {
+			if(pun->dg_count < UN_DGRAM_QMAX && pun->dg_bytes < UN_DGRAM_QBYTES) ready |= SEL_WRITE;
+			if(pun->closed || pun->shut_rd) ready |= SEL_WRITE;
+		} else if(pun->count < UN_BUFSIZE || pun->closed || pun->shut_rd) {
+			ready |= SEL_WRITE;
+		}
 		spinlock_unlock_irqrestore(&pun->lock, flags);
 	}
 
@@ -697,7 +1099,7 @@ static int un_sockname(struct socket* so, struct sockaddr* addr, int* len, int p
 		spinlock_unlock_irqrestore(&un->lock, flags);
 	}
 
-	full = sun.sun_path[0] != '\0' ? 2 + (int)strlen(sun.sun_path) + 1 : 2;
+	full	    = sun.sun_path[0] != '\0' ? 2 + (int)strlen(sun.sun_path) + 1 : 2;
 	sun.sun_len = (unsigned char)full;
 
 	n = *len;
@@ -711,7 +1113,7 @@ static int un_sockname(struct socket* so, struct sockaddr* addr, int* len, int p
 static int un_size(struct socket* so) {
 	struct unpcb* un    = un_of(so);
 	intr_flags_t  flags = spinlock_lock_irqsave(&un->lock);
-	int	      count = (int)un->count;
+	int	      count = un_is_dgram(so) ? (int)un->dg_bytes : (int)un->count;
 
 	spinlock_unlock_irqrestore(&un->lock, flags);
 
@@ -719,21 +1121,20 @@ static int un_size(struct socket* so) {
 }
 
 static const struct sockops un_ops = {
-	un_attach,
-	un_bind,
-	un_listen,
-	un_accept,
-	un_connect,
-	un_socketpair,
-	un_send,
-	un_recv,
-	un_shutdown,
-	un_detach,
-	un_poll,
-	un_selinfo,
-	un_sockname,
-	un_size
-};
+    un_attach,
+    un_bind,
+    un_listen,
+    un_accept,
+    un_connect,
+    un_socketpair,
+    un_send,
+    un_recv,
+    un_shutdown,
+    un_detach,
+    un_poll,
+    un_selinfo,
+    un_sockname,
+    un_size};
 
 int socket_create(int domain, int type, int protocol, struct socket** result) {
 	struct socket* so;

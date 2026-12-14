@@ -98,6 +98,10 @@
 #define SYS_getpeername	 91
 #define SYS_send	 92
 #define SYS_recv	 93
+#define SYS_sendmsg	 94
+#define SYS_recvmsg	 95
+#define SYS_sendto	 96
+#define SYS_recvfrom	 97
 
 #define HALLOC_UNIT 4096
 
@@ -108,6 +112,7 @@ struct syscall_args {
 	reg_t arg3;
 	reg_t arg4;
 	reg_t arg5;
+	reg_t arg6;
 };
 
 __BEGIN_EXTERN_C__
@@ -117,13 +122,13 @@ void syscall_init(void);
 
 void syscall_dispatch(struct iregs* iregs);
 
-reg_t _syscall_entry(reg_t number, reg_t arg1, reg_t arg2, reg_t arg3, reg_t arg4, reg_t arg5);
+reg_t _syscall_entry(reg_t number, reg_t arg1, reg_t arg2, reg_t arg3, reg_t arg4, reg_t arg5, reg_t arg6);
 
 void _syscall_args(struct iregs* iregs, struct syscall_args* args);
 void _syscall_return(struct iregs* iregs, reg_t v);
 #endif
 
-reg_t _syscall(reg_t number, reg_t arg1, reg_t arg2, reg_t arg3, reg_t arg4, reg_t arg5);
+reg_t _syscall(reg_t number, ...);
 
 __END_EXTERN_C__
 

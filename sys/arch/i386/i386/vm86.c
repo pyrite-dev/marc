@@ -23,7 +23,7 @@
 #define VM86_STUB_PHYS (VM86_STUB_SEG << 4)
 #define VM86_LOW_TOP   0x100000
 
-#define VM86_EFLAGS	0x00023202U /* VM | IOPL 3 | IF | reserved */
+#define VM86_EFLAGS	 0x00023202U /* VM | IOPL 3 | IF | reserved */
 #define VM86_EFLAGS_MASK 0x00000cd5U /* arithmetic flags, DF and OF */
 
 struct vm86_context {
@@ -46,7 +46,7 @@ struct vm86_context {
 };
 
 static struct vm86_context vm86_ctx;
-static struct iregs	 vm86_saved_iregs;
+static struct iregs	   vm86_saved_iregs;
 
 static struct vm86_struct* vm86_user;
 
@@ -100,8 +100,8 @@ static void vm86_finish(struct iregs* iregs, int retval) {
 
 	error = vm86_user != NULL ? copyout(&vm86_user->regs, &out, sizeof(out)) : -EFAULT;
 
-	*iregs	       = vm86_saved_iregs;
-	iregs->eax     = error == 0 ? (reg_t)retval : (reg_t)-EFAULT;
+	*iregs	   = vm86_saved_iregs;
+	iregs->eax = error == 0 ? (reg_t)retval : (reg_t)-EFAULT;
 
 	__asm__ __volatile__("pushl $0x23\n\tpopl %%fs\n\tpushl $0x23\n\tpopl %%gs" ::: "memory");
 }
@@ -179,7 +179,8 @@ int vm86_trap(unsigned int vector, struct iregs* iregs) {
 		iregs->eip = ip;
 		vm86_finish(iregs, VM86_SIGNAL);
 		return 1;
-	case 0xcd: { /* int imm8 */
+	case 0xcd:
+	{ /* int imm8 */
 		unsigned int lin2 = (cs << 4) + ((ip + 1) & 0xffff);
 		unsigned int n;
 
@@ -210,13 +211,13 @@ int vm86_trap(unsigned int vector, struct iregs* iregs) {
 
 int sys_vm86(struct iregs* iregs, unsigned long cmd, unsigned long arg) {
 	struct vm86_struct info;
-	unsigned char		stub[32];
-	unsigned char*		p;
-	proc_t*			proc;
-	unsigned int		cs;
-	unsigned int		eip;
-	unsigned int		ss;
-	int			error;
+	unsigned char	   stub[32];
+	unsigned char*	   p;
+	proc_t*		   proc;
+	unsigned int	   cs;
+	unsigned int	   eip;
+	unsigned int	   ss;
+	int		   error;
 
 	proc = proc_current();
 
@@ -260,18 +261,18 @@ int sys_vm86(struct iregs* iregs, unsigned long cmd, unsigned long arg) {
 	vm86_ctx.esp	= info.regs.esp & 0xffff;
 	vm86_ctx.ss	= ss;
 
-	p     = stub;
-	*p++  = 0x60; /* pusha */
-	p     = vm86_emit_seg(p, 0xd8, info.regs.ds); /* ds */
-	p     = vm86_emit_seg(p, 0xc0, info.regs.es); /* es */
-	p     = vm86_emit_seg(p, 0xe0, info.regs.fs); /* fs */
-	p     = vm86_emit_seg(p, 0xe8, info.regs.gs); /* gs */
-	*p++  = 0x61; /* popa */
-	*p++  = 0xea; /* jmp far imm16:imm16 */
-	*p++  = info.regs.eip & 0xff;
-	*p++  = ((unsigned int)info.regs.eip >> 8) & 0xff;
-	*p++  = info.regs.cs & 0xff;
-	*p++  = ((unsigned int)info.regs.cs >> 8) & 0xff;
+	p    = stub;
+	*p++ = 0x60;				     /* pusha */
+	p    = vm86_emit_seg(p, 0xd8, info.regs.ds); /* ds */
+	p    = vm86_emit_seg(p, 0xc0, info.regs.es); /* es */
+	p    = vm86_emit_seg(p, 0xe0, info.regs.fs); /* fs */
+	p    = vm86_emit_seg(p, 0xe8, info.regs.gs); /* gs */
+	*p++ = 0x61;				     /* popa */
+	*p++ = 0xea;				     /* jmp far imm16:imm16 */
+	*p++ = info.regs.eip & 0xff;
+	*p++ = ((unsigned int)info.regs.eip >> 8) & 0xff;
+	*p++ = info.regs.cs & 0xff;
+	*p++ = ((unsigned int)info.regs.cs >> 8) & 0xff;
 
 	memcpy((void*)VM86_STUB_PHYS, stub, (size_t)(p - stub));
 
