@@ -1,13 +1,9 @@
-#ifndef __NET_ROUTE_H__
-#define __NET_ROUTE_H__
+#ifndef __SYS_NET_ROUTE_H__
+#define __SYS_NET_ROUTE_H__
 
 #include <sys/types.h>
 #include <net/if.h>
-
-#define RTF_UP	    0x1
-#define RTF_GATEWAY 0x2
-#define RTF_HOST    0x4
-#define RTF_LOCAL   0x8
+#include <net/route.h>
 
 struct rtentry {
 	struct rtentry* rt_next;
@@ -23,6 +19,8 @@ struct rtentry {
 struct rtentry* rtalloc(u_int32_t dst); /* host order; NULL if none */
 void		rtfree(struct rtentry* rt);
 int		rt_add(u_int32_t dst, u_int32_t mask, u_int32_t gw, struct ifnet* ifp, int flags);
+int		rt_delete(u_int32_t dst, u_int32_t mask, struct ifnet* ifp);
+struct rtentry* rt_get(int index); /* NULL past end; no ref taken */
 void		rt_delete_if(struct ifnet* ifp);
 #endif
 
