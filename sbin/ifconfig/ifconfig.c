@@ -57,8 +57,7 @@ static void getaddr(const char* str, struct sockaddr_in* sin);
 	"\020\1UP\2BROADCAST\3DEBUG\4LOOPBACK\5POINTOPOINT\6NOTRAILERS\7RUNNING\10NOARP\
 \11PROMISC\12ALLMULTI\13OACTIVE\14SIMPLEX\15LINK0\16LINK1\17LINK2\20MULTICAST"
 
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]) {
 	struct ifconf ifc;
 	struct ifreq* ifr;
 	char	      buf[1024];
@@ -117,8 +116,7 @@ int main(int argc, char* argv[])
 }
 
 static void
-status(const char* ifname)
-{
+status(const char* ifname) {
 	struct ifreq	    ifr;
 	struct sockaddr_in* sin;
 	unsigned int	    netmask;
@@ -180,8 +178,7 @@ status(const char* ifname)
 
 /* Print a value a la the %b format of the kernel's printf */
 static void
-printb(const char* str, unsigned int v, const char* bits)
-{
+printb(const char* str, unsigned int v, const char* bits) {
 	int  i, any = 0;
 	char c;
 
@@ -206,8 +203,7 @@ printb(const char* str, unsigned int v, const char* bits)
 }
 
 static void
-setifflags(int value)
-{
+setifflags(int value) {
 	struct ifreq ifr;
 	int	     flags;
 
@@ -227,8 +223,7 @@ setifflags(int value)
 }
 
 static void
-setifaddr(const char* addr)
-{
+setifaddr(const char* addr) {
 	struct ifreq ifr;
 
 	memset(&ifr, 0, sizeof(ifr));
@@ -238,8 +233,7 @@ setifaddr(const char* addr)
 }
 
 static void
-setifnetmask(const char* addr)
-{
+setifnetmask(const char* addr) {
 	struct ifreq ifr;
 
 	memset(&ifr, 0, sizeof(ifr));
@@ -249,8 +243,7 @@ setifnetmask(const char* addr)
 }
 
 static void
-getaddr(const char* str, struct sockaddr_in* sin)
-{
+getaddr(const char* str, struct sockaddr_in* sin) {
 	struct hostent* hp;
 	u_int32_t	val;
 
