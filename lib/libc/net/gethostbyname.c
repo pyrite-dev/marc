@@ -7,10 +7,12 @@
 #include <string.h>
 #include <strings.h>
 
+#include "dns.h"
+
 int h_errno;
 
 #define MAXALIASES 8
-#define MAXADDRS   4
+#define MAXADDRS   8
 
 static struct hostent host;
 static char	      h_name[256];
@@ -95,6 +97,39 @@ static struct hostent* hosts_lookup(const char* want_name, const struct in_addr*
 	return NULL;
 }
 
+static struct hostent* host_from_dns(const char* name) {
+	struct in_addr addrs[MAXADDRS];
+	char	       canon[DNS_NAME_MAX];
+	int	       count = 0;
+	int	       err;
+	int	       i;
+
+	canon[0] = '\0';
+
+	err = dns_resolve_name(name, addrs, MAXADDRS, &count, canon, sizeof(canon));
+	if(err != 0) {
+		h_errno = err;
+		return NULL;
+	}
+	if(count <= 0) {
+		h_errno = NO_DATA;
+		return NULL;
+	}
+
+	if(count > MAXADDRS) count = MAXADDRS;
+
+	host_reset();
+	strncpy(h_name, canon[0] != '\0' ? canon : name, sizeof(h_name) - 1);
+	h_name[sizeof(h_name) - 1] = '\0';
+
+	for(i = 0; i < count; i++) {
+		h_addrs[i]     = addrs[i];
+		h_addr_list[i] = (char*)&h_addrs[i];
+	}
+
+	return &host;
+}
+
 struct hostent* gethostbyname(const char* name) {
 	struct in_addr	addr;
 	struct hostent* hp;
@@ -111,27 +146,43 @@ struct hostent* gethostbyname(const char* name) {
 		return &host;
 	}
 	hp = hosts_lookup(name, NULL);
-	if(hp == NULL) h_errno = HOST_NOT_FOUND;
-	return hp;
+	if(hp != NULL) return hp;
+	return host_from_dns(name);
 }
 
 struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type) {
 	struct hostent* hp;
+	struct in_addr	in;
 
 	if(type != AF_INET || len < 4 || addr == NULL) {
 		h_errno = NO_DATA;
 		return NULL;
 	}
 	hp = hosts_lookup(NULL, (const struct in_addr*)addr);
-	if(hp == NULL) {
-		/* numeric fallback, as BSD does with files */
-		host_reset();
-		strncpy(h_name, inet_ntoa(*(const struct in_addr*)addr), sizeof(h_name) - 1);
-		memcpy(&h_addrs[0], addr, 4);
-		h_addr_list[0] = (char*)&h_addrs[0];
-		return &host;
+	if(hp != NULL) return hp;
+
+	memcpy(&in, addr, sizeof(in));
+
+	{
+		char namebuf[DNS_NAME_MAX];
+
+		if(dns_resolve_addr(&in, namebuf, sizeof(namebuf)) == 0) {
+			host_reset();
+			strncpy(h_name, namebuf, sizeof(h_name) - 1);
+			h_name[sizeof(h_name) - 1] = '\0';
+			h_addrs[0]	 = in;
+			h_addr_list[0]	 = (char*)&h_addrs[0];
+			return &host;
+		}
 	}
-	return hp;
+
+	/* numeric fallback, as BSD does with files */
+	host_reset();
+	strncpy(h_name, inet_ntoa(in), sizeof(h_name) - 1);
+	h_name[sizeof(h_name) - 1] = '\0';
+	h_addrs[0]     = in;
+	h_addr_list[0] = (char*)&h_addrs[0];
+	return &host;
 }
 
 const char* hstrerror(int err) {
