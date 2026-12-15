@@ -67,7 +67,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define DEFDATALEN (64 - 8)	/* default data length */
+#define DEFDATALEN (64 - 8) /* default data length */
 #define MAXIPLEN   60
 #define MAXICMPLEN 76
 #define MAXPACKET  (65536 - 60 - 8) /* max packet size */
@@ -76,22 +76,22 @@
 /* ICMP data follows the 8-byte header; struct icmp has no data member. */
 #define ICMP_DATA(icp) ((u_char*)(icp) + ICMP_MINLEN)
 
-#define A(bit) rcvd_tbl[(bit) >> 3] /* identify byte in array */
-#define B(bit) (1 << ((bit) & 0x07)) /* identify bit in byte */
+#define A(bit)	 rcvd_tbl[(bit) >> 3]  /* identify byte in array */
+#define B(bit)	 (1 << ((bit) & 0x07)) /* identify bit in byte */
 #define SET(bit) (A(bit) |= B(bit))
 #define CLR(bit) (A(bit) &= (~B(bit)))
 #define TST(bit) (A(bit) & B(bit))
 
 /* various options */
 static int options;
-#define F_FLOOD	      0x001
-#define F_INTERVAL    0x002
-#define F_NUMERIC     0x004
-#define F_PINGFILLED  0x008
-#define F_QUIET	      0x010
-#define F_SO_DEBUG    0x040
+#define F_FLOOD	       0x001
+#define F_INTERVAL     0x002
+#define F_NUMERIC      0x004
+#define F_PINGFILLED   0x008
+#define F_QUIET	       0x010
+#define F_SO_DEBUG     0x040
 #define F_SO_DONTROUTE 0x080
-#define F_VERBOSE     0x100
+#define F_VERBOSE      0x100
 
 /*
  * MAX_DUP_CHK is the number of bits in received table, i.e. the maximum
@@ -107,7 +107,7 @@ static int		  datalen = DEFDATALEN;
 static int		  s; /* socket file descriptor */
 static u_char		  outpack[MAXPACKET];
 static char		  BSPACE = '\b'; /* characters written for flood */
-static char		  DOT = '.';
+static char		  DOT	 = '.';
 static char*		  hostname;
 static int		  ident; /* process id to identify our packets */
 
@@ -119,25 +119,25 @@ static long ntransmitted; /* sequence # for outbound packets = #sent */
 static int  interval = 1; /* interval between packets */
 
 /* timing */
-static int    timing;		/* flag to do timing */
+static int    timing;		  /* flag to do timing */
 static double tmin = 999999999.0; /* minimum round trip time */
-static double tmax = 0.0;	/* maximum round trip time */
-static double tsum = 0.0;	/* sum of all times, for doing average */
+static double tmax = 0.0;	  /* maximum round trip time */
+static double tsum = 0.0;	  /* sum of all times, for doing average */
 
-static void catcher(int sig);
-static void finish(int sig);
-static void pinger(void);
-static void pr_pack(char* buf, int cc, struct sockaddr_in* from);
-static void pr_icmph(struct icmp* icp);
+static void  catcher(int sig);
+static void  finish(int sig);
+static void  pinger(void);
+static void  pr_pack(char* buf, int cc, struct sockaddr_in* from);
+static void  pr_icmph(struct icmp* icp);
 static char* pr_addr(u_int32_t l);
-static int in_cksum(u_short* addr, int len);
-static void tvsub(struct timeval* out, struct timeval* in);
-static void fill(char* bp, char* patp);
-static void print_ms(double ms);
-static void usage(void);
+static int   in_cksum(u_short* addr, int len);
+static void  tvsub(struct timeval* out, struct timeval* in);
+static void  fill(char* bp, char* patp);
+static void  print_ms(double ms);
+static void  usage(void);
 
 int main(int argc, char* argv[]) {
-	struct timeval timeout;
+	struct timeval	timeout;
 	struct hostent* hp;
 	int		ch, hold, packlen, preload, i;
 	u_char*		datap;
@@ -146,7 +146,7 @@ int main(int argc, char* argv[]) {
 	char		hnamebuf[MAXHOSTNAMELEN];
 
 	preload = 0;
-	datap = &outpack[8 + sizeof(struct timeval)];
+	datap	= &outpack[8 + sizeof(struct timeval)];
 	while((ch = getopt(argc, argv, "c:dfi:l:np:qrs:v")) != -1)
 		switch(ch) {
 		case 'c':
@@ -235,7 +235,7 @@ int main(int argc, char* argv[]) {
 		memcpy(&whereto.sin_addr, hp->h_addr_list[0], hp->h_length);
 		strncpy(hnamebuf, hp->h_name, sizeof(hnamebuf) - 1);
 		hnamebuf[sizeof(hnamebuf) - 1] = '\0';
-		hostname = hnamebuf;
+		hostname		       = hnamebuf;
 	}
 
 	if((options & F_FLOOD) && (options & F_INTERVAL)) {
@@ -246,7 +246,7 @@ int main(int argc, char* argv[]) {
 	if(datalen >= (int)sizeof(struct timeval)) /* can we time transfer */
 		timing = 1;
 	packlen = datalen + MAXIPLEN + MAXICMPLEN;
-	packet = malloc(packlen);
+	packet	= malloc(packlen);
 	if(packet == NULL) {
 		fprintf(stderr, "ping: out of memory.\n");
 		exit(1);
@@ -289,7 +289,7 @@ int main(int argc, char* argv[]) {
 			fd_set fds;
 
 			pinger();
-			timeout.tv_sec = 0;
+			timeout.tv_sec	= 0;
 			timeout.tv_usec = 10000;
 			FD_ZERO(&fds);
 			FD_SET(s, &fds);
@@ -297,8 +297,8 @@ int main(int argc, char* argv[]) {
 				continue;
 		}
 		fromlen = sizeof(from);
-		cc = recvfrom(s, packet, packlen, 0,
-			      (struct sockaddr*)&from, &fromlen);
+		cc	= recvfrom(s, packet, packlen, 0,
+				   (struct sockaddr*)&from, &fromlen);
 		if(cc < 0) {
 			if(errno == EINTR) continue;
 			perror("ping: recvfrom");
@@ -352,12 +352,12 @@ static void pinger(void) {
 	struct icmp* icp;
 	int	     cc, i;
 
-	icp = (struct icmp*)outpack;
-	icp->icmp_type = ICMP_ECHO;
-	icp->icmp_code = 0;
+	icp		= (struct icmp*)outpack;
+	icp->icmp_type	= ICMP_ECHO;
+	icp->icmp_code	= 0;
 	icp->icmp_cksum = 0;
-	icp->icmp_seq = ntransmitted++;
-	icp->icmp_id = ident; /* ID */
+	icp->icmp_seq	= ntransmitted++;
+	icp->icmp_id	= ident; /* ID */
 
 	CLR(icp->icmp_seq % mx_dup_ck);
 
@@ -388,18 +388,18 @@ static void pinger(void) {
  * program to be run without having intermingled output (or statistics!).
  */
 static void pr_pack(char* buf, int cc, struct sockaddr_in* from) {
-	struct icmp*	icp;
-	struct ip*	ip;
-	struct timeval	tv;
-	double		triptime = 0;
-	int		hlen, dupflag, i;
-	u_char*		cp;
-	u_char*		dp;
+	struct icmp*   icp;
+	struct ip*     ip;
+	struct timeval tv;
+	double	       triptime = 0;
+	int	       hlen, dupflag, i;
+	u_char*	       cp;
+	u_char*	       dp;
 
 	gettimeofday(&tv, NULL);
 
 	/* Check the IP header */
-	ip = (struct ip*)buf;
+	ip   = (struct ip*)buf;
 	hlen = IP_HL(ip) << 2;
 	if(cc < hlen + ICMP_MINLEN) {
 		if(options & F_VERBOSE)
@@ -483,10 +483,10 @@ static void pr_pack(char* buf, int cc, struct sockaddr_in* from) {
  *	Checksum routine for Internet Protocol family headers (C Version)
  */
 static int in_cksum(u_short* addr, int len) {
-	int	nleft = len;
-	u_short* w = addr;
-	int	sum = 0;
-	u_short answer = 0;
+	int	 nleft	= len;
+	u_short* w	= addr;
+	int	 sum	= 0;
+	u_short	 answer = 0;
 
 	/*
 	 * Our algorithm is simple, using a 32 bit accumulator (sum), we add

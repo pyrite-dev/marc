@@ -172,7 +172,13 @@ int tty_close(struct tty* tty) {
 
 	spinlock_unlock_irqrestore(&tty->lock, irq);
 
+	if(tty->ops != NULL && tty->ops->close != NULL) tty->ops->close(tty);
+
 	return 0;
+}
+
+void tty_pkt_notify(struct tty* tty, int flags) {
+	if(tty->pktmode && tty->ops != NULL && tty->ops->pkt_notify != NULL) tty->ops->pkt_notify(tty, flags);
 }
 
 static int tty_background(struct tty* tty, int sig) {
@@ -234,6 +240,11 @@ int tty_read(struct tty* tty, struct uio* uio, int flags) {
 		}
 
 		while(canonical ? tty->canrecq.count == 0 : q->count < minimum || (minimum == 0 && vtime != 0 && q->count == 0)) {
+			if(tty->state & TS_HANGUP) {
+				spinlock_unlock_irqrestore(&tty->lock, irq);
+				goto done;
+			}
+
 			if((flags & O_NONBLOCK) && (canonical ? tty->canrecq.count == 0 : q->count == 0)) {
 				spinlock_unlock_irqrestore(&tty->lock, irq);
 				st = EWOULDBLOCK;
@@ -351,6 +362,13 @@ int tty_write(struct tty* tty, struct uio* uio, int flags) {
 		if(bg > 0) return EINTR;
 	}
 
+	irq = spinlock_lock_irqsave(&tty->lock);
+	if(tty->state & TS_HANGUP) {
+		spinlock_unlock_irqrestore(&tty->lock, irq);
+		return EIO;
+	}
+	spinlock_unlock_irqrestore(&tty->lock, irq);
+
 	st	= 0;
 	initial = uio->uio_resid;
 
@@ -414,6 +432,8 @@ int tty_poll(struct tty* tty, int events) {
 	irq = spinlock_lock_irqsave(&tty->lock);
 
 	if(events & SEL_READ) {
+		if(tty->state & TS_HANGUP) ready |= SEL_READ;
+
 		if(tty->termios.c_lflag & ICANON) {
 			if(tty->canrecq.count != 0) ready |= SEL_READ;
 		} else {
@@ -580,12 +600,14 @@ int tty_ioctl(struct tty* tty, unsigned long cmd, void* data, int flags) {
 		irq = spinlock_lock_irqsave(&tty->lock);
 		tty->state |= TS_TTSTOP;
 		spinlock_unlock_irqrestore(&tty->lock, irq);
+		tty_pkt_notify(tty, TIOCPKT_STOP);
 		return 0;
 
 	case TIOCSTART:
 		irq = spinlock_lock_irqsave(&tty->lock);
 		tty->state &= ~TS_TTSTOP;
 		spinlock_unlock_irqrestore(&tty->lock, irq);
+		tty_pkt_notify(tty, TIOCPKT_START);
 		tty_start(tty);
 		return 0;
 
@@ -703,6 +725,7 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 		if(c == tty->termios.c_cc[VSTOP]) {
 			tty->state |= TS_TTSTOP;
 			spinlock_unlock_irqrestore(&tty->lock, irq);
+			tty_pkt_notify(tty, TIOCPKT_STOP);
 			return;
 		}
 
@@ -710,6 +733,7 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 			tty->state &= ~TS_TTSTOP;
 			start = 1;
 			spinlock_unlock_irqrestore(&tty->lock, irq);
+			tty_pkt_notify(tty, TIOCPKT_START);
 
 			if(start) tty_start(tty);
 			return;
@@ -829,6 +853,9 @@ void tty_flush(struct tty* tty, int flags) {
 		waiter_wakeup(&tty->wwait);
 		selwakeup(&tty->sel_write);
 	}
+
+	if(flags & TTY_FLUSH_INPUT) tty_pkt_notify(tty, TIOCPKT_FLUSHREAD);
+	if(flags & TTY_FLUSH_OUTPUT) tty_pkt_notify(tty, TIOCPKT_FLUSHWRITE);
 }
 
 int tty_param(struct tty* tty, const struct termios* termios) {
@@ -847,9 +874,16 @@ int tty_param(struct tty* tty, const struct termios* termios) {
 	if(ops != NULL && ops->param != NULL) st = ops->param(tty, &new_termios);
 
 	if(st == 0) {
+		unsigned int old_iflag;
+
 		irq	     = spinlock_lock_irqsave(&tty->lock);
+		old_iflag    = tty->termios.c_iflag;
 		tty->termios = new_termios;
 		spinlock_unlock_irqrestore(&tty->lock, irq);
+
+		if((old_iflag & IXON) != (new_termios.c_iflag & IXON)) tty_pkt_notify(tty, (new_termios.c_iflag & IXON) ? TIOCPKT_DOSTOP : TIOCPKT_NOSTOP);
+
+		tty_pkt_notify(tty, TIOCPKT_IOCTL);
 	}
 
 	mutex_unlock(&tty->param_mutex);

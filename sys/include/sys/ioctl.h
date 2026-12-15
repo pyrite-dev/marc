@@ -49,6 +49,16 @@
 #define TIOCSTART  _IO('t', 14)
 #define TIOCGETD   _IOR('t', 15, int)
 #define TIOCSETD   _IOW('t', 16, int)
+#define TIOCPKT	   _IOW('t', 17, int)
+
+#define TIOCPKT_DATA	   0x00
+#define TIOCPKT_FLUSHREAD  0x01
+#define TIOCPKT_FLUSHWRITE 0x02
+#define TIOCPKT_STOP	   0x04
+#define TIOCPKT_START	   0x08
+#define TIOCPKT_NOSTOP	   0x10
+#define TIOCPKT_DOSTOP	   0x20
+#define TIOCPKT_IOCTL	   0x40
 
 #define FIOCLEX	 _IO('f', 1)
 #define FIONCLEX _IO('f', 2)
