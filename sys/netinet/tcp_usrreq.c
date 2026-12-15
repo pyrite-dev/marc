@@ -10,10 +10,11 @@
 
 int tcp_usrreq(struct socket* so, int req, struct mbuf* m, struct sockaddr* nam, struct mbuf* control) {
 	struct inpcb* inp = (struct inpcb*)so->data;
-	struct tcpcb* tp = inp != NULL ? inp->inp_tcb : NULL;
+	struct tcpcb* tp  = inp != NULL ? inp->inp_tcb : NULL;
 
 	switch(req) {
-	case PRU_ATTACH: {
+	case PRU_ATTACH:
+	{
 		int error = in_pcballoc(so, &tcb, IPPROTO_TCP);
 
 		if(error != 0) return error;
@@ -25,7 +26,8 @@ int tcp_usrreq(struct socket* so, int req, struct mbuf* m, struct sockaddr* nam,
 		}
 		return 0;
 	}
-	case PRU_BIND: {
+	case PRU_BIND:
+	{
 		struct sockaddr_in* sin = (struct sockaddr_in*)nam;
 
 		return in_pcbbind(inp, ntohl(sin->sin_addr.s_addr), ntohs(sin->sin_port));
@@ -40,19 +42,20 @@ int tcp_usrreq(struct socket* so, int req, struct mbuf* m, struct sockaddr* nam,
 		tp->t_state = TCPS_LISTEN;
 		inp->inp_flags |= INP_LISTENING;
 		return 0;
-	case PRU_CONNECT: {
+	case PRU_CONNECT:
+	{
 		struct sockaddr_in* sin = (struct sockaddr_in*)nam;
-		int error;
+		int		    error;
 
 		if(tp->t_state != TCPS_CLOSED) return EISCONN;
 		error = in_pcbconnect(inp, ntohl(sin->sin_addr.s_addr), ntohs(sin->sin_port));
 		if(error != 0) return error;
-		tp->iss = tcp_iss_next();
-		tp->snd_una = tp->iss;
-		tp->snd_nxt = tp->iss;
-		tp->snd_max = tp->iss + 1;
+		tp->iss	       = tcp_iss_next();
+		tp->snd_una    = tp->iss;
+		tp->snd_nxt    = tp->iss;
+		tp->snd_max    = tp->iss + 1;
 		tp->snd_bufseq = tp->iss + 1;
-		tp->t_state = TCPS_SYN_SENT;
+		tp->t_state    = TCPS_SYN_SENT;
 		inp->inp_flags |= INP_CONNECTING;
 		inp->inp_error = 0;
 		tcp_output(tp);

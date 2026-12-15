@@ -4,9 +4,9 @@
 #include <sys/types.h>
 #include <netinet/in.h>
 
-#define IPVERSION 4
-#define IP_HDR_LEN 20 /* wire length; sizeof(struct ip) may pad */
-#define IPDEFTTL  64
+#define IPVERSION    4
+#define IP_HDR_LEN   20 /* wire length; sizeof(struct ip) may pad */
+#define IPDEFTTL     64
 #define IP_MAXPACKET 65535
 
 struct ip {
@@ -22,10 +22,10 @@ struct ip {
 	struct in_addr ip_dst;
 };
 
-#define IP_V(ip)  ((ip)->ip_vhl >> 4)
-#define IP_HL(ip) ((ip)->ip_vhl & 0x0f)
-#define IP_DF 0x4000
-#define IP_MF 0x2000
+#define IP_V(ip)   ((ip)->ip_vhl >> 4)
+#define IP_HL(ip)  ((ip)->ip_vhl & 0x0f)
+#define IP_DF	   0x4000
+#define IP_MF	   0x2000
 #define IP_OFFMASK 0x1fff
 
 #endif

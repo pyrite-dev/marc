@@ -6,12 +6,12 @@
 #include <netinet/in.h>
 
 struct in_ifaddr {
-	struct in_ifaddr* ia_next;
-	struct ifnet*	  ia_ifp;
-	u_int32_t	  ia_addr;   /* host byte order */
-	u_int32_t	  ia_mask;   /* host byte order */
-	u_int32_t	  ia_broadaddr;
-	struct ifaddr	  ia_ifa;    /* if_addrlist node */
+	struct in_ifaddr*  ia_next;
+	struct ifnet*	   ia_ifp;
+	u_int32_t	   ia_addr; /* host byte order */
+	u_int32_t	   ia_mask; /* host byte order */
+	u_int32_t	   ia_broadaddr;
+	struct ifaddr	   ia_ifa; /* if_addrlist node */
 	struct sockaddr_in ia_sin;
 	struct sockaddr_in ia_sinmask;
 	struct sockaddr_in ia_sinbcast;

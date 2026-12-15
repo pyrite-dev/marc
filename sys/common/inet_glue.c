@@ -26,14 +26,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-spinlock_t net_lock;
-static spinlock_t queue_lock;
-static waiter_t net_waiter;
+spinlock_t	    net_lock;
+static spinlock_t   queue_lock;
+static waiter_t	    net_waiter;
 static struct mbuf* ip_queue;
 static struct mbuf* ip_queue_tail;
 static struct mbuf* arp_queue;
 static struct mbuf* arp_queue_tail;
-static int net_lock_ready;
+static int	    net_lock_ready;
 
 int udp_usrreq(struct socket* so, int req, struct mbuf* m, struct sockaddr* nam, struct mbuf* control);
 int tcp_usrreq(struct socket* so, int req, struct mbuf* m, struct sockaddr* nam, struct mbuf* control);
@@ -73,7 +73,8 @@ void inp_wakeup_conn(struct inpcb* inp) {
 static void queue_append(struct mbuf** head, struct mbuf** tail, struct mbuf* m) {
 	m->m_nextpkt = NULL;
 	if(*tail != NULL) (*tail)->m_nextpkt = m;
-	else *head = m;
+	else
+		*head = m;
 	*tail = m;
 }
 
@@ -89,7 +90,7 @@ void arpintr_enqueue(struct ifnet* ifp, struct mbuf* m) {
 	intr_flags_t flags;
 
 	m->m_pkthdr.rcvif = ifp;
-	flags = spinlock_lock_irqsave(&queue_lock);
+	flags		  = spinlock_lock_irqsave(&queue_lock);
 	queue_append(&arp_queue, &arp_queue_tail, m);
 	spinlock_unlock_irqrestore(&queue_lock, flags);
 	waiter_wakeup(&net_waiter);
@@ -106,7 +107,7 @@ static void ether_arp_handler(struct ifnet* ifp, struct mbuf* m) {
 
 static struct mbuf* queue_pop(struct mbuf** head, struct mbuf** tail) {
 	intr_flags_t flags = spinlock_lock_irqsave(&queue_lock);
-	struct mbuf* m = *head;
+	struct mbuf* m	   = *head;
 
 	if(m != NULL) {
 		*head = m->m_nextpkt;
@@ -119,7 +120,7 @@ static struct mbuf* queue_pop(struct mbuf** head, struct mbuf** tail) {
 
 static int queues_empty(void) {
 	intr_flags_t flags = spinlock_lock_irqsave(&queue_lock);
-	int empty = ip_queue == NULL && arp_queue == NULL;
+	int	     empty = ip_queue == NULL && arp_queue == NULL;
 
 	spinlock_unlock_irqrestore(&queue_lock, flags);
 	return empty;
@@ -151,7 +152,7 @@ static void net_thread(void* arg) {
 void inet_init(void) {
 	struct ifnet* lo;
 	struct ifnet* ne;
-	intr_flags_t flags;
+	intr_flags_t  flags;
 
 	if(!net_lock_ready) {
 		spinlock_init(&net_lock);
@@ -163,12 +164,12 @@ void inet_init(void) {
 	ether_register_input(ETHERTYPE_ARP, ether_arp_handler);
 
 	flags = spinlock_lock_irqsave(&net_lock);
-	lo = ifunit("lo0");
+	lo    = ifunit("lo0");
 	if(lo != NULL) in_setaddr(lo, INADDR_LOOPBACK, 0xff000000);
 	ne = ifunit("ne0");
 	if(ne != NULL) {
 		/* FIXME */
-		in_setaddr(ne, 0x0a00020f, 0xffffff00); /* 10.0.2.15/24 */
+		in_setaddr(ne, 0x0a00020f, 0xffffff00);	   /* 10.0.2.15/24 */
 		rt_add(0, 0, 0x0a000202, ne, RTF_GATEWAY); /* gw 10.0.2.2 */
 	}
 	spinlock_unlock_irqrestore(&net_lock, flags);
@@ -177,14 +178,14 @@ void inet_init(void) {
 }
 
 int inet_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
-	struct mbuf* head = NULL;
+	struct mbuf*  head = NULL;
 	struct mbuf** tail = &head;
 
 	*result = NULL;
 	while(n > 0) {
 		struct mbuf* m;
-		size_t seg, before;
-		int error;
+		size_t	     seg, before;
+		int	     error;
 
 		m = head == NULL ? m_gethdr(M_DONTWAIT, MT_DATA) : m_get(M_DONTWAIT, MT_DATA);
 		if(m == NULL) {
@@ -208,14 +209,14 @@ int inet_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
 				if(seg > (size_t)space) seg = (size_t)space;
 			}
 		}
-		before = uio->uio_resid;
-		error = uiomove(m->m_data, seg, uio);
+		before	 = uio->uio_resid;
+		error	 = uiomove(m->m_data, seg, uio);
 		m->m_len = (int)(before - uio->uio_resid);
 		n -= (size_t)m->m_len;
 		if(m->m_len == 0) m_free(m);
 		else {
 			*tail = m;
-			tail = &m->m_next;
+			tail  = &m->m_next;
 		}
 		if(error != 0) {
 			*result = head;
@@ -225,7 +226,7 @@ int inet_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
 	}
 	if(head != NULL) {
 		struct mbuf* m;
-		int len = 0;
+		int	     len = 0;
 
 		for(m = head; m != NULL; m = m->m_next) len += m->m_len;
 		head->m_pkthdr.len = len;
@@ -243,22 +244,22 @@ static int parse_sin(const struct sockaddr* addr, int len, u_int32_t* ip, u_shor
 
 	if(addr == NULL || len < (int)sizeof(struct sockaddr_in)) return EINVAL;
 	if(sin->sin_family != AF_INET) return EAFNOSUPPORT;
-	*ip = ntohl(sin->sin_addr.s_addr);
+	*ip   = ntohl(sin->sin_addr.s_addr);
 	*port = ntohs(sin->sin_port);
 	return 0;
 }
 
 static void fill_sin(struct sockaddr* addr, int* len, u_int32_t ip, u_short port) {
 	struct sockaddr_in sin;
-	int n;
+	int		   n;
 
 	if(addr == NULL || len == NULL) return;
 	memset(&sin, 0, sizeof(sin));
-	sin.sin_len = sizeof(sin);
-	sin.sin_family = AF_INET;
-	sin.sin_port = htons(port);
+	sin.sin_len	    = sizeof(sin);
+	sin.sin_family	    = AF_INET;
+	sin.sin_port	    = htons(port);
 	sin.sin_addr.s_addr = htonl(ip);
-	n = *len;
+	n		    = *len;
 	if(n > (int)sizeof(sin)) n = sizeof(sin);
 	if(n > 0) memcpy(addr, &sin, (size_t)n);
 	*len = sizeof(sin);
@@ -277,7 +278,7 @@ static int inet_attach_locked(struct socket* so, int type, int protocol) {
 
 static int inet_attach(struct socket* so, int type, int protocol) {
 	intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
-	int error = inet_attach_locked(so, type, protocol);
+	int	     error = inet_attach_locked(so, type, protocol);
 
 	spinlock_unlock_irqrestore(&net_lock, flags);
 	return error;
@@ -288,10 +289,10 @@ struct socket* inet_new_tcp_socket(void) {
 
 	if(so == NULL) return NULL;
 	memset(so, 0, sizeof(*so));
-	so->ops = &inet_sockops;
+	so->ops	   = &inet_sockops;
 	so->domain = AF_INET;
-	so->type = SOCK_STREAM;
-	so->ref = 1;
+	so->type   = SOCK_STREAM;
+	so->ref	   = 1;
 	if(inet_attach_locked(so, SOCK_STREAM, IPPROTO_TCP) != 0) {
 		free(so);
 		return NULL;
@@ -307,46 +308,46 @@ void inet_close_socket_locked(struct socket* so) {
 }
 
 static int inet_bind(struct socket* so, const struct sockaddr* addr, int len) {
-	u_int32_t ip;
-	u_short port;
+	u_int32_t	   ip;
+	u_short		   port;
 	struct sockaddr_in sin;
-	intr_flags_t flags;
-	int error;
+	intr_flags_t	   flags;
+	int		   error;
 
 	error = parse_sin(addr, len, &ip, &port);
 	if(error != 0) return error;
 	memset(&sin, 0, sizeof(sin));
-	sin.sin_family = AF_INET;
+	sin.sin_family	    = AF_INET;
 	sin.sin_addr.s_addr = htonl(ip);
-	sin.sin_port = htons(port);
-	flags = spinlock_lock_irqsave(&net_lock);
-	error = inet_proto(so->type, 0)->pr_usrreq(so, PRU_BIND, NULL, (struct sockaddr*)&sin, NULL);
+	sin.sin_port	    = htons(port);
+	flags		    = spinlock_lock_irqsave(&net_lock);
+	error		    = inet_proto(so->type, 0)->pr_usrreq(so, PRU_BIND, NULL, (struct sockaddr*)&sin, NULL);
 	spinlock_unlock_irqrestore(&net_lock, flags);
 	return error;
 }
 
 static int inet_listen(struct socket* so, int backlog) {
 	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags;
-	int error;
+	intr_flags_t  flags;
+	int	      error;
 
 	if(so->type != SOCK_STREAM) return EOPNOTSUPP;
 	if(backlog < 0) backlog = 0;
 	if(backlog > SOMAXCONN) backlog = SOMAXCONN;
-	flags = spinlock_lock_irqsave(&net_lock);
+	flags		 = spinlock_lock_irqsave(&net_lock);
 	inp->inp_backlog = backlog;
-	error = tcp_usrreq(so, PRU_LISTEN, NULL, NULL, NULL);
+	error		 = tcp_usrreq(so, PRU_LISTEN, NULL, NULL, NULL);
 	spinlock_unlock_irqrestore(&net_lock, flags);
 	return error;
 }
 
 static int inet_connect(struct socket* so, const struct sockaddr* addr, int len, int nonblock) {
-	u_int32_t ip;
-	u_short port;
+	u_int32_t	   ip;
+	u_short		   port;
 	struct sockaddr_in sin;
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags;
-	int error;
+	struct inpcb*	   inp = inp_of(so);
+	intr_flags_t	   flags;
+	int		   error;
 
 	if(so->type == SOCK_DGRAM && len >= 2 && addr->sa_family == AF_UNSPEC) {
 		flags = spinlock_lock_irqsave(&net_lock);
@@ -358,9 +359,9 @@ static int inet_connect(struct socket* so, const struct sockaddr* addr, int len,
 	if(error != 0) return error;
 	if(ip == 0) ip = INADDR_LOOPBACK;
 	memset(&sin, 0, sizeof(sin));
-	sin.sin_family = AF_INET;
+	sin.sin_family	    = AF_INET;
 	sin.sin_addr.s_addr = htonl(ip);
-	sin.sin_port = htons(port);
+	sin.sin_port	    = htons(port);
 
 	flags = spinlock_lock_irqsave(&net_lock);
 	if(so->type == SOCK_DGRAM) {
@@ -400,7 +401,7 @@ static int inet_connect(struct socket* so, const struct sockaddr* addr, int len,
 
 static int inet_accept(struct socket* so, struct socket** result, int nonblock) {
 	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags;
+	intr_flags_t  flags;
 
 	if(so->type != SOCK_STREAM) return EOPNOTSUPP;
 	flags = spinlock_lock_irqsave(&net_lock);
@@ -409,8 +410,8 @@ static int inet_accept(struct socket* so, struct socket** result, int nonblock) 
 		return EINVAL;
 	}
 	for(;;) {
-		struct socket* qso = inp->inp_queue;
-		struct inpcb* qinp = qso != NULL ? inp_of(qso) : NULL;
+		struct socket* qso  = inp->inp_queue;
+		struct inpcb*  qinp = qso != NULL ? inp_of(qso) : NULL;
 
 		/* find first established */
 		while(qinp != NULL && qinp->inp_tcb->t_state != TCPS_ESTABLISHED &&
@@ -427,7 +428,7 @@ static int inet_accept(struct socket* so, struct socket** result, int nonblock) 
 				while(p->inp_nextq != qinp) p = p->inp_nextq;
 				p->inp_nextq = qinp->inp_nextq;
 			}
-			qinp->inp_nextq = NULL;
+			qinp->inp_nextq	 = NULL;
 			qinp->inp_parent = NULL;
 			inp->inp_qlen--;
 			*result = qinp->inp_socket;
@@ -452,12 +453,12 @@ static int inet_socketpair(struct socket* so1, struct socket* so2) {
 
 static int inet_send_udp(struct socket* so, struct uio* uio, int nonblock, const struct sockaddr* addr, int addrlen) {
 	struct inpcb* inp = inp_of(so);
-	u_int32_t dst;
-	u_short dport;
-	struct mbuf* m;
-	size_t total = uio->uio_resid;
-	intr_flags_t flags;
-	int error;
+	u_int32_t     dst;
+	u_short	      dport;
+	struct mbuf*  m;
+	size_t	      total = uio->uio_resid;
+	intr_flags_t  flags;
+	int	      error;
 
 	if(total > 65507) return EMSGSIZE;
 	if(addr != NULL) {
@@ -466,7 +467,7 @@ static int inet_send_udp(struct socket* so, struct uio* uio, int nonblock, const
 		if(dst == 0) dst = INADDR_LOOPBACK;
 	} else {
 		flags = spinlock_lock_irqsave(&net_lock);
-		dst = inp->inp_faddr;
+		dst   = inp->inp_faddr;
 		dport = inp->inp_fport;
 		spinlock_unlock_irqrestore(&net_lock, flags);
 		if(dport == 0) return EDESTADDRREQ;
@@ -481,7 +482,7 @@ static int inet_send_udp(struct socket* so, struct uio* uio, int nonblock, const
 		MGETHDR(m, M_DONTWAIT, MT_DATA);
 		if(m == NULL) return ENOBUFS;
 		m->m_data += 64;
-		m->m_len = 0;
+		m->m_len	= 0;
 		m->m_pkthdr.len = 0;
 	}
 	flags = spinlock_lock_irqsave(&net_lock);
@@ -507,15 +508,15 @@ static int inet_send_udp(struct socket* so, struct uio* uio, int nonblock, const
 }
 
 static int inet_send_tcp(struct socket* so, struct uio* uio, int nonblock) {
-	struct inpcb* inp = inp_of(so);
-	size_t total = uio->uio_resid;
-	int error = 0;
+	struct inpcb* inp   = inp_of(so);
+	size_t	      total = uio->uio_resid;
+	int	      error = 0;
 
 	while(uio->uio_resid > 0) {
-		intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
-		struct tcpcb* tp = inp->inp_tcb;
-		size_t n;
-		struct mbuf* m;
+		intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
+		struct tcpcb* tp    = inp->inp_tcb;
+		size_t	      n;
+		struct mbuf*  m;
 
 		while(inp->inp_snd.sb_cc >= inp->inp_snd.sb_hiwat) {
 			if(inp->inp_flags & (INP_WR_BROKEN | INP_SHUT_WR) ||
@@ -567,10 +568,10 @@ static int inet_send(struct socket* so, struct uio* uio, int nonblock, int flags
 }
 
 static int inet_recv_udp(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags) {
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t lflags = spinlock_lock_irqsave(&net_lock);
-	struct mbuf* m;
-	int error = 0;
+	struct inpcb* inp    = inp_of(so);
+	intr_flags_t  lflags = spinlock_lock_irqsave(&net_lock);
+	struct mbuf*  m;
+	int	      error = 0;
 
 	while(inp->inp_rcv.sb_mb == NULL) {
 		if(inp->inp_flags & (INP_SHUT_RD | INP_RD_EOF | INP_CLOSED)) {
@@ -626,11 +627,11 @@ static int inet_recv_udp(struct socket* so, struct uio* uio, int nonblock, int f
 }
 
 static int inet_recv_tcp(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen) {
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t lflags = spinlock_lock_irqsave(&net_lock);
-	int error = 0;
-	int copied = 0;
-	struct mbuf* m;
+	struct inpcb* inp    = inp_of(so);
+	intr_flags_t  lflags = spinlock_lock_irqsave(&net_lock);
+	int	      error  = 0;
+	int	      copied = 0;
+	struct mbuf*  m;
 
 	if(inp->inp_tcb->t_state == TCPS_LISTEN) {
 		spinlock_unlock_irqrestore(&net_lock, lflags);
@@ -638,7 +639,7 @@ static int inet_recv_tcp(struct socket* so, struct uio* uio, int nonblock, int f
 	}
 	while(inp->inp_rcv.sb_cc == 0) {
 		if(inp->inp_error != 0) {
-			error = inp->inp_error;
+			error	       = inp->inp_error;
 			inp->inp_error = 0;
 			spinlock_unlock_irqrestore(&net_lock, lflags);
 			return error;
@@ -690,7 +691,7 @@ static int inet_recv(struct socket* so, struct uio* uio, int nonblock, int flags
 
 static int inet_shutdown(struct socket* so, int how) {
 	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags;
+	intr_flags_t  flags;
 
 	if(how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) return EINVAL;
 	flags = spinlock_lock_irqsave(&net_lock);
@@ -729,11 +730,11 @@ static void inet_detach_locked(struct socket* so) {
 
 		/* close accept queue */
 		while(inp->inp_queue != NULL) {
-			struct socket* qso = inp->inp_queue;
-			struct inpcb* qinp = inp_of(qso);
+			struct socket* qso  = inp->inp_queue;
+			struct inpcb*  qinp = inp_of(qso);
 
-			inp->inp_queue = qinp->inp_nextq != NULL ? qinp->inp_nextq->inp_socket : NULL;
-			qinp->inp_nextq = NULL;
+			inp->inp_queue	 = qinp->inp_nextq != NULL ? qinp->inp_nextq->inp_socket : NULL;
+			qinp->inp_nextq	 = NULL;
 			qinp->inp_parent = NULL;
 			inp->inp_qlen--;
 			inet_close_socket_locked(qso);
@@ -757,12 +758,12 @@ static void inet_detach_locked(struct socket* so) {
 }
 
 static void inet_detach(struct socket* so) {
-	intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
-	struct inpcb* inp = inp_of(so);
+	intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
+	struct inpcb* inp   = inp_of(so);
 
 	/* udp detach path needs so->data intact for usrreq; handle UDP here directly instead */
 	if(so->type == SOCK_DGRAM && inp != NULL) {
-		so->data = NULL;
+		so->data	= NULL;
 		inp->inp_socket = NULL;
 		inp_wakeup_read(inp);
 		inp_wakeup_write(inp);
@@ -775,9 +776,9 @@ static void inet_detach(struct socket* so) {
 }
 
 static int inet_poll(struct socket* so, int events) {
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
-	int ready = 0;
+	struct inpcb* inp   = inp_of(so);
+	intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
+	int	      ready = 0;
 
 	if(events & SEL_READ) {
 		if(inp->inp_rcv.sb_cc > 0 || inp->inp_rcv.sb_mb != NULL) ready |= SEL_READ;
@@ -814,8 +815,8 @@ static struct selinfo* inet_selinfo(struct socket* so, int write) {
 }
 
 static int inet_sockname(struct socket* so, struct sockaddr* addr, int* len, int peer) {
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
+	struct inpcb* inp   = inp_of(so);
+	intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
 
 	if(peer) {
 		if(inp->inp_fport == 0) {
@@ -831,9 +832,9 @@ static int inet_sockname(struct socket* so, struct sockaddr* addr, int* len, int
 }
 
 static int inet_size(struct socket* so) {
-	struct inpcb* inp = inp_of(so);
-	intr_flags_t flags = spinlock_lock_irqsave(&net_lock);
-	int n = (int)inp->inp_rcv.sb_cc;
+	struct inpcb* inp   = inp_of(so);
+	intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
+	int	      n	    = (int)inp->inp_rcv.sb_cc;
 
 	spinlock_unlock_irqrestore(&net_lock, flags);
 	return n;
@@ -856,15 +857,15 @@ const struct sockops inet_sockops = {
     inet_size};
 
 int inet_ioctl(unsigned long cmd, void* data) {
-	struct ifreq* ifr = (struct ifreq*)data;
-	struct ifnet* ifp;
+	struct ifreq*	  ifr = (struct ifreq*)data;
+	struct ifnet*	  ifp;
 	struct in_ifaddr* ia;
-	intr_flags_t flags;
-	int error = 0;
+	intr_flags_t	  flags;
+	int		  error = 0;
 
 	ifr->ifr_name[IFNAMSIZ - 1] = '\0';
-	flags = spinlock_lock_irqsave(&net_lock);
-	ifp = ifunit(ifr->ifr_name);
+	flags			    = spinlock_lock_irqsave(&net_lock);
+	ifp			    = ifunit(ifr->ifr_name);
 	if(ifp == NULL) {
 		spinlock_unlock_irqrestore(&net_lock, flags);
 		return ENXIO;
@@ -873,24 +874,33 @@ int inet_ioctl(unsigned long cmd, void* data) {
 	switch(cmd) {
 	case SIOCGIFADDR:
 		if(ia == NULL) error = EADDRNOTAVAIL;
-		else { int l = sizeof(struct sockaddr_in); fill_sin(&ifr->ifr_addr, &l, ia->ia_addr, 0); }
+		else {
+			int l = sizeof(struct sockaddr_in);
+			fill_sin(&ifr->ifr_addr, &l, ia->ia_addr, 0);
+		}
 		break;
-	case SIOCSIFADDR: {
-		struct sockaddr_in* sin = (struct sockaddr_in*)&ifr->ifr_addr;
-		u_int32_t mask = ia != NULL ? ia->ia_mask : 0;
+	case SIOCSIFADDR:
+	{
+		struct sockaddr_in* sin	 = (struct sockaddr_in*)&ifr->ifr_addr;
+		u_int32_t	    mask = ia != NULL ? ia->ia_mask : 0;
 
 		error = in_setaddr(ifp, ntohl(sin->sin_addr.s_addr), mask);
 		break;
 	}
 	case SIOCGIFNETMASK:
 		if(ia == NULL) error = EADDRNOTAVAIL;
-		else { int l = sizeof(struct sockaddr_in); fill_sin(&ifr->ifr_addr, &l, ia->ia_mask, 0); }
+		else {
+			int l = sizeof(struct sockaddr_in);
+			fill_sin(&ifr->ifr_addr, &l, ia->ia_mask, 0);
+		}
 		break;
-	case SIOCSIFNETMASK: {
+	case SIOCSIFNETMASK:
+	{
 		struct sockaddr_in* sin = (struct sockaddr_in*)&ifr->ifr_addr;
 
 		if(ia == NULL) error = EADDRNOTAVAIL;
-		else error = in_setaddr(ifp, ia->ia_addr, ntohl(sin->sin_addr.s_addr));
+		else
+			error = in_setaddr(ifp, ia->ia_addr, ntohl(sin->sin_addr.s_addr));
 		break;
 	}
 	case SIOCGIFFLAGS:
@@ -899,7 +909,8 @@ int inet_ioctl(unsigned long cmd, void* data) {
 	case SIOCSIFFLAGS:
 		ifp->if_flags = (ifp->if_flags & ~IFF_UP) | (ifr->ifr_flags & IFF_UP);
 		break;
-	case SIOCSIFGW: {
+	case SIOCSIFGW:
+	{
 		struct sockaddr_in* sin = (struct sockaddr_in*)&ifr->ifr_addr;
 
 		error = rt_add(0, 0, ntohl(sin->sin_addr.s_addr), ifp, RTF_GATEWAY);

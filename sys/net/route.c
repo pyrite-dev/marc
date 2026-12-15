@@ -11,11 +11,11 @@ static struct rtentry* routes;
 
 struct rtentry* rtalloc(u_int32_t dst) {
 	struct rtentry* rt;
-	struct rtentry* best = NULL;
+	struct rtentry* best	= NULL;
 	int		bestlen = -1;
 
 	for(rt = routes; rt != NULL; rt = rt->rt_next) {
-		int len = 0;
+		int	  len  = 0;
 		u_int32_t mask = rt->rt_mask;
 
 		if((dst & mask) != (rt->rt_dst & mask)) continue;
@@ -24,7 +24,7 @@ struct rtentry* rtalloc(u_int32_t dst) {
 			mask >>= 1;
 		}
 		if(len > bestlen) {
-			best = rt;
+			best	= rt;
 			bestlen = len;
 		}
 	}
@@ -42,20 +42,20 @@ int rt_add(u_int32_t dst, u_int32_t mask, u_int32_t gw, struct ifnet* ifp, int f
 	for(rt = routes; rt != NULL; rt = rt->rt_next) {
 		if(rt->rt_dst == (dst & mask) && rt->rt_mask == mask && rt->rt_ifp == ifp) {
 			rt->rt_gateway = gw;
-			rt->rt_flags = flags | RTF_UP;
+			rt->rt_flags   = flags | RTF_UP;
 			return 0;
 		}
 	}
 	rt = malloc(sizeof(*rt));
 	if(rt == NULL) return ENOMEM;
 	memset(rt, 0, sizeof(*rt));
-	rt->rt_dst = dst & mask;
-	rt->rt_mask = mask;
+	rt->rt_dst     = dst & mask;
+	rt->rt_mask    = mask;
 	rt->rt_gateway = gw;
-	rt->rt_ifp = ifp;
-	rt->rt_flags = flags | RTF_UP;
-	rt->rt_next = routes;
-	routes = rt;
+	rt->rt_ifp     = ifp;
+	rt->rt_flags   = flags | RTF_UP;
+	rt->rt_next    = routes;
+	routes	       = rt;
 	return 0;
 }
 

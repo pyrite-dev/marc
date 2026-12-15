@@ -51,16 +51,16 @@ unsigned short in_cksum_pseudo(struct mbuf* m, int len, u_int32_t src, u_int32_t
 	unsigned int  sum;
 	int	      odd = 0;
 
-	pseudo[0] = (src >> 24) & 0xff;
-	pseudo[1] = (src >> 16) & 0xff;
-	pseudo[2] = (src >> 8) & 0xff;
-	pseudo[3] = src & 0xff;
-	pseudo[4] = (dst >> 24) & 0xff;
-	pseudo[5] = (dst >> 16) & 0xff;
-	pseudo[6] = (dst >> 8) & 0xff;
-	pseudo[7] = dst & 0xff;
-	pseudo[8] = 0;
-	pseudo[9] = (unsigned char)proto;
+	pseudo[0]  = (src >> 24) & 0xff;
+	pseudo[1]  = (src >> 16) & 0xff;
+	pseudo[2]  = (src >> 8) & 0xff;
+	pseudo[3]  = src & 0xff;
+	pseudo[4]  = (dst >> 24) & 0xff;
+	pseudo[5]  = (dst >> 16) & 0xff;
+	pseudo[6]  = (dst >> 8) & 0xff;
+	pseudo[7]  = dst & 0xff;
+	pseudo[8]  = 0;
+	pseudo[9]  = (unsigned char)proto;
 	pseudo[10] = (len >> 8) & 0xff;
 	pseudo[11] = len & 0xff;
 

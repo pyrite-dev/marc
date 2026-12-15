@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <net/if.h>
 
-#define RTF_UP      0x1
+#define RTF_UP	    0x1
 #define RTF_GATEWAY 0x2
 #define RTF_HOST    0x4
 #define RTF_LOCAL   0x8

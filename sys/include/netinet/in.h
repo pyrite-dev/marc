@@ -12,10 +12,10 @@
 #define IPPROTO_UDP  17
 #define IPPROTO_RAW  255
 
-#define INADDR_ANY       0x00000000
-#define INADDR_LOOPBACK  0x7f000001
+#define INADDR_ANY	 0x00000000
+#define INADDR_LOOPBACK	 0x7f000001
 #define INADDR_BROADCAST 0xffffffff
-#define INADDR_NONE      0xffffffff
+#define INADDR_NONE	 0xffffffff
 
 struct in_addr {
 	u_int32_t s_addr; /* network byte order */
@@ -36,11 +36,11 @@ struct sockaddr_in {
 
 __BEGIN_EXTERN_C__
 
-char*	     inet_ntoa(struct in_addr in);
-u_int32_t    inet_addr(const char* cp);
-int	     inet_aton(const char* cp, struct in_addr* inp);
-const char*  inet_ntop(int af, const void* src, char* dst, socklen_t size);
-int	     inet_pton(int af, const char* src, void* dst);
+char*	    inet_ntoa(struct in_addr in);
+u_int32_t   inet_addr(const char* cp);
+int	    inet_aton(const char* cp, struct in_addr* inp);
+const char* inet_ntop(int af, const void* src, char* dst, socklen_t size);
+int	    inet_pton(int af, const char* src, void* dst);
 
 __END_EXTERN_C__
 

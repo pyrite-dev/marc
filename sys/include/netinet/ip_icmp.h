@@ -9,11 +9,11 @@ struct icmp {
 	unsigned short icmp_seq;
 };
 
-#define ICMP_ECHOREPLY 0
-#define ICMP_UNREACH   3
-#define ICMP_ECHO      8
-#define ICMP_TIMXCEED  11
+#define ICMP_ECHOREPLY	  0
+#define ICMP_UNREACH	  3
+#define ICMP_ECHO	  8
+#define ICMP_TIMXCEED	  11
 #define ICMP_UNREACH_PORT 3
-#define ICMP_MINLEN 8
+#define ICMP_MINLEN	  8
 
 #endif

@@ -26,10 +26,10 @@ struct tcpcb* tcp_newtcpcb(struct inpcb* inp) {
 
 	if(tp == NULL) return NULL;
 	memset(tp, 0, sizeof(*tp));
-	tp->t_inpcb = inp;
-	tp->t_state = TCPS_CLOSED;
+	tp->t_inpcb  = inp;
+	tp->t_state  = TCPS_CLOSED;
 	tp->t_maxseg = TCP_MSS_DEFAULT;
-	tp->snd_wnd = TCP_WND_DEFAULT;
+	tp->snd_wnd  = TCP_WND_DEFAULT;
 	inp->inp_tcb = tp;
 	return tp;
 }
@@ -41,11 +41,11 @@ void tcp_freetcpcb(struct tcpcb* tp) {
 }
 
 void tcp_sendseg(struct tcpcb* tp, u_int32_t seq, int flags, int dataoff, int datalen) {
-	struct inpcb* inp = tp->t_inpcb;
-	struct mbuf* m;
+	struct inpcb*  inp = tp->t_inpcb;
+	struct mbuf*   m;
 	struct tcphdr* th;
-	int hlen = TCP_HDR_LEN;
-	int win;
+	int	       hlen = TCP_HDR_LEN;
+	int	       win;
 
 	MGETHDR(m, M_DONTWAIT, MT_DATA);
 	if(m == NULL) return;
@@ -58,7 +58,7 @@ void tcp_sendseg(struct tcpcb* tp, u_int32_t seq, int flags, int dataoff, int da
 	memset(th, 0, TCP_HDR_LEN);
 	th->th_sport = htons(inp->inp_lport);
 	th->th_dport = htons(inp->inp_fport);
-	th->th_seq = htonl(seq);
+	th->th_seq   = htonl(seq);
 	if(flags & TH_ACK) th->th_ack = htonl(tp->rcv_nxt);
 	th->th_flags = (unsigned char)flags;
 
@@ -81,9 +81,9 @@ void tcp_sendseg(struct tcpcb* tp, u_int32_t seq, int flags, int dataoff, int da
 	if(datalen > 0) {
 		m_copydata(inp->inp_snd.sb_mb, dataoff, datalen, (char*)th + hlen);
 	}
-	m->m_len = hlen + datalen;
+	m->m_len	= hlen + datalen;
 	m->m_pkthdr.len = hlen + datalen;
-	th->th_sum = 0;
+	th->th_sum	= 0;
 	{
 		unsigned short sum = in_cksum_pseudo(m, hlen + datalen, inp->inp_laddr, inp->inp_faddr, IPPROTO_TCP);
 
@@ -94,7 +94,7 @@ void tcp_sendseg(struct tcpcb* tp, u_int32_t seq, int flags, int dataoff, int da
 }
 
 void tcp_respond(struct inpcb* inp, u_int32_t src, u_int32_t dst, u_short sport, u_short dport, u_int32_t seq, u_int32_t ack, int flags) {
-	struct mbuf* m;
+	struct mbuf*   m;
 	struct tcphdr* th;
 
 	MGETHDR(m, M_DONTWAIT, MT_DATA);
@@ -102,15 +102,15 @@ void tcp_respond(struct inpcb* inp, u_int32_t src, u_int32_t dst, u_short sport,
 	m->m_data += 64;
 	th = mtod(m, struct tcphdr*);
 	memset(th, 0, TCP_HDR_LEN);
-	th->th_sport = htons(dport);
-	th->th_dport = htons(sport);
-	th->th_seq = htonl(seq);
-	th->th_ack = htonl(ack);
-	th->th_offx2 = (TCP_HDR_LEN / 4) << 4;
-	th->th_flags = (unsigned char)flags;
-	m->m_len = TCP_HDR_LEN;
+	th->th_sport	= htons(dport);
+	th->th_dport	= htons(sport);
+	th->th_seq	= htonl(seq);
+	th->th_ack	= htonl(ack);
+	th->th_offx2	= (TCP_HDR_LEN / 4) << 4;
+	th->th_flags	= (unsigned char)flags;
+	m->m_len	= TCP_HDR_LEN;
 	m->m_pkthdr.len = TCP_HDR_LEN;
-	th->th_sum = 0;
+	th->th_sum	= 0;
 	{
 		unsigned short sum = in_cksum_pseudo(m, TCP_HDR_LEN, dst, src, IPPROTO_TCP);
 
@@ -126,8 +126,8 @@ void tcp_drop(struct tcpcb* tp, int error) {
 	   tp->t_state != TCPS_SYN_SENT && error != 0) {
 		tcp_sendseg(tp, tp->snd_nxt, TH_RST | TH_ACK, 0, 0);
 	}
-	tp->t_state = TCPS_CLOSED;
-	tp->t_rxttime = 0;
+	tp->t_state	 = TCPS_CLOSED;
+	tp->t_rxttime	 = 0;
 	tp->t_delacktime = 0;
 	if(error != 0 && inp->inp_error == 0) inp->inp_error = error;
 	inp->inp_flags |= INP_RD_EOF | INP_WR_BROKEN;

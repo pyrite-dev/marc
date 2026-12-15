@@ -16,7 +16,7 @@
 
 static int parse_mss(struct mbuf* m, int off, int hlen) {
 	unsigned char opt[40];
-	int i, n = hlen - TCP_HDR_LEN;
+	int	      i, n = hlen - TCP_HDR_LEN;
 
 	if(n <= 0) return 0;
 	if(n > 40) n = 40;
@@ -49,8 +49,8 @@ static void tcp_ack_advance(struct tcpcb* tp, u_int32_t ack) {
 				tp->snd_bufseq += (u_int32_t)drop;
 			}
 		}
-		tp->snd_una = ack;
-		tp->t_dupacks = 0;
+		tp->snd_una    = ack;
+		tp->t_dupacks  = 0;
 		tp->t_rxtshift = 0;
 		if(tp->snd_una == tp->snd_max) {
 			tp->t_rxttime = 0;
@@ -61,7 +61,7 @@ static void tcp_ack_advance(struct tcpcb* tp, u_int32_t ack) {
 	} else if(ack == tp->snd_una && tp->snd_una != tp->snd_max) {
 		if(++tp->t_dupacks >= 3) {
 			tp->t_dupacks = 0;
-			tp->snd_nxt = tp->snd_una;
+			tp->snd_nxt   = tp->snd_una;
 			tcp_output(tp);
 		}
 	}
@@ -69,13 +69,13 @@ static void tcp_ack_advance(struct tcpcb* tp, u_int32_t ack) {
 
 static struct inpcb* tcp_newconn(struct inpcb* listener, u_int32_t src, u_short sport, u_int32_t dst, u_short dport, u_int32_t irs, int mss) {
 	struct socket* so;
-	struct inpcb* inp;
-	struct tcpcb* tp;
+	struct inpcb*  inp;
+	struct tcpcb*  tp;
 
 	if(listener->inp_qlen >= listener->inp_backlog + 8) return NULL;
 	so = inet_new_tcp_socket();
 	if(so == NULL) return NULL;
-	inp = (struct inpcb*)so->data;
+	inp	       = (struct inpcb*)so->data;
 	inp->inp_laddr = dst;
 	inp->inp_lport = dport;
 	inp->inp_faddr = src;
@@ -88,17 +88,18 @@ static struct inpcb* tcp_newconn(struct inpcb* listener, u_int32_t src, u_short 
 		inet_close_socket_locked(so);
 		return NULL;
 	}
-	tp->t_state = TCPS_SYN_RECEIVED;
-	tp->irs = irs;
-	tp->rcv_nxt = irs + 1;
-	tp->iss = tcp_iss_next();
-	tp->snd_una = tp->iss;
-	tp->snd_nxt = tp->iss;
-	tp->snd_max = tp->iss + 1;
+	tp->t_state    = TCPS_SYN_RECEIVED;
+	tp->irs	       = irs;
+	tp->rcv_nxt    = irs + 1;
+	tp->iss	       = tcp_iss_next();
+	tp->snd_una    = tp->iss;
+	tp->snd_nxt    = tp->iss;
+	tp->snd_max    = tp->iss + 1;
 	tp->snd_bufseq = tp->iss + 1;
 	if(mss > 0 && mss < tp->t_maxseg) tp->t_maxseg = (u_short)mss;
 	if(mss > 1460) tp->t_maxseg = 1460;
-	else if(mss > 0) tp->t_maxseg = (u_short)mss;
+	else if(mss > 0)
+		tp->t_maxseg = (u_short)mss;
 
 	inp->inp_nextq = NULL;
 	if(listener->inp_queue == NULL) {
@@ -117,10 +118,10 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 	struct tcphdr th;
 	struct inpcb* inp;
 	struct tcpcb* tp;
-	int len = m->m_pkthdr.len - iphlen;
-	int hlen, datalen, mss;
-	u_int32_t seq, ack;
-	u_short sport, dport;
+	int	      len = m->m_pkthdr.len - iphlen;
+	int	      hlen, datalen, mss;
+	u_int32_t     seq, ack;
+	u_short	      sport, dport;
 
 	if(len < TCP_HDR_LEN) {
 		m_freem(m);
@@ -141,12 +142,12 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 			return;
 		}
 	}
-	sport = ntohs(th.th_sport);
-	dport = ntohs(th.th_dport);
-	seq = ntohl(th.th_seq);
-	ack = ntohl(th.th_ack);
+	sport	= ntohs(th.th_sport);
+	dport	= ntohs(th.th_dport);
+	seq	= ntohl(th.th_seq);
+	ack	= ntohl(th.th_ack);
 	datalen = len - hlen;
-	mss = parse_mss(m, 0, hlen);
+	mss	= parse_mss(m, 0, hlen);
 
 	inp = in_pcblookup(&tcb, src, sport, dst, dport);
 	if(inp == NULL || inp->inp_tcb == NULL) {
@@ -160,7 +161,7 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 		m_freem(m);
 		return;
 	}
-	tp = inp->inp_tcb;
+	tp	       = inp->inp_tcb;
 	tp->t_idletime = ticks;
 	if(th.th_flags & TH_ACK) {
 		tp->snd_wnd = ntohs(th.th_win);
@@ -199,8 +200,8 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 			return;
 		}
 		if(tp->t_state == TCPS_SYN_RECEIVED && inp->inp_parent != NULL) {
-			struct inpcb* parent = inp->inp_parent;
-			struct socket* so = inp->inp_socket;
+			struct inpcb*  parent = inp->inp_parent;
+			struct socket* so     = inp->inp_socket;
 
 			/* unlink from queue */
 			{
@@ -221,7 +222,7 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 				}
 			}
 			inp->inp_parent = NULL;
-			tp->t_state = TCPS_CLOSED;
+			tp->t_state	= TCPS_CLOSED;
 			if(so != NULL) inet_close_socket_locked(so);
 			return;
 		}
@@ -252,12 +253,12 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 			tp->snd_una = ack;
 		}
 		if(th.th_flags & TH_SYN) {
-			tp->irs = seq;
+			tp->irs	    = seq;
 			tp->rcv_nxt = seq + 1;
 			if(mss > 0) tp->t_maxseg = (u_short)(mss > 1460 ? 1460 : mss);
 			if(th.th_flags & TH_ACK) {
-				tp->t_state = TCPS_ESTABLISHED;
-				tp->t_rxttime = 0;
+				tp->t_state    = TCPS_ESTABLISHED;
+				tp->t_rxttime  = 0;
 				tp->t_rxtshift = 0;
 				inp->inp_flags &= ~INP_CONNECTING;
 				inp_wakeup_conn(inp);
@@ -275,9 +276,9 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 
 	if(tp->t_state == TCPS_SYN_RECEIVED) {
 		if((th.th_flags & TH_ACK) && ack == tp->iss + 1) {
-			tp->snd_una = ack;
-			tp->t_state = TCPS_ESTABLISHED;
-			tp->t_rxttime = 0;
+			tp->snd_una    = ack;
+			tp->t_state    = TCPS_ESTABLISHED;
+			tp->t_rxttime  = 0;
 			tp->t_rxtshift = 0;
 			if(inp->inp_parent != NULL) inp_wakeup_conn(inp->inp_parent);
 			/* fall through for data */
@@ -294,9 +295,9 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 		if(tp->t_fin_queued && ack == finseq) {
 			if(tp->t_state == TCPS_FIN_WAIT_1) tp->t_state = TCPS_FIN_WAIT_2;
 			else if(tp->t_state == TCPS_CLOSING) {
-				tp->t_state = TCPS_TIME_WAIT;
+				tp->t_state    = TCPS_TIME_WAIT;
 				tp->t_2msltime = ticks + 10 * (unsigned long)hz;
-				tp->t_rxttime = 0;
+				tp->t_rxttime  = 0;
 			} else if(tp->t_state == TCPS_LAST_ACK) {
 				m_freem(m);
 				tcp_drop(tp, 0);
@@ -322,7 +323,7 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 		   tp->t_state != TCPS_CLOSE_WAIT && tp->t_state != TCPS_LAST_ACK &&
 		   tp->t_state != TCPS_TIME_WAIT) {
 			int space = (int)inp->inp_rcv.sb_hiwat - (int)inp->inp_rcv.sb_cc;
-			int take = datalen;
+			int take  = datalen;
 
 			if(hlen > 0) m_adj(m, hlen);
 			if(take > space) take = space;
@@ -376,17 +377,17 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 			case TCPS_FIN_WAIT_1:
 				/* FIN acked? */
 				if(tp->snd_una == tp->snd_bufseq + inp->inp_snd.sb_cc + 1) {
-					tp->t_state = TCPS_TIME_WAIT;
+					tp->t_state    = TCPS_TIME_WAIT;
 					tp->t_2msltime = ticks + 10 * (unsigned long)hz;
-					tp->t_rxttime = 0;
+					tp->t_rxttime  = 0;
 				} else {
 					tp->t_state = TCPS_CLOSING;
 				}
 				break;
 			case TCPS_FIN_WAIT_2:
-				tp->t_state = TCPS_TIME_WAIT;
+				tp->t_state    = TCPS_TIME_WAIT;
 				tp->t_2msltime = ticks + 10 * (unsigned long)hz;
-				tp->t_rxttime = 0;
+				tp->t_rxttime  = 0;
 				break;
 			default:
 				break;
@@ -399,5 +400,6 @@ void tcp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 
 	if(m != NULL) m_freem(m);
 	if(tp->t_flags & TF_ACKNOW) tcp_output(tp);
-	else if(inp->inp_snd.sb_cc > 0) tcp_output(tp);
+	else if(inp->inp_snd.sb_cc > 0)
+		tcp_output(tp);
 }

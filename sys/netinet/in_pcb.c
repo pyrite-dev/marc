@@ -21,21 +21,21 @@ int in_pcballoc(struct socket* so, struct inpcbhead* head, int proto) {
 	if(inp == NULL) return ENOMEM;
 	memset(inp, 0, sizeof(*inp));
 	inp->inp_socket = so;
-	inp->inp_proto = proto;
+	inp->inp_proto	= proto;
 	waiter_init(&inp->inp_rwait);
 	waiter_init(&inp->inp_wwait);
 	waiter_init(&inp->inp_cwait);
 	sbreserve(&inp->inp_rcv, proto == IPPROTO_TCP ? 16384 : 16384);
 	sbreserve(&inp->inp_snd, 16384);
 	inp->inp_next = head->head;
-	head->head = inp;
-	so->data = inp;
+	head->head    = inp;
+	so->data      = inp;
 	return 0;
 }
 
 void in_pcbdetach(struct inpcb* inp) {
 	struct inpcbhead* head = inp->inp_proto == IPPROTO_TCP ? &tcb : &udb;
-	struct inpcb** pp;
+	struct inpcb**	  pp;
 
 	for(pp = &head->head; *pp != NULL; pp = &(*pp)->inp_next) {
 		if(*pp == inp) {
@@ -66,7 +66,7 @@ struct inpcb* in_pcblookup(struct inpcbhead* head, u_int32_t faddr, u_short fpor
 
 static int port_inuse(struct inpcb* self, u_int32_t addr, u_short port) {
 	struct inpcbhead* head = self->inp_proto == IPPROTO_TCP ? &tcb : &udb;
-	struct inpcb* inp;
+	struct inpcb*	  inp;
 
 	for(inp = head->head; inp != NULL; inp = inp->inp_next) {
 		if(inp == self || inp->inp_lport != port) continue;
@@ -89,7 +89,7 @@ u_short in_ephemeral_port(struct inpcbhead* head) {
 		if(next_ephemeral < 49152) next_ephemeral = 49152;
 		{
 			struct inpcb* inp;
-			int used = 0;
+			int	      used = 0;
 
 			for(inp = udb.head; inp != NULL; inp = inp->inp_next)
 				if(inp->inp_lport == p) used = 1;
