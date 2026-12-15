@@ -3,11 +3,17 @@
 
 #include <sys/device.h>
 
+/*
+ * for bpp < 8 pixels are packed into bytes most-significant-bit
+ * first: the leftmost pixel occupies the highest bits of the first byte
+ *
+ * copy() may be NULL
+ */
 struct fb_transport {
 	int width;
 	int height;
-	int pitch;
-	int bpp;
+	int pitch; /* bytes per scanline */
+	int bpp;   /* 1, 2, 4, 8, 16, 24 or 32 */
 
 	unsigned char red_mask_size;
 	unsigned char red_mask_pos;
@@ -17,9 +23,12 @@ struct fb_transport {
 	unsigned char blue_mask_pos;
 
 	const unsigned char (*palette)[3];
-	unsigned int		palette_size;
+	unsigned int palette_size;
+
+	int cell_h;
 
 	int (*write)(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len);
+	int (*copy)(struct device* fb, unsigned int dst, unsigned int src, unsigned int len);
 	int (*set_palette)(struct device* fb, int index, int r, int g, int b);
 };
 

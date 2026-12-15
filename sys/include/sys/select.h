@@ -9,12 +9,12 @@ typedef struct fd_set {
 	unsigned int fds_bits[FD_SETSIZE / 32];
 } fd_set;
 
-#define FD_SET(fd, set)   ((set)->fds_bits[(fd) / 32] |= (1U << ((fd) % 32)))
-#define FD_CLR(fd, set)   ((set)->fds_bits[(fd) / 32] &= ~(1U << ((fd) % 32)))
+#define FD_SET(fd, set)	  ((set)->fds_bits[(fd) / 32] |= (1U << ((fd) % 32)))
+#define FD_CLR(fd, set)	  ((set)->fds_bits[(fd) / 32] &= ~(1U << ((fd) % 32)))
 #define FD_ISSET(fd, set) (((set)->fds_bits[(fd) / 32] & (1U << ((fd) % 32))) != 0)
-#define FD_ZERO(set)                                                              \
-	do {                                                                      \
-		unsigned int _i;                                                  \
+#define FD_ZERO(set) \
+	do { \
+		unsigned int _i; \
 		for(_i = 0; _i < FD_SETSIZE / 32; _i++) (set)->fds_bits[_i] = 0; \
 	} while(0)
 

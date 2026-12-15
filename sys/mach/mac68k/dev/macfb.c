@@ -40,6 +40,17 @@ static int macfb_write(struct device* fb, unsigned int offset, const unsigned ch
 	return 0;
 }
 
+static int macfb_copy(struct device* fb, unsigned int dst, unsigned int src, unsigned int len) {
+	struct macfb_softc* softc = fb->softc;
+
+	if(dst > softc->fb_size || src > softc->fb_size || len > softc->fb_size - dst || len > softc->fb_size - src)
+		return -1;
+
+	memmove((void*)(softc->screen + dst), (void*)(softc->screen + src), len);
+
+	return 0;
+}
+
 static int macfb_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
 }
@@ -73,11 +84,13 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	softc->screen  = (volatile unsigned char*)MAC_SCRNBASE;
 	softc->fb_size = row_bytes * height;
 
-	softc->transport.width		 = (int)width;
-	softc->transport.height		 = (int)height;
-	softc->transport.pitch		 = (int)row_bytes;
-	softc->transport.bpp		 = (int)bpp;
-	softc->transport.write		 = macfb_write;
+	softc->transport.width	     = (int)width;
+	softc->transport.height	     = (int)height;
+	softc->transport.pitch	     = (int)row_bytes;
+	softc->transport.bpp	     = (int)bpp;
+	softc->transport.cell_h	     = 8; /* native font height, as before fbcons */
+	softc->transport.write	     = macfb_write;
+	softc->transport.copy	     = macfb_copy;
 	softc->transport.set_palette = NULL;
 
 	if(bpp == 16) {
@@ -111,7 +124,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 			softc->palette[i][2] = (unsigned char)v;
 		}
 
-		softc->transport.palette	     = softc->palette;
+		softc->transport.palette      = softc->palette;
 		softc->transport.palette_size = entries;
 	}
 

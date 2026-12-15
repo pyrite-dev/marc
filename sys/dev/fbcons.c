@@ -30,7 +30,8 @@ struct fbcons_softc {
 	thread_t      thread;
 	unsigned char stack[4096];
 
-	int	     bytes_per_pixel;
+	int	     bytes_per_pixel; /* bpp / 8, 0 for sub-byte bpp */
+	int	     cell_bytes;      /* bytes per 8-pixel cell row */
 	int	     cell_h;
 	unsigned int packed[16];
 	union {
@@ -41,9 +42,7 @@ struct fbcons_softc {
 	struct vt100	vt;
 	unsigned short* cells;
 	unsigned short* prev; /* cells as last flushed, for dirty span */
-	unsigned char*	line; /* fallback row buffer when no shadow */
-	unsigned char*	shadow;
-	unsigned int	fb_size;
+	unsigned char*	line;
 	int		cursor_x;
 	int		cursor_y;
 	int		cursor_shown;
@@ -70,19 +69,19 @@ static unsigned char fbcons_reverse_bits(unsigned char value) {
 }
 
 static unsigned int fbcons_palette_index(const struct fb_transport* transport, int r, int g, int b) {
-	unsigned int best = 0;
+	unsigned int best     = 0;
 	unsigned int bestdist = 0xffffffffU;
 	unsigned int i;
 
 	for(i = 0; i < transport->palette_size; i++) {
-		int	     dr = (int)transport->palette[i][0] - r;
-		int	     dg = (int)transport->palette[i][1] - g;
-		int	     db = (int)transport->palette[i][2] - b;
+		int	     dr	  = (int)transport->palette[i][0] - r;
+		int	     dg	  = (int)transport->palette[i][1] - g;
+		int	     db	  = (int)transport->palette[i][2] - b;
 		unsigned int dist = (unsigned int)(dr * dr + dg * dg + db * db);
 
 		if(dist < bestdist) {
 			bestdist = dist;
-			best = i;
+			best	 = i;
 			if(dist == 0) break;
 		}
 	}
@@ -92,23 +91,12 @@ static unsigned int fbcons_palette_index(const struct fb_transport* transport, i
 
 static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1, int cursor_x) {
 	struct fb_transport* transport	= softc->transport;
-	int		     cell_bytes = FBCONS_CELL_W * softc->bytes_per_pixel / (transport->bpp == 1 ? 8 : 1);
+	int		     cell_bytes = softc->cell_bytes;
 	int		     scale	= softc->cell_h / 8;
 	unsigned int	     line_len	= (unsigned int)(x1 - x0 + 1) * (unsigned int)cell_bytes;
 	unsigned int	     xoff	= (unsigned int)x0 * (unsigned int)cell_bytes;
 	unsigned int	     pitch	= (unsigned int)transport->pitch;
-	unsigned char*	     dst_base;
-	unsigned int	     dst_stride;
-	int		     fast32 = softc->shadow == NULL || (pitch & 3U) == 0;
 	int		     cx, fy, dup, x, i;
-
-	if(softc->shadow != NULL) {
-		dst_base   = softc->shadow + (size_t)(cy * softc->cell_h) * pitch + xoff;
-		dst_stride = pitch;
-	} else {
-		dst_base   = softc->line;
-		dst_stride = line_len;
-	}
 
 	for(cx = x0; cx <= x1; cx++) {
 		unsigned short cell    = softc->cells[cy * softc->vt.cols + cx];
@@ -118,7 +106,7 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 		unsigned int   fg      = softc->packed[fg_i];
 		unsigned int   bg      = softc->packed[bg_i];
 		int	       is_cur  = cx == cursor_x;
-		unsigned char* cellout = dst_base + (unsigned int)(cx - x0) * (unsigned int)cell_bytes;
+		unsigned char* cellout = softc->line + (unsigned int)(cx - x0) * (unsigned int)cell_bytes;
 
 		if(c >= 128) c = '?';
 		if(is_cur && fg == bg) fg = softc->packed[fg_i ^ 0x0f];
@@ -128,14 +116,38 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 			for(fy = 0; fy < 8; fy++) {
 				unsigned char  val;
-				unsigned char* out = cellout + (unsigned int)(fy * scale) * dst_stride;
+				unsigned char* out = cellout + (unsigned int)(fy * scale) * line_len;
 
 				if(is_cur && fy * scale >= softc->cell_h - 2)
 					val = (fg & 1U) ? 0xff : 0x00;
 				else
 					val = softc->glyph.glyph1[c][fy][combo];
 
-				for(dup = 0; dup < scale; dup++) out[(unsigned int)dup * dst_stride] = val;
+				for(dup = 0; dup < scale; dup++) out[(unsigned int)dup * line_len] = val;
+			}
+		} else if(transport->bpp < 8) {
+			int	     ppb  = 8 / transport->bpp; /* pixels per byte */
+			unsigned int mask = (1U << transport->bpp) - 1U;
+
+			for(fy = 0; fy < 8; fy++) {
+				unsigned char  bits = font[c][fy];
+				unsigned char  pixels[4];
+				unsigned char* out = cellout + (unsigned int)(fy * scale) * line_len;
+
+				if(is_cur && fy * scale >= softc->cell_h - 2) bits = 0xff;
+
+				memset(pixels, 0, sizeof(pixels));
+				for(x = 0; x < FBCONS_CELL_W; x++) {
+					unsigned int pixel = ((bits >> x) & 1) ? fg : bg;
+					int	     shift = 8 - transport->bpp * ((x % ppb) + 1);
+
+					pixels[x / ppb] |= (unsigned char)((pixel & mask) << shift);
+				}
+
+				for(dup = 0; dup < scale; dup++) {
+					memcpy(out, pixels, (size_t)cell_bytes);
+					out += line_len;
+				}
 			}
 		} else if(softc->bytes_per_pixel == 1) {
 			unsigned int fg32 = (fg & 0xffU) * 0x01010101U;
@@ -143,8 +155,8 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 			unsigned int diff = fg32 ^ bg32;
 
 			for(fy = 0; fy < 8; fy++) {
-				unsigned int	w0, w1;
-				unsigned char*	out = cellout + (unsigned int)(fy * scale) * dst_stride;
+				unsigned int   w0, w1;
+				unsigned char* out = cellout + (unsigned int)(fy * scale) * line_len;
 
 				if(is_cur && fy * scale >= softc->cell_h - 2) {
 					w0 = fg32;
@@ -155,24 +167,16 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 				}
 
 				for(dup = 0; dup < scale; dup++) {
-					if(fast32) {
-						((unsigned int*)out)[0] = w0;
-						((unsigned int*)out)[1] = w1;
-					} else {
-						unsigned int words[2];
-
-						words[0] = w0;
-						words[1] = w1;
-						memcpy(out, words, 8);
-					}
-					out += dst_stride;
+					memcpy(out, &w0, 4);
+					memcpy(out + 4, &w1, 4);
+					out += line_len;
 				}
 			}
 		} else {
 			for(fy = 0; fy < 8; fy++) {
-				unsigned char bits = font[c][fy];
-				unsigned char pixels[32];
-				unsigned char* out = cellout + (unsigned int)(fy * scale) * dst_stride;
+				unsigned char  bits = font[c][fy];
+				unsigned char  pixels[32];
+				unsigned char* out = cellout + (unsigned int)(fy * scale) * line_len;
 
 				if(is_cur && fy * scale >= softc->cell_h - 2) bits = 0xff;
 
@@ -185,32 +189,16 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 				for(dup = 0; dup < scale; dup++) {
 					memcpy(out, pixels, (size_t)cell_bytes);
-					out += dst_stride;
+					out += line_len;
 				}
 			}
 		}
 	}
 
-	if(softc->shadow != NULL) {
-		unsigned int row_bytes = (unsigned int)softc->cell_h * pitch;
+	for(dup = 0; dup < softc->cell_h; dup++) {
+		unsigned int off = (unsigned int)(cy * softc->cell_h + dup) * pitch + xoff;
 
-		if((x0 == 0 && x1 == softc->vt.cols - 1) || row_bytes <= 4096U || line_len * 2U >= pitch) {
-			unsigned int off = (unsigned int)(cy * softc->cell_h) * pitch;
-
-			if(transport->write(softc->fb, off, softc->shadow + off, row_bytes) != 0) return -1;
-		} else {
-			for(dup = 0; dup < softc->cell_h; dup++) {
-				unsigned int off = (unsigned int)(cy * softc->cell_h + dup) * pitch + xoff;
-
-				if(transport->write(softc->fb, off, softc->shadow + off, line_len) != 0) return -1;
-			}
-		}
-	} else {
-		for(dup = 0; dup < softc->cell_h; dup++) {
-			unsigned int off = (unsigned int)(cy * softc->cell_h + dup) * pitch + xoff;
-
-			if(transport->write(softc->fb, off, softc->line + (unsigned int)dup * line_len, line_len) != 0) return -1;
-		}
+		if(transport->write(softc->fb, off, softc->line + (unsigned int)dup * line_len, line_len) != 0) return -1;
 	}
 
 	return 0;
@@ -220,17 +208,14 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 	int x, y;
 	int old_cursor_shown, old_cursor_x, old_cursor_y;
 	int cursor_moved, old_cursor_erased, new_cursor_drawn = 0;
-	int scroll_pending = softc->vt.scroll_pending > 0;
-	int scroll_delta = scroll_pending ? softc->vt.scroll_delta : 0;
-	int scroll_top = softc->vt.scroll_pending_top;
-	int scroll_bottom = softc->vt.scroll_pending_bottom;
+	int scroll_delta   = 0;
+	int scroll_top	   = 0;
+	int scroll_bottom  = 0;
+	int scroll_pending = vt100_scroll_take(&softc->vt, &scroll_top, &scroll_bottom, &scroll_delta);
 
-	softc->vt.scroll_pending = 0;
-	softc->vt.scroll_delta	 = 0;
-
-	if(scroll_pending && scroll_delta != 0 && softc->shadow != NULL) {
-		int	     amount = scroll_delta < 0 ? -scroll_delta : scroll_delta;
-		int	     rows = scroll_bottom - scroll_top + 1;
+	if(scroll_pending && softc->transport->copy != NULL) {
+		int	     amount    = scroll_delta < 0 ? -scroll_delta : scroll_delta;
+		int	     rows      = scroll_bottom - scroll_top + 1;
 		unsigned int row_bytes = (unsigned int)softc->cell_h * (unsigned int)softc->transport->pitch;
 		unsigned int dst_off;
 		unsigned int src_off;
@@ -252,8 +237,7 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 
 			len = (unsigned int)(rows - amount) * row_bytes;
 
-			memmove(softc->shadow + dst_off, softc->shadow + src_off, len);
-			if(softc->transport->write(softc->fb, dst_off, softc->shadow + dst_off, len) == 0) {
+			if(softc->transport->copy(softc->fb, dst_off, src_off, len) == 0) {
 				if(scroll_delta > 0) {
 					memmove(&softc->prev[(size_t)scroll_top * softc->vt.cols],
 						&softc->prev[(size_t)(scroll_top + amount) * softc->vt.cols],
@@ -274,8 +258,8 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 	old_cursor_erased = !old_cursor_shown;
 
 	for(y = 0; y < softc->vt.rows; y++) {
-		int x0 = -1;
-		int x1 = -1;
+		int x0		= -1;
+		int x1		= -1;
 		int include_new = 0;
 
 		if(!(softc->vt.dirty[y / 32] & (1U << (y % 32)))) continue;
@@ -424,6 +408,32 @@ static int fbcons_match(struct device* parent, struct device_attach_args* args) 
 	return 1;
 }
 
+static void fbcons_clear(struct fbcons_softc* softc) {
+	struct fb_transport* transport = softc->transport;
+	unsigned int	     pitch     = (unsigned int)transport->pitch;
+	unsigned int	     chunk     = pitch * (unsigned int)softc->cell_h;
+	unsigned int	     total     = pitch * (unsigned int)transport->height;
+	unsigned int	     off;
+	unsigned int	     i;
+
+	if(transport->bpp < 8) {
+		unsigned int ppb = 8U / (unsigned int)transport->bpp;
+		unsigned int val = 0;
+
+		for(i = 0; i < ppb; i++) val = (val << transport->bpp) | (softc->packed[0] & ((1U << transport->bpp) - 1U));
+		memset(softc->line, (int)val, chunk);
+	} else {
+		for(i = 0; i < chunk; i++)
+			softc->line[i] = (unsigned char)(softc->packed[0] >> (8 * (i % (unsigned int)softc->bytes_per_pixel)));
+	}
+
+	for(off = 0; off < total; off += chunk) {
+		unsigned int len = total - off < chunk ? total - off : chunk;
+
+		if(transport->write(softc->fb, off, softc->line, len) != 0) break;
+	}
+}
+
 static int fbcons_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct fbcons_softc* softc;
 	int		     i;
@@ -435,8 +445,10 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 
 	softc->fb	       = parent;
 	softc->transport       = parent->softc;
-	softc->bytes_per_pixel = softc->transport->bpp == 1 ? 1 : softc->transport->bpp / 8;
-	softc->cell_h	       = (softc->transport->width > 640 || softc->transport->height > 400) ? 16 : 8;
+	softc->bytes_per_pixel = softc->transport->bpp / 8;
+	softc->cell_bytes      = softc->transport->bpp < 8 ? softc->transport->bpp
+							   : FBCONS_CELL_W * softc->bytes_per_pixel;
+	softc->cell_h = softc->transport->cell_h == 16 ? 16 : 8;
 
 	if(softc->transport->bpp < 16 && softc->transport->palette != NULL && softc->transport->palette_size != 0) {
 		for(i = 0; i < 16; i++)
@@ -447,6 +459,9 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 				softc->packed[i] = (unsigned int)i;
 				if(softc->transport->set_palette != NULL)
 					softc->transport->set_palette(parent, i, fbcons_rgb[i][0], fbcons_rgb[i][1], fbcons_rgb[i][2]);
+			} else if(softc->transport->bpp < 8) {
+				/* no palette to consult: index is the colour */
+				softc->packed[i] = (unsigned int)i & ((1U << softc->transport->bpp) - 1U);
 			} else {
 				softc->packed[i] = fbcons_pack(softc->transport, fbcons_rgb[i][0], fbcons_rgb[i][1], fbcons_rgb[i][2]);
 			}
@@ -481,7 +496,7 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 
 		for(c = 0; c < 128; c++) {
 			for(fy = 0; fy < 8; fy++) {
-				unsigned char* p = (unsigned char*)&softc->glyph.glyph8[c][fy][0];
+				unsigned char* p    = (unsigned char*)&softc->glyph.glyph8[c][fy][0];
 				unsigned char  bits = font[c][fy];
 
 				for(x = 0; x < FBCONS_CELL_W; x++) p[x] = (bits & (1U << x)) ? 0xff : 0x00;
@@ -500,17 +515,15 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 		return -1;
 	}
 
-	softc->fb_size = (unsigned int)softc->transport->pitch * (unsigned int)softc->transport->height;
-	softc->shadow  = malloc(softc->fb_size);
-	if(softc->shadow == NULL) {
-		softc->line = malloc((size_t)softc->transport->pitch * (size_t)softc->cell_h);
-		if(softc->line == NULL) {
-			free(softc->cells);
-			free(softc->prev);
-			free(softc);
-			return -1;
-		}
+	softc->line = malloc((size_t)softc->transport->pitch * (size_t)softc->cell_h);
+	if(softc->line == NULL) {
+		free(softc->cells);
+		free(softc->prev);
+		free(softc);
+		return -1;
 	}
+
+	fbcons_clear(softc);
 
 	memset(softc->prev, 0xff,
 	       sizeof(unsigned short) * (size_t)(softc->transport->width / FBCONS_CELL_W) *
@@ -529,7 +542,6 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 		free(softc->cells);
 		free(softc->prev);
 		free(softc->line);
-		free(softc->shadow);
 		free(softc);
 		return -1;
 	}
@@ -565,7 +577,6 @@ static void fbcons_detach(struct device* self) {
 	free(softc->cells);
 	free(softc->prev);
 	free(softc->line);
-	free(softc->shadow);
 	free(softc);
 }
 

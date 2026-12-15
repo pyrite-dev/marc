@@ -41,6 +41,8 @@ void vt100_init(struct vt100* vt, unsigned short* cells, int cols, int rows);
 
 void vt100_putc(struct vt100* vt, int c);
 
+int vt100_scroll_take(struct vt100* vt, int* top, int* bottom, int* delta);
+
 extern int vbe_active;
 
 #endif
