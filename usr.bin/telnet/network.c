@@ -40,6 +40,8 @@ static char sccsid[] = "@(#)network.c	8.2 (Berkeley) 12/15/93";
 #include <sys/time.h>
 
 #include <errno.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #include <arpa/telnet.h>
 
@@ -57,7 +59,7 @@ unsigned char	netobuf[2*BUFSIZ], netibuf[BUFSIZ];
  */
 
     void
-init_network()
+init_network(void)
 {
     if (ring_init(&netoring, netobuf, sizeof netobuf) != 1) {
 	exit(1);
@@ -75,7 +77,7 @@ init_network()
  */
 
     int
-stilloob()
+stilloob(void)
 {
     static struct timeval timeout = { 0 };
     fd_set	excepts;
@@ -89,7 +91,7 @@ stilloob()
 
     if (value < 0) {
 	perror("select");
-	(void) quit();
+	(void) quit(0, 0);
 	/* NOTREACHED */
     }
     if (FD_ISSET(net, &excepts)) {
@@ -107,7 +109,7 @@ stilloob()
  */
 
     void
-setneturg()
+setneturg(void)
 {
     ring_mark(&netoring);
 }
@@ -124,14 +126,10 @@ setneturg()
 
 
     int
-netflush()
+netflush(void)
 {
-    register int n, n1;
+    int n, n1;
 
-#ifdef	ENCRYPTION
-    if (encrypt_output)
-	ring_encrypt(&netoring, encrypt_output);
-#endif	/* ENCRYPTION */
     if ((n1 = n = ring_full_consecutive(&netoring)) > 0) {
 	if (!ring_at_mark(&netoring)) {
 	    n = send(net, (char *)netoring.consume, n, 0); /* normal write */
