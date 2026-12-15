@@ -43,6 +43,7 @@ void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, con
 
 char* getenv(const char* name);
 int   setenv(const char* name, const char* value, int overwrite);
+int   unsetenv(const char* name);
 char* getbsize(int* headerlenp, long* blocksizep);
 char* realpath(const char* path, char* resolved);
 
