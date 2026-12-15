@@ -30,11 +30,7 @@
 #include <sys/param.h>
 #include <stdlib.h>
 #include <unistd.h>
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "csh.h"
 #include "extern.h"

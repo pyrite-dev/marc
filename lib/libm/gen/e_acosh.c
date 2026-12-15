@@ -28,21 +28,11 @@
 
 #include "math.h"
 
-#ifdef __STDC__
 static const double
-#else
-static double
-#endif
     one = 1.0,
     ln2 = 6.93147180559945286227e-01; /* 0x3FE62E42, 0xFEFA39EF */
 
-#ifdef __STDC__
-double __ieee754_acosh(double x)
-#else
-double __ieee754_acosh(x)
-double x;
-#endif
-{
+double __ieee754_acosh(double x) {
 	double t;
 	int    hx;
 	hx = __HI(x);

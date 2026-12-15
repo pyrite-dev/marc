@@ -23,11 +23,7 @@
 /*
  * Table of constants for 2/pi, 396 Hex digits (476 decimal) of 2/pi
  */
-#ifdef __STDC__
 static const int two_over_pi[] = {
-#else
-static int two_over_pi[] = {
-#endif
     0xA2F983,
     0x6E4E44,
     0x1529FC,
@@ -96,11 +92,7 @@ static int two_over_pi[] = {
     0xC08C6B,
 };
 
-#ifdef __STDC__
 static const int npio2_hw[] = {
-#else
-static int npio2_hw[] = {
-#endif
     0x3FF921FB,
     0x400921FB,
     0x4012D97C,
@@ -145,11 +137,7 @@ static int npio2_hw[] = {
  * pio2_3t:  pi/2 - (pio2_1+pio2_2+pio2_3)
  */
 
-#ifdef __STDC__
 static const double
-#else
-static double
-#endif
     zero    = 0.00000000000000000000e+00, /* 0x00000000, 0x00000000 */
     half    = 5.00000000000000000000e-01, /* 0x3FE00000, 0x00000000 */
     two24   = 1.67772160000000000000e+07, /* 0x41700000, 0x00000000 */
@@ -161,13 +149,7 @@ static double
     pio2_3  = 2.02226624871116645580e-21, /* 0x3BA3198A, 0x2E000000 */
     pio2_3t = 8.47842766036889956997e-32; /* 0x397B839A, 0x252049C1 */
 
-#ifdef __STDC__
-int __ieee754_rem_pio2(double x, double* y)
-#else
-int    __ieee754_rem_pio2(x, y)
-double x, y[];
-#endif
-{
+int __ieee754_rem_pio2(double x, double* y) {
 	double z, w, t, r, fn;
 	double tx[3];
 	int    e0, i, j, nx, n, ix, hx;

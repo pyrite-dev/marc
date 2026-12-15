@@ -32,11 +32,7 @@
 #ifndef SHORT_STRINGS
 #include <string.h>
 #endif /* SHORT_STRINGS */
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "csh.h"
 #include "extern.h"
@@ -592,15 +588,11 @@ exportpath(Char** val) {
     (p)				= t)
 #else
 struct varent*
-	       rleft(p)
-struct varent* p;
-{
+rleft(struct varent* p) {
 	return (p);
 }
 struct varent*
-	       rright(p)
-struct varent* p;
-{
+rright(struct varent* p) {
 	return (p);
 }
 

@@ -30,11 +30,7 @@
 #ifdef DEBUG
 #include <stdio.h>
 
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #ifndef TFILE
 #define TFILE "__curses.out"
@@ -42,20 +38,9 @@
 
 static FILE* tracefp; /* Curses debugging file descriptor. */
 
-void
-#ifdef __STDC__
-__CTRACE(const char* fmt, ...)
-#else
-    __CTRACE(fmt, va_alist) char* fmt;
-va_dcl
-#endif
-{
+void __CTRACE(const char* fmt, ...) {
 	va_list ap;
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	if(tracefp == NULL)
 		tracefp = fopen(TFILE, "w");
 	if(tracefp == NULL)

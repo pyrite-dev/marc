@@ -31,11 +31,7 @@
  * scanw and friends.
  */
 
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "curses.h"
 
@@ -43,23 +39,11 @@
  * scanw --
  *	Implement a scanf on the standard screen.
  */
-int
-#ifdef __STDC__
-scanw(const char* fmt, ...)
-#else
-      scanw(fmt, va_alist)
-char* fmt;
-va_dcl
-#endif
-{
+int scanw(const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwscanw(stdscr, fmt, ap);
 	va_end(ap);
 	return (ret);
@@ -69,24 +53,11 @@ va_dcl
  * wscanw --
  *	Implements a scanf on the given window.
  */
-int
-#ifdef __STDC__
-wscanw(WINDOW* win, const char* fmt, ...)
-#else
-	wscanw(win, fmt, va_alist)
-WINDOW* win;
-char*	fmt;
-va_dcl
-#endif
-{
+int wscanw(WINDOW* win, const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwscanw(win, fmt, ap);
 	va_end(ap);
 	return (ret);
@@ -97,53 +68,26 @@ va_dcl
  *	Implement the mvscanw commands.  Due to the variable number of
  *	arguments, they cannot be macros.  Another sigh....
  */
-int
-#ifdef __STDC__
-mvscanw(int y, int x, const char* fmt, ...)
-#else
-      mvscanw(y, x, fmt, va_alist)
-int   y, x;
-char* fmt;
-va_dcl
-#endif
-{
+int mvscanw(int y, int x, const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
 	if(move(y, x) != OK)
 		return (ERR);
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwscanw(stdscr, fmt, ap);
 	va_end(ap);
 	return (ret);
 }
 
-int
-#ifdef __STDC__
-mvwscanw(WINDOW* win, int y, int x,
-	 const char* fmt, ...)
-#else
-	mvwscanw(win, y, x, fmt, va_alist)
-WINDOW* win;
-int	y, x;
-char*	fmt;
-va_dcl
-#endif
-{
+int mvwscanw(WINDOW* win, int y, int x,
+	     const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
 	if(move(y, x) != OK)
 		return (ERR);
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwscanw(win, fmt, ap);
 	va_end(ap);
 	return (ret);

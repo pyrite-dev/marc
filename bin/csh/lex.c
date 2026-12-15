@@ -34,11 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "csh.h"
 #include "extern.h"

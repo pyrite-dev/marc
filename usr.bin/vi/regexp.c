@@ -326,10 +326,8 @@ regcomp(char* exp) {
 	int	 token;
 	int	 peek;
 	char*	 build;
-#if __STDC__
 #ifndef linux
 	volatile
-#endif
 #endif
 	    regexp* re;
 #ifndef CRUNCH
