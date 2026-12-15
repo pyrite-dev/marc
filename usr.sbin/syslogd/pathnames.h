@@ -31,6 +31,6 @@
 
 #include <paths.h>
 
-#define	_PATH_KLOG	"/dev/klog"
-#define	_PATH_LOGCONF	"/etc/syslog.conf"
-#define	_PATH_LOGPID	"/var/run/syslog.pid"
+#define _PATH_KLOG    "/dev/klog"
+#define _PATH_LOGCONF "/etc/syslog.conf"
+#define _PATH_LOGPID  "/var/run/syslog.pid"

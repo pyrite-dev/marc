@@ -6,8 +6,8 @@
 #include <sys/spinlock.h>
 #include <sys/waiter.h>
 
-static spinlock_t    klog_lock;
-static waiter_t	     klog_rwait;
+static spinlock_t     klog_lock;
+static waiter_t	      klog_rwait;
 static struct selinfo klog_sel;
 
 void klog_init(void) {

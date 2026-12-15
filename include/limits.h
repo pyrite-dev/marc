@@ -37,7 +37,7 @@
 #define OPEN_MAX 128
 
 #define _POSIX2_LINE_MAX 2048
-#define     LINE_MAX                _POSIX2_LINE_MAX
+#define LINE_MAX	 _POSIX2_LINE_MAX
 
 #define NGROUPS	    16
 #define NGROUPS_MAX 16
