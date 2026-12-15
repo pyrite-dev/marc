@@ -7,6 +7,8 @@
 .global __intr_save
 .global __intr_restore
 .global __intr_set
+.global __intr_enable
+.global __intr_disable
 
 .macro INTR_STUB n
 __intr_\n:
@@ -127,6 +129,12 @@ __intr_set:
 	ldconst 0x1f0000, r6
 	modpc r6, r6, r5
 
+	ret
+
+__intr_enable:
+	ret
+
+__intr_disable:
 	ret
 
 .section .bss

@@ -35,6 +35,7 @@ int intr_register(unsigned int vector, intr_handler_t handler, void* arg) {
 void intr_unregister(unsigned int vector) {
 	if(vector >= NVEC) return;
 
+	_intr_disable(vector);
 	intr_table[vector].enabled = 0;
 	intr_table[vector].handler = NULL;
 	intr_table[vector].arg	   = NULL;
@@ -45,6 +46,7 @@ void intr_enable(unsigned int vector) {
 	if(intr_table[vector].handler == NULL) return;
 
 	intr_table[vector].enabled = 1;
+	_intr_enable(vector);
 }
 
 void intr_disable(unsigned int vector) {
@@ -52,6 +54,7 @@ void intr_disable(unsigned int vector) {
 	if(intr_table[vector].handler == NULL) return;
 
 	intr_table[vector].enabled = 0;
+	_intr_disable(vector);
 }
 
 void intr_dispatch(unsigned int vector, struct iregs* iregs) {
