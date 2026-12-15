@@ -448,7 +448,7 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 	softc->bytes_per_pixel = softc->transport->bpp / 8;
 	softc->cell_bytes      = softc->transport->bpp < 8 ? softc->transport->bpp
 							   : FBCONS_CELL_W * softc->bytes_per_pixel;
-	softc->cell_h = softc->transport->cell_h == 16 ? 16 : 8;
+	softc->cell_h = softc->transport->cell_h == 0 ? 8 : softc->transport->cell_h;
 
 	if(softc->transport->bpp < 16 && softc->transport->palette != NULL && softc->transport->palette_size != 0) {
 		for(i = 0; i < 16; i++)
