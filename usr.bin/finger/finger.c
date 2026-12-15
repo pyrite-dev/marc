@@ -45,7 +45,6 @@
 
 #include <sys/param.h>
 
-#include <db.h>
 #include <err.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -59,39 +58,35 @@
 
 #include "finger.h"
 
-DB *db;
-time_t now;
-int entries, lflag, mflag, pplan, sflag;
-char tbuf[1024];
+PERSON* phead;
+time_t	now;
+int	entries, lflag, mflag, pplan, sflag;
+char	tbuf[1024];
 
-static void loginlist __P((void));
-static void userlist __P((int, char **));
+static void loginlist(void);
+static void userlist(int, char**);
 
-int
-main(argc, argv)
-	int argc;
-	char **argv;
-{
+int main(int argc, char** argv) {
 	int ch;
 
-	while ((ch = getopt(argc, argv, "lmps")) != EOF)
+	while((ch = getopt(argc, argv, "lmps")) != EOF)
 		switch(ch) {
 		case 'l':
-			lflag = 1;		/* long format */
+			lflag = 1; /* long format */
 			break;
 		case 'm':
-			mflag = 1;		/* force exact match of names */
+			mflag = 1; /* force exact match of names */
 			break;
 		case 'p':
-			pplan = 1;		/* don't show .plan/.project */
+			pplan = 1; /* don't show .plan/.project */
 			break;
 		case 's':
-			sflag = 1;		/* short format */
+			sflag = 1; /* short format */
 			break;
 		case '?':
 		default:
 			(void)fprintf(stderr,
-			    "usage: finger [-lmps] [login ...]\n");
+				      "usage: finger [-lmps] [login ...]\n");
 			exit(1);
 		}
 	argc -= optind;
@@ -99,16 +94,16 @@ main(argc, argv)
 
 	(void)time(&now);
 	setpassent(1);
-	if (!*argv) {
+	if(!*argv) {
 		/*
 		 * Assign explicit "small" format if no names given and -l
 		 * not selected.  Force the -s BEFORE we get names so proper
 		 * screening will be done.
 		 */
-		if (!lflag)
-			sflag = 1;	/* if -l not explicit, force -s */
+		if(!lflag)
+			sflag = 1; /* if -l not explicit, force -s */
 		loginlist();
-		if (entries == 0)
+		if(entries == 0)
 			(void)printf("No one logged on.\n");
 	} else {
 		userlist(argc, argv);
@@ -117,11 +112,11 @@ main(argc, argv)
 		 * explicitly stated.  Force the -l AFTER we get names so any
 		 * remote finger attempts specified won't be mishandled.
 		 */
-		if (!sflag)
-			lflag = 1;	/* if -s not explicit, force -l */
+		if(!sflag)
+			lflag = 1; /* if -s not explicit, force -l */
 	}
-	if (entries)
-		if (lflag)
+	if(entries)
+		if(lflag)
 			lflag_print();
 		else
 			sflag_print();
@@ -129,62 +124,49 @@ main(argc, argv)
 }
 
 static void
-loginlist()
-{
-	register PERSON *pn;
-	DBT data, key;
-	struct passwd *pw;
-	struct utmp user;
-	int r, sflag;
-	char name[UT_NAMESIZE + 1];
+loginlist(void) {
+	PERSON*	       pn;
+	struct passwd* pw;
+	struct utmp    user;
+	char	       name[UT_NAMESIZE + 1];
 
-	if (!freopen(_PATH_UTMP, "r", stdin))
-		err(1, "%s", _PATH_UTMP);
-	name[UT_NAMESIZE] = NULL;
-	while (fread((char *)&user, sizeof(user), 1, stdin) == 1) {
-		if (!user.ut_name[0])
+	if(!freopen(_PATH_UTMP, "r", stdin)) {
+		if(errno != ENOENT)
+			err(1, "%s", _PATH_UTMP);
+		return;
+	}
+	name[UT_NAMESIZE] = '\0';
+	while(fread((char*)&user, sizeof(user), 1, stdin) == 1) {
+		if(!user.ut_name[0])
 			continue;
-		if ((pn = find_person(user.ut_name)) == NULL) {
+		if((pn = find_person(user.ut_name)) == NULL) {
 			bcopy(user.ut_name, name, UT_NAMESIZE);
-			if ((pw = getpwnam(name)) == NULL)
+			if((pw = getpwnam(name)) == NULL)
 				continue;
 			pn = enter_person(pw);
 		}
 		enter_where(&user, pn);
 	}
-	if (db && lflag)
-		for (sflag = R_FIRST;; sflag = R_NEXT) {
-			PERSON *tmp;
-
-			r = (*db->seq)(db, &key, &data, sflag);
-			if (r == -1)
-				err(1, "db seq");
-			if (r == 1)
-				break;
-			memmove(&tmp, data.data, sizeof tmp);
-			enter_lastlog(tmp);
-		}
+	if(lflag)
+		for(pn = phead; pn != NULL; pn = pn->next)
+			enter_lastlog(pn);
 }
 
 static void
-userlist(argc, argv)
-	register int argc;
-	register char **argv;
-{
-	register PERSON *pn;
-	DBT data, key;
-	struct utmp user;
-	struct passwd *pw;
-	int r, sflag, *used, *ip;
-	char **ap, **nargv, **np, **p;
+userlist(int argc, char** argv) {
+	PERSON*	       pn;
+	struct utmp    user;
+	struct passwd* pw;
+	int *	       used, *ip;
+	char **	       ap, **nargv, **np, **p;
 
-	if ((nargv = malloc((argc+1) * sizeof(char *))) == NULL ||
-	    (used = calloc(argc, sizeof(int))) == NULL)
+	if((nargv = malloc((argc + 1) * sizeof(char*))) == NULL ||
+	   (used = calloc(argc, sizeof(int))) == NULL)
 		err(1, NULL);
 
 	/* Pull out all network requests. */
-	for (ap = p = argv, np = nargv; *p; ++p)
-		if (index(*p, '@'))
+	for(ap = p = argv, np = nargv; *p; ++p)
+		if(index(*p, '@'))
 			*np++ = *p;
 		else
 			*ap++ = *p;
@@ -192,63 +174,55 @@ userlist(argc, argv)
 	*np++ = NULL;
 	*ap++ = NULL;
 
-	if (!*argv)
+	if(!*argv)
 		goto net;
 
 	/*
 	 * Traverse the list of possible login names and check the login name
 	 * and real name against the name specified by the user.
 	 */
-	if (mflag)
-		for (p = argv; *p; ++p)
-			if ((pw = getpwnam(*p)) != NULL)
+	if(mflag)
+		for(p = argv; *p; ++p)
+			if((pw = getpwnam(*p)) != NULL)
 				enter_person(pw);
 			else
 				(void)fprintf(stderr,
-				    "finger: %s: no such user\n", *p);
+					      "finger: %s: no such user\n", *p);
 	else {
-		while ((pw = getpwent()) != NULL)
-			for (p = argv, ip = used; *p; ++p, ++ip)
-				if (match(pw, *p)) {
+		while((pw = getpwent()) != NULL)
+			for(p = argv, ip = used; *p; ++p, ++ip)
+				if(match(pw, *p)) {
 					enter_person(pw);
 					*ip = 1;
 				}
-		for (p = argv, ip = used; *p; ++p, ++ip)
-			if (!*ip)
+		for(p = argv, ip = used; *p; ++p, ++ip)
+			if(!*ip)
 				(void)fprintf(stderr,
-				    "finger: %s: no such user\n", *p);
+					      "finger: %s: no such user\n", *p);
 	}
 
 	/* Handle network requests. */
-net:	for (p = nargv; *p;)
+net:
+	for(p = nargv; *p;)
 		netfinger(*p++);
 
-	if (entries == 0)
+	if(entries == 0)
 		return;
 
 	/*
 	 * Scan thru the list of users currently logged in, saving
 	 * appropriate data whenever a match occurs.
 	 */
-	if (!freopen(_PATH_UTMP, "r", stdin))
-		err(1, "%s", _PATH_UTMP);
-	while (fread((char *)&user, sizeof(user), 1, stdin) == 1) {
-		if (!user.ut_name[0])
-			continue;
-		if ((pn = find_person(user.ut_name)) == NULL)
-			continue;
-		enter_where(&user, pn);
-	}
-	if (db)
-		for (sflag = R_FIRST;; sflag = R_NEXT) {
-			PERSON *tmp;
-
-			r = (*db->seq)(db, &key, &data, sflag);
-			if (r == -1)
-				err(1, "db seq");
-			if (r == 1)
-				break;
-			memmove(&tmp, data.data, sizeof tmp);
-			enter_lastlog(tmp);
+	if(freopen(_PATH_UTMP, "r", stdin) != NULL) {
+		while(fread((char*)&user, sizeof(user), 1, stdin) == 1) {
+			if(!user.ut_name[0])
+				continue;
+			if((pn = find_person(user.ut_name)) == NULL)
+				continue;
+			enter_where(&user, pn);
 		}
+	} else if(errno != ENOENT)
+		err(1, "%s", _PATH_UTMP);
+	for(pn = phead; pn != NULL; pn = pn->next)
+		enter_lastlog(pn);
 }

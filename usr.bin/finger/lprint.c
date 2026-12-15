@@ -36,7 +36,6 @@
 #include <fcntl.h>
 #include <time.h>
 #include <tzfile.h>
-#include <db.h>
 #include <err.h>
 #include <pwd.h>
 #include <utmp.h>
@@ -48,58 +47,44 @@
 #include <paths.h>
 #include "finger.h"
 
-#define	LINE_LEN	80
-#define	TAB_LEN		8		/* 8 spaces between tabs */
-#define	_PATH_FORWARD	".forward"
-#define	_PATH_PLAN	".plan"
-#define	_PATH_PROJECT	".project"
+#define LINE_LEN      80
+#define TAB_LEN	      8 /* 8 spaces between tabs */
+#define _PATH_FORWARD ".forward"
+#define _PATH_PLAN    ".plan"
+#define _PATH_PROJECT ".project"
 
-static int	demi_print __P((char *, int));
-static void	lprint __P((PERSON *));
-static int	show_text __P((char *, char *, char *));
-static void	vputc __P((int));
+static int  demi_print(char*, int);
+static void lprint(PERSON*);
+static int  show_text(char*, char*, char*);
+static void vputc(int);
 
-void
-lflag_print()
-{
+void lflag_print(void) {
 	extern int pplan;
-	register PERSON *pn;
-	register int sflag, r;
-	PERSON *tmp;
-	DBT data, key;
+	PERSON*	   pn;
 
-	for (sflag = R_FIRST;; sflag = R_NEXT) {
-		r = (*db->seq)(db, &key, &data, sflag);
-		if (r == -1)
-			err(1, "db seq");
-		if (r == 1)
-			break;
-		memmove(&tmp, data.data, sizeof tmp);
-		pn = tmp;
-		if (sflag != R_FIRST)
+	for(pn = phead; pn != NULL; pn = pn->next) {
+		if(pn != phead)
 			putchar('\n');
 		lprint(pn);
-		if (!pplan) {
+		if(!pplan) {
 			(void)show_text(pn->dir,
-			    _PATH_FORWARD, "Mail forwarded to");
+					_PATH_FORWARD, "Mail forwarded to");
 			(void)show_text(pn->dir, _PATH_PROJECT, "Project");
-			if (!show_text(pn->dir, _PATH_PLAN, "Plan"))
+			if(!show_text(pn->dir, _PATH_PLAN, "Plan"))
 				(void)printf("No Plan.\n");
 		}
 	}
 }
 
 static void
-lprint(pn)
-	register PERSON *pn;
-{
+lprint(PERSON* pn) {
 	extern time_t now;
-	register struct tm *delta;
-	register WHERE *w;
-	register int cpr, len, maxlen;
-	struct tm *tp;
-	int oddfield;
-	char *t, *tzn;
+	struct tm*    delta;
+	WHERE*	      w;
+	int	      cpr, len, maxlen;
+	struct tm*    tp;
+	int	      oddfield;
+	char *	      t, *tzn;
 
 	/*
 	 * long format --
@@ -110,40 +95,41 @@ lprint(pn)
 	 *	office, office phone, home phone if available
 	 */
 	(void)printf("Login: %-15s\t\t\tName: %s\nDirectory: %-25s",
-	    pn->name, pn->realname, pn->dir);
+		     pn->name, pn->realname, pn->dir);
 	(void)printf("\tShell: %-s\n", *pn->shell ? pn->shell : _PATH_BSHELL);
 
 	/*
 	 * try and print office, office phone, and home phone on one line;
 	 * if that fails, do line filling so it looks nice.
 	 */
-#define	OFFICE_TAG		"Office"
-#define	OFFICE_PHONE_TAG	"Office Phone"
+#define OFFICE_TAG	 "Office"
+#define OFFICE_PHONE_TAG "Office Phone"
 	oddfield = 0;
-	if (pn->office && pn->officephone &&
-	    strlen(pn->office) + strlen(pn->officephone) +
-	    sizeof(OFFICE_TAG) + 2 <= 5 * TAB_LEN) {
+	if(pn->office && pn->officephone &&
+	   strlen(pn->office) + strlen(pn->officephone) +
+		   sizeof(OFFICE_TAG) + 2 <=
+	       5 * TAB_LEN) {
 		(void)snprintf(tbuf, sizeof(tbuf), "%s: %s, %s",
-		    OFFICE_TAG, pn->office, prphone(pn->officephone));
+			       OFFICE_TAG, pn->office, prphone(pn->officephone));
 		oddfield = demi_print(tbuf, oddfield);
 	} else {
-		if (pn->office) {
+		if(pn->office) {
 			(void)snprintf(tbuf, sizeof(tbuf), "%s: %s",
-			    OFFICE_TAG, pn->office);
+				       OFFICE_TAG, pn->office);
 			oddfield = demi_print(tbuf, oddfield);
 		}
-		if (pn->officephone) {
+		if(pn->officephone) {
 			(void)snprintf(tbuf, sizeof(tbuf), "%s: %s",
-			    OFFICE_PHONE_TAG, prphone(pn->officephone));
+				       OFFICE_PHONE_TAG, prphone(pn->officephone));
 			oddfield = demi_print(tbuf, oddfield);
 		}
 	}
-	if (pn->homephone) {
+	if(pn->homephone) {
 		(void)snprintf(tbuf, sizeof(tbuf), "%s: %s", "Home Phone",
-		    prphone(pn->homephone));
+			       prphone(pn->homephone));
 		oddfield = demi_print(tbuf, oddfield);
 	}
-	if (oddfield)
+	if(oddfield)
 		putchar('\n');
 
 	/*
@@ -156,61 +142,61 @@ lprint(pn)
 	 *	when last logged in
 	 */
 	/* find out longest device name for this user for formatting */
-	for (w = pn->whead, maxlen = -1; w != NULL; w = w->next)
-		if ((len = strlen(w->tty)) > maxlen)
+	for(w = pn->whead, maxlen = -1; w != NULL; w = w->next)
+		if((len = strlen(w->tty)) > maxlen)
 			maxlen = len;
 	/* find rest of entries for user */
-	for (w = pn->whead; w != NULL; w = w->next) {
-		switch (w->info) {
+	for(w = pn->whead; w != NULL; w = w->next) {
+		switch(w->info) {
 		case LOGGEDIN:
-			tp = localtime(&w->loginat);
-			t = asctime(tp);
+			tp  = localtime(&w->loginat);
+			t   = asctime(tp);
 			tzn = tp->tm_zone;
 			cpr = printf("On since %.16s (%s) on %s",
-			    t, tzn, w->tty);
+				     t, tzn, w->tty);
 			/*
 			 * idle time is tough; if have one, print a comma,
 			 * then spaces to pad out the device name, then the
 			 * idle time.  Follow with a comma if a remote login.
 			 */
 			delta = gmtime(&w->idletime);
-			if (delta->tm_yday || delta->tm_hour || delta->tm_min) {
+			if(delta->tm_yday || delta->tm_hour || delta->tm_min) {
 				cpr += printf("%-*s idle ",
-				    maxlen - strlen(w->tty) + 1, ",");
-				if (delta->tm_yday > 0) {
+					      maxlen - strlen(w->tty) + 1, ",");
+				if(delta->tm_yday > 0) {
 					cpr += printf("%d day%s ",
-					   delta->tm_yday,
-					   delta->tm_yday == 1 ? "" : "s");
+						      delta->tm_yday,
+						      delta->tm_yday == 1 ? "" : "s");
 				}
 				cpr += printf("%d:%02d",
-				    delta->tm_hour, delta->tm_min);
-				if (*w->host) {
+					      delta->tm_hour, delta->tm_min);
+				if(*w->host) {
 					putchar(',');
 					++cpr;
 				}
 			}
-			if (!w->writable)
+			if(!w->writable)
 				cpr += printf(" (messages off)");
 			break;
 		case LASTLOG:
-			if (w->loginat == 0) {
+			if(w->loginat == 0) {
 				(void)printf("Never logged in.");
 				break;
 			}
-			tp = localtime(&w->loginat);
-			t = asctime(tp);
+			tp  = localtime(&w->loginat);
+			t   = asctime(tp);
 			tzn = tp->tm_zone;
-			if (now - w->loginat > SECSPERDAY * DAYSPERNYEAR / 2)
+			if(now - w->loginat > SECSPERDAY * DAYSPERNYEAR / 2)
 				cpr =
 				    printf("Last login %.16s %.4s (%s) on %s",
-				    t, t + 20, tzn, w->tty);
+					   t, t + 20, tzn, w->tty);
 			else
 				cpr = printf("Last login %.16s (%s) on %s",
-				    t, tzn, w->tty);
+					     t, tzn, w->tty);
 			break;
 		}
-		if (*w->host) {
-			if (LINE_LEN < (cpr + 6 + strlen(w->host)))
+		if(*w->host) {
+			if(LINE_LEN < (cpr + 6 + strlen(w->host)))
 				(void)printf("\n   ");
 			(void)printf(" from %s", w->host);
 		}
@@ -219,15 +205,12 @@ lprint(pn)
 }
 
 static int
-demi_print(str, oddfield)
-	char *str;
-	int oddfield;
-{
+demi_print(char* str, int oddfield) {
 	static int lenlast;
-	int lenthis, maxlen;
+	int	   lenthis, maxlen;
 
 	lenthis = strlen(str);
-	if (oddfield) {
+	if(oddfield) {
 		/*
 		 * We left off on an odd number of fields.  If we haven't
 		 * crossed the midpoint of the screen, and we have room for
@@ -238,88 +221,83 @@ demi_print(str, oddfield)
 		 * no less than 5 tabs out.
 		 */
 		maxlen = 5 * TAB_LEN;
-		if (maxlen < lenlast)
+		if(maxlen < lenlast)
 			maxlen = lenlast;
-		if (((((maxlen / TAB_LEN) + 1) * TAB_LEN) +
+		if(((((maxlen / TAB_LEN) + 1) * TAB_LEN) +
 		    lenthis) <= LINE_LEN) {
 			while(lenlast < (4 * TAB_LEN)) {
 				putchar('\t');
 				lenlast += TAB_LEN;
 			}
-			(void)printf("\t%s\n", str);	/* force one tab */
+			(void)printf("\t%s\n", str); /* force one tab */
 		} else {
-			(void)printf("\n%s", str);	/* go to next line */
-			oddfield = !oddfield;	/* this'll be undone below */
+			(void)printf("\n%s", str); /* go to next line */
+			oddfield = !oddfield;	   /* this'll be undone below */
 		}
 	} else
 		(void)printf("%s", str);
-	oddfield = !oddfield;			/* toggle odd/even marker */
-	lenlast = lenthis;
-	return(oddfield);
+	oddfield = !oddfield; /* toggle odd/even marker */
+	lenlast	 = lenthis;
+	return (oddfield);
 }
 
 static int
-show_text(directory, file_name, header)
-	char *directory, *file_name, *header;
-{
+show_text(char* directory, char* file_name, char* header) {
 	struct stat sb;
-	register FILE *fp;
-	register int ch, cnt, lastc;
-	register char *p;
-	int fd, nr;
+	FILE*	    fp;
+	int	    ch, cnt, lastc;
+	char*	    p;
+	int	    fd, nr;
 
 	(void)snprintf(tbuf, sizeof(tbuf), "%s/%s", directory, file_name);
-	if ((fd = open(tbuf, O_RDONLY)) < 0 || fstat(fd, &sb) ||
-	    sb.st_size == 0)
-		return(0);
+	if((fd = open(tbuf, O_RDONLY)) < 0 || fstat(fd, &sb) ||
+	   sb.st_size == 0)
+		return (0);
 
 	/* If short enough, and no newlines, show it on a single line.*/
-	if (sb.st_size <= LINE_LEN - strlen(header) - 5) {
+	if(sb.st_size <= LINE_LEN - strlen(header) - 5) {
 		nr = read(fd, tbuf, sizeof(tbuf));
-		if (nr <= 0) {
+		if(nr <= 0) {
 			(void)close(fd);
-			return(0);
+			return (0);
 		}
-		for (p = tbuf, cnt = nr; cnt--; ++p)
-			if (*p == '\n')
+		for(p = tbuf, cnt = nr; cnt--; ++p)
+			if(*p == '\n')
 				break;
-		if (cnt <= 1) {
+		if(cnt <= 1) {
 			(void)printf("%s: ", header);
-			for (p = tbuf, cnt = nr; cnt--; ++p)
+			for(p = tbuf, cnt = nr; cnt--; ++p)
 				vputc(lastc = *p);
-			if (lastc != '\n')
+			if(lastc != '\n')
 				(void)putchar('\n');
 			(void)close(fd);
-			return(1);
-		}
-		else
+			return (1);
+		} else
 			(void)lseek(fd, 0L, SEEK_SET);
 	}
-	if ((fp = fdopen(fd, "r")) == NULL)
-		return(0);
+	if((fp = fdopen(fd, "r")) == NULL)
+		return (0);
 	(void)printf("%s:\n", header);
-	while ((ch = getc(fp)) != EOF)
+	while((ch = getc(fp)) != EOF)
 		vputc(lastc = ch);
-	if (lastc != '\n')
+	if(lastc != '\n')
 		(void)putchar('\n');
 	(void)fclose(fp);
-	return(1);
+	return (1);
 }
 
 static void
-vputc(ch)
-	register int ch;
-{
+vputc(int ch) {
 	int meta;
 
-	if (!isascii(ch)) {
+	if(!isascii(ch)) {
 		(void)putchar('M');
 		(void)putchar('-');
-		ch = toascii(ch);
+		ch   = toascii(ch);
 		meta = 1;
 	} else
 		meta = 0;
-	if (isprint(ch) || !meta && (ch == ' ' || ch == '\t' || ch == '\n'))
+	if(isprint(ch) || !meta && (ch == ' ' || ch == '\t' || ch == '\n'))
 		(void)putchar(ch);
 	else {
 		(void)putchar('^');
