@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
 }
 
 int donice(int which, int who, int prio) {
-	int	   oldprio;
+	int oldprio;
 
 	errno = 0, oldprio = getpriority(which, who);
 	if(oldprio == -1 && errno) {

@@ -38,10 +38,10 @@
 int scmp(char* p, char* q);
 
 int main(int argc, char** argv) {
-	int cnt, ncnt;
-	struct utmp  utmp;
-	char	     names[MAXUSERS][UT_NAMESIZE];
-	int	     ch;
+	int	    cnt, ncnt;
+	struct utmp utmp;
+	char	    names[MAXUSERS][UT_NAMESIZE];
+	int	    ch;
 
 	while((ch = getopt(argc, argv, "")) != EOF)
 		switch(ch) {

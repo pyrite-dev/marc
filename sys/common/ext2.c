@@ -137,10 +137,10 @@ struct ext2_inode_cache {
 };
 
 struct ext2_inode_ref {
-	unsigned int		  ino;
-	unsigned int		  refs;
-	int			  orphan; /* links_count reached 0 while referenced */
-	int			  is_dir;
+	unsigned int	       ino;
+	unsigned int	       refs;
+	int		       orphan; /* links_count reached 0 while referenced */
+	int		       is_dir;
 	struct ext2_inode_ref* next;
 };
 
@@ -157,8 +157,8 @@ struct ext2_data {
 	unsigned int		inode_rotor;
 	mutex_t			lock;
 	spinlock_t		refs_lock;
-	struct ext2_inode_ref* refs;
-	struct ext2_inode_ref* refs_free;
+	struct ext2_inode_ref*	refs;
+	struct ext2_inode_ref*	refs_free;
 
 	struct ext2_inode_cache inode_cache[EXT2_INODE_CACHE];
 
@@ -175,22 +175,22 @@ struct ext2_data {
 	unsigned int* dind_sub;
 };
 
-static int ext2_lookup(struct vnode* dir, const char* name, struct vnode** result);
-static int ext2_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
-static int ext2_read(struct vnode* vnode, struct uio* uio);
-static int ext2_write(struct vnode* vnode, struct uio* uio);
-static int ext2_size(struct vnode* vnode, off_t* size);
-static int ext2_create(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
-static int ext2_mkdir(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
-static int ext2_remove(struct vnode* dir, const char* name);
-static int ext2_rmdir(struct vnode* dir, const char* name);
-static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir, const char* newname);
-static int ext2_truncate(struct vnode* vnode, off_t size);
-static int ext2_getattr(struct vnode* vnode, struct stat* stat);
-static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
-static int ext2_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
-static int ext2_symlink(struct vnode* dir, const char* name, const char* target);
-static int ext2_link(struct vnode* dir, const char* name, struct vnode* target);
+static int  ext2_lookup(struct vnode* dir, const char* name, struct vnode** result);
+static int  ext2_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
+static int  ext2_read(struct vnode* vnode, struct uio* uio);
+static int  ext2_write(struct vnode* vnode, struct uio* uio);
+static int  ext2_size(struct vnode* vnode, off_t* size);
+static int  ext2_create(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
+static int  ext2_mkdir(struct vnode* dir, const char* name, mode_t mode, struct vnode** result);
+static int  ext2_remove(struct vnode* dir, const char* name);
+static int  ext2_rmdir(struct vnode* dir, const char* name);
+static int  ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir, const char* newname);
+static int  ext2_truncate(struct vnode* vnode, off_t size);
+static int  ext2_getattr(struct vnode* vnode, struct stat* stat);
+static int  ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
+static int  ext2_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
+static int  ext2_symlink(struct vnode* dir, const char* name, const char* target);
+static int  ext2_link(struct vnode* dir, const char* name, struct vnode* target);
 static void ext2_release(struct vnode* vnode);
 
 static const struct vnode_ops ext2_ops = {
@@ -1627,12 +1627,12 @@ static int ext2_orphan_or_free(struct ext2_data* data, unsigned int ino, struct 
 }
 
 static void ext2_release(struct vnode* vnode) {
-	struct ext2_data*      data = vnode->mount != NULL ? vnode->mount->data : NULL;
-	struct ext2_inode_ref* ref;
+	struct ext2_data*	data = vnode->mount != NULL ? vnode->mount->data : NULL;
+	struct ext2_inode_ref*	ref;
 	struct ext2_inode_ref** link;
-	unsigned int	       ino = vnode->data.dev;
-	int		       orphan = 0;
-	int		       is_dir = 0;
+	unsigned int		ino    = vnode->data.dev;
+	int			orphan = 0;
+	int			is_dir = 0;
 
 	if(data == NULL) return;
 
@@ -1648,9 +1648,9 @@ static void ext2_release(struct vnode* vnode) {
 		spinlock_unlock(&data->refs_lock);
 		return;
 	}
-	*link  = ref->next;
-	orphan = ref->orphan;
-	is_dir = ref->is_dir;
+	*link		= ref->next;
+	orphan		= ref->orphan;
+	is_dir		= ref->is_dir;
 	ref->next	= data->refs_free;
 	data->refs_free = ref;
 	spinlock_unlock(&data->refs_lock);
@@ -1725,8 +1725,8 @@ static int ext2_create(struct vnode* dir, const char* name, mode_t mode, struct 
 		goto out;
 	}
 
-	*result	       = node;
-	error	       = 0;
+	*result = node;
+	error	= 0;
 
 out:
 	mutex_unlock(&data->lock);
@@ -1945,8 +1945,8 @@ static int ext2_mkdir(struct vnode* dir, const char* name, mode_t mode, struct v
 		goto out;
 	}
 
-	*result	       = node;
-	error	       = 0;
+	*result = node;
+	error	= 0;
 
 out:
 	mutex_unlock(&data->lock);
@@ -2165,7 +2165,7 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 			dst_inode.i_links_count = htols(0);
 			dst_inode.i_dtime	= htoll((unsigned int)now.tv_sec);
 			dst_inode.i_ctime	= htoll((unsigned int)now.tv_sec);
-			error = ext2_write_inode(data, dst_ino, &dst_inode);
+			error			= ext2_write_inode(data, dst_ino, &dst_inode);
 			if(error != 0) goto out;
 
 			error = ext2_orphan_or_free(data, dst_ino, &dst_inode, 1);
@@ -2182,7 +2182,7 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 			dst_inode.i_links_count = htols(0);
 			dst_inode.i_dtime	= htoll((unsigned int)now.tv_sec);
 			dst_inode.i_ctime	= htoll((unsigned int)now.tv_sec);
-			error = ext2_write_inode(data, dst_ino, &dst_inode);
+			error			= ext2_write_inode(data, dst_ino, &dst_inode);
 			if(error != 0) goto out;
 
 			error = ext2_orphan_or_free(data, dst_ino, &dst_inode, 0);
@@ -2363,7 +2363,6 @@ static int ext2_lookup(struct vnode* vnode, const char* name, struct vnode** res
 					free(buffer);
 					return ENOMEM;
 				}
-
 
 				*result = node;
 				free(buffer);
