@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -30,10 +26,6 @@
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
  */
-
-#ifndef lint
-static char sccsid[] = "@(#)telnet.c	8.4 (Berkeley) 5/30/95";
-#endif /* not lint */
 
 #include <sys/types.h>
 
@@ -57,52 +49,56 @@ static char sccsid[] = "@(#)telnet.c	8.4 (Berkeley) 5/30/95";
 #include "types.h"
 #include "general.h"
 
-
-#define	strip(x) ((my_want_state_is_wont(TELOPT_BINARY)) ? ((x)&0x7f) : (x))
+#define strip(x) ((my_want_state_is_wont(TELOPT_BINARY)) ? ((x) & 0x7f) : (x))
 
-static unsigned char	subbuffer[SUBBUFSIZE],
-			*subpointer, *subend;	 /* buffer for sub-options */
-#define	SB_CLEAR()	subpointer = subbuffer;
-#define	SB_TERM()	{ subend = subpointer; SB_CLEAR(); }
-#define	SB_ACCUM(c)	if (subpointer < (subbuffer+sizeof subbuffer)) { \
-				*subpointer++ = (c); \
-			}
+static unsigned char subbuffer[SUBBUFSIZE],
+    *subpointer, *subend; /* buffer for sub-options */
+#define SB_CLEAR() subpointer = subbuffer;
+#define SB_TERM() \
+	{ \
+		subend = subpointer; \
+		SB_CLEAR(); \
+	}
+#define SB_ACCUM(c) \
+	if(subpointer < (subbuffer + sizeof subbuffer)) { \
+		*subpointer++ = (c); \
+	}
 
-#define	SB_GET()	((*subpointer++)&0xff)
-#define	SB_PEEK()	((*subpointer)&0xff)
-#define	SB_EOF()	(subpointer >= subend)
-#define	SB_LEN()	(subend - subpointer)
+#define SB_GET()  ((*subpointer++) & 0xff)
+#define SB_PEEK() ((*subpointer) & 0xff)
+#define SB_EOF()  (subpointer >= subend)
+#define SB_LEN()  (subend - subpointer)
 
-char	options[256];		/* The combined options */
-char	do_dont_resp[256];
-char	will_wont_resp[256];
+char options[256]; /* The combined options */
+char do_dont_resp[256];
+char will_wont_resp[256];
 
 int
-	eight = 0,
-	autologin = 0,	/* Autologin anyone? */
-	skiprc = 0,
-	connected,
-	showoptions,
-	In3270,		/* Are we in 3270 mode? */
-	ISend,		/* trying to send network data in */
-	debug = 0,
-	crmod,
-	netdata,	/* Print out network data flow */
-	crlf,		/* Should '\r' be mapped to <CR><LF> (or <CR><NUL>)? */
-	telnetport,
-	SYNCHing,	/* we are in TELNET SYNCH mode */
-	flushout,	/* flush output */
-	autoflush = 0,	/* flush output when interrupting? */
-	autosynch,	/* send interrupt characters with SYNCH? */
-	localflow,	/* we handle flow control locally */
-	restartany,	/* if flow control enabled, restart on any character */
-	localchars,	/* we recognize interrupt/quit */
-	donelclchars,	/* the user has set "localchars" */
-	donebinarytoggle,	/* the user has put us in binary */
-	dontlecho,	/* do we suppress local echoing right now? */
-	globalmode;
+    eight     = 0,
+    autologin = 0, /* Autologin anyone? */
+    skiprc    = 0,
+    connected,
+    showoptions,
+    In3270, /* Are we in 3270 mode? */
+    ISend,  /* trying to send network data in */
+    debug = 0,
+    crmod,
+    netdata, /* Print out network data flow */
+    crlf,    /* Should '\r' be mapped to <CR><LF> (or <CR><NUL>)? */
+    telnetport,
+    SYNCHing,	      /* we are in TELNET SYNCH mode */
+    flushout,	      /* flush output */
+    autoflush = 0,    /* flush output when interrupting? */
+    autosynch,	      /* send interrupt characters with SYNCH? */
+    localflow,	      /* we handle flow control locally */
+    restartany,	      /* if flow control enabled, restart on any character */
+    localchars,	      /* we recognize interrupt/quit */
+    donelclchars,     /* the user has set "localchars" */
+    donebinarytoggle, /* the user has put us in binary */
+    dontlecho,	      /* do we suppress local echoing right now? */
+    globalmode;
 
-char *prompt = 0;
+char* prompt = 0;
 
 cc_t escape;
 cc_t rlogin;
@@ -110,25 +106,24 @@ cc_t rlogin;
 /*
  * Telnet receiver states for fsm
  */
-#define	TS_DATA		0
-#define	TS_IAC		1
-#define	TS_WILL		2
-#define	TS_WONT		3
-#define	TS_DO		4
-#define	TS_DONT		5
-#define	TS_CR		6
-#define	TS_SB		7		/* sub-option collection */
-#define	TS_SE		8		/* looking for sub-option end */
+#define TS_DATA 0
+#define TS_IAC	1
+#define TS_WILL 2
+#define TS_WONT 3
+#define TS_DO	4
+#define TS_DONT 5
+#define TS_CR	6
+#define TS_SB	7 /* sub-option collection */
+#define TS_SE	8 /* looking for sub-option end */
 
-static int	telrcv_state;
-# define telopt_environ TELOPT_NEW_ENVIRON
+static int telrcv_state;
+#define telopt_environ TELOPT_NEW_ENVIRON
 
-jmp_buf	toplevel = { 0 };
-jmp_buf	peerdied;
+jmp_buf toplevel = {0};
+jmp_buf peerdied;
 
-int	flushline;
-int	linemode;
-
+int flushline;
+int linemode;
 
 /*
  * The following are some clocks used to decide how to interpret
@@ -136,36 +131,30 @@ int	linemode;
  */
 
 Clocks clocks;
-
 
-
 /*
  * Initialize telnet environment.
  */
 
-    void
-init_telnet(void)
-{
-    env_init();
+void init_telnet(void) {
+	env_init();
 
-    SB_CLEAR();
-    ClearArray(options);
+	SB_CLEAR();
+	ClearArray(options);
 
-    connected = In3270 = ISend = localflow = donebinarytoggle = 0;
-    restartany = -1;
+	connected = In3270 = ISend = localflow = donebinarytoggle = 0;
+	restartany						  = -1;
 
-    SYNCHing = 0;
+	SYNCHing = 0;
 
-    /* Don't change NetTrace */
+	/* Don't change NetTrace */
 
-    escape = CONTROL(']');
-    rlogin = _POSIX_VDISABLE;
+	escape = CONTROL(']');
+	rlogin = _POSIX_VDISABLE;
 
-    flushline = 1;
-    telrcv_state = TS_DATA;
+	flushline    = 1;
+	telrcv_state = TS_DATA;
 }
-
-
 
 /*
  * These routines are in charge of sending option negotiations
@@ -175,264 +164,248 @@ init_telnet(void)
  * is in disagreement as to what the current state should be.
  */
 
-    void
-send_do(int c, int init)
-{
-    if (init) {
-	if (((do_dont_resp[c] == 0) && my_state_is_do(c)) ||
-				my_want_state_is_do(c))
-	    return;
-	set_my_want_state_do(c);
-	do_dont_resp[c]++;
-    }
-    NET2ADD(IAC, DO);
-    NETADD(c);
-    printoption("SENT", DO, c);
+void send_do(int c, int init) {
+	if(init) {
+		if(((do_dont_resp[c] == 0) && my_state_is_do(c)) ||
+		   my_want_state_is_do(c))
+			return;
+		set_my_want_state_do(c);
+		do_dont_resp[c]++;
+	}
+	NET2ADD(IAC, DO);
+	NETADD(c);
+	printoption("SENT", DO, c);
 }
 
-    void
-send_dont(int c, int init)
-{
-    if (init) {
-	if (((do_dont_resp[c] == 0) && my_state_is_dont(c)) ||
-				my_want_state_is_dont(c))
-	    return;
-	set_my_want_state_dont(c);
-	do_dont_resp[c]++;
-    }
-    NET2ADD(IAC, DONT);
-    NETADD(c);
-    printoption("SENT", DONT, c);
+void send_dont(int c, int init) {
+	if(init) {
+		if(((do_dont_resp[c] == 0) && my_state_is_dont(c)) ||
+		   my_want_state_is_dont(c))
+			return;
+		set_my_want_state_dont(c);
+		do_dont_resp[c]++;
+	}
+	NET2ADD(IAC, DONT);
+	NETADD(c);
+	printoption("SENT", DONT, c);
 }
 
-    void
-send_will(int c, int init)
-{
-    if (init) {
-	if (((will_wont_resp[c] == 0) && my_state_is_will(c)) ||
-				my_want_state_is_will(c))
-	    return;
-	set_my_want_state_will(c);
-	will_wont_resp[c]++;
-    }
-    NET2ADD(IAC, WILL);
-    NETADD(c);
-    printoption("SENT", WILL, c);
+void send_will(int c, int init) {
+	if(init) {
+		if(((will_wont_resp[c] == 0) && my_state_is_will(c)) ||
+		   my_want_state_is_will(c))
+			return;
+		set_my_want_state_will(c);
+		will_wont_resp[c]++;
+	}
+	NET2ADD(IAC, WILL);
+	NETADD(c);
+	printoption("SENT", WILL, c);
 }
 
-    void
-send_wont(int c, int init)
-{
-    if (init) {
-	if (((will_wont_resp[c] == 0) && my_state_is_wont(c)) ||
-				my_want_state_is_wont(c))
-	    return;
-	set_my_want_state_wont(c);
-	will_wont_resp[c]++;
-    }
-    NET2ADD(IAC, WONT);
-    NETADD(c);
-    printoption("SENT", WONT, c);
+void send_wont(int c, int init) {
+	if(init) {
+		if(((will_wont_resp[c] == 0) && my_state_is_wont(c)) ||
+		   my_want_state_is_wont(c))
+			return;
+		set_my_want_state_wont(c);
+		will_wont_resp[c]++;
+	}
+	NET2ADD(IAC, WONT);
+	NETADD(c);
+	printoption("SENT", WONT, c);
 }
 
-
-	void
-willoption(int option)
-{
+void willoption(int option) {
 	int new_state_ok = 0;
 
-	if (do_dont_resp[option]) {
-	    --do_dont_resp[option];
-	    if (do_dont_resp[option] && my_state_is_do(option))
+	if(do_dont_resp[option]) {
 		--do_dont_resp[option];
+		if(do_dont_resp[option] && my_state_is_do(option))
+			--do_dont_resp[option];
 	}
 
-	if ((do_dont_resp[option] == 0) && my_want_state_is_dont(option)) {
+	if((do_dont_resp[option] == 0) && my_want_state_is_dont(option)) {
 
-	    switch (option) {
+		switch(option) {
 
-	    case TELOPT_ECHO:
-	    case TELOPT_BINARY:
-	    case TELOPT_SGA:
-		settimer(modenegotiated);
-		/* FALL THROUGH */
-	    case TELOPT_STATUS:
-		new_state_ok = 1;
-		break;
+		case TELOPT_ECHO:
+		case TELOPT_BINARY:
+		case TELOPT_SGA:
+			settimer(modenegotiated);
+			/* FALL THROUGH */
+		case TELOPT_STATUS:
+			new_state_ok = 1;
+			break;
 
-	    case TELOPT_TM:
-		if (flushout)
-		    flushout = 0;
-		/*
-		 * Special case for TM.  If we get back a WILL,
-		 * pretend we got back a WONT.
-		 */
-		set_my_want_state_dont(option);
-		set_my_state_dont(option);
-		return;			/* Never reply to TM will's/wont's */
+		case TELOPT_TM:
+			if(flushout)
+				flushout = 0;
+			/*
+			 * Special case for TM.  If we get back a WILL,
+			 * pretend we got back a WONT.
+			 */
+			set_my_want_state_dont(option);
+			set_my_state_dont(option);
+			return; /* Never reply to TM will's/wont's */
 
-	    case TELOPT_LINEMODE:
-	    default:
-		break;
-	    }
+		case TELOPT_LINEMODE:
+		default:
+			break;
+		}
 
-	    if (new_state_ok) {
-		set_my_want_state_do(option);
-		send_do(option, 0);
-		setconnmode(0);		/* possibly set new tty mode */
-	    } else {
-		do_dont_resp[option]++;
-		send_dont(option, 0);
-	    }
+		if(new_state_ok) {
+			set_my_want_state_do(option);
+			send_do(option, 0);
+			setconnmode(0); /* possibly set new tty mode */
+		} else {
+			do_dont_resp[option]++;
+			send_dont(option, 0);
+		}
 	}
 	set_my_state_do(option);
 }
 
-	void
-wontoption(int option)
-{
-	if (do_dont_resp[option]) {
-	    --do_dont_resp[option];
-	    if (do_dont_resp[option] && my_state_is_dont(option))
+void wontoption(int option) {
+	if(do_dont_resp[option]) {
 		--do_dont_resp[option];
+		if(do_dont_resp[option] && my_state_is_dont(option))
+			--do_dont_resp[option];
 	}
 
-	if ((do_dont_resp[option] == 0) && my_want_state_is_do(option)) {
+	if((do_dont_resp[option] == 0) && my_want_state_is_do(option)) {
 
-	    switch (option) {
+		switch(option) {
 
-	    case TELOPT_ECHO:
-		settimer(modenegotiated);
-		break;
+		case TELOPT_ECHO:
+			settimer(modenegotiated);
+			break;
 
-	    case TELOPT_TM:
-		if (flushout)
-		    flushout = 0;
+		case TELOPT_TM:
+			if(flushout)
+				flushout = 0;
+			set_my_want_state_dont(option);
+			set_my_state_dont(option);
+			return; /* Never reply to TM will's/wont's */
+
+		default:
+			break;
+		}
 		set_my_want_state_dont(option);
-		set_my_state_dont(option);
-		return;		/* Never reply to TM will's/wont's */
-
-	    default:
-		break;
-	    }
-	    set_my_want_state_dont(option);
-	    if (my_state_is_do(option))
-		send_dont(option, 0);
-	    setconnmode(0);			/* Set new tty mode */
-	} else if (option == TELOPT_TM) {
-	    /*
-	     * Special case for TM.
-	     */
-	    if (flushout)
-		flushout = 0;
-	    set_my_want_state_dont(option);
+		if(my_state_is_do(option))
+			send_dont(option, 0);
+		setconnmode(0); /* Set new tty mode */
+	} else if(option == TELOPT_TM) {
+		/*
+		 * Special case for TM.
+		 */
+		if(flushout)
+			flushout = 0;
+		set_my_want_state_dont(option);
 	}
 	set_my_state_dont(option);
 }
 
-	static void
-dooption(int option)
-{
+static void
+dooption(int option) {
 	int new_state_ok = 0;
 
-	if (will_wont_resp[option]) {
-	    --will_wont_resp[option];
-	    if (will_wont_resp[option] && my_state_is_will(option))
+	if(will_wont_resp[option]) {
 		--will_wont_resp[option];
+		if(will_wont_resp[option] && my_state_is_will(option))
+			--will_wont_resp[option];
 	}
 
-	if (will_wont_resp[option] == 0) {
-	  if (my_want_state_is_wont(option)) {
+	if(will_wont_resp[option] == 0) {
+		if(my_want_state_is_wont(option)) {
 
-	    switch (option) {
+			switch(option) {
 
-	    case TELOPT_TM:
-		/*
-		 * Special case for TM.  We send a WILL, but pretend
-		 * we sent WONT.
-		 */
-		send_will(option, 0);
-		set_my_want_state_wont(TELOPT_TM);
-		set_my_state_wont(TELOPT_TM);
-		return;
+			case TELOPT_TM:
+				/*
+				 * Special case for TM.  We send a WILL, but pretend
+				 * we sent WONT.
+				 */
+				send_will(option, 0);
+				set_my_want_state_wont(TELOPT_TM);
+				set_my_state_wont(TELOPT_TM);
+				return;
 
-	    case TELOPT_BINARY:		/* binary mode */
-	    case TELOPT_NAWS:		/* window size */
-	    case TELOPT_TSPEED:		/* terminal speed */
-	    case TELOPT_LFLOW:		/* local flow control */
-	    case TELOPT_TTYPE:		/* terminal type option */
-	    case TELOPT_SGA:		/* no big deal */
-		new_state_ok = 1;
-		break;
+			case TELOPT_BINARY: /* binary mode */
+			case TELOPT_NAWS:   /* window size */
+			case TELOPT_TSPEED: /* terminal speed */
+			case TELOPT_LFLOW:  /* local flow control */
+			case TELOPT_TTYPE:  /* terminal type option */
+			case TELOPT_SGA:    /* no big deal */
+				new_state_ok = 1;
+				break;
 
-	    case TELOPT_NEW_ENVIRON:	/* New environment variable option */
-		new_state_ok = 1;
-		break;
+			case TELOPT_NEW_ENVIRON: /* New environment variable option */
+				new_state_ok = 1;
+				break;
 
+			case TELOPT_XDISPLOC: /* X Display location */
+				if(env_getvalue((unsigned char*)"DISPLAY"))
+					new_state_ok = 1;
+				break;
 
-	    case TELOPT_XDISPLOC:	/* X Display location */
-		if (env_getvalue((unsigned char *)"DISPLAY"))
-		    new_state_ok = 1;
-		break;
+			case TELOPT_LINEMODE:
+				set_my_want_state_will(TELOPT_LINEMODE);
+				send_will(option, 0);
+				set_my_state_will(TELOPT_LINEMODE);
+				slc_init();
+				return;
 
-	    case TELOPT_LINEMODE:
-		set_my_want_state_will(TELOPT_LINEMODE);
-		send_will(option, 0);
-		set_my_state_will(TELOPT_LINEMODE);
-		slc_init();
-		return;
+			case TELOPT_ECHO: /* We're never going to echo... */
+			default:
+				break;
+			}
 
-	    case TELOPT_ECHO:		/* We're never going to echo... */
-	    default:
-		break;
-	    }
-
-	    if (new_state_ok) {
-		set_my_want_state_will(option);
-		send_will(option, 0);
-		setconnmode(0);			/* Set new tty mode */
-	    } else {
-		will_wont_resp[option]++;
-		send_wont(option, 0);
-	    }
-	  } else {
-	    /*
-	     * Handle options that need more things done after the
-	     * other side has acknowledged the option.
-	     */
-	    switch (option) {
-	    case TELOPT_LINEMODE:
-		set_my_state_will(option);
-		slc_init();
-		send_do(TELOPT_SGA, 0);
-		return;
-	    }
-	  }
+			if(new_state_ok) {
+				set_my_want_state_will(option);
+				send_will(option, 0);
+				setconnmode(0); /* Set new tty mode */
+			} else {
+				will_wont_resp[option]++;
+				send_wont(option, 0);
+			}
+		} else {
+			/*
+			 * Handle options that need more things done after the
+			 * other side has acknowledged the option.
+			 */
+			switch(option) {
+			case TELOPT_LINEMODE:
+				set_my_state_will(option);
+				slc_init();
+				send_do(TELOPT_SGA, 0);
+				return;
+			}
+		}
 	}
 	set_my_state_will(option);
 }
 
-	static void
-dontoption(int option)
-{
+static void
+dontoption(int option) {
 
-	if (will_wont_resp[option]) {
-	    --will_wont_resp[option];
-	    if (will_wont_resp[option] && my_state_is_wont(option))
+	if(will_wont_resp[option]) {
 		--will_wont_resp[option];
+		if(will_wont_resp[option] && my_state_is_wont(option))
+			--will_wont_resp[option];
 	}
 
-	if ((will_wont_resp[option] == 0) && my_want_state_is_will(option)) {
-	    switch (option) {
-	    case TELOPT_LINEMODE:
-		linemode = 0;	/* put us back to the default state */
-		break;
-	    }
-	    /* we always accept a DONT */
-	    set_my_want_state_wont(option);
-	    if (my_state_is_will(option))
-		send_wont(option, 0);
-	    setconnmode(0);			/* Set new tty mode */
+	if((will_wont_resp[option] == 0) && my_want_state_is_will(option)) {
+		switch(option) {
+		case TELOPT_LINEMODE:
+			linemode = 0; /* put us back to the default state */
+			break;
+		}
+		/* we always accept a DONT */
+		set_my_want_state_wont(option);
+		if(my_state_is_will(option))
+			send_wont(option, 0);
+		setconnmode(0); /* Set new tty mode */
 	}
 	set_my_state_wont(option);
 }
@@ -444,30 +417,28 @@ dontoption(int option)
  * duplicate, or verbose names (names with spaces).
  */
 
-static char *name_unknown = "UNKNOWN";
-static char *unknown[] = { 0, 0 };
+static char* name_unknown = "UNKNOWN";
+static char* unknown[]	  = {0, 0};
 
 int resettermname = 1;
 
-	char *
-gettermname(void)
-{
-	char *tname;
-	static char **next = 0;
+char* gettermname(void) {
+	char*	      tname;
+	static char** next = 0;
 
-	if (resettermname) {
+	if(resettermname) {
 		resettermname = 0;
-		tname = (char *)env_getvalue((unsigned char *)"TERM");
-		if (tname && ((int)strlen(tname) <= 40)) {
+		tname	      = (char*)env_getvalue((unsigned char*)"TERM");
+		if(tname && ((int)strlen(tname) <= 40)) {
 			unknown[0] = tname;
 			upcase(tname);
 		} else
 			unknown[0] = name_unknown;
 		next = unknown;
 	}
-	if (*next == 0)
+	if(*next == 0)
 		next = unknown;
-	return(*next++);
+	return (*next++);
 }
 /*
  * suboption()
@@ -483,267 +454,258 @@ gettermname(void)
  *		Linemode
  */
 
-    static void
-suboption(void)
-{
-    unsigned char subchar;
+static void
+suboption(void) {
+	unsigned char subchar;
 
-    printsub('<', subbuffer, SB_LEN()+2);
-    switch (subchar = SB_GET()) {
-    case TELOPT_TTYPE:
-	if (my_want_state_is_wont(TELOPT_TTYPE))
-	    return;
-	if (SB_EOF() || SB_GET() != TELQUAL_SEND) {
-	    return;
-	} else {
-	    char *name;
-	    unsigned char temp[50];
-	    int len;
+	printsub('<', subbuffer, SB_LEN() + 2);
+	switch(subchar = SB_GET()) {
+	case TELOPT_TTYPE:
+		if(my_want_state_is_wont(TELOPT_TTYPE))
+			return;
+		if(SB_EOF() || SB_GET() != TELQUAL_SEND) {
+			return;
+		} else {
+			char*	      name;
+			unsigned char temp[50];
+			int	      len;
 
-	    name = gettermname();
-	    len = strlen(name) + 4 + 2;
-	    if (len < NETROOM()) {
-		sprintf((char *)temp, "%c%c%c%c%s%c%c", IAC, SB, TELOPT_TTYPE,
-				TELQUAL_IS, name, IAC, SE);
-		ring_supply_data(&netoring, temp, len);
-		printsub('>', &temp[2], len-2);
-	    } else {
-		ExitString("No room in buffer for terminal type.\n", 1);
-		/*NOTREACHED*/
-	    }
-	}
-	break;
-    case TELOPT_TSPEED:
-	if (my_want_state_is_wont(TELOPT_TSPEED))
-	    return;
-	if (SB_EOF())
-	    return;
-	if (SB_GET() == TELQUAL_SEND) {
-	    long ospeed, ispeed;
-	    unsigned char temp[50];
-	    int len;
-
-	    TerminalSpeeds(&ispeed, &ospeed);
-
-	    sprintf((char *)temp, "%c%c%c%c%ld,%ld%c%c", IAC, SB, TELOPT_TSPEED,
-		    TELQUAL_IS, ospeed, ispeed, IAC, SE);
-	    len = strlen((char *)temp+4) + 4;	/* temp[3] is 0 ... */
-
-	    if (len < NETROOM()) {
-		ring_supply_data(&netoring, temp, len);
-		printsub('>', temp+2, len - 2);
-	    }
-/*@*/	    else printf("lm_will: not enough room in buffer\n");
-	}
-	break;
-    case TELOPT_LFLOW:
-	if (my_want_state_is_wont(TELOPT_LFLOW))
-	    return;
-	if (SB_EOF())
-	    return;
-	switch(SB_GET()) {
-	case LFLOW_RESTART_ANY:
-	    restartany = 1;
-	    break;
-	case LFLOW_RESTART_XON:
-	    restartany = 0;
-	    break;
-	case LFLOW_ON:
-	    localflow = 1;
-	    break;
-	case LFLOW_OFF:
-	    localflow = 0;
-	    break;
-	default:
-	    return;
-	}
-	setcommandmode();
-	setconnmode(0);
-	break;
-
-    case TELOPT_LINEMODE:
-	if (my_want_state_is_wont(TELOPT_LINEMODE))
-	    return;
-	if (SB_EOF())
-	    return;
-	switch (SB_GET()) {
-	case WILL:
-	    lm_will(subpointer, SB_LEN());
-	    break;
-	case WONT:
-	    lm_wont(subpointer, SB_LEN());
-	    break;
-	case DO:
-	    lm_do(subpointer, SB_LEN());
-	    break;
-	case DONT:
-	    lm_dont(subpointer, SB_LEN());
-	    break;
-	case LM_SLC:
-	    slc(subpointer, SB_LEN());
-	    break;
-	case LM_MODE:
-	    lm_mode(subpointer, SB_LEN(), 0);
-	    break;
-	default:
-	    break;
-	}
-	break;
-
-    case TELOPT_NEW_ENVIRON:
-	if (SB_EOF())
-	    return;
-	switch(SB_PEEK()) {
-	case TELQUAL_IS:
-	case TELQUAL_INFO:
-	    if (my_want_state_is_dont(subchar))
-		return;
-	    break;
-	case TELQUAL_SEND:
-	    if (my_want_state_is_wont(subchar)) {
-		return;
-	    }
-	    break;
-	default:
-	    return;
-	}
-	env_opt(subpointer, SB_LEN());
-	break;
-
-    case TELOPT_XDISPLOC:
-	if (my_want_state_is_wont(TELOPT_XDISPLOC))
-	    return;
-	if (SB_EOF())
-	    return;
-	if (SB_GET() == TELQUAL_SEND) {
-	    unsigned char temp[50], *dp;
-	    int len;
-
-	    if ((dp = env_getvalue((unsigned char *)"DISPLAY")) == NULL) {
-		/*
-		 * Something happened, we no longer have a DISPLAY
-		 * variable.  So, turn off the option.
-		 */
-		send_wont(TELOPT_XDISPLOC, 1);
+			name = gettermname();
+			len  = strlen(name) + 4 + 2;
+			if(len < NETROOM()) {
+				sprintf((char*)temp, "%c%c%c%c%s%c%c", IAC, SB, TELOPT_TTYPE,
+					TELQUAL_IS, name, IAC, SE);
+				ring_supply_data(&netoring, temp, len);
+				printsub('>', &temp[2], len - 2);
+			} else {
+				ExitString("No room in buffer for terminal type.\n", 1);
+				/*NOTREACHED*/
+			}
+		}
 		break;
-	    }
-	    sprintf((char *)temp, "%c%c%c%c%s%c%c", IAC, SB, TELOPT_XDISPLOC,
-		    TELQUAL_IS, dp, IAC, SE);
-	    len = strlen((char *)temp+4) + 4;	/* temp[3] is 0 ... */
+	case TELOPT_TSPEED:
+		if(my_want_state_is_wont(TELOPT_TSPEED))
+			return;
+		if(SB_EOF())
+			return;
+		if(SB_GET() == TELQUAL_SEND) {
+			long	      ospeed, ispeed;
+			unsigned char temp[50];
+			int	      len;
 
-	    if (len < NETROOM()) {
-		ring_supply_data(&netoring, temp, len);
-		printsub('>', temp+2, len - 2);
-	    }
-/*@*/	    else printf("lm_will: not enough room in buffer\n");
+			TerminalSpeeds(&ispeed, &ospeed);
+
+			sprintf((char*)temp, "%c%c%c%c%ld,%ld%c%c", IAC, SB, TELOPT_TSPEED,
+				TELQUAL_IS, ospeed, ispeed, IAC, SE);
+			len = strlen((char*)temp + 4) + 4; /* temp[3] is 0 ... */
+
+			if(len < NETROOM()) {
+				ring_supply_data(&netoring, temp, len);
+				printsub('>', temp + 2, len - 2);
+			}
+			/*@*/ else
+				printf("lm_will: not enough room in buffer\n");
+		}
+		break;
+	case TELOPT_LFLOW:
+		if(my_want_state_is_wont(TELOPT_LFLOW))
+			return;
+		if(SB_EOF())
+			return;
+		switch(SB_GET()) {
+		case LFLOW_RESTART_ANY:
+			restartany = 1;
+			break;
+		case LFLOW_RESTART_XON:
+			restartany = 0;
+			break;
+		case LFLOW_ON:
+			localflow = 1;
+			break;
+		case LFLOW_OFF:
+			localflow = 0;
+			break;
+		default:
+			return;
+		}
+		setcommandmode();
+		setconnmode(0);
+		break;
+
+	case TELOPT_LINEMODE:
+		if(my_want_state_is_wont(TELOPT_LINEMODE))
+			return;
+		if(SB_EOF())
+			return;
+		switch(SB_GET()) {
+		case WILL:
+			lm_will(subpointer, SB_LEN());
+			break;
+		case WONT:
+			lm_wont(subpointer, SB_LEN());
+			break;
+		case DO:
+			lm_do(subpointer, SB_LEN());
+			break;
+		case DONT:
+			lm_dont(subpointer, SB_LEN());
+			break;
+		case LM_SLC:
+			slc(subpointer, SB_LEN());
+			break;
+		case LM_MODE:
+			lm_mode(subpointer, SB_LEN(), 0);
+			break;
+		default:
+			break;
+		}
+		break;
+
+	case TELOPT_NEW_ENVIRON:
+		if(SB_EOF())
+			return;
+		switch(SB_PEEK()) {
+		case TELQUAL_IS:
+		case TELQUAL_INFO:
+			if(my_want_state_is_dont(subchar))
+				return;
+			break;
+		case TELQUAL_SEND:
+			if(my_want_state_is_wont(subchar)) {
+				return;
+			}
+			break;
+		default:
+			return;
+		}
+		env_opt(subpointer, SB_LEN());
+		break;
+
+	case TELOPT_XDISPLOC:
+		if(my_want_state_is_wont(TELOPT_XDISPLOC))
+			return;
+		if(SB_EOF())
+			return;
+		if(SB_GET() == TELQUAL_SEND) {
+			unsigned char temp[50], *dp;
+			int	      len;
+
+			if((dp = env_getvalue((unsigned char*)"DISPLAY")) == NULL) {
+				/*
+				 * Something happened, we no longer have a DISPLAY
+				 * variable.  So, turn off the option.
+				 */
+				send_wont(TELOPT_XDISPLOC, 1);
+				break;
+			}
+			sprintf((char*)temp, "%c%c%c%c%s%c%c", IAC, SB, TELOPT_XDISPLOC,
+				TELQUAL_IS, dp, IAC, SE);
+			len = strlen((char*)temp + 4) + 4; /* temp[3] is 0 ... */
+
+			if(len < NETROOM()) {
+				ring_supply_data(&netoring, temp, len);
+				printsub('>', temp + 2, len - 2);
+			}
+			/*@*/ else
+				printf("lm_will: not enough room in buffer\n");
+		}
+		break;
+
+	default:
+		break;
 	}
-	break;
-
-    default:
-	break;
-    }
 }
 
-static unsigned char str_lm[] = { IAC, SB, TELOPT_LINEMODE, 0, 0, IAC, SE };
+static unsigned char str_lm[] = {IAC, SB, TELOPT_LINEMODE, 0, 0, IAC, SE};
 
-    void
-lm_will(unsigned char *cmd, int len)
-{
-    if (len < 1) {
-/*@*/	printf("lm_will: no command!!!\n");	/* Should not happen... */
-	return;
-    }
-    switch(cmd[0]) {
-    case LM_FORWARDMASK:	/* We shouldn't ever get this... */
-    default:
-	str_lm[3] = DONT;
-	str_lm[4] = cmd[0];
-	if (NETROOM() > sizeof(str_lm)) {
-	    ring_supply_data(&netoring, str_lm, sizeof(str_lm));
-	    printsub('>', &str_lm[2], sizeof(str_lm)-2);
+void lm_will(unsigned char* cmd, int len) {
+	if(len < 1) {
+		/*@*/ printf("lm_will: no command!!!\n"); /* Should not happen... */
+		return;
 	}
-/*@*/	else printf("lm_will: not enough room in buffer\n");
-	break;
-    }
-}
-
-    void
-lm_wont(unsigned char *cmd, int len)
-{
-    if (len < 1) {
-/*@*/	printf("lm_wont: no command!!!\n");	/* Should not happen... */
-	return;
-    }
-    switch(cmd[0]) {
-    case LM_FORWARDMASK:	/* We shouldn't ever get this... */
-    default:
-	/* We are always DONT, so don't respond */
-	return;
-    }
-}
-
-    void
-lm_do(unsigned char *cmd, int len)
-{
-    if (len < 1) {
-/*@*/	printf("lm_do: no command!!!\n");	/* Should not happen... */
-	return;
-    }
-    switch(cmd[0]) {
-    case LM_FORWARDMASK:
-    default:
-	str_lm[3] = WONT;
-	str_lm[4] = cmd[0];
-	if (NETROOM() > sizeof(str_lm)) {
-	    ring_supply_data(&netoring, str_lm, sizeof(str_lm));
-	    printsub('>', &str_lm[2], sizeof(str_lm)-2);
+	switch(cmd[0]) {
+	case LM_FORWARDMASK: /* We shouldn't ever get this... */
+	default:
+		str_lm[3] = DONT;
+		str_lm[4] = cmd[0];
+		if(NETROOM() > sizeof(str_lm)) {
+			ring_supply_data(&netoring, str_lm, sizeof(str_lm));
+			printsub('>', &str_lm[2], sizeof(str_lm) - 2);
+		}
+		/*@*/ else
+			printf("lm_will: not enough room in buffer\n");
+		break;
 	}
-/*@*/	else printf("lm_do: not enough room in buffer\n");
-	break;
-    }
 }
 
-    void
-lm_dont(unsigned char *cmd, int len)
-{
-    if (len < 1) {
-/*@*/	printf("lm_dont: no command!!!\n");	/* Should not happen... */
-	return;
-    }
-    switch(cmd[0]) {
-    case LM_FORWARDMASK:
-    default:
-	/* we are always WONT, so don't respond */
-	break;
-    }
+void lm_wont(unsigned char* cmd, int len) {
+	if(len < 1) {
+		/*@*/ printf("lm_wont: no command!!!\n"); /* Should not happen... */
+		return;
+	}
+	switch(cmd[0]) {
+	case LM_FORWARDMASK: /* We shouldn't ever get this... */
+	default:
+		/* We are always DONT, so don't respond */
+		return;
+	}
+}
+
+void lm_do(unsigned char* cmd, int len) {
+	if(len < 1) {
+		/*@*/ printf("lm_do: no command!!!\n"); /* Should not happen... */
+		return;
+	}
+	switch(cmd[0]) {
+	case LM_FORWARDMASK:
+	default:
+		str_lm[3] = WONT;
+		str_lm[4] = cmd[0];
+		if(NETROOM() > sizeof(str_lm)) {
+			ring_supply_data(&netoring, str_lm, sizeof(str_lm));
+			printsub('>', &str_lm[2], sizeof(str_lm) - 2);
+		}
+		/*@*/ else
+			printf("lm_do: not enough room in buffer\n");
+		break;
+	}
+}
+
+void lm_dont(unsigned char* cmd, int len) {
+	if(len < 1) {
+		/*@*/ printf("lm_dont: no command!!!\n"); /* Should not happen... */
+		return;
+	}
+	switch(cmd[0]) {
+	case LM_FORWARDMASK:
+	default:
+		/* we are always WONT, so don't respond */
+		break;
+	}
 }
 
 static unsigned char str_lm_mode[] = {
-	IAC, SB, TELOPT_LINEMODE, LM_MODE, 0, IAC, SE
-};
+    IAC, SB, TELOPT_LINEMODE, LM_MODE, 0, IAC, SE};
 
-	void
-lm_mode(unsigned char *cmd, int len, int init)
-{
-	if (len != 1)
+void lm_mode(unsigned char* cmd, int len, int init) {
+	if(len != 1)
 		return;
-	if ((linemode&MODE_MASK&~MODE_ACK) == *cmd)
+	if((linemode & MODE_MASK & ~MODE_ACK) == *cmd)
 		return;
-	if (*cmd&MODE_ACK)
+	if(*cmd & MODE_ACK)
 		return;
-	linemode = *cmd&(MODE_MASK&~MODE_ACK);
+	linemode       = *cmd & (MODE_MASK & ~MODE_ACK);
 	str_lm_mode[4] = linemode;
-	if (!init)
-	    str_lm_mode[4] |= MODE_ACK;
-	if (NETROOM() > sizeof(str_lm_mode)) {
-	    ring_supply_data(&netoring, str_lm_mode, sizeof(str_lm_mode));
-	    printsub('>', &str_lm_mode[2], sizeof(str_lm_mode)-2);
+	if(!init)
+		str_lm_mode[4] |= MODE_ACK;
+	if(NETROOM() > sizeof(str_lm_mode)) {
+		ring_supply_data(&netoring, str_lm_mode, sizeof(str_lm_mode));
+		printsub('>', &str_lm_mode[2], sizeof(str_lm_mode) - 2);
 	}
-/*@*/	else printf("lm_mode: not enough room in buffer\n");
-	setconnmode(0);	/* set changed mode */
+	/*@*/ else
+		printf("lm_mode: not enough room in buffer\n");
+	setconnmode(0); /* set changed mode */
 }
-
-
 
 /*
  * slc()
@@ -751,46 +713,45 @@ lm_mode(unsigned char *cmd, int len, int init)
  */
 
 struct spc {
-	cc_t val;
-	cc_t *valp;
-	char flags;	/* Current flags & level */
-	char mylevel;	/* Maximum level & flags */
-} spc_data[NSLC+1];
+	cc_t  val;
+	cc_t* valp;
+	char  flags;   /* Current flags & level */
+	char  mylevel; /* Maximum level & flags */
+} spc_data[NSLC + 1];
 
-#define SLC_IMPORT	0
-#define	SLC_EXPORT	1
-#define SLC_RVALUE	2
+#define SLC_IMPORT 0
+#define SLC_EXPORT 1
+#define SLC_RVALUE 2
 static int slc_mode = SLC_EXPORT;
 
-	void
-slc_init(void)
-{
-	struct spc *spcp;
+void slc_init(void) {
+	struct spc* spcp;
 
 	localchars = 1;
-	for (spcp = spc_data; spcp < &spc_data[NSLC+1]; spcp++) {
-		spcp->val = 0;
-		spcp->valp = 0;
+	for(spcp = spc_data; spcp < &spc_data[NSLC + 1]; spcp++) {
+		spcp->val   = 0;
+		spcp->valp  = 0;
 		spcp->flags = spcp->mylevel = SLC_NOSUPPORT;
 	}
 
-#define	initfunc(func, flags) { \
-					spcp = &spc_data[func]; \
-					if ((spcp->valp = tcval(func)) != 0) { \
-					    spcp->val = *spcp->valp; \
-					    spcp->mylevel = SLC_VARIABLE|flags; \
-					} else { \
-					    spcp->val = 0; \
-					    spcp->mylevel = SLC_DEFAULT; \
-					} \
-				    }
+#define initfunc(func, flags) \
+	{ \
+		spcp = &spc_data[func]; \
+		if((spcp->valp = tcval(func)) != 0) { \
+			spcp->val     = *spcp->valp; \
+			spcp->mylevel = SLC_VARIABLE | flags; \
+		} else { \
+			spcp->val     = 0; \
+			spcp->mylevel = SLC_DEFAULT; \
+		} \
+	}
 
 	initfunc(SLC_SYNCH, 0);
 	/* No BRK */
 	initfunc(SLC_AO, 0);
 	initfunc(SLC_AYT, 0);
 	/* No EOR */
-	initfunc(SLC_ABORT, SLC_FLUSHIN|SLC_FLUSHOUT);
+	initfunc(SLC_ABORT, SLC_FLUSHIN | SLC_FLUSHOUT);
 	initfunc(SLC_EOF, 0);
 	initfunc(SLC_SUSP, SLC_FLUSHIN);
 	initfunc(SLC_EC, 0);
@@ -804,121 +765,106 @@ slc_init(void)
 	initfunc(SLC_FORW2, 0);
 	/* No FORW2 */
 
-	initfunc(SLC_IP, SLC_FLUSHIN|SLC_FLUSHOUT);
-#undef	initfunc
+	initfunc(SLC_IP, SLC_FLUSHIN | SLC_FLUSHOUT);
+#undef initfunc
 
-	if (slc_mode == SLC_EXPORT)
+	if(slc_mode == SLC_EXPORT)
 		slc_export();
 	else
 		slc_import(1);
-
 }
 
-    void
-slcstate(void)
-{
-    printf("Special characters are %s values\n",
-		slc_mode == SLC_IMPORT ? "remote default" :
-		slc_mode == SLC_EXPORT ? "local" :
-					 "remote");
+void slcstate(void) {
+	printf("Special characters are %s values\n",
+	       slc_mode == SLC_IMPORT ? "remote default" : slc_mode == SLC_EXPORT ? "local"
+										  : "remote");
 }
 
-    void
-slc_mode_export(void)
-{
-    slc_mode = SLC_EXPORT;
-    if (my_state_is_will(TELOPT_LINEMODE))
-	slc_export();
+void slc_mode_export(void) {
+	slc_mode = SLC_EXPORT;
+	if(my_state_is_will(TELOPT_LINEMODE))
+		slc_export();
 }
 
-    void
-slc_mode_import(int def)
-{
-    slc_mode = def ? SLC_IMPORT : SLC_RVALUE;
-    if (my_state_is_will(TELOPT_LINEMODE))
-	slc_import(def);
+void slc_mode_import(int def) {
+	slc_mode = def ? SLC_IMPORT : SLC_RVALUE;
+	if(my_state_is_will(TELOPT_LINEMODE))
+		slc_import(def);
 }
 
 unsigned char slc_import_val[] = {
-	IAC, SB, TELOPT_LINEMODE, LM_SLC, 0, SLC_VARIABLE, 0, IAC, SE
-};
+    IAC, SB, TELOPT_LINEMODE, LM_SLC, 0, SLC_VARIABLE, 0, IAC, SE};
 unsigned char slc_import_def[] = {
-	IAC, SB, TELOPT_LINEMODE, LM_SLC, 0, SLC_DEFAULT, 0, IAC, SE
-};
+    IAC, SB, TELOPT_LINEMODE, LM_SLC, 0, SLC_DEFAULT, 0, IAC, SE};
 
-    void
-slc_import(int def)
-{
-    if (NETROOM() > sizeof(slc_import_val)) {
-	if (def) {
-	    ring_supply_data(&netoring, slc_import_def, sizeof(slc_import_def));
-	    printsub('>', &slc_import_def[2], sizeof(slc_import_def)-2);
-	} else {
-	    ring_supply_data(&netoring, slc_import_val, sizeof(slc_import_val));
-	    printsub('>', &slc_import_val[2], sizeof(slc_import_val)-2);
+void slc_import(int def) {
+	if(NETROOM() > sizeof(slc_import_val)) {
+		if(def) {
+			ring_supply_data(&netoring, slc_import_def, sizeof(slc_import_def));
+			printsub('>', &slc_import_def[2], sizeof(slc_import_def) - 2);
+		} else {
+			ring_supply_data(&netoring, slc_import_val, sizeof(slc_import_val));
+			printsub('>', &slc_import_val[2], sizeof(slc_import_val) - 2);
+		}
 	}
-    }
-/*@*/ else printf("slc_import: not enough room\n");
+	/*@*/ else
+		printf("slc_import: not enough room\n");
 }
 
-    void
-slc_export(void)
-{
-    struct spc *spcp;
+void slc_export(void) {
+	struct spc* spcp;
 
-    TerminalDefaultChars();
+	TerminalDefaultChars();
 
-    slc_start_reply();
-    for (spcp = &spc_data[1]; spcp < &spc_data[NSLC+1]; spcp++) {
-	if (spcp->mylevel != SLC_NOSUPPORT) {
-	    if (spcp->val == (cc_t)(_POSIX_VDISABLE))
-		spcp->flags = SLC_NOSUPPORT;
-	    else
-		spcp->flags = spcp->mylevel;
-	    if (spcp->valp)
-		spcp->val = *spcp->valp;
-	    slc_add_reply(spcp - spc_data, spcp->flags, spcp->val);
+	slc_start_reply();
+	for(spcp = &spc_data[1]; spcp < &spc_data[NSLC + 1]; spcp++) {
+		if(spcp->mylevel != SLC_NOSUPPORT) {
+			if(spcp->val == (cc_t)(_POSIX_VDISABLE))
+				spcp->flags = SLC_NOSUPPORT;
+			else
+				spcp->flags = spcp->mylevel;
+			if(spcp->valp)
+				spcp->val = *spcp->valp;
+			slc_add_reply(spcp - spc_data, spcp->flags, spcp->val);
+		}
 	}
-    }
-    slc_end_reply();
-    (void)slc_update();
-    setconnmode(1);	/* Make sure the character values are set */
+	slc_end_reply();
+	(void)slc_update();
+	setconnmode(1); /* Make sure the character values are set */
 }
 
-	void
-slc(unsigned char *cp, int len)
-{
-	struct spc *spcp;
-	int func,level;
+void slc(unsigned char* cp, int len) {
+	struct spc* spcp;
+	int	    func, level;
 
 	slc_start_reply();
 
-	for (; len >= 3; len -=3, cp +=3) {
+	for(; len >= 3; len -= 3, cp += 3) {
 
 		func = cp[SLC_FUNC];
 
-		if (func == 0) {
+		if(func == 0) {
 			/*
 			 * Client side: always ignore 0 function.
 			 */
 			continue;
 		}
-		if (func > NSLC) {
-			if ((cp[SLC_FLAGS] & SLC_LEVELBITS) != SLC_NOSUPPORT)
+		if(func > NSLC) {
+			if((cp[SLC_FLAGS] & SLC_LEVELBITS) != SLC_NOSUPPORT)
 				slc_add_reply(func, SLC_NOSUPPORT, 0);
 			continue;
 		}
 
 		spcp = &spc_data[func];
 
-		level = cp[SLC_FLAGS]&(SLC_LEVELBITS|SLC_ACK);
+		level = cp[SLC_FLAGS] & (SLC_LEVELBITS | SLC_ACK);
 
-		if ((cp[SLC_VALUE] == (unsigned char)spcp->val) &&
-		    ((level&SLC_LEVELBITS) == (spcp->flags&SLC_LEVELBITS))) {
+		if((cp[SLC_VALUE] == (unsigned char)spcp->val) &&
+		   ((level & SLC_LEVELBITS) == (spcp->flags & SLC_LEVELBITS))) {
 			continue;
 		}
 
-		if (level == (SLC_DEFAULT|SLC_ACK)) {
+		if(level == (SLC_DEFAULT | SLC_ACK)) {
 			/*
 			 * This is an error condition, the SLC_ACK
 			 * bit should never be set for the SLC_DEFAULT
@@ -928,20 +874,20 @@ slc(unsigned char *cp, int len)
 			cp[SLC_FLAGS] &= ~SLC_ACK;
 		}
 
-		if (level == ((spcp->flags&SLC_LEVELBITS)|SLC_ACK)) {
-			spcp->val = (cc_t)cp[SLC_VALUE];
-			spcp->flags = cp[SLC_FLAGS];	/* include SLC_ACK */
+		if(level == ((spcp->flags & SLC_LEVELBITS) | SLC_ACK)) {
+			spcp->val   = (cc_t)cp[SLC_VALUE];
+			spcp->flags = cp[SLC_FLAGS]; /* include SLC_ACK */
 			continue;
 		}
 
 		level &= ~SLC_ACK;
 
-		if (level <= (spcp->mylevel&SLC_LEVELBITS)) {
-			spcp->flags = cp[SLC_FLAGS]|SLC_ACK;
-			spcp->val = (cc_t)cp[SLC_VALUE];
+		if(level <= (spcp->mylevel & SLC_LEVELBITS)) {
+			spcp->flags = cp[SLC_FLAGS] | SLC_ACK;
+			spcp->val   = (cc_t)cp[SLC_VALUE];
 		}
-		if (level == SLC_DEFAULT) {
-			if ((spcp->mylevel&SLC_LEVELBITS) != SLC_DEFAULT)
+		if(level == SLC_DEFAULT) {
+			if((spcp->mylevel & SLC_LEVELBITS) != SLC_DEFAULT)
 				spcp->flags = spcp->mylevel;
 			else
 				spcp->flags = SLC_NOSUPPORT;
@@ -949,122 +895,110 @@ slc(unsigned char *cp, int len)
 		slc_add_reply(func, spcp->flags, spcp->val);
 	}
 	slc_end_reply();
-	if (slc_update())
-		setconnmode(1);	/* set the  new character values */
+	if(slc_update())
+		setconnmode(1); /* set the  new character values */
 }
 
-    void
-slc_check(void)
-{
-    struct spc *spcp;
+void slc_check(void) {
+	struct spc* spcp;
 
-    slc_start_reply();
-    for (spcp = &spc_data[1]; spcp < &spc_data[NSLC+1]; spcp++) {
-	if (spcp->valp && spcp->val != *spcp->valp) {
-	    spcp->val = *spcp->valp;
-	    if (spcp->val == (cc_t)(_POSIX_VDISABLE))
-		spcp->flags = SLC_NOSUPPORT;
-	    else
-		spcp->flags = spcp->mylevel;
-	    slc_add_reply(spcp - spc_data, spcp->flags, spcp->val);
+	slc_start_reply();
+	for(spcp = &spc_data[1]; spcp < &spc_data[NSLC + 1]; spcp++) {
+		if(spcp->valp && spcp->val != *spcp->valp) {
+			spcp->val = *spcp->valp;
+			if(spcp->val == (cc_t)(_POSIX_VDISABLE))
+				spcp->flags = SLC_NOSUPPORT;
+			else
+				spcp->flags = spcp->mylevel;
+			slc_add_reply(spcp - spc_data, spcp->flags, spcp->val);
+		}
 	}
-    }
-    slc_end_reply();
-    setconnmode(1);
+	slc_end_reply();
+	setconnmode(1);
 }
 
+unsigned char  slc_reply[128];
+unsigned char* slc_replyp;
 
-unsigned char slc_reply[128];
-unsigned char *slc_replyp;
-
-	void
-slc_start_reply(void)
-{
-	slc_replyp = slc_reply;
+void slc_start_reply(void) {
+	slc_replyp    = slc_reply;
 	*slc_replyp++ = IAC;
 	*slc_replyp++ = SB;
 	*slc_replyp++ = TELOPT_LINEMODE;
 	*slc_replyp++ = LM_SLC;
 }
 
-	void
-slc_add_reply(unsigned char func, unsigned char flags, cc_t value)
-{
-	if ((*slc_replyp++ = func) == IAC)
+void slc_add_reply(unsigned char func, unsigned char flags, cc_t value) {
+	if((*slc_replyp++ = func) == IAC)
 		*slc_replyp++ = IAC;
-	if ((*slc_replyp++ = flags) == IAC)
+	if((*slc_replyp++ = flags) == IAC)
 		*slc_replyp++ = IAC;
-	if ((*slc_replyp++ = (unsigned char)value) == IAC)
+	if((*slc_replyp++ = (unsigned char)value) == IAC)
 		*slc_replyp++ = IAC;
 }
 
-    void
-slc_end_reply(void)
-{
-    int len;
+void slc_end_reply(void) {
+	int len;
 
-    *slc_replyp++ = IAC;
-    *slc_replyp++ = SE;
-    len = slc_replyp - slc_reply;
-    if (len <= 6)
-	return;
-    if (NETROOM() > len) {
-	ring_supply_data(&netoring, slc_reply, slc_replyp - slc_reply);
-	printsub('>', &slc_reply[2], slc_replyp - slc_reply - 2);
-    }
-/*@*/else printf("slc_end_reply: not enough room\n");
+	*slc_replyp++ = IAC;
+	*slc_replyp++ = SE;
+	len	      = slc_replyp - slc_reply;
+	if(len <= 6)
+		return;
+	if(NETROOM() > len) {
+		ring_supply_data(&netoring, slc_reply, slc_replyp - slc_reply);
+		printsub('>', &slc_reply[2], slc_replyp - slc_reply - 2);
+	}
+	/*@*/ else
+		printf("slc_end_reply: not enough room\n");
 }
 
-	int
-slc_update(void)
-{
-	struct spc *spcp;
-	int need_update = 0;
+int slc_update(void) {
+	struct spc* spcp;
+	int	    need_update = 0;
 
-	for (spcp = &spc_data[1]; spcp < &spc_data[NSLC+1]; spcp++) {
-		if (!(spcp->flags&SLC_ACK))
+	for(spcp = &spc_data[1]; spcp < &spc_data[NSLC + 1]; spcp++) {
+		if(!(spcp->flags & SLC_ACK))
 			continue;
 		spcp->flags &= ~SLC_ACK;
-		if (spcp->valp && (*spcp->valp != spcp->val)) {
+		if(spcp->valp && (*spcp->valp != spcp->val)) {
 			*spcp->valp = spcp->val;
 			need_update = 1;
 		}
 	}
-	return(need_update);
+	return (need_update);
 }
 
-
-	void
-env_opt(unsigned char *buf, int len)
-{
+void env_opt(unsigned char* buf, int len) {
 	unsigned char *ep = 0, *epc = 0;
-	int i;
+	int	       i;
 
-	switch(buf[0]&0xff) {
+	switch(buf[0] & 0xff) {
 	case TELQUAL_SEND:
 		env_opt_start();
-		if (len == 1) {
+		if(len == 1) {
 			env_opt_add(NULL);
-		} else for (i = 1; i < len; i++) {
-			switch (buf[i]&0xff) {
-			case NEW_ENV_VAR:
-			case ENV_USERVAR:
-				if (ep) {
-					*epc = 0;
-					env_opt_add(ep);
+		} else
+			for(i = 1; i < len; i++) {
+				switch(buf[i] & 0xff) {
+				case NEW_ENV_VAR:
+				case ENV_USERVAR:
+					if(ep) {
+						*epc = 0;
+						env_opt_add(ep);
+					}
+					ep = epc = &buf[i + 1];
+					break;
+				case ENV_ESC:
+					i++;
+					/*FALL THROUGH*/
+				default:
+					if(epc)
+						*epc++ = buf[i];
+					break;
 				}
-				ep = epc = &buf[i+1];
-				break;
-			case ENV_ESC:
-				i++;
-				/*FALL THROUGH*/
-			default:
-				if (epc)
-					*epc++ = buf[i];
-				break;
 			}
-		}
-		if (ep) {
+		if(ep) {
 			*epc = 0;
 			env_opt_add(ep);
 		}
@@ -1081,82 +1015,76 @@ env_opt(unsigned char *buf, int len)
 	}
 }
 
-#define	OPT_REPLY_SIZE	256
-unsigned char *opt_reply;
-unsigned char *opt_replyp;
-unsigned char *opt_replyend;
+#define OPT_REPLY_SIZE 256
+unsigned char* opt_reply;
+unsigned char* opt_replyp;
+unsigned char* opt_replyend;
 
-	void
-env_opt_start(void)
-{
-	if (opt_reply)
-		opt_reply = (unsigned char *)realloc(opt_reply, OPT_REPLY_SIZE);
+void env_opt_start(void) {
+	if(opt_reply)
+		opt_reply = (unsigned char*)realloc(opt_reply, OPT_REPLY_SIZE);
 	else
-		opt_reply = (unsigned char *)malloc(OPT_REPLY_SIZE);
-	if (opt_reply == NULL) {
-/*@*/		printf("env_opt_start: malloc()/realloc() failed!!!\n");
+		opt_reply = (unsigned char*)malloc(OPT_REPLY_SIZE);
+	if(opt_reply == NULL) {
+		/*@*/ printf("env_opt_start: malloc()/realloc() failed!!!\n");
 		opt_reply = opt_replyp = opt_replyend = NULL;
 		return;
 	}
-	opt_replyp = opt_reply;
-	opt_replyend = opt_reply + OPT_REPLY_SIZE;
+	opt_replyp    = opt_reply;
+	opt_replyend  = opt_reply + OPT_REPLY_SIZE;
 	*opt_replyp++ = IAC;
 	*opt_replyp++ = SB;
 	*opt_replyp++ = telopt_environ;
 	*opt_replyp++ = TELQUAL_IS;
 }
 
-	void
-env_opt_start_info(void)
-{
+void env_opt_start_info(void) {
 	env_opt_start();
-	if (opt_replyp)
-	    opt_replyp[-1] = TELQUAL_INFO;
+	if(opt_replyp)
+		opt_replyp[-1] = TELQUAL_INFO;
 }
 
-	void
-env_opt_add(unsigned char *ep)
-{
+void env_opt_add(unsigned char* ep) {
 	unsigned char *vp, c;
 
-	if (opt_reply == NULL)		/*XXX*/
-		return;			/*XXX*/
+	if(opt_reply == NULL) /*XXX*/
+		return;	      /*XXX*/
 
-	if (ep == NULL || *ep == '\0') {
+	if(ep == NULL || *ep == '\0') {
 		/* Send user defined variables first. */
 		env_default(1, 0);
-		while ((ep = env_default(0, 0)) != 0)
+		while((ep = env_default(0, 0)) != 0)
 			env_opt_add(ep);
 
 		/* Now add the list of well know variables.  */
 		env_default(1, 1);
-		while ((ep = env_default(0, 1)) != 0)
+		while((ep = env_default(0, 1)) != 0)
 			env_opt_add(ep);
 		return;
 	}
 	vp = env_getvalue(ep);
-	if (opt_replyp + (vp ? strlen((char *)vp) : 0) +
-				strlen((char *)ep) + 6 > opt_replyend)
-	{
+	if(opt_replyp + (vp ? strlen((char*)vp) : 0) +
+	       strlen((char*)ep) + 6 >
+	   opt_replyend) {
 		int len;
 		opt_replyend += OPT_REPLY_SIZE;
-		len = opt_replyend - opt_reply;
-		opt_reply = (unsigned char *)realloc(opt_reply, len);
-		if (opt_reply == NULL) {
-/*@*/			printf("env_opt_add: realloc() failed!!!\n");
+		len	  = opt_replyend - opt_reply;
+		opt_reply = (unsigned char*)realloc(opt_reply, len);
+		if(opt_reply == NULL) {
+			/*@*/ printf("env_opt_add: realloc() failed!!!\n");
 			opt_reply = opt_replyp = opt_replyend = NULL;
 			return;
 		}
-		opt_replyp = opt_reply + len - (opt_replyend - opt_replyp);
+		opt_replyp   = opt_reply + len - (opt_replyend - opt_replyp);
 		opt_replyend = opt_reply + len;
 	}
-	if (opt_welldefined(ep))
-			*opt_replyp++ = NEW_ENV_VAR;
+	if(opt_welldefined(ep))
+		*opt_replyp++ = NEW_ENV_VAR;
 	else
 		*opt_replyp++ = ENV_USERVAR;
-	for (;;) {
-		while ((c = *ep++) != 0) {
-			switch(c&0xff) {
+	for(;;) {
+		while((c = *ep++) != 0) {
+			switch(c & 0xff) {
 			case IAC:
 				*opt_replyp++ = IAC;
 				break;
@@ -1169,409 +1097,401 @@ env_opt_add(unsigned char *ep)
 			}
 			*opt_replyp++ = c;
 		}
-		if ((ep = vp) != 0) {
-				*opt_replyp++ = NEW_ENV_VALUE;
-			vp = NULL;
+		if((ep = vp) != 0) {
+			*opt_replyp++ = NEW_ENV_VALUE;
+			vp	      = NULL;
 		} else
 			break;
 	}
 }
 
-	int
-opt_welldefined(char *ep)
-{
-	if ((strcmp(ep, "USER") == 0) ||
-	    (strcmp(ep, "DISPLAY") == 0) ||
-	    (strcmp(ep, "PRINTER") == 0) ||
-	    (strcmp(ep, "SYSTEMTYPE") == 0) ||
-	    (strcmp(ep, "JOB") == 0) ||
-	    (strcmp(ep, "ACCT") == 0))
-		return(1);
-	return(0);
+int opt_welldefined(char* ep) {
+	if((strcmp(ep, "USER") == 0) ||
+	   (strcmp(ep, "DISPLAY") == 0) ||
+	   (strcmp(ep, "PRINTER") == 0) ||
+	   (strcmp(ep, "SYSTEMTYPE") == 0) ||
+	   (strcmp(ep, "JOB") == 0) ||
+	   (strcmp(ep, "ACCT") == 0))
+		return (1);
+	return (0);
 }
-	void
-env_opt_end(int emptyok)
-{
+void env_opt_end(int emptyok) {
 	int len;
 
 	len = opt_replyp - opt_reply + 2;
-	if (emptyok || len > 6) {
+	if(emptyok || len > 6) {
 		*opt_replyp++ = IAC;
 		*opt_replyp++ = SE;
-		if (NETROOM() > len) {
+		if(NETROOM() > len) {
 			ring_supply_data(&netoring, opt_reply, len);
 			printsub('>', &opt_reply[2], len - 2);
 		}
-/*@*/		else printf("slc_end_reply: not enough room\n");
+		/*@*/ else
+			printf("slc_end_reply: not enough room\n");
 	}
-	if (opt_reply) {
+	if(opt_reply) {
 		free(opt_reply);
 		opt_reply = opt_replyp = opt_replyend = NULL;
 	}
 }
 
-
+int telrcv(void) {
+	int	       c;
+	int	       scc;
+	unsigned char* sbp;
+	int	       count;
+	int	       returnValue = 0;
 
-    int
-telrcv(void)
-{
-    int c;
-    int scc;
-    unsigned char *sbp;
-    int count;
-    int returnValue = 0;
-
-    scc = 0;
-    count = 0;
-    while (TTYROOM() > 2) {
-	if (scc == 0) {
-	    if (count) {
-		ring_consumed(&netiring, count);
-		returnValue = 1;
-		count = 0;
-	    }
-	    sbp = netiring.consume;
-	    scc = ring_full_consecutive(&netiring);
-	    if (scc == 0) {
-		/* No more data coming in */
-		break;
-	    }
-	}
-
-	c = *sbp++ & 0xff, scc--; count++;
-
-	switch (telrcv_state) {
-
-	case TS_CR:
-	    telrcv_state = TS_DATA;
-	    if (c == '\0') {
-		break;	/* Ignore \0 after CR */
-	    }
-	    else if ((c == '\n') && my_want_state_is_dont(TELOPT_ECHO) && !crmod) {
-		TTYADD(c);
-		break;
-	    }
-	    /* Else, fall through */
-
-	case TS_DATA:
-	    if (c == IAC) {
-		telrcv_state = TS_IAC;
-		break;
-	    }
-		    /*
-		     * The 'crmod' hack (see following) is needed
-		     * since we can't * set CRMOD on output only.
-		     * Machines like MULTICS like to send \r without
-		     * \n; since we must turn off CRMOD to get proper
-		     * input, the mapping is done here (sigh).
-		     */
-	    if ((c == '\r') && my_want_state_is_dont(TELOPT_BINARY)) {
-		if (scc > 0) {
-		    c = *sbp&0xff;
-		    if (c == 0) {
-			sbp++, scc--; count++;
-			/* a "true" CR */
-			TTYADD('\r');
-		    } else if (my_want_state_is_dont(TELOPT_ECHO) &&
-					(c == '\n')) {
-			sbp++, scc--; count++;
-			TTYADD('\n');
-		    } else {
-
-			TTYADD('\r');
-			if (crmod) {
-				TTYADD('\n');
+	scc   = 0;
+	count = 0;
+	while(TTYROOM() > 2) {
+		if(scc == 0) {
+			if(count) {
+				ring_consumed(&netiring, count);
+				returnValue = 1;
+				count	    = 0;
 			}
-		    }
-		} else {
-		    telrcv_state = TS_CR;
-		    TTYADD('\r');
-		    if (crmod) {
-			    TTYADD('\n');
-		    }
+			sbp = netiring.consume;
+			scc = ring_full_consecutive(&netiring);
+			if(scc == 0) {
+				/* No more data coming in */
+				break;
+			}
 		}
-	    } else {
-		TTYADD(c);
-	    }
-	    continue;
 
-	case TS_IAC:
-process_iac:
-	    switch (c) {
+		c = *sbp++ & 0xff, scc--;
+		count++;
 
-	    case WILL:
-		telrcv_state = TS_WILL;
-		continue;
+		switch(telrcv_state) {
 
-	    case WONT:
-		telrcv_state = TS_WONT;
-		continue;
+		case TS_CR:
+			telrcv_state = TS_DATA;
+			if(c == '\0') {
+				break; /* Ignore \0 after CR */
+			} else if((c == '\n') && my_want_state_is_dont(TELOPT_ECHO) && !crmod) {
+				TTYADD(c);
+				break;
+			}
+			/* Else, fall through */
 
-	    case DO:
-		telrcv_state = TS_DO;
-		continue;
+		case TS_DATA:
+			if(c == IAC) {
+				telrcv_state = TS_IAC;
+				break;
+			}
+			/*
+			 * The 'crmod' hack (see following) is needed
+			 * since we can't * set CRMOD on output only.
+			 * Machines like MULTICS like to send \r without
+			 * \n; since we must turn off CRMOD to get proper
+			 * input, the mapping is done here (sigh).
+			 */
+			if((c == '\r') && my_want_state_is_dont(TELOPT_BINARY)) {
+				if(scc > 0) {
+					c = *sbp & 0xff;
+					if(c == 0) {
+						sbp++, scc--;
+						count++;
+						/* a "true" CR */
+						TTYADD('\r');
+					} else if(my_want_state_is_dont(TELOPT_ECHO) &&
+						  (c == '\n')) {
+						sbp++, scc--;
+						count++;
+						TTYADD('\n');
+					} else {
 
-	    case DONT:
-		telrcv_state = TS_DONT;
-		continue;
+						TTYADD('\r');
+						if(crmod) {
+							TTYADD('\n');
+						}
+					}
+				} else {
+					telrcv_state = TS_CR;
+					TTYADD('\r');
+					if(crmod) {
+						TTYADD('\n');
+					}
+				}
+			} else {
+				TTYADD(c);
+			}
+			continue;
 
-	    case DM:
-		    /*
-		     * We may have missed an urgent notification,
-		     * so make sure we flush whatever is in the
-		     * buffer currently.
-		     */
-		printoption("RCVD", IAC, DM);
-		SYNCHing = 1;
-		(void) ttyflush(1);
-		SYNCHing = stilloob();
-		settimer(gotDM);
-		break;
+		case TS_IAC:
+		process_iac:
+			switch(c) {
 
-	    case SB:
-		SB_CLEAR();
-		telrcv_state = TS_SB;
-		continue;
+			case WILL:
+				telrcv_state = TS_WILL;
+				continue;
 
+			case WONT:
+				telrcv_state = TS_WONT;
+				continue;
 
-	    case IAC:
-		TTYADD(IAC);
-		break;
+			case DO:
+				telrcv_state = TS_DO;
+				continue;
 
-	    case NOP:
-	    case GA:
-	    default:
-		printoption("RCVD", IAC, c);
-		break;
-	    }
-	    telrcv_state = TS_DATA;
-	    continue;
+			case DONT:
+				telrcv_state = TS_DONT;
+				continue;
 
-	case TS_WILL:
-	    printoption("RCVD", WILL, c);
-	    willoption(c);
-	    telrcv_state = TS_DATA;
-	    continue;
+			case DM:
+				/*
+				 * We may have missed an urgent notification,
+				 * so make sure we flush whatever is in the
+				 * buffer currently.
+				 */
+				printoption("RCVD", IAC, DM);
+				SYNCHing = 1;
+				(void)ttyflush(1);
+				SYNCHing = stilloob();
+				settimer(gotDM);
+				break;
 
-	case TS_WONT:
-	    printoption("RCVD", WONT, c);
-	    wontoption(c);
-	    telrcv_state = TS_DATA;
-	    continue;
+			case SB:
+				SB_CLEAR();
+				telrcv_state = TS_SB;
+				continue;
 
-	case TS_DO:
-	    printoption("RCVD", DO, c);
-	    dooption(c);
-	    if (c == TELOPT_NAWS) {
-		sendnaws();
-	    } else if (c == TELOPT_LFLOW) {
-		localflow = 1;
-		setcommandmode();
-		setconnmode(0);
-	    }
-	    telrcv_state = TS_DATA;
-	    continue;
+			case IAC:
+				TTYADD(IAC);
+				break;
 
-	case TS_DONT:
-	    printoption("RCVD", DONT, c);
-	    dontoption(c);
-	    flushline = 1;
-	    setconnmode(0);	/* set new tty mode (maybe) */
-	    telrcv_state = TS_DATA;
-	    continue;
+			case NOP:
+			case GA:
+			default:
+				printoption("RCVD", IAC, c);
+				break;
+			}
+			telrcv_state = TS_DATA;
+			continue;
 
-	case TS_SB:
-	    if (c == IAC) {
-		telrcv_state = TS_SE;
-	    } else {
-		SB_ACCUM(c);
-	    }
-	    continue;
+		case TS_WILL:
+			printoption("RCVD", WILL, c);
+			willoption(c);
+			telrcv_state = TS_DATA;
+			continue;
 
-	case TS_SE:
-	    if (c != SE) {
-		if (c != IAC) {
-		    /*
-		     * This is an error.  We only expect to get
-		     * "IAC IAC" or "IAC SE".  Several things may
-		     * have happend.  An IAC was not doubled, the
-		     * IAC SE was left off, or another option got
-		     * inserted into the suboption are all possibilities.
-		     * If we assume that the IAC was not doubled,
-		     * and really the IAC SE was left off, we could
-		     * get into an infinate loop here.  So, instead,
-		     * we terminate the suboption, and process the
-		     * partial suboption if we can.
-		     */
-		    SB_ACCUM(IAC);
-		    SB_ACCUM(c);
-		    subpointer -= 2;
-		    SB_TERM();
+		case TS_WONT:
+			printoption("RCVD", WONT, c);
+			wontoption(c);
+			telrcv_state = TS_DATA;
+			continue;
 
-		    printoption("In SUBOPTION processing, RCVD", IAC, c);
-		    suboption();	/* handle sub-option */
-		    telrcv_state = TS_IAC;
-		    goto process_iac;
+		case TS_DO:
+			printoption("RCVD", DO, c);
+			dooption(c);
+			if(c == TELOPT_NAWS) {
+				sendnaws();
+			} else if(c == TELOPT_LFLOW) {
+				localflow = 1;
+				setcommandmode();
+				setconnmode(0);
+			}
+			telrcv_state = TS_DATA;
+			continue;
+
+		case TS_DONT:
+			printoption("RCVD", DONT, c);
+			dontoption(c);
+			flushline = 1;
+			setconnmode(0); /* set new tty mode (maybe) */
+			telrcv_state = TS_DATA;
+			continue;
+
+		case TS_SB:
+			if(c == IAC) {
+				telrcv_state = TS_SE;
+			} else {
+				SB_ACCUM(c);
+			}
+			continue;
+
+		case TS_SE:
+			if(c != SE) {
+				if(c != IAC) {
+					/*
+					 * This is an error.  We only expect to get
+					 * "IAC IAC" or "IAC SE".  Several things may
+					 * have happend.  An IAC was not doubled, the
+					 * IAC SE was left off, or another option got
+					 * inserted into the suboption are all possibilities.
+					 * If we assume that the IAC was not doubled,
+					 * and really the IAC SE was left off, we could
+					 * get into an infinate loop here.  So, instead,
+					 * we terminate the suboption, and process the
+					 * partial suboption if we can.
+					 */
+					SB_ACCUM(IAC);
+					SB_ACCUM(c);
+					subpointer -= 2;
+					SB_TERM();
+
+					printoption("In SUBOPTION processing, RCVD", IAC, c);
+					suboption(); /* handle sub-option */
+					telrcv_state = TS_IAC;
+					goto process_iac;
+				}
+				SB_ACCUM(c);
+				telrcv_state = TS_SB;
+			} else {
+				SB_ACCUM(IAC);
+				SB_ACCUM(SE);
+				subpointer -= 2;
+				SB_TERM();
+				suboption(); /* handle sub-option */
+				telrcv_state = TS_DATA;
+			}
 		}
-		SB_ACCUM(c);
-		telrcv_state = TS_SB;
-	    } else {
-		SB_ACCUM(IAC);
-		SB_ACCUM(SE);
-		subpointer -= 2;
-		SB_TERM();
-		suboption();	/* handle sub-option */
-		telrcv_state = TS_DATA;
-	    }
 	}
-    }
-    if (count)
-	ring_consumed(&netiring, count);
-    return returnValue||count;
+	if(count)
+		ring_consumed(&netiring, count);
+	return returnValue || count;
 }
 
 static int bol = 1, local = 0;
 
-    int
-rlogin_susp(void)
-{
-    if (local) {
-	local = 0;
-	bol = 1;
-	command(0, "z\n", 2);
-	return(1);
-    }
-    return(0);
+int rlogin_susp(void) {
+	if(local) {
+		local = 0;
+		bol   = 1;
+		command(0, "z\n", 2);
+		return (1);
+	}
+	return (0);
 }
 
-    static int
-telsnd(void)
-{
-    int tcc;
-    int count;
-    int returnValue = 0;
-    unsigned char *tbp;
+static int
+telsnd(void) {
+	int	       tcc;
+	int	       count;
+	int	       returnValue = 0;
+	unsigned char* tbp;
 
-    tcc = 0;
-    count = 0;
-    while (NETROOM() > 2) {
-	int sc;
-	int c;
+	tcc   = 0;
+	count = 0;
+	while(NETROOM() > 2) {
+		int sc;
+		int c;
 
-	if (tcc == 0) {
-	    if (count) {
-		ring_consumed(&ttyiring, count);
-		returnValue = 1;
-		count = 0;
-	    }
-	    tbp = ttyiring.consume;
-	    tcc = ring_full_consecutive(&ttyiring);
-	    if (tcc == 0) {
-		break;
-	    }
-	}
-	c = *tbp++ & 0xff, sc = strip(c), tcc--; count++;
-	if (rlogin != _POSIX_VDISABLE) {
-		if (bol) {
-			bol = 0;
-			if (sc == rlogin) {
-				local = 1;
-				continue;
+		if(tcc == 0) {
+			if(count) {
+				ring_consumed(&ttyiring, count);
+				returnValue = 1;
+				count	    = 0;
 			}
-		} else if (local) {
-			local = 0;
-			if (sc == '.' || c == termEofChar) {
+			tbp = ttyiring.consume;
+			tcc = ring_full_consecutive(&ttyiring);
+			if(tcc == 0) {
+				break;
+			}
+		}
+		c = *tbp++ & 0xff, sc = strip(c), tcc--;
+		count++;
+		if(rlogin != _POSIX_VDISABLE) {
+			if(bol) {
+				bol = 0;
+				if(sc == rlogin) {
+					local = 1;
+					continue;
+				}
+			} else if(local) {
+				local = 0;
+				if(sc == '.' || c == termEofChar) {
+					bol = 1;
+					command(0, "close\n", 6);
+					continue;
+				}
+				if(sc == termSuspChar) {
+					bol = 1;
+					command(0, "z\n", 2);
+					continue;
+				}
+				if(sc == escape) {
+					command(0, (char*)tbp, tcc);
+					bol = 1;
+					count += tcc;
+					tcc	  = 0;
+					flushline = 1;
+					break;
+				}
+				if(sc != rlogin) {
+					++tcc;
+					--tbp;
+					--count;
+					c = sc = rlogin;
+				}
+			}
+			if((sc == '\n') || (sc == '\r'))
 				bol = 1;
-				command(0, "close\n", 6);
-				continue;
-			}
-			if (sc == termSuspChar) {
-				bol = 1;
-				command(0, "z\n", 2);
-				continue;
-			}
-			if (sc == escape) {
-				command(0, (char *)tbp, tcc);
+		} else if(sc == escape) {
+			/*
+			 * Double escape is a pass through of a single escape character.
+			 */
+			if(tcc && strip(*tbp) == escape) {
+				tbp++;
+				tcc--;
+				count++;
+				bol = 0;
+			} else {
+				command(0, (char*)tbp, tcc);
 				bol = 1;
 				count += tcc;
-				tcc = 0;
+				tcc	  = 0;
 				flushline = 1;
 				break;
 			}
-			if (sc != rlogin) {
-				++tcc;
-				--tbp;
-				--count;
-				c = sc = rlogin;
+		} else
+			bol = 0;
+		if(MODE_LOCAL_CHARS(globalmode)) {
+			if(TerminalSpecialChars(sc) == 0) {
+				bol = 1;
+				break;
 			}
 		}
-		if ((sc == '\n') || (sc == '\r'))
-			bol = 1;
-	} else if (sc == escape) {
-	    /*
-	     * Double escape is a pass through of a single escape character.
-	     */
-	    if (tcc && strip(*tbp) == escape) {
-		tbp++;
-		tcc--;
-		count++;
-		bol = 0;
-	    } else {
-		command(0, (char *)tbp, tcc);
-		bol = 1;
-		count += tcc;
-		tcc = 0;
-		flushline = 1;
-		break;
-	    }
-	} else
-	    bol = 0;
-	if (MODE_LOCAL_CHARS(globalmode)) {
-	    if (TerminalSpecialChars(sc) == 0) {
-		bol = 1;
-		break;
-	    }
-	}
-	if (my_want_state_is_wont(TELOPT_BINARY)) {
-	    switch (c) {
-	    case '\n':
-		    /*
-		     * If we are in CRMOD mode (\r ==> \n)
-		     * on our local machine, then probably
-		     * a newline (unix) is CRLF (TELNET).
-		     */
-		if (MODE_LOCAL_CHARS(globalmode)) {
-		    NETADD('\r');
-		}
-		NETADD('\n');
-		bol = flushline = 1;
-		break;
-	    case '\r':
-		if (!crlf) {
-		    NET2ADD('\r', '\0');
+		if(my_want_state_is_wont(TELOPT_BINARY)) {
+			switch(c) {
+			case '\n':
+				/*
+				 * If we are in CRMOD mode (\r ==> \n)
+				 * on our local machine, then probably
+				 * a newline (unix) is CRLF (TELNET).
+				 */
+				if(MODE_LOCAL_CHARS(globalmode)) {
+					NETADD('\r');
+				}
+				NETADD('\n');
+				bol = flushline = 1;
+				break;
+			case '\r':
+				if(!crlf) {
+					NET2ADD('\r', '\0');
+				} else {
+					NET2ADD('\r', '\n');
+				}
+				bol = flushline = 1;
+				break;
+			case IAC:
+				NET2ADD(IAC, IAC);
+				break;
+			default:
+				NETADD(c);
+				break;
+			}
+		} else if(c == IAC) {
+			NET2ADD(IAC, IAC);
 		} else {
-		    NET2ADD('\r', '\n');
+			NETADD(c);
 		}
-		bol = flushline = 1;
-		break;
-	    case IAC:
-		NET2ADD(IAC, IAC);
-		break;
-	    default:
-		NETADD(c);
-		break;
-	    }
-	} else if (c == IAC) {
-	    NET2ADD(IAC, IAC);
-	} else {
-	    NETADD(c);
 	}
-    }
-    if (count)
-	ring_consumed(&ttyiring, count);
-    return returnValue||count;		/* Non-zero if we did anything */
+	if(count)
+		ring_consumed(&ttyiring, count);
+	return returnValue || count; /* Non-zero if we did anything */
 }
-
+
 /*
  * Scheduler()
  *
@@ -1581,91 +1501,84 @@ telsnd(void)
  *
  */
 
+int Scheduler(int block) {
+	/* One wants to be a bit careful about setting returnValue
+	 * to one, since a one implies we did some useful work,
+	 * and therefore probably won't be called to block next
+	 * time (TN3270 mode only).
+	 */
+	int returnValue;
+	int netin, netout, netex, ttyin, ttyout;
 
-    int
-Scheduler(int block)
-{
-		/* One wants to be a bit careful about setting returnValue
-		 * to one, since a one implies we did some useful work,
-		 * and therefore probably won't be called to block next
-		 * time (TN3270 mode only).
-		 */
-    int returnValue;
-    int netin, netout, netex, ttyin, ttyout;
+	/* Decide which rings should be processed */
 
-    /* Decide which rings should be processed */
+	netout = ring_full_count(&netoring) &&
+		 (flushline ||
+		  (my_want_state_is_wont(TELOPT_LINEMODE)) ||
+		  my_want_state_is_will(TELOPT_BINARY));
+	ttyout = ring_full_count(&ttyoring);
 
-    netout = ring_full_count(&netoring) &&
-	    (flushline ||
-		(my_want_state_is_wont(TELOPT_LINEMODE)
-		) ||
-			my_want_state_is_will(TELOPT_BINARY));
-    ttyout = ring_full_count(&ttyoring);
+	ttyin = ring_empty_count(&ttyiring);
 
-    ttyin = ring_empty_count(&ttyiring);
+	netin = !ISend && ring_empty_count(&netiring);
 
-    netin = !ISend && ring_empty_count(&netiring);
+	netex = !SYNCHing;
 
-    netex = !SYNCHing;
+	/* If we have seen a signal recently, reset things */
 
-    /* If we have seen a signal recently, reset things */
+	/* Call to system code to process rings */
 
-    /* Call to system code to process rings */
+	returnValue = process_rings(netin, netout, netex, ttyin, ttyout, !block);
 
-    returnValue = process_rings(netin, netout, netex, ttyin, ttyout, !block);
+	/* Now, look at the input rings, looking for work to do. */
 
-    /* Now, look at the input rings, looking for work to do. */
+	if(ring_full_count(&ttyiring)) {
+		returnValue |= telsnd();
+	}
 
-    if (ring_full_count(&ttyiring)) {
-	    returnValue |= telsnd();
-    }
-
-    if (ring_full_count(&netiring)) {
-	returnValue |= telrcv();
-    }
-    return returnValue;
+	if(ring_full_count(&netiring)) {
+		returnValue |= telrcv();
+	}
+	return returnValue;
 }
-
+
 /*
  * Select from tty and network...
  */
-    void
-telnet(char *user)
-{
-    sys_telnet_init();
+void telnet(char* user) {
+	sys_telnet_init();
 
-    if (telnetport) {
-	send_do(TELOPT_SGA, 1);
-	send_will(TELOPT_TTYPE, 1);
-	send_will(TELOPT_NAWS, 1);
-	send_will(TELOPT_TSPEED, 1);
-	send_will(TELOPT_LFLOW, 1);
-	send_will(TELOPT_LINEMODE, 1);
-	send_will(TELOPT_NEW_ENVIRON, 1);
-	send_do(TELOPT_STATUS, 1);
-	if (env_getvalue((unsigned char *)"DISPLAY"))
-	    send_will(TELOPT_XDISPLOC, 1);
-	if (eight)
-	    tel_enter_binary(eight);
-    }
-
-    for (;;) {
-	int schedValue;
-
-	while ((schedValue = Scheduler(0)) != 0) {
-	    if (schedValue == -1) {
-		setcommandmode();
-		return;
-	    }
+	if(telnetport) {
+		send_do(TELOPT_SGA, 1);
+		send_will(TELOPT_TTYPE, 1);
+		send_will(TELOPT_NAWS, 1);
+		send_will(TELOPT_TSPEED, 1);
+		send_will(TELOPT_LFLOW, 1);
+		send_will(TELOPT_LINEMODE, 1);
+		send_will(TELOPT_NEW_ENVIRON, 1);
+		send_do(TELOPT_STATUS, 1);
+		if(env_getvalue((unsigned char*)"DISPLAY"))
+			send_will(TELOPT_XDISPLOC, 1);
+		if(eight)
+			tel_enter_binary(eight);
 	}
 
-	if (Scheduler(1) == -1) {
-	    setcommandmode();
-	    return;
+	for(;;) {
+		int schedValue;
+
+		while((schedValue = Scheduler(0)) != 0) {
+			if(schedValue == -1) {
+				setcommandmode();
+				return;
+			}
+		}
+
+		if(Scheduler(1) == -1) {
+			setcommandmode();
+			return;
+		}
 	}
-    }
 }
-
 
 /*
  * netclear()
@@ -1684,212 +1597,183 @@ telnet(char *user)
  * us in any case.
  */
 
-    static void
-netclear(void)
-{
+static void
+netclear(void) {
 }
-
+
 /*
  * These routines add various telnet commands to the data stream.
  */
 
-    static void
-doflush(void)
-{
-    NET2ADD(IAC, DO);
-    NETADD(TELOPT_TM);
-    flushline = 1;
-    flushout = 1;
-    (void) ttyflush(1);			/* Flush/drop output */
-    /* do printoption AFTER flush, otherwise the output gets tossed... */
-    printoption("SENT", DO, TELOPT_TM);
+static void
+doflush(void) {
+	NET2ADD(IAC, DO);
+	NETADD(TELOPT_TM);
+	flushline = 1;
+	flushout  = 1;
+	(void)ttyflush(1); /* Flush/drop output */
+	/* do printoption AFTER flush, otherwise the output gets tossed... */
+	printoption("SENT", DO, TELOPT_TM);
 }
 
-    void
-xmitAO(void)
-{
-    NET2ADD(IAC, AO);
-    printoption("SENT", IAC, AO);
-    if (autoflush) {
-	doflush();
-    }
+void xmitAO(void) {
+	NET2ADD(IAC, AO);
+	printoption("SENT", IAC, AO);
+	if(autoflush) {
+		doflush();
+	}
 }
 
-
-    void
-xmitEL(void)
-{
-    NET2ADD(IAC, EL);
-    printoption("SENT", IAC, EL);
+void xmitEL(void) {
+	NET2ADD(IAC, EL);
+	printoption("SENT", IAC, EL);
 }
 
-    void
-xmitEC(void)
-{
-    NET2ADD(IAC, EC);
-    printoption("SENT", IAC, EC);
+void xmitEC(void) {
+	NET2ADD(IAC, EC);
+	printoption("SENT", IAC, EC);
 }
 
-
-    int
-dosynch(void)
-{
-    netclear();			/* clear the path to the network */
-    NETADD(IAC);
-    setneturg();
-    NETADD(DM);
-    printoption("SENT", IAC, DM);
-    return 1;
+int dosynch(void) {
+	netclear(); /* clear the path to the network */
+	NETADD(IAC);
+	setneturg();
+	NETADD(DM);
+	printoption("SENT", IAC, DM);
+	return 1;
 }
 
 int want_status_response = 0;
 
-    int
-get_status(void)
-{
-    unsigned char tmp[16];
-    unsigned char *cp;
+int get_status(void) {
+	unsigned char  tmp[16];
+	unsigned char* cp;
 
-    if (my_want_state_is_dont(TELOPT_STATUS)) {
-	printf("Remote side does not support STATUS option\n");
-	return 0;
-    }
-    cp = tmp;
+	if(my_want_state_is_dont(TELOPT_STATUS)) {
+		printf("Remote side does not support STATUS option\n");
+		return 0;
+	}
+	cp = tmp;
 
-    *cp++ = IAC;
-    *cp++ = SB;
-    *cp++ = TELOPT_STATUS;
-    *cp++ = TELQUAL_SEND;
-    *cp++ = IAC;
-    *cp++ = SE;
-    if (NETROOM() >= cp - tmp) {
-	ring_supply_data(&netoring, tmp, cp-tmp);
-	printsub('>', tmp+2, cp - tmp - 2);
-    }
-    ++want_status_response;
-    return 1;
+	*cp++ = IAC;
+	*cp++ = SB;
+	*cp++ = TELOPT_STATUS;
+	*cp++ = TELQUAL_SEND;
+	*cp++ = IAC;
+	*cp++ = SE;
+	if(NETROOM() >= cp - tmp) {
+		ring_supply_data(&netoring, tmp, cp - tmp);
+		printsub('>', tmp + 2, cp - tmp - 2);
+	}
+	++want_status_response;
+	return 1;
 }
 
-    void
-intp(void)
-{
-    NET2ADD(IAC, IP);
-    printoption("SENT", IAC, IP);
-    flushline = 1;
-    if (autoflush) {
-	doflush();
-    }
-    if (autosynch) {
-	dosynch();
-    }
+void intp(void) {
+	NET2ADD(IAC, IP);
+	printoption("SENT", IAC, IP);
+	flushline = 1;
+	if(autoflush) {
+		doflush();
+	}
+	if(autosynch) {
+		dosynch();
+	}
 }
 
-    void
-sendbrk(void)
-{
-    NET2ADD(IAC, BREAK);
-    printoption("SENT", IAC, BREAK);
-    flushline = 1;
-    if (autoflush) {
-	doflush();
-    }
-    if (autosynch) {
-	dosynch();
-    }
+void sendbrk(void) {
+	NET2ADD(IAC, BREAK);
+	printoption("SENT", IAC, BREAK);
+	flushline = 1;
+	if(autoflush) {
+		doflush();
+	}
+	if(autosynch) {
+		dosynch();
+	}
 }
 
-    void
-sendabort(void)
-{
-    NET2ADD(IAC, ABORT);
-    printoption("SENT", IAC, ABORT);
-    flushline = 1;
-    if (autoflush) {
-	doflush();
-    }
-    if (autosynch) {
-	dosynch();
-    }
+void sendabort(void) {
+	NET2ADD(IAC, ABORT);
+	printoption("SENT", IAC, ABORT);
+	flushline = 1;
+	if(autoflush) {
+		doflush();
+	}
+	if(autosynch) {
+		dosynch();
+	}
 }
 
-    void
-sendsusp(void)
-{
-    NET2ADD(IAC, SUSP);
-    printoption("SENT", IAC, SUSP);
-    flushline = 1;
-    if (autoflush) {
-	doflush();
-    }
-    if (autosynch) {
-	dosynch();
-    }
+void sendsusp(void) {
+	NET2ADD(IAC, SUSP);
+	printoption("SENT", IAC, SUSP);
+	flushline = 1;
+	if(autoflush) {
+		doflush();
+	}
+	if(autosynch) {
+		dosynch();
+	}
 }
 
-    void
-sendeof(void)
-{
-    NET2ADD(IAC, xEOF);
-    printoption("SENT", IAC, xEOF);
+void sendeof(void) {
+	NET2ADD(IAC, xEOF);
+	printoption("SENT", IAC, xEOF);
 }
 
-    void
-sendayt(void)
-{
-    NET2ADD(IAC, AYT);
-    printoption("SENT", IAC, AYT);
+void sendayt(void) {
+	NET2ADD(IAC, AYT);
+	printoption("SENT", IAC, AYT);
 }
 
 /*
  * Send a window size update to the remote system.
  */
 
-    void
-sendnaws(void)
-{
-    long rows, cols;
-    unsigned char tmp[16];
-    unsigned char *cp;
+void sendnaws(void) {
+	long	       rows, cols;
+	unsigned char  tmp[16];
+	unsigned char* cp;
 
-    if (my_state_is_wont(TELOPT_NAWS))
-	return;
+	if(my_state_is_wont(TELOPT_NAWS))
+		return;
 
-#define	PUTSHORT(cp, x) { if ((*cp++ = ((x)>>8)&0xff) == IAC) *cp++ = IAC; \
-			    if ((*cp++ = ((x))&0xff) == IAC) *cp++ = IAC; }
+#define PUTSHORT(cp, x) \
+	{ \
+		if((*cp++ = ((x) >> 8) & 0xff) == IAC) *cp++ = IAC; \
+		if((*cp++ = ((x)) & 0xff) == IAC) *cp++ = IAC; \
+	}
 
-    if (TerminalWindowSize(&rows, &cols) == 0) {	/* Failed */
-	return;
-    }
+	if(TerminalWindowSize(&rows, &cols) == 0) { /* Failed */
+		return;
+	}
 
-    cp = tmp;
+	cp = tmp;
 
-    *cp++ = IAC;
-    *cp++ = SB;
-    *cp++ = TELOPT_NAWS;
-    PUTSHORT(cp, cols);
-    PUTSHORT(cp, rows);
-    *cp++ = IAC;
-    *cp++ = SE;
-    if (NETROOM() >= cp - tmp) {
-	ring_supply_data(&netoring, tmp, cp-tmp);
-	printsub('>', tmp+2, cp - tmp - 2);
-    }
+	*cp++ = IAC;
+	*cp++ = SB;
+	*cp++ = TELOPT_NAWS;
+	PUTSHORT(cp, cols);
+	PUTSHORT(cp, rows);
+	*cp++ = IAC;
+	*cp++ = SE;
+	if(NETROOM() >= cp - tmp) {
+		ring_supply_data(&netoring, tmp, cp - tmp);
+		printsub('>', tmp + 2, cp - tmp - 2);
+	}
 }
 
-    void
-tel_enter_binary(int rw)
-{
-    if (rw&1)
-	send_do(TELOPT_BINARY, 1);
-    if (rw&2)
-	send_will(TELOPT_BINARY, 1);
+void tel_enter_binary(int rw) {
+	if(rw & 1)
+		send_do(TELOPT_BINARY, 1);
+	if(rw & 2)
+		send_will(TELOPT_BINARY, 1);
 }
 
-    void
-tel_leave_binary(int rw)
-{
-    if (rw&1)
-	send_dont(TELOPT_BINARY, 1);
-    if (rw&2)
-	send_wont(TELOPT_BINARY, 1);
+void tel_leave_binary(int rw) {
+	if(rw & 1)
+		send_dont(TELOPT_BINARY, 1);
+	if(rw & 2)
+		send_wont(TELOPT_BINARY, 1);
 }

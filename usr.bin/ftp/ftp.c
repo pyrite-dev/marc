@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -30,10 +26,6 @@
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
  */
-
-#ifndef lint
-static char sccsid[] = "@(#)ftp.c	8.6 (Berkeley) 10/27/94";
-#endif /* not lint */
 
 #include <sys/param.h>
 #include <sys/stat.h>
@@ -63,68 +55,65 @@ static char sccsid[] = "@(#)ftp.c	8.6 (Berkeley) 10/27/94";
 
 #include "ftp_var.h"
 
-struct	sockaddr_in hisctladdr;
-struct	sockaddr_in data_addr;
-int	data = -1;
-int	abrtflag = 0;
-jmp_buf	ptabort;
-int	ptabflg;
-int	ptflag = 0;
-struct	sockaddr_in myctladdr;
-off_t	restart_point = 0;
+struct sockaddr_in hisctladdr;
+struct sockaddr_in data_addr;
+int		   data	    = -1;
+int		   abrtflag = 0;
+jmp_buf		   ptabort;
+int		   ptabflg;
+int		   ptflag = 0;
+struct sockaddr_in myctladdr;
+off_t		   restart_point = 0;
 
+FILE *cin, *cout;
 
-FILE	*cin, *cout;
+char* hookup(char* host, int port) {
+	struct hostent* hp = 0;
+	int		s, len;
+	static char	hostnamebuf[80];
 
-char *
-hookup(char *host, int port)
-{
-	struct hostent *hp = 0;
-	int s, len;
-	static char hostnamebuf[80];
-
-	memset((char *)&hisctladdr, 0, sizeof (hisctladdr));
-	hisctladdr.sin_len = sizeof(hisctladdr);
+	memset((char*)&hisctladdr, 0, sizeof(hisctladdr));
+	hisctladdr.sin_len	   = sizeof(hisctladdr);
 	hisctladdr.sin_addr.s_addr = inet_addr(host);
-	if (hisctladdr.sin_addr.s_addr != -1) {
+	if(hisctladdr.sin_addr.s_addr != -1) {
 		hisctladdr.sin_family = AF_INET;
-		(void) strncpy(hostnamebuf, host, sizeof(hostnamebuf));
+		(void)strncpy(hostnamebuf, host, sizeof(hostnamebuf));
 	} else {
 		hp = gethostbyname(host);
-		if (hp == NULL) {
+		if(hp == NULL) {
 			warnx("%s: %s", host, hstrerror(h_errno));
 			code = -1;
-			return ((char *) 0);
+			return ((char*)0);
 		}
 		hisctladdr.sin_family = hp->h_addrtype;
-		memmove((char *)&hisctladdr.sin_addr,
-				hp->h_addr_list[0], hp->h_length);
-		(void) strncpy(hostnamebuf, hp->h_name, sizeof(hostnamebuf));
+		memmove((char*)&hisctladdr.sin_addr,
+			hp->h_addr_list[0], hp->h_length);
+		(void)strncpy(hostnamebuf, hp->h_name, sizeof(hostnamebuf));
 	}
 	hostname = hostnamebuf;
-	s = socket(hisctladdr.sin_family, SOCK_STREAM, 0);
-	if (s < 0) {
+	s	 = socket(hisctladdr.sin_family, SOCK_STREAM, 0);
+	if(s < 0) {
 		warn("socket");
 		code = -1;
 		return (0);
 	}
 	hisctladdr.sin_port = port;
-	while (connect(s, (struct sockaddr *)&hisctladdr, sizeof (hisctladdr)) < 0) {
-		if (hp && hp->h_addr_list[1]) {
-			int oerrno = errno;
-			char *ia;
+	while(connect(s, (struct sockaddr*)&hisctladdr, sizeof(hisctladdr)) < 0) {
+		if(hp && hp->h_addr_list[1]) {
+			int   oerrno = errno;
+			char* ia;
 
-			ia = inet_ntoa(hisctladdr.sin_addr);
+			ia    = inet_ntoa(hisctladdr.sin_addr);
 			errno = oerrno;
 			warn("connect to address %s", ia);
 			hp->h_addr_list++;
-			memmove((char *)&hisctladdr.sin_addr,
-					hp->h_addr_list[0], hp->h_length);
+			memmove((char*)&hisctladdr.sin_addr,
+				hp->h_addr_list[0], hp->h_length);
 			fprintf(stdout, "Trying %s...\n",
 				inet_ntoa(hisctladdr.sin_addr));
-			(void) close(s);
+			(void)close(s);
 			s = socket(hisctladdr.sin_family, SOCK_STREAM, 0);
-			if (s < 0) {
+			if(s < 0) {
 				warn("socket");
 				code = -1;
 				return (0);
@@ -135,39 +124,38 @@ hookup(char *host, int port)
 		code = -1;
 		goto bad;
 	}
-	len = sizeof (myctladdr);
-	if (getsockname(s, (struct sockaddr *)&myctladdr, &len) < 0) {
+	len = sizeof(myctladdr);
+	if(getsockname(s, (struct sockaddr*)&myctladdr, &len) < 0) {
 		warn("getsockname");
 		code = -1;
 		goto bad;
 	}
-	cin = fdopen(s, "r");
+	cin  = fdopen(s, "r");
 	cout = fdopen(s, "w");
-	if (cin == NULL || cout == NULL) {
+	if(cin == NULL || cout == NULL) {
 		warnx("fdopen failed.");
-		if (cin)
-			(void) fclose(cin);
-		if (cout)
-			(void) fclose(cout);
+		if(cin)
+			(void)fclose(cin);
+		if(cout)
+			(void)fclose(cout);
 		code = -1;
 		goto bad;
 	}
-	if (verbose)
+	if(verbose)
 		printf("Connected to %s.\n", hostname);
-	if (getreply(0) > 2) { 	/* read startup message from server */
-		if (cin)
-			(void) fclose(cin);
-		if (cout)
-			(void) fclose(cout);
+	if(getreply(0) > 2) { /* read startup message from server */
+		if(cin)
+			(void)fclose(cin);
+		if(cout)
+			(void)fclose(cout);
 		code = -1;
 		goto bad;
 	}
 #ifdef SO_OOBINLINE
 	{
-	int on = 1;
+		int on = 1;
 
-	if (setsockopt(s, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(on))
-		< 0 && debug) {
+		if(setsockopt(s, SOL_SOCKET, SO_OOBINLINE, (char*)&on, sizeof(on)) < 0 && debug) {
 			warn("setsockopt");
 		}
 	}
@@ -175,64 +163,62 @@ hookup(char *host, int port)
 
 	return (hostname);
 bad:
-	(void) close(s);
-	return ((char *)0);
+	(void)close(s);
+	return ((char*)0);
 }
 
-int
-login(char *host)
-{
-	char tmp[80];
+int login(char* host) {
+	char  tmp[80];
 	char *user, *pass, *acct;
-	int n, aflag = 0;
+	int   n, aflag = 0;
 
 	user = pass = acct = 0;
-	if (ruserpass(host, &user, &pass, &acct) < 0) {
+	if(ruserpass(host, &user, &pass, &acct) < 0) {
 		code = -1;
 		return (0);
 	}
-	while (user == NULL) {
-		char *myname = getlogin();
+	while(user == NULL) {
+		char* myname = getlogin();
 
-		if (myname == NULL) {
-			struct passwd *pp = getpwuid(getuid());
+		if(myname == NULL) {
+			struct passwd* pp = getpwuid(getuid());
 
-			if (pp != NULL)
+			if(pp != NULL)
 				myname = pp->pw_name;
 		}
-		if (myname)
+		if(myname)
 			printf("Name (%s:%s): ", host, myname);
 		else
 			printf("Name (%s): ", host);
-		(void) fgets(tmp, sizeof(tmp) - 1, stdin);
+		(void)fgets(tmp, sizeof(tmp) - 1, stdin);
 		tmp[strlen(tmp) - 1] = '\0';
-		if (*tmp == '\0')
+		if(*tmp == '\0')
 			user = myname;
 		else
 			user = tmp;
 	}
 	n = command("USER %s", user);
-	if (n == CONTINUE) {
-		if (pass == NULL)
+	if(n == CONTINUE) {
+		if(pass == NULL)
 			pass = getpass("Password:");
 		n = command("PASS %s", pass);
 	}
-	if (n == CONTINUE) {
+	if(n == CONTINUE) {
 		aflag++;
 		acct = getpass("Account:");
-		n = command("ACCT %s", acct);
+		n    = command("ACCT %s", acct);
 	}
-	if (n != COMPLETE) {
+	if(n != COMPLETE) {
 		warnx("Login failed.");
 		return (0);
 	}
-	if (!aflag && acct != NULL)
-		(void) command("ACCT %s", acct);
-	if (proxy)
+	if(!aflag && acct != NULL)
+		(void)command("ACCT %s", acct);
+	if(proxy)
 		return (1);
-	for (n = 0; n < macnum; ++n) {
-		if (!strcmp("init", macros[n].mac_name)) {
-			(void) strcpy(line, "$init");
+	for(n = 0; n < macnum; ++n) {
+		if(!strcmp("init", macros[n].mac_name)) {
+			(void)strcpy(line, "$init");
 			makeargv();
 			domacro(margc, margv);
 			break;
@@ -241,38 +227,34 @@ login(char *host)
 	return (1);
 }
 
-void
-cmdabort(int signo)
-{
+void cmdabort(int signo) {
 	(void)signo;
 
 	printf("\n");
-	(void) fflush(stdout);
+	(void)fflush(stdout);
 	abrtflag++;
-	if (ptflag)
-		longjmp(ptabort,1);
+	if(ptflag)
+		longjmp(ptabort, 1);
 }
 
-int
-command(char *fmt, ...)
-{
+int command(char* fmt, ...) {
 	va_list ap;
-	int r;
-	sig_t oldintr;
+	int	r;
+	sig_t	oldintr;
 
 	abrtflag = 0;
-	if (debug) {
+	if(debug) {
 		printf("---> ");
 		va_start(ap, fmt);
-		if (strncmp("PASS ", fmt, 5) == 0)
+		if(strncmp("PASS ", fmt, 5) == 0)
 			printf("PASS XXXX");
-		else 
+		else
 			vfprintf(stdout, fmt, ap);
 		va_end(ap);
 		printf("\n");
-		(void) fflush(stdout);
+		(void)fflush(stdout);
 	}
-	if (cout == NULL) {
+	if(cout == NULL) {
 		warn("No control connection for command");
 		code = -1;
 		return (0);
@@ -282,45 +264,43 @@ command(char *fmt, ...)
 	vfprintf(cout, fmt, ap);
 	va_end(ap);
 	fprintf(cout, "\r\n");
-	(void) fflush(cout);
+	(void)fflush(cout);
 	cpend = 1;
-	r = getreply(!strcmp(fmt, "QUIT"));
-	if (abrtflag && oldintr != SIG_IGN)
+	r     = getreply(!strcmp(fmt, "QUIT"));
+	if(abrtflag && oldintr != SIG_IGN)
 		(*oldintr)(SIGINT);
-	(void) signal(SIGINT, oldintr);
+	(void)signal(SIGINT, oldintr);
 	return (r);
 }
 
-char reply_string[BUFSIZ];		/* last line of previous reply */
+char reply_string[BUFSIZ]; /* last line of previous reply */
 
-int
-getreply(int expecteof)
-{
-	int c, n;
-	int dig;
-	int originalcode = 0, continuation = 0;
+int getreply(int expecteof) {
+	int   c, n;
+	int   dig;
+	int   originalcode = 0, continuation = 0;
 	sig_t oldintr;
-	int pflag = 0;
+	int   pflag = 0;
 	char *cp, *pt = pasv;
 
 	oldintr = signal(SIGINT, cmdabort);
-	for (;;) {
+	for(;;) {
 		dig = n = code = 0;
-		cp = reply_string;
-		while ((c = getc(cin)) != '\n') {
-			if (c == IAC) {     /* handle telnet commands */
-				switch (c = getc(cin)) {
+		cp	       = reply_string;
+		while((c = getc(cin)) != '\n') {
+			if(c == IAC) { /* handle telnet commands */
+				switch(c = getc(cin)) {
 				case WILL:
 				case WONT:
 					c = getc(cin);
 					fprintf(cout, "%c%c%c", IAC, DONT, c);
-					(void) fflush(cout);
+					(void)fflush(cout);
 					break;
 				case DO:
 				case DONT:
 					c = getc(cin);
 					fprintf(cout, "%c%c%c", IAC, WONT, c);
-					(void) fflush(cout);
+					(void)fflush(cout);
 					break;
 				default:
 					break;
@@ -328,536 +308,523 @@ getreply(int expecteof)
 				continue;
 			}
 			dig++;
-			if (c == EOF) {
-				if (expecteof) {
-					(void) signal(SIGINT,oldintr);
+			if(c == EOF) {
+				if(expecteof) {
+					(void)signal(SIGINT, oldintr);
 					code = 221;
 					return (0);
 				}
 				lostpeer(0);
-				if (verbose) {
+				if(verbose) {
 					printf("421 Service not available, remote server has closed connection\n");
-					(void) fflush(stdout);
+					(void)fflush(stdout);
 				}
 				code = 421;
 				return (4);
 			}
-			if (c != '\r' && (verbose > 0 ||
-			    (verbose > -1 && n == '5' && dig > 4))) {
-				if (proxflag &&
+			if(c != '\r' && (verbose > 0 ||
+					 (verbose > -1 && n == '5' && dig > 4))) {
+				if(proxflag &&
 				   (dig == 1 || (dig == 5 && verbose == 0)))
-					printf("%s:",hostname);
-				(void) putchar(c);
+					printf("%s:", hostname);
+				(void)putchar(c);
 			}
-			if (dig < 4 && isdigit(c))
+			if(dig < 4 && isdigit(c))
 				code = code * 10 + (c - '0');
-			if (!pflag && code == 227)
+			if(!pflag && code == 227)
 				pflag = 1;
-			if (dig > 4 && pflag == 1 && isdigit(c))
+			if(dig > 4 && pflag == 1 && isdigit(c))
 				pflag = 2;
-			if (pflag == 2) {
-				if (c != '\r' && c != ')')
+			if(pflag == 2) {
+				if(c != '\r' && c != ')')
 					*pt++ = c;
 				else {
-					*pt = '\0';
+					*pt   = '\0';
 					pflag = 3;
 				}
 			}
-			if (dig == 4 && c == '-') {
-				if (continuation)
+			if(dig == 4 && c == '-') {
+				if(continuation)
 					code = 0;
 				continuation++;
 			}
-			if (n == 0)
+			if(n == 0)
 				n = c;
-			if (cp < &reply_string[sizeof(reply_string) - 1])
+			if(cp < &reply_string[sizeof(reply_string) - 1])
 				*cp++ = c;
 		}
-		if (verbose > 0 || (verbose > -1 && n == '5')) {
-			(void) putchar(c);
-			(void) fflush (stdout);
+		if(verbose > 0 || (verbose > -1 && n == '5')) {
+			(void)putchar(c);
+			(void)fflush(stdout);
 		}
-		if (continuation && code != originalcode) {
-			if (originalcode == 0)
+		if(continuation && code != originalcode) {
+			if(originalcode == 0)
 				originalcode = code;
 			continue;
 		}
 		*cp = '\0';
-		if (n != '1')
+		if(n != '1')
 			cpend = 0;
-		(void) signal(SIGINT,oldintr);
-		if (code == 421 || originalcode == 421)
+		(void)signal(SIGINT, oldintr);
+		if(code == 421 || originalcode == 421)
 			lostpeer(0);
-		if (abrtflag && oldintr != cmdabort && oldintr != SIG_IGN)
+		if(abrtflag && oldintr != cmdabort && oldintr != SIG_IGN)
 			(*oldintr)(SIGINT);
 		return (n - '0');
 	}
 }
 
-int
-empty(struct fd_set *mask, int sec)
-{
+int empty(struct fd_set* mask, int sec) {
 	struct timeval t;
 
-	t.tv_sec = (long) sec;
+	t.tv_sec  = (long)sec;
 	t.tv_usec = 0;
-	return (select(32, mask, (struct fd_set *) 0, (struct fd_set *) 0, &t));
+	return (select(32, mask, (struct fd_set*)0, (struct fd_set*)0, &t));
 }
 
-jmp_buf	sendabort;
+jmp_buf sendabort;
 
-void
-abortsend(int signo)
-{
+void abortsend(int signo) {
 	(void)signo;
 
-	mflag = 0;
+	mflag	 = 0;
 	abrtflag = 0;
 	printf("\nsend aborted\nwaiting for remote to finish abort\n");
-	(void) fflush(stdout);
+	(void)fflush(stdout);
 	longjmp(sendabort, 1);
 }
 
 #define HASHBYTES 1024
 
-void
-sendrequest(char *cmd, char *local, char *remote, int printnames)
-{
-	struct stat st;
+void sendrequest(char* cmd, char* local, char* remote, int printnames) {
+	struct stat    st;
 	struct timeval start, stop;
-	int c, d;
-	FILE *fin, *dout = 0;
-	int (*closefunc) (FILE *);
+	int	       c, d;
+	FILE *	       fin, *dout = 0;
+	int (*closefunc)(FILE*);
 	sig_t oldintr, oldintp;
-	long bytes = 0, hashbytes = HASHBYTES;
+	long  bytes = 0, hashbytes = HASHBYTES;
 	char *lmode, buf[BUFSIZ], *bufp;
 
-	if (verbose && printnames) {
-		if (local && *local != '-')
+	if(verbose && printnames) {
+		if(local && *local != '-')
 			printf("local: %s ", local);
-		if (remote)
+		if(remote)
 			printf("remote: %s\n", remote);
 	}
-	if (proxy) {
+	if(proxy) {
 		proxtrans(cmd, local, remote);
 		return;
 	}
-	if (curtype != type)
+	if(curtype != type)
 		changetype(type, 0);
 	closefunc = NULL;
-	oldintr = NULL;
-	oldintp = NULL;
-	lmode = "w";
-	if (setjmp(sendabort)) {
-		while (cpend) {
-			(void) getreply(0);
+	oldintr	  = NULL;
+	oldintp	  = NULL;
+	lmode	  = "w";
+	if(setjmp(sendabort)) {
+		while(cpend) {
+			(void)getreply(0);
 		}
-		if (data >= 0) {
-			(void) close(data);
+		if(data >= 0) {
+			(void)close(data);
 			data = -1;
 		}
-		if (oldintr)
-			(void) signal(SIGINT,oldintr);
-		if (oldintp)
-			(void) signal(SIGPIPE,oldintp);
+		if(oldintr)
+			(void)signal(SIGINT, oldintr);
+		if(oldintp)
+			(void)signal(SIGPIPE, oldintp);
 		code = -1;
 		return;
 	}
 	oldintr = signal(SIGINT, abortsend);
-	if (strcmp(local, "-") == 0)
+	if(strcmp(local, "-") == 0)
 		fin = stdin;
-	else if (*local == '|') {
-		oldintp = signal(SIGPIPE,SIG_IGN);
-		fin = popen(local + 1, "r");
-		if (fin == NULL) {
+	else if(*local == '|') {
+		oldintp = signal(SIGPIPE, SIG_IGN);
+		fin	= popen(local + 1, "r");
+		if(fin == NULL) {
 			warn("%s", local + 1);
-			(void) signal(SIGINT, oldintr);
-			(void) signal(SIGPIPE, oldintp);
+			(void)signal(SIGINT, oldintr);
+			(void)signal(SIGPIPE, oldintp);
 			code = -1;
 			return;
 		}
 		closefunc = pclose;
 	} else {
 		fin = fopen(local, "r");
-		if (fin == NULL) {
+		if(fin == NULL) {
 			warn("local: %s", local);
-			(void) signal(SIGINT, oldintr);
+			(void)signal(SIGINT, oldintr);
 			code = -1;
 			return;
 		}
 		closefunc = fclose;
-		if (fstat(fileno(fin), &st) < 0 ||
-		    (st.st_mode&S_IFMT) != S_IFREG) {
+		if(fstat(fileno(fin), &st) < 0 ||
+		   (st.st_mode & S_IFMT) != S_IFREG) {
 			fprintf(stdout, "%s: not a plain file.\n", local);
-			(void) signal(SIGINT, oldintr);
+			(void)signal(SIGINT, oldintr);
 			fclose(fin);
 			code = -1;
 			return;
 		}
 	}
-	if (initconn()) {
-		(void) signal(SIGINT, oldintr);
-		if (oldintp)
-			(void) signal(SIGPIPE, oldintp);
+	if(initconn()) {
+		(void)signal(SIGINT, oldintr);
+		if(oldintp)
+			(void)signal(SIGPIPE, oldintp);
 		code = -1;
-		if (closefunc != NULL)
+		if(closefunc != NULL)
 			(*closefunc)(fin);
 		return;
 	}
-	if (setjmp(sendabort))
+	if(setjmp(sendabort))
 		goto abort;
 
-	if (restart_point &&
-	    (strcmp(cmd, "STOR") == 0 || strcmp(cmd, "APPE") == 0)) {
+	if(restart_point &&
+	   (strcmp(cmd, "STOR") == 0 || strcmp(cmd, "APPE") == 0)) {
 		int rc;
 
-		switch (curtype) {
+		switch(curtype) {
 		case TYPE_A:
-			rc = fseek(fin, (long) restart_point, SEEK_SET);
+			rc = fseek(fin, (long)restart_point, SEEK_SET);
 			break;
 		case TYPE_I:
 		case TYPE_L:
 			rc = lseek(fileno(fin), restart_point, SEEK_SET);
 			break;
 		}
-		if (rc < 0) {
+		if(rc < 0) {
 			warn("local: %s", local);
 			restart_point = 0;
-			if (closefunc != NULL)
+			if(closefunc != NULL)
 				(*closefunc)(fin);
 			return;
 		}
-		if (command("REST %ld", (long) restart_point)
-			!= CONTINUE) {
+		if(command("REST %ld", (long)restart_point) != CONTINUE) {
 			restart_point = 0;
-			if (closefunc != NULL)
+			if(closefunc != NULL)
 				(*closefunc)(fin);
 			return;
 		}
 		restart_point = 0;
-		lmode = "r+w";
+		lmode	      = "r+w";
 	}
-	if (remote) {
-		if (command("%s %s", cmd, remote) != PRELIM) {
-			(void) signal(SIGINT, oldintr);
-			if (oldintp)
-				(void) signal(SIGPIPE, oldintp);
-			if (closefunc != NULL)
+	if(remote) {
+		if(command("%s %s", cmd, remote) != PRELIM) {
+			(void)signal(SIGINT, oldintr);
+			if(oldintp)
+				(void)signal(SIGPIPE, oldintp);
+			if(closefunc != NULL)
 				(*closefunc)(fin);
 			return;
 		}
-	} else
-		if (command("%s", cmd) != PRELIM) {
-			(void) signal(SIGINT, oldintr);
-			if (oldintp)
-				(void) signal(SIGPIPE, oldintp);
-			if (closefunc != NULL)
-				(*closefunc)(fin);
-			return;
-		}
+	} else if(command("%s", cmd) != PRELIM) {
+		(void)signal(SIGINT, oldintr);
+		if(oldintp)
+			(void)signal(SIGPIPE, oldintp);
+		if(closefunc != NULL)
+			(*closefunc)(fin);
+		return;
+	}
 	dout = dataconn(lmode);
-	if (dout == NULL)
+	if(dout == NULL)
 		goto abort;
-	(void) gettimeofday(&start, (struct timezone *)0);
+	(void)gettimeofday(&start, (struct timezone*)0);
 	oldintp = signal(SIGPIPE, SIG_IGN);
-	switch (curtype) {
+	switch(curtype) {
 
 	case TYPE_I:
 	case TYPE_L:
 		errno = d = 0;
-		while ((c = read(fileno(fin), buf, sizeof (buf))) > 0) {
+		while((c = read(fileno(fin), buf, sizeof(buf))) > 0) {
 			bytes += c;
-			for (bufp = buf; c > 0; c -= d, bufp += d)
-				if ((d = write(fileno(dout), bufp, c)) <= 0)
+			for(bufp = buf; c > 0; c -= d, bufp += d)
+				if((d = write(fileno(dout), bufp, c)) <= 0)
 					break;
-			if (hash) {
-				while (bytes >= hashbytes) {
-					(void) putchar('#');
+			if(hash) {
+				while(bytes >= hashbytes) {
+					(void)putchar('#');
 					hashbytes += HASHBYTES;
 				}
-				(void) fflush(stdout);
+				(void)fflush(stdout);
 			}
 		}
-		if (hash && bytes > 0) {
-			if (bytes < HASHBYTES)
-				(void) putchar('#');
-			(void) putchar('\n');
-			(void) fflush(stdout);
+		if(hash && bytes > 0) {
+			if(bytes < HASHBYTES)
+				(void)putchar('#');
+			(void)putchar('\n');
+			(void)fflush(stdout);
 		}
-		if (c < 0)
+		if(c < 0)
 			warn("local: %s", local);
-		if (d < 0) {
-			if (errno != EPIPE) 
+		if(d < 0) {
+			if(errno != EPIPE)
 				warn("netout");
 			bytes = -1;
 		}
 		break;
 
 	case TYPE_A:
-		while ((c = getc(fin)) != EOF) {
-			if (c == '\n') {
-				while (hash && (bytes >= hashbytes)) {
-					(void) putchar('#');
-					(void) fflush(stdout);
+		while((c = getc(fin)) != EOF) {
+			if(c == '\n') {
+				while(hash && (bytes >= hashbytes)) {
+					(void)putchar('#');
+					(void)fflush(stdout);
 					hashbytes += HASHBYTES;
 				}
-				if (ferror(dout))
+				if(ferror(dout))
 					break;
-				(void) putc('\r', dout);
+				(void)putc('\r', dout);
 				bytes++;
 			}
-			(void) putc(c, dout);
+			(void)putc(c, dout);
 			bytes++;
-	/*		if (c == '\r') {			  	*/
-	/*		(void)	putc('\0', dout);  // this violates rfc */
-	/*			bytes++;				*/
-	/*		}                          			*/	
+			/*		if (c == '\r') {			  	*/
+			/*		(void)	putc('\0', dout);  // this violates rfc */
+			/*			bytes++;				*/
+			/*		}                          			*/
 		}
-		if (hash) {
-			if (bytes < hashbytes)
-				(void) putchar('#');
-			(void) putchar('\n');
-			(void) fflush(stdout);
+		if(hash) {
+			if(bytes < hashbytes)
+				(void)putchar('#');
+			(void)putchar('\n');
+			(void)fflush(stdout);
 		}
-		if (ferror(fin))
+		if(ferror(fin))
 			warn("local: %s", local);
-		if (ferror(dout)) {
-			if (errno != EPIPE)
+		if(ferror(dout)) {
+			if(errno != EPIPE)
 				warn("netout");
 			bytes = -1;
 		}
 		break;
 	}
-	if (closefunc != NULL)
+	if(closefunc != NULL)
 		(*closefunc)(fin);
-	(void) fclose(dout);
-	(void) gettimeofday(&stop, (struct timezone *)0);
-	(void) getreply(0);
-	(void) signal(SIGINT, oldintr);
-	if (oldintp)
-		(void) signal(SIGPIPE, oldintp);
-	if (bytes > 0)
+	(void)fclose(dout);
+	(void)gettimeofday(&stop, (struct timezone*)0);
+	(void)getreply(0);
+	(void)signal(SIGINT, oldintr);
+	if(oldintp)
+		(void)signal(SIGPIPE, oldintp);
+	if(bytes > 0)
 		ptransfer("sent", bytes, &start, &stop);
 	return;
 abort:
-	(void) signal(SIGINT, oldintr);
-	if (oldintp)
-		(void) signal(SIGPIPE, oldintp);
-	if (!cpend) {
+	(void)signal(SIGINT, oldintr);
+	if(oldintp)
+		(void)signal(SIGPIPE, oldintp);
+	if(!cpend) {
 		code = -1;
 		return;
 	}
-	if (data >= 0) {
-		(void) close(data);
+	if(data >= 0) {
+		(void)close(data);
 		data = -1;
 	}
-	if (dout)
-		(void) fclose(dout);
-	(void) getreply(0);
+	if(dout)
+		(void)fclose(dout);
+	(void)getreply(0);
 	code = -1;
-	if (closefunc != NULL && fin != NULL)
+	if(closefunc != NULL && fin != NULL)
 		(*closefunc)(fin);
-	(void) gettimeofday(&stop, (struct timezone *)0);
-	if (bytes > 0)
+	(void)gettimeofday(&stop, (struct timezone*)0);
+	if(bytes > 0)
 		ptransfer("sent", bytes, &start, &stop);
 }
 
-jmp_buf	recvabort;
+jmp_buf recvabort;
 
-void
-abortrecv(int signo)
-{
+void abortrecv(int signo) {
 	(void)signo;
 
-	mflag = 0;
+	mflag	 = 0;
 	abrtflag = 0;
 	printf("\nreceive aborted\nwaiting for remote to finish abort\n");
-	(void) fflush(stdout);
+	(void)fflush(stdout);
 	longjmp(recvabort, 1);
 }
 
-void
-recvrequest(char *cmd, char *local, char *remote, char *lmode, int printnames)
-{
+void recvrequest(char* cmd, char* local, char* remote, char* lmode, int printnames) {
 	FILE *fout, *din = 0;
-	int (*closefunc) (FILE *);
-	sig_t oldintr, oldintp;
-	int c, d, is_retr, tcrflag, bare_lfs = 0;
-	static int bufsize;
-	static char *buf;
-	long bytes = 0, hashbytes = HASHBYTES;
+	int (*closefunc)(FILE*);
+	sig_t	       oldintr, oldintp;
+	int	       c, d, is_retr, tcrflag, bare_lfs = 0;
+	static int     bufsize;
+	static char*   buf;
+	long	       bytes = 0, hashbytes = HASHBYTES;
 	struct timeval start, stop;
-	struct stat st;
+	struct stat    st;
 
 	is_retr = strcmp(cmd, "RETR") == 0;
-	if (is_retr && verbose && printnames) {
-		if (local && *local != '-')
+	if(is_retr && verbose && printnames) {
+		if(local && *local != '-')
 			printf("local: %s ", local);
-		if (remote)
+		if(remote)
 			printf("remote: %s\n", remote);
 	}
-	if (proxy && is_retr) {
+	if(proxy && is_retr) {
 		proxtrans(cmd, local, remote);
 		return;
 	}
 	closefunc = NULL;
-	oldintr = NULL;
-	oldintp = NULL;
-	tcrflag = !crflag && is_retr;
-	if (setjmp(recvabort)) {
-		while (cpend) {
-			(void) getreply(0);
+	oldintr	  = NULL;
+	oldintp	  = NULL;
+	tcrflag	  = !crflag && is_retr;
+	if(setjmp(recvabort)) {
+		while(cpend) {
+			(void)getreply(0);
 		}
-		if (data >= 0) {
-			(void) close(data);
+		if(data >= 0) {
+			(void)close(data);
 			data = -1;
 		}
-		if (oldintr)
-			(void) signal(SIGINT, oldintr);
+		if(oldintr)
+			(void)signal(SIGINT, oldintr);
 		code = -1;
 		return;
 	}
 	oldintr = signal(SIGINT, abortrecv);
-	if (strcmp(local, "-") && *local != '|') {
-		if (access(local, 2) < 0) {
-			char *dir = strrchr(local, '/');
+	if(strcmp(local, "-") && *local != '|') {
+		if(access(local, 2) < 0) {
+			char* dir = strrchr(local, '/');
 
-			if (errno != ENOENT && errno != EACCES) {
+			if(errno != ENOENT && errno != EACCES) {
 				warn("local: %s", local);
-				(void) signal(SIGINT, oldintr);
+				(void)signal(SIGINT, oldintr);
 				code = -1;
 				return;
 			}
-			if (dir != NULL)
+			if(dir != NULL)
 				*dir = 0;
 			d = access(dir ? local : ".", 2);
-			if (dir != NULL)
+			if(dir != NULL)
 				*dir = '/';
-			if (d < 0) {
+			if(d < 0) {
 				warn("local: %s", local);
-				(void) signal(SIGINT, oldintr);
+				(void)signal(SIGINT, oldintr);
 				code = -1;
 				return;
 			}
-			if (!runique && errno == EACCES &&
-			    chmod(local, 0600) < 0) {
+			if(!runique && errno == EACCES &&
+			   chmod(local, 0600) < 0) {
 				warn("local: %s", local);
-				(void) signal(SIGINT, oldintr);
-				(void) signal(SIGINT, oldintr);
+				(void)signal(SIGINT, oldintr);
+				(void)signal(SIGINT, oldintr);
 				code = -1;
 				return;
 			}
-			if (runique && errno == EACCES &&
+			if(runique && errno == EACCES &&
 			   (local = gunique(local)) == NULL) {
-				(void) signal(SIGINT, oldintr);
+				(void)signal(SIGINT, oldintr);
 				code = -1;
 				return;
 			}
-		}
-		else if (runique && (local = gunique(local)) == NULL) {
-			(void) signal(SIGINT, oldintr);
+		} else if(runique && (local = gunique(local)) == NULL) {
+			(void)signal(SIGINT, oldintr);
 			code = -1;
 			return;
 		}
 	}
-	if (!is_retr) {
-		if (curtype != TYPE_A)
+	if(!is_retr) {
+		if(curtype != TYPE_A)
 			changetype(TYPE_A, 0);
-	} else if (curtype != type)
+	} else if(curtype != type)
 		changetype(type, 0);
-	if (initconn()) {
-		(void) signal(SIGINT, oldintr);
+	if(initconn()) {
+		(void)signal(SIGINT, oldintr);
 		code = -1;
 		return;
 	}
-	if (setjmp(recvabort))
+	if(setjmp(recvabort))
 		goto abort;
-	if (is_retr && restart_point &&
-	    command("REST %ld", (long) restart_point) != CONTINUE)
+	if(is_retr && restart_point &&
+	   command("REST %ld", (long)restart_point) != CONTINUE)
 		return;
-	if (remote) {
-		if (command("%s %s", cmd, remote) != PRELIM) {
-			(void) signal(SIGINT, oldintr);
+	if(remote) {
+		if(command("%s %s", cmd, remote) != PRELIM) {
+			(void)signal(SIGINT, oldintr);
 			return;
 		}
 	} else {
-		if (command("%s", cmd) != PRELIM) {
-			(void) signal(SIGINT, oldintr);
+		if(command("%s", cmd) != PRELIM) {
+			(void)signal(SIGINT, oldintr);
 			return;
 		}
 	}
 	din = dataconn("r");
-	if (din == NULL)
+	if(din == NULL)
 		goto abort;
-	if (strcmp(local, "-") == 0)
+	if(strcmp(local, "-") == 0)
 		fout = stdout;
-	else if (*local == '|') {
+	else if(*local == '|') {
 		oldintp = signal(SIGPIPE, SIG_IGN);
-		fout = popen(local + 1, "w");
-		if (fout == NULL) {
-			warn("%s", local+1);
+		fout	= popen(local + 1, "w");
+		if(fout == NULL) {
+			warn("%s", local + 1);
 			goto abort;
 		}
 		closefunc = pclose;
 	} else {
 		fout = fopen(local, lmode);
-		if (fout == NULL) {
+		if(fout == NULL) {
 			warn("local: %s", local);
 			goto abort;
 		}
 		closefunc = fclose;
 	}
-	if (fstat(fileno(fout), &st) < 0 || st.st_blksize == 0)
+	if(fstat(fileno(fout), &st) < 0 || st.st_blksize == 0)
 		st.st_blksize = BUFSIZ;
-	if (st.st_blksize > bufsize) {
-		if (buf)
-			(void) free(buf);
+	if(st.st_blksize > bufsize) {
+		if(buf)
+			(void)free(buf);
 		buf = malloc((unsigned)st.st_blksize);
-		if (buf == NULL) {
+		if(buf == NULL) {
 			warn("malloc");
 			bufsize = 0;
 			goto abort;
 		}
 		bufsize = st.st_blksize;
 	}
-	(void) gettimeofday(&start, (struct timezone *)0);
-	switch (curtype) {
+	(void)gettimeofday(&start, (struct timezone*)0);
+	switch(curtype) {
 
 	case TYPE_I:
 	case TYPE_L:
-		if (restart_point &&
-		    lseek(fileno(fout), restart_point, SEEK_SET) < 0) {
+		if(restart_point &&
+		   lseek(fileno(fout), restart_point, SEEK_SET) < 0) {
 			warn("local: %s", local);
-			if (closefunc != NULL)
+			if(closefunc != NULL)
 				(*closefunc)(fout);
 			return;
 		}
 		errno = d = 0;
-		while ((c = read(fileno(din), buf, bufsize)) > 0) {
-			if ((d = write(fileno(fout), buf, c)) != c)
+		while((c = read(fileno(din), buf, bufsize)) > 0) {
+			if((d = write(fileno(fout), buf, c)) != c)
 				break;
 			bytes += c;
-			if (hash) {
-				while (bytes >= hashbytes) {
-					(void) putchar('#');
+			if(hash) {
+				while(bytes >= hashbytes) {
+					(void)putchar('#');
 					hashbytes += HASHBYTES;
 				}
-				(void) fflush(stdout);
+				(void)fflush(stdout);
 			}
 		}
-		if (hash && bytes > 0) {
-			if (bytes < HASHBYTES)
-				(void) putchar('#');
-			(void) putchar('\n');
-			(void) fflush(stdout);
+		if(hash && bytes > 0) {
+			if(bytes < HASHBYTES)
+				(void)putchar('#');
+			(void)putchar('\n');
+			(void)fflush(stdout);
 		}
-		if (c < 0) {
-			if (errno != EPIPE)
+		if(c < 0) {
+			if(errno != EPIPE)
 				warn("netin");
 			bytes = -1;
 		}
-		if (d < c) {
-			if (d < 0)
+		if(d < c) {
+			if(d < 0)
 				warn("local: %s", local);
 			else
 				warnx("%s: short write", local);
@@ -865,135 +832,133 @@ recvrequest(char *cmd, char *local, char *remote, char *lmode, int printnames)
 		break;
 
 	case TYPE_A:
-		if (restart_point) {
+		if(restart_point) {
 			int i, n, ch;
 
-			if (fseek(fout, 0L, SEEK_SET) < 0)
+			if(fseek(fout, 0L, SEEK_SET) < 0)
 				goto done;
 			n = restart_point;
-			for (i = 0; i++ < n;) {
-				if ((ch = getc(fout)) == EOF)
+			for(i = 0; i++ < n;) {
+				if((ch = getc(fout)) == EOF)
 					goto done;
-				if (ch == '\n')
+				if(ch == '\n')
 					i++;
 			}
-			if (fseek(fout, 0L, SEEK_CUR) < 0) {
-done:
+			if(fseek(fout, 0L, SEEK_CUR) < 0) {
+			done:
 				warn("local: %s", local);
-				if (closefunc != NULL)
+				if(closefunc != NULL)
 					(*closefunc)(fout);
 				return;
 			}
 		}
-		while ((c = getc(din)) != EOF) {
-			if (c == '\n')
+		while((c = getc(din)) != EOF) {
+			if(c == '\n')
 				bare_lfs++;
-			while (c == '\r') {
-				while (hash && (bytes >= hashbytes)) {
-					(void) putchar('#');
-					(void) fflush(stdout);
+			while(c == '\r') {
+				while(hash && (bytes >= hashbytes)) {
+					(void)putchar('#');
+					(void)fflush(stdout);
 					hashbytes += HASHBYTES;
 				}
 				bytes++;
-				if ((c = getc(din)) != '\n' || tcrflag) {
-					if (ferror(fout))
+				if((c = getc(din)) != '\n' || tcrflag) {
+					if(ferror(fout))
 						goto break2;
-					(void) putc('\r', fout);
-					if (c == '\0') {
+					(void)putc('\r', fout);
+					if(c == '\0') {
 						bytes++;
 						goto contin2;
 					}
-					if (c == EOF)
+					if(c == EOF)
 						goto contin2;
 				}
 			}
-			(void) putc(c, fout);
+			(void)putc(c, fout);
 			bytes++;
-	contin2:	;
+		contin2:;
 		}
-break2:
-		if (bare_lfs) {
+	break2:
+		if(bare_lfs) {
 			printf("WARNING! %d bare linefeeds received in ASCII mode\n", bare_lfs);
 			printf("File may not have transferred correctly.\n");
 		}
-		if (hash) {
-			if (bytes < hashbytes)
-				(void) putchar('#');
-			(void) putchar('\n');
-			(void) fflush(stdout);
+		if(hash) {
+			if(bytes < hashbytes)
+				(void)putchar('#');
+			(void)putchar('\n');
+			(void)fflush(stdout);
 		}
-		if (ferror(din)) {
-			if (errno != EPIPE)
+		if(ferror(din)) {
+			if(errno != EPIPE)
 				warn("netin");
 			bytes = -1;
 		}
-		if (ferror(fout))
+		if(ferror(fout))
 			warn("local: %s", local);
 		break;
 	}
-	if (closefunc != NULL)
+	if(closefunc != NULL)
 		(*closefunc)(fout);
-	(void) signal(SIGINT, oldintr);
-	if (oldintp)
-		(void) signal(SIGPIPE, oldintp);
-	(void) fclose(din);
-	(void) gettimeofday(&stop, (struct timezone *)0);
-	(void) getreply(0);
-	if (bytes > 0 && is_retr)
+	(void)signal(SIGINT, oldintr);
+	if(oldintp)
+		(void)signal(SIGPIPE, oldintp);
+	(void)fclose(din);
+	(void)gettimeofday(&stop, (struct timezone*)0);
+	(void)getreply(0);
+	if(bytes > 0 && is_retr)
 		ptransfer("received", bytes, &start, &stop);
 	return;
 abort:
 
-/* abort using RFC959 recommended IP,SYNC sequence  */
+	/* abort using RFC959 recommended IP,SYNC sequence  */
 
-	if (oldintp)
-		(void) signal(SIGPIPE, oldintr);
-	(void) signal(SIGINT, SIG_IGN);
-	if (!cpend) {
+	if(oldintp)
+		(void)signal(SIGPIPE, oldintr);
+	(void)signal(SIGINT, SIG_IGN);
+	if(!cpend) {
 		code = -1;
-		(void) signal(SIGINT, oldintr);
+		(void)signal(SIGINT, oldintr);
 		return;
 	}
 
 	abort_remote(din);
 	code = -1;
-	if (data >= 0) {
-		(void) close(data);
+	if(data >= 0) {
+		(void)close(data);
 		data = -1;
 	}
-	if (closefunc != NULL && fout != NULL)
+	if(closefunc != NULL && fout != NULL)
 		(*closefunc)(fout);
-	if (din)
-		(void) fclose(din);
-	(void) gettimeofday(&stop, (struct timezone *)0);
-	if (bytes > 0)
+	if(din)
+		(void)fclose(din);
+	(void)gettimeofday(&stop, (struct timezone*)0);
+	if(bytes > 0)
 		ptransfer("received", bytes, &start, &stop);
-	(void) signal(SIGINT, oldintr);
+	(void)signal(SIGINT, oldintr);
 }
 
 /*
  * Need to start a listen on the data channel before we send the command,
  * otherwise the server's connect may fail.
  */
-int
-initconn(void)
-{
+int initconn(void) {
 	char *p, *a;
-	int result, len, tmpno = 0;
-	int on = 1;
-	int a0, a1, a2, a3, p0, p1;
+	int   result, len, tmpno = 0;
+	int   on = 1;
+	int   a0, a1, a2, a3, p0, p1;
 
-	if (passivemode) {
+	if(passivemode) {
 		data = socket(AF_INET, SOCK_STREAM, 0);
-		if (data < 0) {
+		if(data < 0) {
 			perror("ftp: socket");
-			return(1);
+			return (1);
 		}
-		if ((options & SO_DEBUG) &&
-		    setsockopt(data, SOL_SOCKET, SO_DEBUG, (char *)&on,
-			       sizeof (on)) < 0)
+		if((options & SO_DEBUG) &&
+		   setsockopt(data, SOL_SOCKET, SO_DEBUG, (char*)&on,
+			      sizeof(on)) < 0)
 			perror("ftp: setsockopt (ignored)");
-		if (command("PASV") != COMPLETE) {
+		if(command("PASV") != COMPLETE) {
 			printf("Passive mode refused.\n");
 			goto bad;
 		}
@@ -1006,124 +971,120 @@ initconn(void)
 		 * From that we'll prepare a sockaddr_in.
 		 */
 
-		if (sscanf(pasv,"%d,%d,%d,%d,%d,%d",
-			   &a0, &a1, &a2, &a3, &p0, &p1) != 6) {
+		if(sscanf(pasv, "%d,%d,%d,%d,%d,%d",
+			  &a0, &a1, &a2, &a3, &p0, &p1) != 6) {
 			printf("Passive mode address scan failure. "
 			       "Shouldn't happen!\n");
 			goto bad;
 		}
 
 		bzero(&data_addr, sizeof(data_addr));
-		data_addr.sin_len = sizeof(data_addr);
+		data_addr.sin_len    = sizeof(data_addr);
 		data_addr.sin_family = AF_INET;
-		a = (char *)&data_addr.sin_addr.s_addr;
-		a[0] = a0 & 0xff;
-		a[1] = a1 & 0xff;
-		a[2] = a2 & 0xff;
-		a[3] = a3 & 0xff;
-		p = (char *)&data_addr.sin_port;
-		p[0] = p0 & 0xff;
-		p[1] = p1 & 0xff;
+		a		     = (char*)&data_addr.sin_addr.s_addr;
+		a[0]		     = a0 & 0xff;
+		a[1]		     = a1 & 0xff;
+		a[2]		     = a2 & 0xff;
+		a[3]		     = a3 & 0xff;
+		p		     = (char*)&data_addr.sin_port;
+		p[0]		     = p0 & 0xff;
+		p[1]		     = p1 & 0xff;
 
-		if (connect(data, (struct sockaddr *)&data_addr,
-			    sizeof(data_addr)) < 0) {
+		if(connect(data, (struct sockaddr*)&data_addr,
+			   sizeof(data_addr)) < 0) {
 			perror("ftp: connect");
 			goto bad;
 		}
-		return(0);
+		return (0);
 	}
 
 noport:
 	data_addr = myctladdr;
-	if (sendport)
-		data_addr.sin_port = 0;	/* let system pick one */ 
-	if (data != -1)
-		(void) close(data);
+	if(sendport)
+		data_addr.sin_port = 0; /* let system pick one */
+	if(data != -1)
+		(void)close(data);
 	data = socket(AF_INET, SOCK_STREAM, 0);
-	if (data < 0) {
+	if(data < 0) {
 		warn("socket");
-		if (tmpno)
+		if(tmpno)
 			sendport = 1;
 		return (1);
 	}
-	if (!sendport)
-		if (setsockopt(data, SOL_SOCKET, SO_REUSEADDR, (char *)&on, sizeof (on)) < 0) {
+	if(!sendport)
+		if(setsockopt(data, SOL_SOCKET, SO_REUSEADDR, (char*)&on, sizeof(on)) < 0) {
 			warn("setsockopt (reuse address)");
 			goto bad;
 		}
-	if (bind(data, (struct sockaddr *)&data_addr, sizeof (data_addr)) < 0) {
+	if(bind(data, (struct sockaddr*)&data_addr, sizeof(data_addr)) < 0) {
 		warn("bind");
 		goto bad;
 	}
-	if (options & SO_DEBUG &&
-	    setsockopt(data, SOL_SOCKET, SO_DEBUG, (char *)&on, sizeof (on)) < 0)
+	if(options & SO_DEBUG &&
+	   setsockopt(data, SOL_SOCKET, SO_DEBUG, (char*)&on, sizeof(on)) < 0)
 		warn("setsockopt (ignored)");
-	len = sizeof (data_addr);
-	if (getsockname(data, (struct sockaddr *)&data_addr, &len) < 0) {
+	len = sizeof(data_addr);
+	if(getsockname(data, (struct sockaddr*)&data_addr, &len) < 0) {
 		warn("getsockname");
 		goto bad;
 	}
-	if (listen(data, 1) < 0)
+	if(listen(data, 1) < 0)
 		warn("listen");
-	if (sendport) {
-		a = (char *)&data_addr.sin_addr;
-		p = (char *)&data_addr.sin_port;
-#define	UC(b)	(((int)b)&0xff)
+	if(sendport) {
+		a = (char*)&data_addr.sin_addr;
+		p = (char*)&data_addr.sin_port;
+#define UC(b) (((int)b) & 0xff)
 		result =
 		    command("PORT %d,%d,%d,%d,%d,%d",
-		      UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]),
-		      UC(p[0]), UC(p[1]));
-		if (result == ERROR && sendport == -1) {
+			    UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]),
+			    UC(p[0]), UC(p[1]));
+		if(result == ERROR && sendport == -1) {
 			sendport = 0;
-			tmpno = 1;
+			tmpno	 = 1;
 			goto noport;
 		}
 		return (result != COMPLETE);
 	}
-	if (tmpno)
+	if(tmpno)
 		sendport = 1;
 	return (0);
 bad:
-	(void) close(data), data = -1;
-	if (tmpno)
+	(void)close(data), data = -1;
+	if(tmpno)
 		sendport = 1;
 	return (1);
 }
 
-FILE *
-dataconn(char *lmode)
-{
+FILE* dataconn(char* lmode) {
 	struct sockaddr_in from;
-	int s, fromlen = sizeof (from);
+	int		   s, fromlen = sizeof(from);
 
-	if (passivemode)
+	if(passivemode)
 		return (fdopen(data, lmode));
 
-	s = accept(data, (struct sockaddr *) &from, &fromlen);
-	if (s < 0) {
+	s = accept(data, (struct sockaddr*)&from, &fromlen);
+	if(s < 0) {
 		warn("accept");
-		(void) close(data), data = -1;
+		(void)close(data), data = -1;
 		return (NULL);
 	}
-	(void) close(data);
+	(void)close(data);
 	data = s;
 	return (fdopen(data, lmode));
 }
 
-void
-ptransfer(char *direction, long bytes, struct timeval *t0, struct timeval *t1)
-{
+void ptransfer(char* direction, long bytes, struct timeval* t0, struct timeval* t1) {
 	struct timeval td;
-	float s;
-	long bs;
+	float	       s;
+	long	       bs;
 
-	if (verbose) {
+	if(verbose) {
 		tvsub(&td, t1, t0);
 		s = td.tv_sec + (td.tv_usec / 1000000.);
-#define	nz(x)	((x) == 0 ? 1 : (x))
+#define nz(x) ((x) == 0 ? 1 : (x))
 		bs = bytes / nz(s);
 		printf("%ld bytes %s in %.3g seconds (%ld bytes/s)\n",
-		    bytes, direction, s, bs);
+		       bytes, direction, s, bs);
 	}
 }
 
@@ -1139,303 +1100,288 @@ tvadd(struct timeval *tsum, struct timeval *t0)
 }
 */
 
-void
-tvsub(struct timeval *tdiff, struct timeval *t1, struct timeval *t0)
-{
+void tvsub(struct timeval* tdiff, struct timeval* t1, struct timeval* t0) {
 
-	tdiff->tv_sec = t1->tv_sec - t0->tv_sec;
+	tdiff->tv_sec  = t1->tv_sec - t0->tv_sec;
 	tdiff->tv_usec = t1->tv_usec - t0->tv_usec;
-	if (tdiff->tv_usec < 0)
+	if(tdiff->tv_usec < 0)
 		tdiff->tv_sec--, tdiff->tv_usec += 1000000;
 }
 
-void
-psabort(int signo)
-{
+void psabort(int signo) {
 	(void)signo;
 
 	abrtflag++;
 }
 
-void
-pswitch(int flag)
-{
+void pswitch(int flag) {
 	sig_t oldintr;
 	static struct comvars {
-		int connect;
-		char name[MAXHOSTNAMELEN];
+		int		   connect;
+		char		   name[MAXHOSTNAMELEN];
 		struct sockaddr_in mctl;
 		struct sockaddr_in hctl;
-		FILE *in;
-		FILE *out;
-		int tpe;
-		int curtpe;
-		int cpnd;
-		int sunqe;
-		int runqe;
-		int mcse;
-		int ntflg;
-		char nti[17];
-		char nto[17];
-		int mapflg;
-		char mi[MAXPATHLEN];
-		char mo[MAXPATHLEN];
+		FILE*		   in;
+		FILE*		   out;
+		int		   tpe;
+		int		   curtpe;
+		int		   cpnd;
+		int		   sunqe;
+		int		   runqe;
+		int		   mcse;
+		int		   ntflg;
+		char		   nti[17];
+		char		   nto[17];
+		int		   mapflg;
+		char		   mi[MAXPATHLEN];
+		char		   mo[MAXPATHLEN];
 	} proxstruct, tmpstruct;
 	struct comvars *ip, *op;
 
 	abrtflag = 0;
-	oldintr = signal(SIGINT, psabort);
-	if (flag) {
-		if (proxy)
+	oldintr	 = signal(SIGINT, psabort);
+	if(flag) {
+		if(proxy)
 			return;
 		ip = &tmpstruct;
 		op = &proxstruct;
 		proxy++;
 	} else {
-		if (!proxy)
+		if(!proxy)
 			return;
-		ip = &proxstruct;
-		op = &tmpstruct;
+		ip    = &proxstruct;
+		op    = &tmpstruct;
 		proxy = 0;
 	}
 	ip->connect = connected;
-	connected = op->connect;
-	if (hostname) {
-		(void) strncpy(ip->name, hostname, sizeof(ip->name) - 1);
+	connected   = op->connect;
+	if(hostname) {
+		(void)strncpy(ip->name, hostname, sizeof(ip->name) - 1);
 		ip->name[strlen(ip->name)] = '\0';
 	} else
 		ip->name[0] = 0;
-	hostname = op->name;
-	ip->hctl = hisctladdr;
+	hostname   = op->name;
+	ip->hctl   = hisctladdr;
 	hisctladdr = op->hctl;
-	ip->mctl = myctladdr;
-	myctladdr = op->mctl;
-	ip->in = cin;
-	cin = op->in;
-	ip->out = cout;
-	cout = op->out;
-	ip->tpe = type;
-	type = op->tpe;
+	ip->mctl   = myctladdr;
+	myctladdr  = op->mctl;
+	ip->in	   = cin;
+	cin	   = op->in;
+	ip->out	   = cout;
+	cout	   = op->out;
+	ip->tpe	   = type;
+	type	   = op->tpe;
 	ip->curtpe = curtype;
-	curtype = op->curtpe;
-	ip->cpnd = cpend;
-	cpend = op->cpnd;
-	ip->sunqe = sunique;
-	sunique = op->sunqe;
-	ip->runqe = runique;
-	runique = op->runqe;
-	ip->mcse = mcase;
-	mcase = op->mcse;
-	ip->ntflg = ntflag;
-	ntflag = op->ntflg;
-	(void) strncpy(ip->nti, ntin, 16);
+	curtype	   = op->curtpe;
+	ip->cpnd   = cpend;
+	cpend	   = op->cpnd;
+	ip->sunqe  = sunique;
+	sunique	   = op->sunqe;
+	ip->runqe  = runique;
+	runique	   = op->runqe;
+	ip->mcse   = mcase;
+	mcase	   = op->mcse;
+	ip->ntflg  = ntflag;
+	ntflag	   = op->ntflg;
+	(void)strncpy(ip->nti, ntin, 16);
 	(ip->nti)[strlen(ip->nti)] = '\0';
-	(void) strcpy(ntin, op->nti);
-	(void) strncpy(ip->nto, ntout, 16);
+	(void)strcpy(ntin, op->nti);
+	(void)strncpy(ip->nto, ntout, 16);
 	(ip->nto)[strlen(ip->nto)] = '\0';
-	(void) strcpy(ntout, op->nto);
+	(void)strcpy(ntout, op->nto);
 	ip->mapflg = mapflag;
-	mapflag = op->mapflg;
-	(void) strncpy(ip->mi, mapin, MAXPATHLEN - 1);
+	mapflag	   = op->mapflg;
+	(void)strncpy(ip->mi, mapin, MAXPATHLEN - 1);
 	(ip->mi)[strlen(ip->mi)] = '\0';
-	(void) strcpy(mapin, op->mi);
-	(void) strncpy(ip->mo, mapout, MAXPATHLEN - 1);
+	(void)strcpy(mapin, op->mi);
+	(void)strncpy(ip->mo, mapout, MAXPATHLEN - 1);
 	(ip->mo)[strlen(ip->mo)] = '\0';
-	(void) strcpy(mapout, op->mo);
-	(void) signal(SIGINT, oldintr);
-	if (abrtflag) {
+	(void)strcpy(mapout, op->mo);
+	(void)signal(SIGINT, oldintr);
+	if(abrtflag) {
 		abrtflag = 0;
 		(*oldintr)(SIGINT);
 	}
 }
 
-void
-abortpt(int signo)
-{
+void abortpt(int signo) {
 	(void)signo;
 
 	printf("\n");
-	(void) fflush(stdout);
+	(void)fflush(stdout);
 	ptabflg++;
-	mflag = 0;
+	mflag	 = 0;
 	abrtflag = 0;
 	longjmp(ptabort, 1);
 }
 
-void
-proxtrans(char *cmd, char *local, char *remote)
-{
-	sig_t oldintr;
-	int secndflag = 0, prox_type, nfnd;
-	char *cmd2;
+void proxtrans(char* cmd, char* local, char* remote) {
+	sig_t	      oldintr;
+	int	      secndflag = 0, prox_type, nfnd;
+	char*	      cmd2;
 	struct fd_set mask;
 
-	if (strcmp(cmd, "RETR"))
+	if(strcmp(cmd, "RETR"))
 		cmd2 = "RETR";
 	else
 		cmd2 = runique ? "STOU" : "STOR";
-	if ((prox_type = type) == 0) {
-		if (unix_server && unix_proxy)
+	if((prox_type = type) == 0) {
+		if(unix_server && unix_proxy)
 			prox_type = TYPE_I;
 		else
 			prox_type = TYPE_A;
 	}
-	if (curtype != prox_type)
+	if(curtype != prox_type)
 		changetype(prox_type, 1);
-	if (command("PASV") != COMPLETE) {
+	if(command("PASV") != COMPLETE) {
 		printf("proxy server does not support third party transfers.\n");
 		return;
 	}
 	pswitch(0);
-	if (!connected) {
+	if(!connected) {
 		printf("No primary connection\n");
 		pswitch(1);
 		code = -1;
 		return;
 	}
-	if (curtype != prox_type)
+	if(curtype != prox_type)
 		changetype(prox_type, 1);
-	if (command("PORT %s", pasv) != COMPLETE) {
+	if(command("PORT %s", pasv) != COMPLETE) {
 		pswitch(1);
 		return;
 	}
-	if (setjmp(ptabort))
+	if(setjmp(ptabort))
 		goto abort;
 	oldintr = signal(SIGINT, abortpt);
-	if (command("%s %s", cmd, remote) != PRELIM) {
-		(void) signal(SIGINT, oldintr);
+	if(command("%s %s", cmd, remote) != PRELIM) {
+		(void)signal(SIGINT, oldintr);
 		pswitch(1);
 		return;
 	}
 	sleep(2);
 	pswitch(1);
 	secndflag++;
-	if (command("%s %s", cmd2, local) != PRELIM)
+	if(command("%s %s", cmd2, local) != PRELIM)
 		goto abort;
 	ptflag++;
-	(void) getreply(0);
+	(void)getreply(0);
 	pswitch(0);
-	(void) getreply(0);
-	(void) signal(SIGINT, oldintr);
+	(void)getreply(0);
+	(void)signal(SIGINT, oldintr);
 	pswitch(1);
 	ptflag = 0;
 	printf("local: %s remote: %s\n", local, remote);
 	return;
 abort:
-	(void) signal(SIGINT, SIG_IGN);
+	(void)signal(SIGINT, SIG_IGN);
 	ptflag = 0;
-	if (strcmp(cmd, "RETR") && !proxy)
+	if(strcmp(cmd, "RETR") && !proxy)
 		pswitch(1);
-	else if (!strcmp(cmd, "RETR") && proxy)
+	else if(!strcmp(cmd, "RETR") && proxy)
 		pswitch(0);
-	if (!cpend && !secndflag) {  /* only here if cmd = "STOR" (proxy=1) */
-		if (command("%s %s", cmd2, local) != PRELIM) {
+	if(!cpend && !secndflag) { /* only here if cmd = "STOR" (proxy=1) */
+		if(command("%s %s", cmd2, local) != PRELIM) {
 			pswitch(0);
-			if (cpend)
-				abort_remote((FILE *) NULL);
+			if(cpend)
+				abort_remote((FILE*)NULL);
 		}
 		pswitch(1);
-		if (ptabflg)
+		if(ptabflg)
 			code = -1;
-		(void) signal(SIGINT, oldintr);
+		(void)signal(SIGINT, oldintr);
 		return;
 	}
-	if (cpend)
-		abort_remote((FILE *) NULL);
+	if(cpend)
+		abort_remote((FILE*)NULL);
 	pswitch(!proxy);
-	if (!cpend && !secndflag) {  /* only if cmd = "RETR" (proxy=1) */
-		if (command("%s %s", cmd2, local) != PRELIM) {
+	if(!cpend && !secndflag) { /* only if cmd = "RETR" (proxy=1) */
+		if(command("%s %s", cmd2, local) != PRELIM) {
 			pswitch(0);
-			if (cpend)
-				abort_remote((FILE *) NULL);
+			if(cpend)
+				abort_remote((FILE*)NULL);
 			pswitch(1);
-			if (ptabflg)
+			if(ptabflg)
 				code = -1;
-			(void) signal(SIGINT, oldintr);
+			(void)signal(SIGINT, oldintr);
 			return;
 		}
 	}
-	if (cpend)
-		abort_remote((FILE *) NULL);
+	if(cpend)
+		abort_remote((FILE*)NULL);
 	pswitch(!proxy);
-	if (cpend) {
+	if(cpend) {
 		FD_ZERO(&mask);
 		FD_SET(fileno(cin), &mask);
-		if ((nfnd = empty(&mask, 10)) <= 0) {
-			if (nfnd < 0) {
+		if((nfnd = empty(&mask, 10)) <= 0) {
+			if(nfnd < 0) {
 				warn("abort");
 			}
-			if (ptabflg)
+			if(ptabflg)
 				code = -1;
 			lostpeer(0);
 		}
-		(void) getreply(0);
-		(void) getreply(0);
+		(void)getreply(0);
+		(void)getreply(0);
 	}
-	if (proxy)
+	if(proxy)
 		pswitch(0);
 	pswitch(1);
-	if (ptabflg)
+	if(ptabflg)
 		code = -1;
-	(void) signal(SIGINT, oldintr);
+	(void)signal(SIGINT, oldintr);
 }
 
-void
-reset(int argc, char *argv[])
-{
+void reset(int argc, char* argv[]) {
 	struct fd_set mask;
-	int nfnd = 1;
+	int	      nfnd = 1;
 
 	FD_ZERO(&mask);
-	while (nfnd > 0) {
+	while(nfnd > 0) {
 		FD_SET(fileno(cin), &mask);
-		if ((nfnd = empty(&mask,0)) < 0) {
+		if((nfnd = empty(&mask, 0)) < 0) {
 			warn("reset");
 			code = -1;
 			lostpeer(0);
-		}
-		else if (nfnd) {
-			(void) getreply(0);
+		} else if(nfnd) {
+			(void)getreply(0);
 		}
 	}
 }
 
-char *
-gunique(char *local)
-{
+char* gunique(char* local) {
 	static char new[MAXPATHLEN];
-	char *cp = strrchr(local, '/');
-	int d, count=0;
-	char ext = '1';
+	char* cp = strrchr(local, '/');
+	int   d, count = 0;
+	char  ext = '1';
 
-	if (cp)
+	if(cp)
 		*cp = '\0';
 	d = access(cp ? local : ".", 2);
-	if (cp)
+	if(cp)
 		*cp = '/';
-	if (d < 0) {
+	if(d < 0) {
 		warn("local: %s", local);
-		return ((char *) 0);
+		return ((char*)0);
 	}
-	(void) strcpy(new, local);
-	cp = new + strlen(new);
+	(void)strcpy(new, local);
+	cp    = new + strlen(new);
 	*cp++ = '.';
-	while (!d) {
-		if (++count == 100) {
+	while(!d) {
+		if(++count == 100) {
 			printf("runique: can't find unique file name.\n");
-			return ((char *) 0);
+			return ((char*)0);
 		}
 		*cp++ = ext;
-		*cp = '\0';
-		if (ext == '9')
+		*cp   = '\0';
+		if(ext == '9')
 			ext = '0';
 		else
 			ext++;
-		if ((d = access(new, 0)) < 0)
+		if((d = access(new, 0)) < 0)
 			break;
-		if (ext != '0')
+		if(ext != '0')
 			cp--;
-		else if (*(cp - 2) == '.')
+		else if(*(cp - 2) == '.')
 			*(cp - 1) = '1';
 		else {
 			*(cp - 2) = *(cp - 2) + 1;
@@ -1445,11 +1391,9 @@ gunique(char *local)
 	return (new);
 }
 
-void
-abort_remote(FILE *din)
-{
-	char buf[BUFSIZ];
-	int nfnd;
+void abort_remote(FILE* din) {
+	char	      buf[BUFSIZ];
+	int	      nfnd;
 	struct fd_set mask;
 
 	/*
@@ -1457,30 +1401,30 @@ abort_remote(FILE *din)
 	 * after urgent byte rather than before as is protocol now
 	 */
 	sprintf(buf, "%c%c%c", IAC, IP, IAC);
-	if (send(fileno(cout), buf, 3, MSG_OOB) != 3)
+	if(send(fileno(cout), buf, 3, MSG_OOB) != 3)
 		warn("abort");
-	fprintf(cout,"%cABOR\r\n", DM);
-	(void) fflush(cout);
+	fprintf(cout, "%cABOR\r\n", DM);
+	(void)fflush(cout);
 	FD_ZERO(&mask);
 	FD_SET(fileno(cin), &mask);
-	if (din) { 
+	if(din) {
 		FD_SET(fileno(din), &mask);
 	}
-	if ((nfnd = empty(&mask, 10)) <= 0) {
-		if (nfnd < 0) {
+	if((nfnd = empty(&mask, 10)) <= 0) {
+		if(nfnd < 0) {
 			warn("abort");
 		}
-		if (ptabflg)
+		if(ptabflg)
 			code = -1;
 		lostpeer(0);
 	}
-	if (din && FD_ISSET(fileno(din), &mask)) {
-		while (read(fileno(din), buf, BUFSIZ) > 0)
+	if(din && FD_ISSET(fileno(din), &mask)) {
+		while(read(fileno(din), buf, BUFSIZ) > 0)
 			/* LOOP */;
 	}
-	if (getreply(0) == ERROR && code == 552) {
+	if(getreply(0) == ERROR && code == 552) {
 		/* 552 needed for nic style abort */
-		(void) getreply(0);
+		(void)getreply(0);
 	}
-	(void) getreply(0);
+	(void)getreply(0);
 }

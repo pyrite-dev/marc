@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -44,41 +40,40 @@
  *
  */
 typedef struct {
-    unsigned char	*consume,	/* where data comes out of */
-			*supply,	/* where data comes in to */
-			*bottom,	/* lowest address in buffer */
-			*top,		/* highest address+1 in buffer */
-			*mark;		/* marker (user defined) */
-    int		size;		/* size in bytes of buffer */
-    u_long	consumetime,	/* help us keep straight full, empty, etc. */
-		supplytime;
+	unsigned char *consume, /* where data comes out of */
+	    *supply,		/* where data comes in to */
+	    *bottom,		/* lowest address in buffer */
+	    *top,		/* highest address+1 in buffer */
+	    *mark;		/* marker (user defined) */
+	int    size;		/* size in bytes of buffer */
+	u_long consumetime,	/* help us keep straight full, empty, etc. */
+	    supplytime;
 } Ring;
 
 /* Here are some functions and macros to deal with the ring buffer */
 
 /* Initialization routine */
 extern int
-	ring_init (Ring *ring, unsigned char *buffer, int count);
+ring_init(Ring* ring, unsigned char* buffer, int count);
 
 /* Data movement routines */
 extern void
-	ring_supply_data (Ring *ring, unsigned char *buffer, int count);
+ring_supply_data(Ring* ring, unsigned char* buffer, int count);
 
 /* Buffer state transition routines */
 extern void
-	ring_supplied (Ring *ring, int count),
-	ring_consumed (Ring *ring, int count);
+ring_supplied(Ring* ring, int count),
+    ring_consumed(Ring* ring, int count);
 
 /* Buffer state query routines */
 extern int
-	ring_empty_count (Ring *ring),
-	ring_empty_consecutive (Ring *ring),
-	ring_full_count (Ring *ring),
-	ring_full_consecutive (Ring *ring);
-
+ring_empty_count(Ring* ring),
+    ring_empty_consecutive(Ring* ring),
+    ring_full_count(Ring* ring),
+    ring_full_consecutive(Ring* ring);
 
 extern void
-    ring_clear_mark(Ring *ring),
-    ring_mark(Ring *ring);
+ring_clear_mark(Ring* ring),
+    ring_mark(Ring* ring);
 extern int
-    ring_at_mark(Ring *ring);
+ring_at_mark(Ring* ring);
