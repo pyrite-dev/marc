@@ -83,3 +83,26 @@ int setenv(const char* name, const char* value, int overwrite) {
 
 	return 0;
 }
+
+int unsetenv(const char* name) {
+	size_t namelen;
+	size_t i;
+	size_t j;
+
+	if(name == NULL || *name == '\0' || strchr(name, '=') != NULL) {
+		errno = EINVAL;
+		return -1;
+	}
+	if(environ == NULL) return 0;
+
+	namelen = strlen(name);
+	for(i = 0; environ[i] != NULL; i++) {
+		if(strncmp(environ[i], name, namelen) == 0 &&
+		   environ[i][namelen] == '=') {
+			for(j = i; environ[j] != NULL; j++)
+				environ[j] = environ[j + 1];
+			i--;
+		}
+	}
+	return 0;
+}

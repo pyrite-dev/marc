@@ -78,8 +78,8 @@ unsigned char* subsave;
 #define TS_DONT 8 /* dont " */
 
 void telrcv() {
-	register int c;
-	static int   state = TS_DATA;
+	int	   c;
+	static int state = TS_DATA;
 #if defined(CRAY2) && defined(UNICOS5)
 	char* opfrontp = pfrontp;
 #endif
@@ -356,10 +356,10 @@ void telrcv() {
 	}
 #if defined(CRAY2) && defined(UNICOS5)
 	if(!linemode) {
-		char	       xptyobuf[BUFSIZ + NETSLOP];
-		char	       xbuf2[BUFSIZ];
-		register char* cp;
-		int	       n = pfrontp - opfrontp, oc;
+		char  xptyobuf[BUFSIZ + NETSLOP];
+		char  xbuf2[BUFSIZ];
+		char* cp;
+		int   n = pfrontp - opfrontp, oc;
 		memmove(xptyobuf, opfrontp, n);
 		pfrontp = opfrontp;
 		pfrontp += term_input(xptyobuf, pfrontp, n, BUFSIZ + NETSLOP,
@@ -1082,7 +1082,7 @@ int env_ovalue = -1;
  *	Terminal speed
  */
 void suboption() {
-	register int subchar;
+	int subchar;
 
 	DIAG(TD_OPTIONS, {netflush(); printsub('<', subpointer, SB_LEN()+2); });
 
@@ -1090,7 +1090,7 @@ void suboption() {
 	switch(subchar) {
 	case TELOPT_TSPEED:
 	{
-		register int xspeed, rspeed;
+		int xspeed, rspeed;
 
 		if(his_state_is_wont(TELOPT_TSPEED)) /* Ignore if option disabled */
 			break;
@@ -1129,7 +1129,7 @@ void suboption() {
 
 		while((terminaltype < (terminalname + sizeof terminalname - 1)) &&
 		      !SB_EOF()) {
-			register int c;
+			int c;
 
 			c = SB_GET();
 			if(isupper(c)) {
@@ -1144,7 +1144,7 @@ void suboption() {
 
 	case TELOPT_NAWS:
 	{
-		register int xwinsize, ywinsize;
+		int xwinsize, ywinsize;
 
 		if(his_state_is_wont(TELOPT_NAWS)) /* Ignore if option disabled */
 			break;
@@ -1170,7 +1170,7 @@ void suboption() {
 #ifdef LINEMODE
 	case TELOPT_LINEMODE:
 	{
-		register int request;
+		int request;
 
 		if(his_state_is_wont(TELOPT_LINEMODE)) /* Ignore if option disabled */
 			break;
@@ -1253,8 +1253,8 @@ void suboption() {
 #endif
 	case TELOPT_OLD_ENVIRON:
 	{
-		register int   c;
-		register char *cp, *varp, *valp;
+		int   c;
+		char *cp, *varp, *valp;
 
 		if(SB_EOF())
 			return;
@@ -1285,9 +1285,9 @@ void suboption() {
 			 * reversed.
 			 */
 			if(env_ovar < 0) {
-				register int last    = -1; /* invalid value */
-				int	     empty   = 0;
-				int	     got_var = 0, got_value = 0, got_uservar = 0;
+				int last    = -1; /* invalid value */
+				int empty   = 0;
+				int got_var = 0, got_value = 0, got_uservar = 0;
 
 				/*
 				 * The other side might have its VALUE and VAR values
@@ -1515,9 +1515,9 @@ void doclientstat() {
 		if(c == SE || c == IAC) *ncp++ = c; \
 	}
 void send_status() {
-	unsigned char		statusbuf[256];
-	register unsigned char* ncp;
-	register unsigned char	i;
+	unsigned char  statusbuf[256];
+	unsigned char* ncp;
+	unsigned char  i;
 
 	ncp = statusbuf;
 

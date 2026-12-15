@@ -139,7 +139,7 @@ char* current;
 		return current + 3;
 	case SB: /* loop forever looking for the SE */
 	{
-		register char* look = current + 2;
+		char* look = current + 2;
 
 		for(;;) {
 			if((*look++ & 0xff) == IAC) {
@@ -171,8 +171,8 @@ char* current;
  * us in any case.
  */
 void netclear() {
-	register char *thisitem, *next;
-	char*	       good;
+	char *thisitem, *next;
+	char* good;
 #define wewant(p) ((nfrontp > p) && ((*p & 0xff) == IAC) && \
 		   ((*(p + 1) & 0xff) != EC) && ((*(p + 1) & 0xff) != EL))
 
@@ -298,8 +298,8 @@ void netflush() {
  *    len - How many bytes to write
  */
 void
-	     writenet(ptr, len) register unsigned char* ptr;
-register int len;
+    writenet(ptr, len) unsigned char* ptr;
+int len;
 {
 	/* flush buffer if no room for new data) */
 	if((&netobuf[BUFSIZ] - nfrontp) < len) {
@@ -351,11 +351,11 @@ char* msg;
 char editedhost[32];
 
 void
-	       edithost(pat, host) register char* pat;
-register char* host;
+      edithost(pat, host) char* pat;
+char* host;
 {
-	register char* res = editedhost;
-	char*	       strncpy();
+	char* res = editedhost;
+	char* strncpy();
 
 	if(!pat)
 		pat = "";
@@ -393,7 +393,7 @@ register char* host;
 static char* putlocation;
 
 void
-    putstr(s) register char* s;
+    putstr(s) char* s;
 {
 
 	while(*s)
@@ -414,17 +414,20 @@ static char fmtstr[] = {"%l:%M\
 %P on %A, %d %B %Y"};
 
 void
-      putf(cp, where) register char* cp;
+      putf(cp, where) char* cp;
 char* where;
 {
-	char*  slash;
-	time_t t;
-	char   db[100];
+	char*	       slash;
+	time_t	       t;
+	char	       db[100];
+	struct utsname uts;
 #ifdef STREAMSPTY
 	extern char* strchr();
 #else
 	extern char* strrchr();
 #endif
+
+	uname(&uts);
 
 	putlocation = where;
 
@@ -452,6 +455,14 @@ char* where;
 			putstr(editedhost);
 			break;
 
+		case 'm':
+			putstr(uts.machine);
+			break;
+
+		case 's':
+			putstr(uts.sysname);
+			break;
+
 		case 'd':
 			(void)time(&t);
 			(void)strftime(db, sizeof(db), fmtstr, localtime(&t));
@@ -471,8 +482,8 @@ char* where;
  * Print telnet options and commands in plain text, if possible.
  */
 void
-	     printoption(fmt, option) register char* fmt;
-register int option;
+    printoption(fmt, option) char* fmt;
+int option;
 {
 	if(TELOPT_OK(option))
 		sprintf(nfrontp, "%s %s\r\n", fmt, TELOPT(option));
@@ -489,8 +500,8 @@ void
 unsigned char* pointer;						    /* where suboption data sits */
 int	       length;						    /* length of suboption data */
 {
-	register int i;
-	char	     buf[512];
+	int  i;
+	char buf[512];
 
 	if(!(diagnostic & TD_OPTIONS))
 		return;
@@ -500,7 +511,7 @@ int	       length;						    /* length of suboption data */
 			direction == '<' ? "recv" : "send");
 		nfrontp += strlen(nfrontp);
 		if(length >= 3) {
-			register int j;
+			int j;
 
 			i = pointer[length - 2];
 			j = pointer[length - 1];
@@ -774,8 +785,8 @@ int	       length;						    /* length of suboption data */
 
 	case TELOPT_STATUS:
 	{
-		register char* cp;
-		register int   j, k;
+		char* cp;
+		int   j, k;
 
 		sprintf(nfrontp, "STATUS");
 		nfrontp += strlen(nfrontp);
@@ -898,7 +909,7 @@ int	       length;						    /* length of suboption data */
 		env_common:
 			nfrontp += strlen(nfrontp);
 			{
-				register int noquote = 2;
+				int noquote = 2;
 				for(i = 2; i < length; i++) {
 					switch(pointer[i]) {
 					case NEW_ENV_VAR:
@@ -1133,12 +1144,12 @@ int	       length;						    /* length of suboption data */
  * Dump a data buffer in hex and ascii to the output data stream.
  */
 void
-	       printdata(tag, ptr, cnt) register char* tag;
-register char* ptr;
-register int   cnt;
+      printdata(tag, ptr, cnt) char* tag;
+char* ptr;
+int   cnt;
 {
-	register int i;
-	char	     xbuf[30];
+	int  i;
+	char xbuf[30];
 
 	while(cnt) {
 		/* flush net output buffer if no room for new data) */

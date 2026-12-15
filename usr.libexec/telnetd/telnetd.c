@@ -150,7 +150,7 @@ main(argc, argv) char* argv[];
 {
 	struct sockaddr_in from;
 	int		   on = 1, fromlen;
-	register int	   ch;
+	int		   ch;
 	extern char*	   optarg;
 	extern int	   optind;
 #if defined(IPPROTO_IP) && defined(IP_TOS)
@@ -363,7 +363,7 @@ main(argc, argv) char* argv[];
 	if(debug) {
 		int			  s, ns, foo;
 		struct servent*		  sp;
-		static struct sockaddr_in sin = {AF_INET};
+		static struct sockaddr_in sin;
 
 		if(argc > 1) {
 			usage();
@@ -389,7 +389,8 @@ main(argc, argv) char* argv[];
 			sin.sin_port = sp->s_port;
 		}
 
-		s = socket(AF_INET, SOCK_STREAM, 0);
+		sin.sin_family = AF_INET;
+		s	       = socket(AF_INET, SOCK_STREAM, 0);
 		if(s < 0) {
 			perror("telnetd: socket");
 			;
@@ -1073,7 +1074,7 @@ char* host;
 
 #ifdef TIOCNOTTY
 	{
-		register int t;
+		int t;
 		t = open(_PATH_TTY, O_RDWR);
 		if(t >= 0) {
 			(void)ioctl(t, TIOCNOTTY, (char*)0);
@@ -1141,8 +1142,8 @@ char* host;
 
 	nfd = ((f > p) ? f : p) + 1;
 	for(;;) {
-		fd_set	     ibits, obits, xbits;
-		register int c;
+		fd_set ibits, obits, xbits;
+		int    c;
 
 		if(ncc < 0 && pcc < 0)
 			break;

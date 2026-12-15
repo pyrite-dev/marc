@@ -89,7 +89,9 @@ extern struct sysv sysv;
 #include <sys/resource.h>
 #include <sys/proc.h>
 #endif
-#include <sys/tty.h>
+#ifndef EXTPROC
+#define EXTPROC 0x00000400
+#endif
 #ifdef t_erase
 #undef t_erase
 #undef t_kill
@@ -461,7 +463,7 @@ char* myline = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 int  getpty(ptynum)
 int* ptynum;
 {
-	register int p;
+	int p;
 #ifdef STREAMSPTY
 	int   t;
 	char* ptsname();
@@ -476,8 +478,8 @@ int* ptynum;
 
 #else /* ! STREAMSPTY */
 #ifndef CRAY
-	register char *cp, *p1, *p2;
-	register int   i;
+	char *cp, *p1, *p2;
+	int   i;
 #if defined(sun) && defined(TIOCGPGRP) && BSD < 199207
 	int dummy;
 #endif
@@ -941,7 +943,7 @@ void
     tty_tspeed(val) int val;
 {
 #ifdef DECODE_BAUD
-	register struct termspeeds* tp;
+	struct termspeeds* tp;
 
 	for(tp = termspeeds; (tp->speed != -1) && (val > tp->speed); tp++);
 	if(tp->speed == -1) /* back up to last valid value */
@@ -956,7 +958,7 @@ void
     tty_rspeed(val) int val;
 {
 #ifdef DECODE_BAUD
-	register struct termspeeds* tp;
+	struct termspeeds* tp;
 
 	for(tp = termspeeds; (tp->speed != -1) && (val > tp->speed); tp++);
 	if(tp->speed == -1) /* back up to last valid value */
@@ -1007,7 +1009,7 @@ extern void utmp_sig_notify P((int));
  * for the slave side.
  */
 int getptyslave() {
-	register int t = -1;
+	int t = -1;
 
 #if !defined(CRAY) || !defined(NEWINIT)
 #ifdef LINEMODE
@@ -1151,7 +1153,7 @@ int getptyslave() {
 int   cleanopen(line)
 char* line;
 {
-	register int t;
+	int t;
 #ifdef UNICOS7x
 	struct secstat secbuf;
 #endif /* UNICOS7x */
@@ -1207,7 +1209,7 @@ char* line;
 #endif
 #if defined(CRAY) && defined(TCVHUP)
 	{
-		register int i;
+		int i;
 		(void)signal(SIGHUP, SIG_IGN);
 		(void)ioctl(t, TCVHUP, (char*)0);
 		(void)signal(SIGHUP, SIG_DFL);
@@ -1316,14 +1318,14 @@ void
 int   autologin;
 char* autoname;
 {
-	register int i;
-	long	     time();
-	char	     name[256];
+	int  i;
+	long time();
+	char name[256];
 #ifdef NEWINIT
 	extern char*	    ptyip;
 	struct init_request request;
 	void		    nologinproc();
-	register int	    n;
+	int		    n;
 #endif /* NEWINIT */
 
 #if defined(AUTHENTICATION)
@@ -1350,8 +1352,8 @@ char* autoname;
 		 * signal to child to tell when done.  Child waits for signal
 		 * before doing anything important.
 		 */
-		register int pid = i;
-		void sigjob  P((int));
+		int	    pid = i;
+		void sigjob P((int));
 
 		setpgrp();
 		utmp_sig_reset(); /* reset handler to default */
@@ -1473,12 +1475,12 @@ void
 int   autologin;
 char* name;
 {
-	register char*	cp;
-	register char** argv;
-	char**		addarg();
-	extern char*	getenv();
+	char*	     cp;
+	char**	     argv;
+	char**	     addarg();
+	extern char* getenv();
 #ifdef UTMPX
-	register int pid = getpid();
+	int	     pid = getpid();
 	struct utmpx utmpx;
 #endif
 #ifdef SOLARIS
@@ -1593,10 +1595,10 @@ char* name;
 		 */
 
 		if(pty > 2) {
-			register char* cp;
-			char	       speed[128];
-			int	       isecho, israw, xpty, len;
-			extern int     def_rspeed;
+			char*	   cp;
+			char	   speed[128];
+			int	   isecho, israw, xpty, len;
+			extern int def_rspeed;
 #ifndef LOGIN_HOST
 			/*
 			 * Tell login that we are coming from "localhost".
@@ -1662,7 +1664,7 @@ char* name;
 		argv = addarg(argv, getenv("USER"));
 #if defined(LOGIN_ARGS) && defined(NO_LOGIN_P)
 		{
-			register char** cpp;
+			char** cpp;
 			for(cpp = environ; *cpp; cpp++)
 				argv = addarg(argv, *cpp);
 		}
@@ -1708,11 +1710,11 @@ char* name;
 }
 
 char**
-		addarg(argv, val)
-register char** argv;
-register char*	val;
+       addarg(argv, val)
+char** argv;
+char*  val;
 {
-	register char** cpp;
+	char** cpp;
 
 	if(argv == NULL) {
 		/*
@@ -1778,10 +1780,10 @@ void
 	exit(1);
 #else /* NEWINIT */
 #ifdef CRAY
-	static int   incleanup = 0;
-	register int t;
-	int	     child_status; /* status of child process as returned by waitpid */
-	int	     flags = WNOHANG | WUNTRACED;
+	static int incleanup = 0;
+	int	   t;
+	int	   child_status; /* status of child process as returned by waitpid */
+	int	   flags = WNOHANG | WUNTRACED;
 
 	/*
 	 * 1: Pick up the zombie, if we are being called
@@ -1859,7 +1861,7 @@ void
 
 void utmp_sig_init() {
 	/*
-	 * register signal handler for UTMP creation
+	 * signal handler for UTMP creation
 	 */
 	if((int)(func = signal(SIGUSR1, _utmp_sig_rcv)) == -1)
 		fatalperror(net, "telnetd/signal");
@@ -1897,8 +1899,8 @@ static int gotsigjob = 0;
 void
     sigjob(sig) int sig;
 {
-	register int		 jid;
-	register struct jobtemp* jp;
+	int		jid;
+	struct jobtemp* jp;
 
 	while((jid = waitjob(NULL)) != -1) {
 		if(jid == 0) {
@@ -1939,12 +1941,12 @@ int jid;
  * when this is called the second time it will wait
  * for the signal that the job is done.
  */
-int		      cleantmp(wtp)
-register struct utmp* wtp;
+int	     cleantmp(wtp)
+struct utmp* wtp;
 {
 	struct utmp*		    utp;
 	static int		    first = 1;
-	register int		    mask, omask, ret;
+	int			    mask, omask, ret;
 	extern struct utmp* getutid P((const struct utmp* _Id));
 
 	mask = sigmask(WJSIGNAL);
@@ -1978,10 +1980,10 @@ register struct utmp* wtp;
 	return (ret);
 }
 
-int	       jobend(jid, path, user)
-register int   jid;
-register char* path;
-register char* user;
+int   jobend(jid, path, user)
+int   jid;
+char* path;
+char* user;
 {
 	static int  saved_jid	  = 0;
 	static int  pty_saved_jid = 0;
@@ -2040,9 +2042,9 @@ register char* user;
 /*
  * Fork a child process to clean up the TMPDIR
  */
-cleantmpdir(jid, tpath, user) register int jid;
-register char* tpath;
-register char* user;
+cleantmpdir(jid, tpath, user) int jid;
+char* tpath;
+char* user;
 {
 	switch(fork()) {
 	case -1:
@@ -2074,7 +2076,7 @@ register char* user;
 
 #ifdef UTMPX
 void rmut() {
-	register f;
+	f;
 	int	     found = 0;
 	struct utmp *u, *utmp;
 	int	     nutmp;
@@ -2102,7 +2104,7 @@ void rmut() {
 
 #if !defined(UTMPX) && !(defined(CRAY) || defined(__hpux)) && BSD <= 43
 void rmut() {
-	register f;
+	int	     f;
 	int	     found = 0;
 	struct utmp *u, *utmp;
 	int	     nutmp;

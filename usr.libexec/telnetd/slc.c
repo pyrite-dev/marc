@@ -45,7 +45,7 @@ static unsigned char  slcbuf[NSLC * 6]; /* buffer for slc negotiation */
  * Write out the current special characters to the client.
  */
 void send_slc() {
-	register int i;
+	int i;
 
 	/*
 	 * Send out list of triplets of special characters
@@ -67,7 +67,7 @@ void send_slc() {
  * Set pty special characters to all the defaults.
  */
 void default_slc() {
-	register int i;
+	int i;
 
 	for(i = 1; i <= NSLC; i++) {
 		slctab[i].current.val = slctab[i].defset.val;
@@ -90,7 +90,7 @@ void default_slc() {
  * Initialize the slc mapping table.
  */
 void get_slc_defaults() {
-	register int i;
+	int i;
 
 	init_termbuf();
 
@@ -110,9 +110,9 @@ void get_slc_defaults() {
  * Add an slc triplet to the slc buffer.
  */
 void
-    add_slc(func, flag, val) register char func,
+    add_slc(func, flag, val) char func,
     flag;
-register cc_t val;
+cc_t val;
 {
 
 	if((*slcptr++ = (unsigned char)func) == 0xff)
@@ -135,7 +135,7 @@ register cc_t val;
  * of the terminal control structures.
  */
 void
-    start_slc(getit) register int getit;
+    start_slc(getit) int getit;
 {
 
 	slcchange = 0;
@@ -152,11 +152,11 @@ void
  *
  * Finish up the slc negotiation.  If something to send, then send it.
  */
-int			 end_slc(bufp)
-register unsigned char** bufp;
+int		end_slc(bufp)
+unsigned char** bufp;
 {
-	register int len;
-	void	     netflush();
+	int  len;
+	void netflush();
 
 	/*
 	 * If a change has occured, store the new terminal control
@@ -199,11 +199,11 @@ register unsigned char** bufp;
  * Figure out what to do about the client's slc
  */
 void
-    process_slc(func, flag, val) register unsigned char func,
+    process_slc(func, flag, val) unsigned char func,
     flag;
-register cc_t val;
+cc_t val;
 {
-	register int hislevel, mylevel, ack;
+	int hislevel, mylevel, ack;
 
 	/*
 	 * Ensure that we know something about this function
@@ -265,11 +265,11 @@ register cc_t val;
  * Compare client's request with what we are capable of supporting.
  */
 void
-    change_slc(func, flag, val) register char func,
+    change_slc(func, flag, val) char func,
     flag;
-register cc_t val;
+cc_t val;
 {
-	register int hislevel, mylevel;
+	int hislevel, mylevel;
 
 	hislevel = flag & SLC_LEVELBITS;
 	mylevel	 = slctab[func].defset.flag & SLC_LEVELBITS;
@@ -375,7 +375,7 @@ cc_t oldeofc = '\004';
  * and flags up to the defaults.
  */
 void check_slc() {
-	register int i;
+	int i;
 
 	for(i = 1; i <= NSLC; i++) {
 #if defined(USE_TERMIO) && (VEOF == VMIN)
@@ -416,12 +416,12 @@ void check_slc() {
  * ptr points to the beginning of the buffer, len is the length.
  */
 void
-	     do_opt_slc(ptr, len) register unsigned char* ptr;
-register int len;
+    do_opt_slc(ptr, len) unsigned char* ptr;
+int len;
 {
-	register unsigned char	func, flag;
-	cc_t			val;
-	register unsigned char* end = ptr + len;
+	unsigned char  func, flag;
+	cc_t	       val;
+	unsigned char* end = ptr + len;
 
 	if(terminit()) { /* go ahead */
 		while(ptr < end) {
