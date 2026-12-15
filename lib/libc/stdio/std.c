@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
 
 #include "_stdio.h"
 
@@ -46,4 +48,24 @@ FILE* _stdio_alloc(void) {
 	}
 
 	return NULL;
+}
+
+int _stdio_read(int fd, void* buf, int n) {
+	int r;
+
+	do {
+		r = read(fd, buf, n);
+	} while(r < 0 && errno == EINTR);
+
+	return r;
+}
+
+int _stdio_write(int fd, const void* buf, int n) {
+	int r;
+
+	do {
+		r = write(fd, buf, n);
+	} while(r < 0 && errno == EINTR);
+
+	return r;
 }

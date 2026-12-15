@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdarg.h>
+#include <errno.h>
 
 #include "_stdio.h"
 
@@ -15,6 +16,8 @@ static void vfprintf_flush(struct vfprintf_state* state) {
 
 	while(!state->err && done < state->len) {
 		int r = state->stream->writefn(state->stream->cookie, state->buf + done, state->len - done);
+
+		if(r < 0 && errno == EINTR) continue;
 
 		if(r <= 0) {
 			state->err = 1;

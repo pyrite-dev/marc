@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h>
+#include <errno.h>
 
 #include "_stdio.h"
 
@@ -24,7 +24,9 @@ int fgetc(FILE* stream) {
 
 		if(stream->readfn == NULL) return EOF;
 
-		n = stream->readfn(stream->cookie, (char*)&ch, 1);
+		do {
+			n = stream->readfn(stream->cookie, (char*)&ch, 1);
+		} while(n < 0 && errno == EINTR);
 
 		if(n <= 0) {
 			stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
@@ -35,7 +37,7 @@ int fgetc(FILE* stream) {
 	}
 
 	if(stream->buf_pos >= stream->buf_len) {
-		n = read(stream->fd, stream->buf, sizeof(stream->buf));
+		n = _stdio_read(stream->fd, stream->buf, sizeof(stream->buf));
 
 		if(n <= 0) {
 			stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);

@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h>
+#include <errno.h>
 
 #include "_stdio.h"
 
@@ -13,7 +13,18 @@ int fputc(int c, FILE* stream) {
 	if(!(stream->flags & _IO_WRITE)) return EOF;
 
 	if(stream->flags & _IO_COOKIE) {
-		if(stream->writefn == NULL || stream->writefn(stream->cookie, (const char*)&ch, 1) != 1) {
+		int r;
+
+		if(stream->writefn == NULL) {
+			stream->flags |= _IO_ERR;
+			return EOF;
+		}
+
+		do {
+			r = stream->writefn(stream->cookie, (const char*)&ch, 1);
+		} while(r < 0 && errno == EINTR);
+
+		if(r != 1) {
 			stream->flags |= _IO_ERR;
 			return EOF;
 		}
@@ -21,7 +32,7 @@ int fputc(int c, FILE* stream) {
 		return ch;
 	}
 
-	if(write(stream->fd, &ch, 1) != 1) {
+	if(_stdio_write(stream->fd, &ch, 1) != 1) {
 		stream->flags |= _IO_ERR;
 		return EOF;
 	}
