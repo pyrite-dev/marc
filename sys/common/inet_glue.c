@@ -157,7 +157,6 @@ static void net_thread(void* arg) {
 
 void inet_init(void) {
 	struct ifnet* lo;
-	struct ifnet* ne;
 	intr_flags_t  flags;
 
 	if(!net_lock_ready) {
@@ -172,12 +171,6 @@ void inet_init(void) {
 	flags = spinlock_lock_irqsave(&net_lock);
 	lo    = ifunit("lo0");
 	if(lo != NULL) in_setaddr(lo, INADDR_LOOPBACK, 0xff000000);
-	ne = ifunit("ne0");
-	if(ne != NULL) {
-		/* FIXME */
-		in_setaddr(ne, 0x0a00020f, 0xffffff00);	   /* 10.0.2.15/24 */
-		rt_add(0, 0, 0x0a000202, ne, RTF_GATEWAY); /* gw 10.0.2.2 */
-	}
 	spinlock_unlock_irqrestore(&net_lock, flags);
 
 	proc_spawn(net_thread, NULL);
