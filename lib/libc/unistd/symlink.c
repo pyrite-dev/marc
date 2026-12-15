@@ -1,9 +1,15 @@
 #include <errno.h>
+#include <sys/syscall.h>
+#include <sys/types.h>
 #include <unistd.h>
 
-/* TODO: symlink */
-
 int symlink(const char* target, const char* link) {
-	errno = ENOSYS;
-	return -1;
+	int r = _syscall(SYS_symlink, (reg_t)target, (reg_t)link, 0, 0, 0);
+
+	if(r < 0) {
+		errno = -r;
+		return -1;
+	}
+
+	return r;
 }

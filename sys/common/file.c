@@ -451,7 +451,11 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	error = copyinstr(name, path, sizeof(name), NULL);
 	if(error != 0) return -error;
 
-	error = vfs_lookup(name, &vnode);
+	error = vfs_lookup_flags(name, &vnode, (flags & O_NOFOLLOW) ? VFS_NOFOLLOW : 0);
+	if(error == 0 && (flags & O_NOFOLLOW) && vnode->type == VNODE_LNK) {
+		vnode_put(vnode);
+		return -ELOOP;
+	}
 	if(error == 0 && (flags & (O_CREAT | O_EXCL)) == (O_CREAT | O_EXCL)) {
 		vnode_put(vnode);
 		return -EEXIST;
@@ -2281,6 +2285,9 @@ int vnode_stat(struct vnode* vnode, struct stat* stat) {
 	case VNODE_REG:
 		stat->st_mode = S_IFREG | 0644;
 		break;
+	case VNODE_LNK:
+		stat->st_mode = S_IFLNK | 0777;
+		break;
 	case VNODE_DIR:
 		stat->st_mode = S_IFDIR | 0755;
 		break;
@@ -2358,6 +2365,158 @@ int sys_stat(const char* path, struct stat* buf) {
 	if(error != 0) return -error;
 
 	return 0;
+}
+
+int sys_lstat(const char* path, struct stat* buf) {
+	char	      name[128];
+	struct vnode* vnode;
+	struct stat   stat;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_flags(name, &vnode, VFS_NOFOLLOW);
+	if(error != 0) return -error;
+
+	error = vnode_stat(vnode, &stat);
+
+	vnode_put(vnode);
+
+	if(error != 0) return -error;
+
+	error = copyout(buf, &stat, sizeof(stat));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_readlink(const char* path, char* buf, size_t bufsiz) {
+	char	      name[128];
+	char	      target[256];
+	struct vnode* vnode;
+	size_t	      len = 0;
+	size_t	      n;
+	int	      error;
+
+	if(bufsiz == 0) return -EINVAL;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_flags(name, &vnode, VFS_NOFOLLOW);
+	if(error != 0) return -error;
+
+	if(vnode->type != VNODE_LNK || vnode->ops == NULL || vnode->ops->readlink == NULL) {
+		vnode_put(vnode);
+		return -EINVAL;
+	}
+
+	error = vnode->ops->readlink(vnode, target, sizeof(target), &len);
+
+	vnode_put(vnode);
+
+	if(error != 0) return -error;
+
+	n = len < bufsiz ? len : bufsiz;
+	if(n > sizeof(target)) n = sizeof(target);
+
+	error = copyout(buf, target, n);
+	if(error != 0) return -error;
+
+	return (int)n;
+}
+
+int sys_symlink(const char* target, const char* path) {
+	char	      name[128];
+	char	      tbuf[256];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* dir;
+	int	      error;
+
+	error = copyinstr(tbuf, target, sizeof(tbuf), NULL);
+	if(error != 0) return -error;
+
+	if(tbuf[0] == '\0') return -ENOENT;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+	if(error != 0) return -error;
+
+	if(dir->ops == NULL || dir->ops->symlink == NULL) {
+		vnode_put(dir);
+		return -EROFS;
+	}
+
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		return -error;
+	}
+
+	error = dir->ops->symlink(dir, base, tbuf);
+
+	vnode_put(dir);
+
+	return -error;
+}
+
+int sys_link(const char* oldpath, const char* newpath) {
+	char	      oldname[128];
+	char	      newname[128];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* vnode;
+	struct vnode* dir;
+	int	      error;
+
+	error = copyinstr(oldname, oldpath, sizeof(oldname), NULL);
+	if(error != 0) return -error;
+
+	error = copyinstr(newname, newpath, sizeof(newname), NULL);
+	if(error != 0) return -error;
+
+	/* link the symlink itself, BSD style */
+	error = vfs_lookup_flags(oldname, &vnode, VFS_NOFOLLOW);
+	if(error != 0) return -error;
+
+	if(vnode->type == VNODE_DIR) {
+		vnode_put(vnode);
+		return -EPERM;
+	}
+
+	error = vfs_lookup_parent(newname, &dir, base, sizeof(base));
+	if(error != 0) {
+		vnode_put(vnode);
+		return -error;
+	}
+
+	if(dir->mount != vnode->mount) {
+		vnode_put(dir);
+		vnode_put(vnode);
+		return -EXDEV;
+	}
+
+	if(dir->ops == NULL || dir->ops->link == NULL) {
+		vnode_put(dir);
+		vnode_put(vnode);
+		return -EROFS;
+	}
+
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		vnode_put(vnode);
+		return -error;
+	}
+
+	error = dir->ops->link(dir, base, vnode);
+
+	vnode_put(dir);
+	vnode_put(vnode);
+
+	return -error;
 }
 
 int sys_fstat(int fd, struct stat* buf) {
