@@ -35,17 +35,34 @@ static void vt100_clear_cells(struct vt100* vt, int x0, int y0, int x1, int y1) 
 }
 
 static void vt100_note_scroll(struct vt100* vt, int top, int bottom, int delta) {
+	if(delta == 0) return;
+
 	if(vt->scroll_pending == 0) {
 		vt->scroll_pending	  = 1;
 		vt->scroll_delta	  = delta;
 		vt->scroll_pending_top	  = top;
 		vt->scroll_pending_bottom = bottom;
 	} else if(vt->scroll_pending > 0 && vt->scroll_pending_top == top && vt->scroll_pending_bottom == bottom &&
-		  ((vt->scroll_delta > 0) == (delta > 0))) {
+		  (vt->scroll_delta == 0 || (vt->scroll_delta > 0) == (delta > 0))) {
 		vt->scroll_delta += delta;
 	} else {
 		vt->scroll_pending = -1;
 	}
+}
+
+int vt100_scroll_take(struct vt100* vt, int* top, int* bottom, int* delta) {
+	int ok = vt->scroll_pending > 0 && vt->scroll_delta != 0;
+
+	if(ok) {
+		if(top != NULL) *top = vt->scroll_pending_top;
+		if(bottom != NULL) *bottom = vt->scroll_pending_bottom;
+		if(delta != NULL) *delta = vt->scroll_delta;
+	}
+
+	vt->scroll_pending = 0;
+	vt->scroll_delta   = 0;
+
+	return ok;
 }
 
 static void vt100_scroll_up(struct vt100* vt, int top, int bottom, int n) {

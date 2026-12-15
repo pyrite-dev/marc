@@ -41,6 +41,16 @@ void vt100_init(struct vt100* vt, unsigned short* cells, int cols, int rows);
 
 void vt100_putc(struct vt100* vt, int c);
 
+/*
+ * Scroll reporting for backends that can copy pixels: vt100 records
+ * scrolls since the last take.  Every consumer must call this after
+ * each flush, whether or not it uses the result, so the report
+ * never accumulates.  Returns 1 and fills top/bottom/delta (delta
+ * > 0 = scrolled up) when the recorded scrolls form one copyable
+ * move; returns 0 otherwise.  Either way the report is cleared.
+ */
+int vt100_scroll_take(struct vt100* vt, int* top, int* bottom, int* delta);
+
 extern int vbe_active;
 
 #endif

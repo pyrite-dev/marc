@@ -247,12 +247,15 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	softc->transport.green_mask_pos	 = info.green_mask_pos;
 	softc->transport.blue_mask_size	 = info.blue_mask_size;
 	softc->transport.blue_mask_pos	 = info.blue_mask_pos;
+	softc->transport.cell_h		 = 16;
 	softc->transport.write		 = vbe_write;
-	softc->transport.set_palette	 = vbe_set_palette;
-	softc->win_base			 = (unsigned int)info.win_a_segment << 4;
-	softc->win_size			 = (unsigned int)info.win_size * 1024;
-	softc->win_gran			 = (unsigned int)info.win_granularity * 1024;
-	softc->cur_bank			 = -1;
+	/* no copy: framebuffer reads are uncached and slow; fbcons redraws */
+	softc->transport.copy	     = NULL;
+	softc->transport.set_palette = vbe_set_palette;
+	softc->win_base		     = (unsigned int)info.win_a_segment << 4;
+	softc->win_size		     = (unsigned int)info.win_size * 1024;
+	softc->win_gran		     = (unsigned int)info.win_granularity * 1024;
+	softc->cur_bank		     = -1;
 
 	snprintf(self->desc, sizeof(self->desc), "%dx%dx%d%s", softc->transport.width, softc->transport.height, softc->transport.bpp,
 		 softc->lfb_base != 0 ? " LFB" : " banked");
