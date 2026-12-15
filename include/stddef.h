@@ -3,6 +3,8 @@
 
 typedef unsigned long size_t;
 typedef long	      ptrdiff_t;
+typedef int	      rune_t;
+typedef int	      wchar_t;
 
 #define NULL ((void*)0)
 

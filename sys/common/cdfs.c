@@ -6,7 +6,6 @@
 #include <sys/fcntl.h>
 #include <sys/uio.h>
 
-#include <ctype.h>
 #include <stddef.h>
 #include <string.h>
 #include <strings.h>
@@ -376,7 +375,9 @@ static off_t cdfs_find(struct cdfs_data* data, struct cdfs_dir* dir, const char*
 
 			if(cur->name_len >= 2 && memcmp(fname + cur->name_len - 2, ";1", 2) == 0) fname[cur->name_len - 2] = 0;
 
-			for(j = 0; fname[j] != 0; j++) fname[j] = tolower(fname[j]);
+			for(j = 0; fname[j] != 0; j++) {
+				if(fname[j] >= 'A' && fname[j] <= 'Z') fname[j] = (char)(fname[j] + ('a' - 'A'));
+			}
 
 			exact = 0;
 		}
