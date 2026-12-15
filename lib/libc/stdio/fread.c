@@ -26,6 +26,8 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 		while(done < total) {
 			n = stream->readfn(stream->cookie, (char*)ptr + done, total - done);
 
+			if(n < 0 && errno == EINTR) continue;
+
 			if(n <= 0) {
 				stream->flags |= (n == 0 ? _IO_EOF : _IO_ERR);
 				break;
@@ -38,11 +40,9 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	}
 
 	while(done < total) {
-		n = read(stream->fd, (char*)ptr + done, total - done);
+		n = _stdio_read(stream->fd, (char*)ptr + done, total - done);
 
 		if(n < 0) {
-			if(errno == EINTR) continue;
-
 			stream->flags |= _IO_ERR;
 			break;
 		}
