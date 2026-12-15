@@ -7,3 +7,6 @@
 [submodule "external/jove"]
 	path = external/jove
 	url = https://github.com/jonmacs/jove
+[submodule "external/lwip"]
+	path = external/lwip
+	url = https://git.savannah.gnu.org/git/lwip.git

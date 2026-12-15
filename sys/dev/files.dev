@@ -40,3 +40,4 @@ file dev/vt100.c
 !ifdrv !vga
 file dev/vt100.c	fbcons
 !endif
+file dev/ne.c		ne

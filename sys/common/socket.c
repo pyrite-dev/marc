@@ -1134,19 +1134,31 @@ static const struct sockops un_ops = {
     un_poll,
     un_selinfo,
     un_sockname,
-    un_size};
+    un_size,
+    NULL,
+    NULL,
+    NULL};
 
 int socket_create(int domain, int type, int protocol, struct socket** result) {
 	struct socket* so;
 	int	       error;
 
-	if(domain != AF_UNIX) return EAFNOSUPPORT;
+	if(domain == AF_UNIX)
+		so = malloc(sizeof(*so));
+	else if(domain == AF_INET)
+		so = malloc(sizeof(*so));
+	else
+		return EAFNOSUPPORT;
 
-	so = malloc(sizeof(*so));
 	if(so == NULL) return ENOMEM;
 
 	memset(so, 0, sizeof(*so));
-	so->ops	   = &un_ops;
+
+	if(domain == AF_UNIX)
+		so->ops = &un_ops;
+	else
+		so->ops = &inet_ops;
+
 	so->domain = domain;
 	so->type   = type;
 	so->ref	   = 1;

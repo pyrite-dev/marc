@@ -37,4 +37,5 @@ wdc0		at mainbus0 addr 0x240000 stride 2
 ncr0		at mainbus0 addr 0x280000 stride 2
 
 include "mach/micro960/conf/files.micro960"
+include "net/files.net"
 include "dev/files.dev"

@@ -3,6 +3,8 @@
 
 #include <machine/types.h>
 
+typedef char* caddr_t;
+
 typedef unsigned int dev_t;
 typedef unsigned int ino_t;
 typedef unsigned int nlink_t;

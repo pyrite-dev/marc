@@ -39,4 +39,5 @@ mackbd*		at via?
 fd*		at iwm? drive ?
 
 include "mach/mac68k/conf/files.mac68k"
+include "net/files.net"
 include "dev/files.dev"

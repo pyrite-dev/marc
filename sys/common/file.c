@@ -1407,6 +1407,86 @@ static int sys_sockname(int fd, struct sockaddr* addr, int* len, int peer) {
 	return 0;
 }
 
+#define SOCKOPT_MAX 128
+
+int sys_setsockopt(int fd, int level, int optname, const void* optval, int optlen) {
+	struct file*	file;
+	struct socket*	so;
+	char		buf[SOCKOPT_MAX];
+	int		error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	if(optlen < 0 || optlen > SOCKOPT_MAX) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if(optlen != 0) {
+		if(optval == NULL) {
+			file_put(file);
+			return -EFAULT;
+		}
+
+		error = copyin(buf, optval, (size_t)optlen);
+		if(error != 0) {
+			file_put(file);
+			return -error;
+		}
+	}
+
+	if(so->ops->setsockopt == NULL) {
+		error = ENOPROTOOPT;
+	} else {
+		error = so->ops->setsockopt(so, level, optname, buf, optlen);
+	}
+
+	file_put(file);
+
+	return -error;
+}
+
+int sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen) {
+	struct file*	file;
+	struct socket*	so;
+	char		buf[SOCKOPT_MAX];
+	int		len;
+	int		error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+
+	error = copyin(&len, optlen, sizeof(len));
+	if(error != 0) {
+		file_put(file);
+		return -error;
+	}
+
+	if(len < 0) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	if(len > SOCKOPT_MAX) len = SOCKOPT_MAX;
+	memset(buf, 0, sizeof(buf));
+
+	if(so->ops->getsockopt == NULL) {
+		error = ENOPROTOOPT;
+	} else {
+		error = so->ops->getsockopt(so, level, optname, buf, &len);
+	}
+
+	if(error == 0) {
+		error = copyout(optval, buf, (size_t)len);
+		if(error == 0) error = copyout(optlen, &len, sizeof(len));
+	}
+
+	file_put(file);
+
+	return -error;
+}
+
 int sys_getsockname(int fd, struct sockaddr* addr, int* len) {
 	return sys_sockname(fd, addr, len, 0);
 }
@@ -1844,7 +1924,7 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		return -ENOTTY;
 	}
 
-	if(file->pipe != NULL || file->socket != NULL) {
+	if(file->pipe != NULL) {
 		file_put(file);
 		return -ENOTTY;
 	}
@@ -1871,7 +1951,13 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 		}
 	}
 
-	if(file->is_block) {
+	if(file->socket != NULL) {
+		if(file->socket->ops->ioctl == NULL) {
+			error = ENOTTY;
+		} else {
+			error = file->socket->ops->ioctl(file->socket, cmd, kdata, file->flags);
+		}
+	} else if(file->is_block) {
 		struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(file->dev));
 
 		if(sw == NULL || sw->ioctl == NULL) {

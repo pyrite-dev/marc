@@ -72,4 +72,6 @@ int ioctl(int fd, unsigned long cmd, ...);
 
 __END_EXTERN_C__
 
+#include <sys/sockio.h>
+
 #endif

@@ -1,1 +1,2 @@
 CPPFLAGS += -D__KERNEL__ $(KCFLAGS)
+CPPFLAGS += -I$(TOP)/sys/net -I$(TOP)/external/lwip/src/include

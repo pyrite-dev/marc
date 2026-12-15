@@ -234,6 +234,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_sendto((int)args->arg1, (const void*)args->arg2, (size_t)args->arg3, (int)args->arg4, (const struct sockaddr*)args->arg5, (int)args->arg6);
 	case SYS_recvfrom:
 		return sys_recvfrom((int)args->arg1, (void*)args->arg2, (size_t)args->arg3, (int)args->arg4, (struct sockaddr*)args->arg5, (int*)args->arg6);
+	case SYS_setsockopt:
+		return sys_setsockopt((int)args->arg1, (int)args->arg2, (int)args->arg3, (const void*)args->arg4, (int)args->arg5);
+	case SYS_getsockopt:
+		return sys_getsockopt((int)args->arg1, (int)args->arg2, (int)args->arg3, (void*)args->arg4, (int*)args->arg5);
 #ifdef __i386__
 	case SYS_vm86:
 		return sys_vm86(iregs, (unsigned long)args->arg1, (unsigned long)args->arg2);

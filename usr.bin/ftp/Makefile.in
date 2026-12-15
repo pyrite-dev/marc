@@ -1,0 +1,2 @@
+# PCC's optimizer miscompiles this program.
+CFLAGS += -O0

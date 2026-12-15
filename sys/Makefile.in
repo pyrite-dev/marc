@@ -1,3 +1,37 @@
 $(ROOT)/kernel: $(OBJS) $(REQS)
 	$(LD) -T $(TOP)/sys/mach/$(MACH)/kernel.ld -o $@ $(OBJS) $(REQS)
 	$(STRIP) $@
+
+# lwIP TCP/IP stack
+LWIPDIR = $(TOP)/external/lwip/src
+LWIPSRCS = \
+	$(LWIPDIR)/core/init.c \
+	$(LWIPDIR)/core/def.c \
+	$(LWIPDIR)/core/inet_chksum.c \
+	$(LWIPDIR)/core/ip.c \
+	$(LWIPDIR)/core/mem.c \
+	$(LWIPDIR)/core/memp.c \
+	$(LWIPDIR)/core/netif.c \
+	$(LWIPDIR)/core/pbuf.c \
+	$(LWIPDIR)/core/raw.c \
+	$(LWIPDIR)/core/stats.c \
+	$(LWIPDIR)/core/sys.c \
+	$(LWIPDIR)/core/tcp.c \
+	$(LWIPDIR)/core/tcp_in.c \
+	$(LWIPDIR)/core/tcp_out.c \
+	$(LWIPDIR)/core/timeouts.c \
+	$(LWIPDIR)/core/udp.c \
+	$(LWIPDIR)/core/ipv4/etharp.c \
+	$(LWIPDIR)/core/ipv4/icmp.c \
+	$(LWIPDIR)/core/ipv4/ip4_frag.c \
+	$(LWIPDIR)/core/ipv4/ip4.c \
+	$(LWIPDIR)/core/ipv4/ip4_addr.c \
+	$(LWIPDIR)/netif/ethernet.c
+
+LWIPOBJS = $(patsubst $(LWIPDIR)/%.c,$(OBJ)/lwip/%.o,$(LWIPSRCS))
+
+OBJS += $(LWIPOBJS)
+
+$(OBJ)/lwip/%.o: $(LWIPDIR)/%.c $(TOP)/sys/net/lwipopts.h $(TOP)/sys/net/arch/cc.h
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
