@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,10 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)terminal.c	8.2 (Berkeley) 2/16/95";
-#endif /* not lint */
-
 #include <arpa/telnet.h>
 #include <sys/types.h>
 #include <stdlib.h>
@@ -45,58 +37,55 @@ static char sccsid[] = "@(#)terminal.c	8.2 (Berkeley) 2/16/95";
 #include "externs.h"
 #include "types.h"
 
-Ring		ttyoring, ttyiring;
-unsigned char	ttyobuf[2*BUFSIZ], ttyibuf[BUFSIZ];
+Ring	      ttyoring, ttyiring;
+unsigned char ttyobuf[2 * BUFSIZ], ttyibuf[BUFSIZ];
 
-int termdata;			/* Debugging flag */
+int termdata; /* Debugging flag */
 
-# ifndef VDISCARD
+#ifndef VDISCARD
 cc_t termFlushChar;
-# endif
-# ifndef VLNEXT
+#endif
+#ifndef VLNEXT
 cc_t termLiteralNextChar;
-# endif
-# ifndef VSUSP
+#endif
+#ifndef VSUSP
 cc_t termSuspChar;
-# endif
-# ifndef VWERASE
+#endif
+#ifndef VWERASE
 cc_t termWerasChar;
-# endif
-# ifndef VREPRINT
+#endif
+#ifndef VREPRINT
 cc_t termRprntChar;
-# endif
-# ifndef VSTART
+#endif
+#ifndef VSTART
 cc_t termStartChar;
-# endif
-# ifndef VSTOP
+#endif
+#ifndef VSTOP
 cc_t termStopChar;
-# endif
-# ifndef VEOL
+#endif
+#ifndef VEOL
 cc_t termForw1Char;
-# endif
-# ifndef VEOL2
+#endif
+#ifndef VEOL2
 cc_t termForw2Char;
-# endif
-# ifndef VSTATUS
+#endif
+#ifndef VSTATUS
 cc_t termAytChar;
-# endif
+#endif
 
 /*
  * initialize the terminal data structures.
  */
 
-    void
-init_terminal(void)
-{
-    if (ring_init(&ttyoring, ttyobuf, sizeof ttyobuf) != 1) {
-	exit(1);
-    }
-    if (ring_init(&ttyiring, ttyibuf, sizeof ttyibuf) != 1) {
-	exit(1);
-    }
-    autoflush = TerminalAutoFlush();
+void init_terminal(void) {
+	if(ring_init(&ttyoring, ttyobuf, sizeof ttyobuf) != 1) {
+		exit(1);
+	}
+	if(ring_init(&ttyiring, ttyibuf, sizeof ttyibuf) != 1) {
+		exit(1);
+	}
+	autoflush = TerminalAutoFlush();
 }
-
 
 /*
  *		Send as much data as possible to the terminal.
@@ -108,97 +97,83 @@ init_terminal(void)
  *			 n: All data - n was written out.
  */
 
+int ttyflush(int drop) {
+	int n, n0, n1;
 
-    int
-ttyflush(int drop)
-{
-    int n, n0, n1;
-
-    n0 = ring_full_count(&ttyoring);
-    if ((n1 = n = ring_full_consecutive(&ttyoring)) > 0) {
-	if (drop) {
-	    TerminalFlushOutput();
-	    /* we leave 'n' alone! */
-	} else {
-	    n = TerminalWrite(ttyoring.consume, n);
+	n0 = ring_full_count(&ttyoring);
+	if((n1 = n = ring_full_consecutive(&ttyoring)) > 0) {
+		if(drop) {
+			TerminalFlushOutput();
+			/* we leave 'n' alone! */
+		} else {
+			n = TerminalWrite(ttyoring.consume, n);
+		}
 	}
-    }
-    if (n > 0) {
-	if (termdata && n) {
-	    Dump('>', ttyoring.consume, n);
+	if(n > 0) {
+		if(termdata && n) {
+			Dump('>', ttyoring.consume, n);
+		}
+		/*
+		 * If we wrote everything, and the full count is
+		 * larger than what we wrote, then write the
+		 * rest of the buffer.
+		 */
+		if(n1 == n && n0 > n) {
+			n1 = n0 - n;
+			if(!drop)
+				n1 = TerminalWrite(ttyoring.bottom, n1);
+			if(n1 > 0)
+				n += n1;
+		}
+		ring_consumed(&ttyoring, n);
 	}
-	/*
-	 * If we wrote everything, and the full count is
-	 * larger than what we wrote, then write the
-	 * rest of the buffer.
-	 */
-	if (n1 == n && n0 > n) {
-		n1 = n0 - n;
-		if (!drop)
-			n1 = TerminalWrite(ttyoring.bottom, n1);
-		if (n1 > 0)
-			n += n1;
+	if(n < 0)
+		return -1;
+	if(n == n0) {
+		if(n0)
+			return -1;
+		return 0;
 	}
-	ring_consumed(&ttyoring, n);
-    }
-    if (n < 0)
-	return -1;
-    if (n == n0) {
-	if (n0)
-	    return -1;
-	return 0;
-    }
-    return n0 - n + 1;
+	return n0 - n + 1;
 }
 
-
 /*
  * These routines decides on what the mode should be (based on the values
  * of various global variables).
  */
 
+int getconnmode(void) {
+	extern int linemode;
+	int	   mode = 0;
 
-    int
-getconnmode(void)
-{
-    extern int linemode;
-    int mode = 0;
+	if(In3270)
+		return (MODE_FLOW);
 
-    if (In3270)
-	return(MODE_FLOW);
+	if(my_want_state_is_dont(TELOPT_ECHO))
+		mode |= MODE_ECHO;
 
-    if (my_want_state_is_dont(TELOPT_ECHO))
-	mode |= MODE_ECHO;
+	if(localflow)
+		mode |= MODE_FLOW;
 
-    if (localflow)
-	mode |= MODE_FLOW;
+	if(my_want_state_is_will(TELOPT_BINARY))
+		mode |= MODE_INBIN;
 
-    if (my_want_state_is_will(TELOPT_BINARY))
-	mode |= MODE_INBIN;
+	if(his_want_state_is_will(TELOPT_BINARY))
+		mode |= MODE_OUTBIN;
 
-    if (his_want_state_is_will(TELOPT_BINARY))
-	mode |= MODE_OUTBIN;
-
-    if (my_want_state_is_will(TELOPT_LINEMODE))
-	mode |= linemode;
-    return(mode);
+	if(my_want_state_is_will(TELOPT_LINEMODE))
+		mode |= linemode;
+	return (mode);
 }
 
-    void
-setconnmode(int force)
-{
-    int newmode;
+void setconnmode(int force) {
+	int newmode;
 
-    newmode = getconnmode()|(force?MODE_FORCE:0);
+	newmode = getconnmode() | (force ? MODE_FORCE : 0);
 
-    TerminalNewMode(newmode);
-
-
+	TerminalNewMode(newmode);
 }
 
-
-    void
-setcommandmode(void)
-{
-    TerminalNewMode(-1);
+void setcommandmode(void) {
+	TerminalNewMode(-1);
 }
