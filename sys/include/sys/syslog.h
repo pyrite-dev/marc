@@ -41,6 +41,10 @@
 #define LOG_NFACILITIES 24      /* current number of facilities */
 #define LOG_FACMASK     0x03f8  /* mask to extract facility part */
 
+#define LOG_MAKEPRI(fac, pri)   (((fac) << 3) | (pri))
+#define LOG_FAC(pri)            (((pri) & LOG_FACMASK) >> 3)
+#define LOG_PRI(pri)            ((pri) & LOG_PRIMASK)
+
 #ifdef SYSLOG_NAMES
 #define INTERNAL_NOPRI  0x10    /* the "no priority" priority */
                                 /* mark "facility" */
@@ -49,6 +53,30 @@ typedef struct _code {
         char    *c_name;
         int     c_val;
 } CODE;
+
+CODE facilitynames[] = {
+        "kern",         LOG_KERN,
+        "user",         LOG_USER,
+        "mail",         LOG_MAIL,
+        "daemon",       LOG_DAEMON,
+        "auth",         LOG_AUTH,
+        "syslog",       LOG_SYSLOG,
+        "lpr",          LOG_LPR,
+        "news",         LOG_NEWS,
+        "uucp",         LOG_UUCP,
+        "cron",         LOG_CRON,
+        "authpriv",     LOG_AUTHPRIV,
+        "ftp",          LOG_FTP,
+        "local0",       LOG_LOCAL0,
+        "local1",       LOG_LOCAL1,
+        "local2",       LOG_LOCAL2,
+        "local3",       LOG_LOCAL3,
+        "local4",       LOG_LOCAL4,
+        "local5",       LOG_LOCAL5,
+        "local6",       LOG_LOCAL6,
+        "local7",       LOG_LOCAL7,
+        NULL,           -1,
+};
 
 CODE prioritynames[] = {
         "alert",        LOG_ALERT,

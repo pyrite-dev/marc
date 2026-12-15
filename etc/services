@@ -18,3 +18,4 @@ exec		512/tcp
 login		513/tcp
 shell		514/tcp
 printer		515/tcp
+syslog		514/udp

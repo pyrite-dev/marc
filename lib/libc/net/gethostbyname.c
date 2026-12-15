@@ -133,3 +133,18 @@ struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type) {
 	}
 	return hp;
 }
+
+const char* hstrerror(int err) {
+	switch(err) {
+	case HOST_NOT_FOUND:
+		return "Unknown host";
+	case TRY_AGAIN:
+		return "Host name lookup failure";
+	case NO_RECOVERY:
+		return "Unknown server error";
+	case NO_DATA:
+		return "No address associated with name";
+	default:
+		return "Unknown resolver error";
+	}
+}

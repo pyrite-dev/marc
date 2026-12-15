@@ -8,7 +8,7 @@
 #define _PATH_VI      "/usr/bin/vi"
 #define _PATH_SHELLS  "/etc/shells"
 #define _PATH_TTY     "/dev/tty"
-#define _PATH_CONSOLE "/dev/tty0"
+#define _PATH_CONSOLE "/dev/console"
 
 #define _PATH_DEV     "/dev/"
 #define _PATH_MAILDIR "/var/mail/"

@@ -3,6 +3,7 @@
 #include <sys/device.h>
 #include <sys/major.h>
 #include <sys/null.h>
+#include <sys/klog.h>
 #include <sys/ttydev.h>
 #include <sys/diskdev.h>
 
@@ -31,6 +32,8 @@ static struct sw_map*	  sw_map;
 static struct device_map* device_map;
 
 void cdev_init(void) {
+	klog_init();
+
 	sw_map = NULL;
 	hmdefault(sw_map, NULL);
 
@@ -42,8 +45,10 @@ void cdev_init(void) {
 	cdev_register(CDEV_MAJOR_CDROM, &disk_cdevsw);
 	cdev_register(CDEV_MAJOR_MD, &disk_cdevsw);
 	cdev_register(CDEV_MAJOR_NULL, &null_cdevsw);
+	cdev_register(CDEV_MAJOR_KLOG, &klog_cdevsw);
 
 	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_NULL, 0), NULL, "null");
+	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_KLOG, 0), NULL, "klog");
 }
 
 int cdev_register(unsigned int major, struct cdevsw* sw) {
