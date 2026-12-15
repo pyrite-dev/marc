@@ -43,7 +43,6 @@ static char sccsid[] = "@(#)ftp.c	8.6 (Berkeley) 10/27/94";
 #include <sys/file.h>
 
 #include <netinet/in.h>
-#include <netinet/in_systm.h>
 #include <netinet/ip.h>
 #include <arpa/inet.h>
 #include <arpa/ftp.h>
@@ -64,8 +63,6 @@ static char sccsid[] = "@(#)ftp.c	8.6 (Berkeley) 10/27/94";
 
 #include "ftp_var.h"
 
-extern int h_errno;
-
 struct	sockaddr_in hisctladdr;
 struct	sockaddr_in data_addr;
 int	data = -1;
@@ -80,15 +77,14 @@ off_t	restart_point = 0;
 FILE	*cin, *cout;
 
 char *
-hookup(host, port)
-	char *host;
-	int port;
+hookup(char *host, int port)
 {
 	struct hostent *hp = 0;
-	int s, len, tos;
+	int s, len;
 	static char hostnamebuf[80];
 
 	memset((char *)&hisctladdr, 0, sizeof (hisctladdr));
+	hisctladdr.sin_len = sizeof(hisctladdr);
 	hisctladdr.sin_addr.s_addr = inet_addr(host);
 	if (hisctladdr.sin_addr.s_addr != -1) {
 		hisctladdr.sin_family = AF_INET;
@@ -101,7 +97,7 @@ hookup(host, port)
 			return ((char *) 0);
 		}
 		hisctladdr.sin_family = hp->h_addrtype;
-		memmove((caddr_t)&hisctladdr.sin_addr,
+		memmove((char *)&hisctladdr.sin_addr,
 				hp->h_addr_list[0], hp->h_length);
 		(void) strncpy(hostnamebuf, hp->h_name, sizeof(hostnamebuf));
 	}
@@ -122,7 +118,7 @@ hookup(host, port)
 			errno = oerrno;
 			warn("connect to address %s", ia);
 			hp->h_addr_list++;
-			memmove((caddr_t)&hisctladdr.sin_addr,
+			memmove((char *)&hisctladdr.sin_addr,
 					hp->h_addr_list[0], hp->h_length);
 			fprintf(stdout, "Trying %s...\n",
 				inet_ntoa(hisctladdr.sin_addr));
@@ -145,11 +141,6 @@ hookup(host, port)
 		code = -1;
 		goto bad;
 	}
-#ifdef IP_TOS
-	tos = IPTOS_LOWDELAY;
-	if (setsockopt(s, IPPROTO_IP, IP_TOS, (char *)&tos, sizeof(int)) < 0)
-		warn("setsockopt TOS (ignored)");
-#endif
 	cin = fdopen(s, "r");
 	cout = fdopen(s, "w");
 	if (cin == NULL || cout == NULL) {
@@ -189,8 +180,7 @@ bad:
 }
 
 int
-login(host)
-	char *host;
+login(char *host)
 {
 	char tmp[80];
 	char *user, *pass, *acct;
@@ -252,8 +242,9 @@ login(host)
 }
 
 void
-cmdabort()
+cmdabort(int signo)
 {
+	(void)signo;
 
 	printf("\n");
 	(void) fflush(stdout);
@@ -262,21 +253,17 @@ cmdabort()
 		longjmp(ptabort,1);
 }
 
-/*VARARGS*/
 int
-command(va_alist)
-va_dcl
+command(char *fmt, ...)
 {
 	va_list ap;
-	char *fmt;
 	int r;
 	sig_t oldintr;
 
 	abrtflag = 0;
 	if (debug) {
 		printf("---> ");
-		va_start(ap);
-		fmt = va_arg(ap, char *);
+		va_start(ap, fmt);
 		if (strncmp("PASS ", fmt, 5) == 0)
 			printf("PASS XXXX");
 		else 
@@ -291,8 +278,7 @@ va_dcl
 		return (0);
 	}
 	oldintr = signal(SIGINT, cmdabort);
-	va_start(ap);
-	fmt = va_arg(ap, char *);
+	va_start(ap, fmt);
 	vfprintf(cout, fmt, ap);
 	va_end(ap);
 	fprintf(cout, "\r\n");
@@ -308,8 +294,7 @@ va_dcl
 char reply_string[BUFSIZ];		/* last line of previous reply */
 
 int
-getreply(expecteof)
-	int expecteof;
+getreply(int expecteof)
 {
 	int c, n;
 	int dig;
@@ -349,7 +334,7 @@ getreply(expecteof)
 					code = 221;
 					return (0);
 				}
-				lostpeer();
+				lostpeer(0);
 				if (verbose) {
 					printf("421 Service not available, remote server has closed connection\n");
 					(void) fflush(stdout);
@@ -360,7 +345,7 @@ getreply(expecteof)
 			if (c != '\r' && (verbose > 0 ||
 			    (verbose > -1 && n == '5' && dig > 4))) {
 				if (proxflag &&
-				   (dig == 1 || dig == 5 && verbose == 0))
+				   (dig == 1 || (dig == 5 && verbose == 0)))
 					printf("%s:",hostname);
 				(void) putchar(c);
 			}
@@ -388,7 +373,7 @@ getreply(expecteof)
 			if (cp < &reply_string[sizeof(reply_string) - 1])
 				*cp++ = c;
 		}
-		if (verbose > 0 || verbose > -1 && n == '5') {
+		if (verbose > 0 || (verbose > -1 && n == '5')) {
 			(void) putchar(c);
 			(void) fflush (stdout);
 		}
@@ -402,7 +387,7 @@ getreply(expecteof)
 			cpend = 0;
 		(void) signal(SIGINT,oldintr);
 		if (code == 421 || originalcode == 421)
-			lostpeer();
+			lostpeer(0);
 		if (abrtflag && oldintr != cmdabort && oldintr != SIG_IGN)
 			(*oldintr)(SIGINT);
 		return (n - '0');
@@ -410,9 +395,7 @@ getreply(expecteof)
 }
 
 int
-empty(mask, sec)
-	struct fd_set *mask;
-	int sec;
+empty(struct fd_set *mask, int sec)
 {
 	struct timeval t;
 
@@ -424,8 +407,9 @@ empty(mask, sec)
 jmp_buf	sendabort;
 
 void
-abortsend()
+abortsend(int signo)
 {
+	(void)signo;
 
 	mflag = 0;
 	abrtflag = 0;
@@ -437,15 +421,13 @@ abortsend()
 #define HASHBYTES 1024
 
 void
-sendrequest(cmd, local, remote, printnames)
-	char *cmd, *local, *remote;
-	int printnames;
+sendrequest(char *cmd, char *local, char *remote, int printnames)
 {
 	struct stat st;
 	struct timeval start, stop;
 	int c, d;
-	FILE *fin, *dout = 0, *popen();
-	int (*closefunc) __P((FILE *));
+	FILE *fin, *dout = 0;
+	int (*closefunc) (FILE *);
 	sig_t oldintr, oldintp;
 	long bytes = 0, hashbytes = HASHBYTES;
 	char *lmode, buf[BUFSIZ], *bufp;
@@ -683,8 +665,9 @@ abort:
 jmp_buf	recvabort;
 
 void
-abortrecv()
+abortrecv(int signo)
 {
+	(void)signo;
 
 	mflag = 0;
 	abrtflag = 0;
@@ -694,12 +677,10 @@ abortrecv()
 }
 
 void
-recvrequest(cmd, local, remote, lmode, printnames)
-	char *cmd, *local, *remote, *lmode;
-	int printnames;
+recvrequest(char *cmd, char *local, char *remote, char *lmode, int printnames)
 {
 	FILE *fout, *din = 0;
-	int (*closefunc) __P((FILE *));
+	int (*closefunc) (FILE *);
 	sig_t oldintr, oldintp;
 	int c, d, is_retr, tcrflag, bare_lfs = 0;
 	static int bufsize;
@@ -995,7 +976,7 @@ abort:
  * otherwise the server's connect may fail.
  */
 int
-initconn()
+initconn(void)
 {
 	char *p, *a;
 	int result, len, tmpno = 0;
@@ -1033,6 +1014,7 @@ initconn()
 		}
 
 		bzero(&data_addr, sizeof(data_addr));
+		data_addr.sin_len = sizeof(data_addr);
 		data_addr.sin_family = AF_INET;
 		a = (char *)&data_addr.sin_addr.s_addr;
 		a[0] = a0 & 0xff;
@@ -1048,12 +1030,6 @@ initconn()
 			perror("ftp: connect");
 			goto bad;
 		}
-#ifdef IP_TOS
-		on = IPTOS_THROUGHPUT;
-		if (setsockopt(data, IPPROTO_IP, IP_TOS, (char *)&on,
-			       sizeof(int)) < 0)
-			perror("ftp: setsockopt TOS (ignored)");
-#endif
 		return(0);
 	}
 
@@ -1106,11 +1082,6 @@ noport:
 	}
 	if (tmpno)
 		sendport = 1;
-#ifdef IP_TOS
-	on = IPTOS_THROUGHPUT;
-	if (setsockopt(data, IPPROTO_IP, IP_TOS, (char *)&on, sizeof(int)) < 0)
-		warn("setsockopt TOS (ignored)");
-#endif
 	return (0);
 bad:
 	(void) close(data), data = -1;
@@ -1120,11 +1091,10 @@ bad:
 }
 
 FILE *
-dataconn(lmode)
-	char *lmode;
+dataconn(char *lmode)
 {
 	struct sockaddr_in from;
-	int s, fromlen = sizeof (from), tos;
+	int s, fromlen = sizeof (from);
 
 	if (passivemode)
 		return (fdopen(data, lmode));
@@ -1137,19 +1107,11 @@ dataconn(lmode)
 	}
 	(void) close(data);
 	data = s;
-#ifdef IP_TOS
-	tos = IPTOS_THROUGHPUT;
-	if (setsockopt(s, IPPROTO_IP, IP_TOS, (char *)&tos, sizeof(int)) < 0)
-		warn("setsockopt TOS (ignored)");
-#endif
 	return (fdopen(data, lmode));
 }
 
 void
-ptransfer(direction, bytes, t0, t1)
-	char *direction;
-	long bytes;
-	struct timeval *t0, *t1;
+ptransfer(char *direction, long bytes, struct timeval *t0, struct timeval *t1)
 {
 	struct timeval td;
 	float s;
@@ -1167,8 +1129,7 @@ ptransfer(direction, bytes, t0, t1)
 
 /*
 void
-tvadd(tsum, t0)
-	struct timeval *tsum, *t0;
+tvadd(struct timeval *tsum, struct timeval *t0)
 {
 
 	tsum->tv_sec += t0->tv_sec;
@@ -1179,8 +1140,7 @@ tvadd(tsum, t0)
 */
 
 void
-tvsub(tdiff, t1, t0)
-	struct timeval *tdiff, *t1, *t0;
+tvsub(struct timeval *tdiff, struct timeval *t1, struct timeval *t0)
 {
 
 	tdiff->tv_sec = t1->tv_sec - t0->tv_sec;
@@ -1190,15 +1150,15 @@ tvsub(tdiff, t1, t0)
 }
 
 void
-psabort()
+psabort(int signo)
 {
+	(void)signo;
 
 	abrtflag++;
 }
 
 void
-pswitch(flag)
-	int flag;
+pswitch(int flag)
 {
 	sig_t oldintr;
 	static struct comvars {
@@ -1290,8 +1250,9 @@ pswitch(flag)
 }
 
 void
-abortpt()
+abortpt(int signo)
 {
+	(void)signo;
 
 	printf("\n");
 	(void) fflush(stdout);
@@ -1302,8 +1263,7 @@ abortpt()
 }
 
 void
-proxtrans(cmd, local, remote)
-	char *cmd, *local, *remote;
+proxtrans(char *cmd, char *local, char *remote)
 {
 	sig_t oldintr;
 	int secndflag = 0, prox_type, nfnd;
@@ -1407,7 +1367,7 @@ abort:
 			}
 			if (ptabflg)
 				code = -1;
-			lostpeer();
+			lostpeer(0);
 		}
 		(void) getreply(0);
 		(void) getreply(0);
@@ -1421,9 +1381,7 @@ abort:
 }
 
 void
-reset(argc, argv)
-	int argc;
-	char *argv[];
+reset(int argc, char *argv[])
 {
 	struct fd_set mask;
 	int nfnd = 1;
@@ -1434,7 +1392,7 @@ reset(argc, argv)
 		if ((nfnd = empty(&mask,0)) < 0) {
 			warn("reset");
 			code = -1;
-			lostpeer();
+			lostpeer(0);
 		}
 		else if (nfnd) {
 			(void) getreply(0);
@@ -1443,8 +1401,7 @@ reset(argc, argv)
 }
 
 char *
-gunique(local)
-	char *local;
+gunique(char *local)
 {
 	static char new[MAXPATHLEN];
 	char *cp = strrchr(local, '/');
@@ -1489,8 +1446,7 @@ gunique(local)
 }
 
 void
-abort_remote(din)
-	FILE *din;
+abort_remote(FILE *din)
 {
 	char buf[BUFSIZ];
 	int nfnd;
@@ -1516,7 +1472,7 @@ abort_remote(din)
 		}
 		if (ptabflg)
 			code = -1;
-		lostpeer();
+		lostpeer(0);
 	}
 	if (din && FD_ISSET(fileno(din), &mask)) {
 		while (read(fileno(din), buf, BUFSIZ) > 0)

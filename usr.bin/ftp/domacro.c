@@ -38,14 +38,13 @@ static char sccsid[] = "@(#)domacro.c	8.3 (Berkeley) 4/2/94";
 #include <ctype.h>
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
 #include <strings.h>
 
 #include "ftp_var.h"
 
 void
-domacro(argc, argv)
-	int argc;
-	char *argv[];
+domacro(int argc, char *argv[])
 {
 	int i, j, count = 2, loopflg = 0;
 	char *cp1, *cp2, line2[200];

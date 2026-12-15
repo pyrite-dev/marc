@@ -1,0 +1,8 @@
+usr.bin/telnet/commands.c
+usr.bin/telnet/main.c
+usr.bin/telnet/network.c
+usr.bin/telnet/ring.c
+usr.bin/telnet/sys_bsd.c
+usr.bin/telnet/telnet.c
+usr.bin/telnet/terminal.c
+usr.bin/telnet/utilities.c
