@@ -5,6 +5,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/spinlock.h>
+#include <sys/ioctl.h>
 
 #define IFNAMSIZ 16
 
@@ -73,6 +74,25 @@ struct ifnet {
 
 #define IFT_ETHER 0x6
 #define IFT_LOOP  0x18
+
+struct ifreq {
+	char ifr_name[IFNAMSIZ];
+	union {
+		struct sockaddr ifru_addr;
+		int		ifru_flags;
+		int		ifru_metric;
+	} ifr_ifru;
+};
+#define ifr_addr  ifr_ifru.ifru_addr
+#define ifr_flags ifr_ifru.ifru_flags
+
+#define SIOCGIFADDR    _IOWR('i', 12, struct ifreq)
+#define SIOCSIFADDR    _IOW('i', 13, struct ifreq)
+#define SIOCGIFFLAGS   _IOWR('i', 14, struct ifreq)
+#define SIOCSIFFLAGS   _IOW('i', 15, struct ifreq)
+#define SIOCGIFNETMASK _IOWR('i', 16, struct ifreq)
+#define SIOCSIFNETMASK _IOW('i', 17, struct ifreq)
+#define SIOCSIFGW      _IOW('i', 18, struct ifreq) /* default gw via if */
 
 __BEGIN_EXTERN_C__
 

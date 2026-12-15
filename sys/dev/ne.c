@@ -193,8 +193,9 @@ static struct mbuf* ne_rx(struct ne_softc* softc) {
 
 		page = softc->next_rx;
 		ne_dma_read(softc, page << 8, hdr, 4);
-		/* hdr: status, next page, length lo/hi (incl. header+FCS) */
-		len = (hdr[2] | (hdr[3] << 8)) - 4 - 4;
+		/* hdr: status, next page, length lo/hi (incl. header;
+		 * QEMU count excludes FCS, real FCS is trailing pad) */
+		len = (hdr[2] | (hdr[3] << 8)) - 4;
 		if(!(hdr[0] & 0x01) || len < ETHER_HDR_LEN || len > ETHER_MAX_LEN) {
 			ifp->if_ierrors++;
 			/* resync */
