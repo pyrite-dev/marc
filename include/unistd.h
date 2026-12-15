@@ -32,6 +32,7 @@ int	     chown(const char* path, uid_t uid, gid_t gid);
 int	     fchown(int fd, uid_t uid, gid_t gid);
 pid_t	     vfork(void);
 unsigned int sleep(unsigned int seconds);
+int	     usleep(unsigned int usec);
 int	     pause(void);
 int	     execve(const char* path, char* const* argv, char* const* envp);
 int	     execv(const char* path, char* const* argv);

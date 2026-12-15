@@ -83,8 +83,15 @@ typedef unsigned char cc_t;
 #define CLNEXT	0x16
 
 #define B0	0
+#define B50	50
+#define B75	75
+#define B110	110
+#define B134	134
+#define B150	150
+#define B200	200
 #define B300	300
 #define B600	600
+#define B1800	1800
 #define B1200	1200
 #define B2400	2400
 #define B4800	4800
