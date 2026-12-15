@@ -81,6 +81,7 @@ static void vga_flush_locked(struct vga_softc* softc) {
 	}
 
 	memset(softc->vt.dirty, 0, sizeof(softc->vt.dirty));
+	vt100_scroll_take(&softc->vt, NULL, NULL, NULL);
 
 	vga_set_cursor(softc->vt.x, softc->vt.y);
 }
