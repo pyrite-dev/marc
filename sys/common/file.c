@@ -115,24 +115,24 @@ static void file_put(struct file* file) {
 }
 
 struct flock_key {
-	struct mount*		 mount;
-	const struct vnode_ops*	 ops;
-	int			 type;
-	union vnode_data	 data;
-	union vnode_vfs		 vfs;
-	struct vnode*		 vnode;
+	struct mount*		mount;
+	const struct vnode_ops* ops;
+	int			type;
+	union vnode_data	data;
+	union vnode_vfs		vfs;
+	struct vnode*		vnode;
 };
 
 struct flock_entry {
-	struct flock_key	 key;
-	struct file*		 owner;
-	int			 type;
-	struct flock_entry*	 next;
+	struct flock_key    key;
+	struct file*	    owner;
+	int		    type;
+	struct flock_entry* next;
 };
 
 static struct flock_entry* flock_list;
-static spinlock_t	  flock_lock;
-static waiter_t		  flock_wait;
+static spinlock_t	   flock_lock;
+static waiter_t		   flock_wait;
 
 static void flock_key_fill(struct flock_key* key, struct vnode* vnode) {
 	memset(key, 0, sizeof(*key));
@@ -193,8 +193,8 @@ static void flock_remove(struct flock_entry** link) {
 
 static void flock_release_owner(struct file* file) {
 	struct flock_entry** link;
-	int		    removed = 0;
-	intr_flags_t	    flags;
+	int		     removed = 0;
+	intr_flags_t	     flags;
 
 	flags = spinlock_lock_irqsave(&flock_lock);
 
@@ -645,15 +645,15 @@ int sys_fcntl(int fd, int cmd, int arg) {
 }
 
 int sys_flock(int fd, int how) {
-	struct file*		file;
-	struct flock_key	key;
-	struct flock_entry*	fresh;
-	struct flock_entry**	link;
-	struct flock_entry*	own;
-	proc_t*			proc;
-	intr_flags_t		flags;
-	int			type;
-	int			nonblock;
+	struct file*	     file;
+	struct flock_key     key;
+	struct flock_entry*  fresh;
+	struct flock_entry** link;
+	struct flock_entry*  own;
+	proc_t*		     proc;
+	intr_flags_t	     flags;
+	int		     type;
+	int		     nonblock;
 
 	file = file_get(fd);
 	if(file == NULL) return -EBADF;
@@ -679,7 +679,8 @@ int sys_flock(int fd, int how) {
 	}
 
 	if(how & LOCK_EX) type = LOCK_EX;
-	else if(how & LOCK_SH) type = LOCK_SH;
+	else if(how & LOCK_SH)
+		type = LOCK_SH;
 	else {
 		file_put(file);
 		return -EBADF;
