@@ -37,56 +37,56 @@
  *	@(#)ctype.h	8.4 (Berkeley) 1/21/94
  */
 
-#ifndef	_CTYPE_H_
-#define _CTYPE_H_
+#ifndef __CTYPE_H__
+#define __CTYPE_H__
 
 #include <runetype.h>
 
-#define	_A	0x00000100L		/* Alpha */
-#define	_C	0x00000200L		/* Control */
-#define	_D	0x00000400L		/* Digit */
-#define	_G	0x00000800L		/* Graph */
-#define	_L	0x00001000L		/* Lower */
-#define	_P	0x00002000L		/* Punct */
-#define	_S	0x00004000L		/* Space */
-#define	_U	0x00008000L		/* Upper */
-#define	_X	0x00010000L		/* X digit */
-#define	_B	0x00020000L		/* Blank */
-#define	_R	0x00040000L		/* Print */
-#define	_I	0x00080000L		/* Ideogram */
-#define	_T	0x00100000L		/* Special */
-#define	_Q	0x00200000L		/* Phonogram */
+#define _A 0x00000100L /* Alpha */
+#define _C 0x00000200L /* Control */
+#define _D 0x00000400L /* Digit */
+#define _G 0x00000800L /* Graph */
+#define _L 0x00001000L /* Lower */
+#define _P 0x00002000L /* Punct */
+#define _S 0x00004000L /* Space */
+#define _U 0x00008000L /* Upper */
+#define _X 0x00010000L /* X digit */
+#define _B 0x00020000L /* Blank */
+#define _R 0x00040000L /* Print */
+#define _I 0x00080000L /* Ideogram */
+#define _T 0x00100000L /* Special */
+#define _Q 0x00200000L /* Phonogram */
 
-#define isalnum(c)      __istype((c), (_A|_D))
-#define isalpha(c)      __istype((c),     _A)
-#define iscntrl(c)      __istype((c),     _C)
-#define isdigit(c)      __isctype((c),    _D)	/* ANSI -- locale independent */
-#define isgraph(c)      __istype((c),     _G)
-#define islower(c)      __istype((c),     _L)
-#define isprint(c)      __istype((c),     _R)
-#define ispunct(c)      __istype((c),     _P)
-#define isspace(c)      __istype((c),     _S)
-#define isupper(c)      __istype((c),     _U)
-#define isxdigit(c)     __isctype((c),    _X)	/* ANSI -- locale independent */
+#define isalnum(c)  __istype((c), (_A | _D))
+#define isalpha(c)  __istype((c), _A)
+#define iscntrl(c)  __istype((c), _C)
+#define isdigit(c)  __isctype((c), _D) /* ANSI -- locale independent */
+#define isgraph(c)  __istype((c), _G)
+#define islower(c)  __istype((c), _L)
+#define isprint(c)  __istype((c), _R)
+#define ispunct(c)  __istype((c), _P)
+#define isspace(c)  __istype((c), _S)
+#define isupper(c)  __istype((c), _U)
+#define isxdigit(c) __isctype((c), _X) /* ANSI -- locale independent */
 
 #if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
-#define	isascii(c)	((c & ~0x7F) == 0)
-#define toascii(c)	((c) & 0x7F)
-#define	digittoint(c)	__istype((c), 0xFF)
-#define	isideogram(c)	__istype((c), _I)
-#define	isphonogram(c)	__istype((c), _T)
-#define	isspecial(c)	__istype((c), _Q)
-#define isblank(c)	__istype((c), _B)
-#define	isrune(c)	__istype((c),  0xFFFFFF00L)
-#define	isnumber(c)	__istype((c), _D)
-#define	ishexnumber(c)	__istype((c), _X)
+#define isascii(c)     ((c & ~0x7F) == 0)
+#define toascii(c)     ((c) & 0x7F)
+#define digittoint(c)  __istype((c), 0xFF)
+#define isideogram(c)  __istype((c), _I)
+#define isphonogram(c) __istype((c), _T)
+#define isspecial(c)   __istype((c), _Q)
+#define isblank(c)     __istype((c), _B)
+#define isrune(c)      __istype((c), 0xFFFFFF00L)
+#define isnumber(c)    __istype((c), _D)
+#define ishexnumber(c) __istype((c), _X)
 #endif
 
-__BEGIN_DECLS
-unsigned long	___runetype __P((rune_t));
-rune_t	___tolower __P((rune_t));
-rune_t	___toupper __P((rune_t));
-__END_DECLS
+__BEGIN_EXTERN_C__
+unsigned long ___runetype(rune_t);
+rune_t	      ___tolower(rune_t);
+rune_t	      ___toupper(rune_t);
+__END_EXTERN_C__
 
 /*
  * If your compiler supports prototypes and inline functions,
@@ -94,54 +94,46 @@ __END_DECLS
  * functions.
  */
 #if !defined(_USE_CTYPE_CLIBRARY_) && defined(__GNUC__) || defined(__cplusplus)
-#define	_USE_CTYPE_INLINE_	1
+#define _USE_CTYPE_INLINE_ 1
 #endif
 
 #if defined(_USE_CTYPE_INLINE_)
 static __inline int
-__istype(rune_t c, unsigned long f)
-{
-	return((((c & _CRMASK) ? ___runetype(c) :
-	    _CurrentRuneLocale->runetype[c]) & f) ? 1 : 0);
+__istype(rune_t c, unsigned long f) {
+	return ((((c & _CRMASK) ? ___runetype(c) : _CurrentRuneLocale->runetype[c]) & f) ? 1 : 0);
 }
 
 static __inline int
-__isctype(rune_t c, unsigned long f)
-{
-	return((((c & _CRMASK) ? 0 :
-	    _DefaultRuneLocale.runetype[c]) & f) ? 1 : 0);
+__isctype(rune_t c, unsigned long f) {
+	return ((((c & _CRMASK) ? 0 : _DefaultRuneLocale.runetype[c]) & f) ? 1 : 0);
 }
 
 /* _ANSI_LIBRARY is defined by lib/libc/gen/isctype.c. */
 #if !defined(_ANSI_LIBRARY)
 static __inline rune_t
-toupper(rune_t c)
-{
-	return((c & _CRMASK) ?
-	    ___toupper(c) : _CurrentRuneLocale->mapupper[c]);
+toupper(rune_t c) {
+	return ((c & _CRMASK) ? ___toupper(c) : _CurrentRuneLocale->mapupper[c]);
 }
 
 static __inline rune_t
-tolower(rune_t c)
-{
-	return((c & _CRMASK) ?
-	    ___tolower(c) : _CurrentRuneLocale->maplower[c]);
+tolower(rune_t c) {
+	return ((c & _CRMASK) ? ___tolower(c) : _CurrentRuneLocale->maplower[c]);
 }
 #endif /* !_ANSI_LIBRARY */
 
-#else /* !_USE_CTYPE_INLINE_ */
+#else  /* !_USE_CTYPE_INLINE_ */
 
-__BEGIN_DECLS
-int		__istype __P((rune_t, unsigned long));
-int		__isctype __P((rune_t, unsigned long));
-rune_t	toupper __P((rune_t));
-rune_t	tolower __P((rune_t));
-__END_DECLS
+__BEGIN_EXTERN_C__
+int    __istype(rune_t, unsigned long);
+int    __isctype(rune_t, unsigned long);
+rune_t toupper(rune_t);
+rune_t tolower(rune_t);
+__END_EXTERN_C__
 #endif /* _USE_CTYPE_INLINE_ */
 
-__BEGIN_DECLS
-int _tolower __P((int));
-int _toupper __P((int));
-__END_DECLS
+__BEGIN_EXTERN_C__
+int _tolower(int);
+int _toupper(int);
+__END_EXTERN_C__
 
-#endif /* !_CTYPE_H_ */
+#endif /* !__CTYPE_H__ */

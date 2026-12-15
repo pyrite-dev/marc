@@ -27,14 +27,14 @@
  * SUCH DAMAGE.
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -54,37 +54,37 @@
 #include <string.h>
 
 int res_mkquery(int op, const char* dname, int class, int type,
-    const char* data, int datalen, const char* newrr_in,
-    char* buf, int buflen) {
+		const char* data, int datalen, const char* newrr_in,
+		char* buf, int buflen) {
 	HEADER* hp;
-	char* cp;
-	int n;
-	char* dnptrs[10];
-	char** dpp;
-	char** lastdnptr;
+	char*	cp;
+	int	n;
+	char*	dnptrs[10];
+	char**	dpp;
+	char**	lastdnptr;
 
 	(void)newrr_in;
 	if(buf == NULL || buflen < (int)sizeof(HEADER)) return -1;
 	bzero(buf, sizeof(HEADER));
 	hp = (HEADER*)buf;
 	_res.id++;
-	hp->id = htons(_res.id);
+	hp->id	   = htons(_res.id);
 	hp->opcode = op;
-	hp->pr = (_res.options & RES_PRIMARY) != 0;
-	hp->rd = (_res.options & RES_RECURSE) != 0;
-	hp->rcode = NOERROR;
-	cp = buf + sizeof(HEADER);
+	hp->pr	   = (_res.options & RES_PRIMARY) != 0;
+	hp->rd	   = (_res.options & RES_RECURSE) != 0;
+	hp->rcode  = NOERROR;
+	cp	   = buf + sizeof(HEADER);
 	buflen -= sizeof(HEADER);
-	dpp = dnptrs;
-	*dpp++ = buf;
-	*dpp++ = NULL;
+	dpp	  = dnptrs;
+	*dpp++	  = buf;
+	*dpp++	  = NULL;
 	lastdnptr = dnptrs + sizeof(dnptrs) / sizeof(dnptrs[0]);
 
 	switch(op) {
 	case QUERY:
 		if((buflen -= QFIXEDSZ) < 0) return -1;
 		if((n = dn_comp((const u_char*)dname, (u_char*)cp, buflen,
-		    (u_char**)dnptrs, (u_char**)lastdnptr)) < 0)
+				(u_char**)dnptrs, (u_char**)lastdnptr)) < 0)
 			return -1;
 		cp += n;
 		buflen -= n;
@@ -97,7 +97,7 @@ int res_mkquery(int op, const char* dname, int class, int type,
 		buflen -= RRFIXEDSZ;
 		if(buflen < 0) return -1;
 		if((n = dn_comp((const u_char*)data, (u_char*)cp, buflen,
-		    (u_char**)dnptrs, (u_char**)lastdnptr)) < 0)
+				(u_char**)dnptrs, (u_char**)lastdnptr)) < 0)
 			return -1;
 		cp += n;
 		buflen -= n;

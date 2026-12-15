@@ -42,11 +42,7 @@
 #endif
 #include <unistd.h>
 #include <vis.h>
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "csh.h"
 #include "proc.h"

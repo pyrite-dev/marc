@@ -27,14 +27,14 @@
  * SUCH DAMAGE.
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -53,20 +53,19 @@
 #include <stdio.h>
 
 static int dn_find(const u_char* exp_dn, const u_char* msg,
-    u_char** dnptrs, u_char** lastdnptr);
+		   u_char** dnptrs, u_char** lastdnptr);
 
 int dn_expand(const u_char* msg, const u_char* eomorig,
-    const u_char* comp_dn, u_char* exp_dn, int length) {
+	      const u_char* comp_dn, u_char* exp_dn, int length) {
 	u_char* cp;
 	u_char* dn;
 	u_char* eom;
-	int n = 1, c;
-	int len = -1;
-	int checked = 0;
-	
+	int	n	= 1, c;
+	int	len	= -1;
+	int	checked = 0;
 
-	dn = exp_dn;
-	cp = (u_char*)comp_dn;
+	dn  = exp_dn;
+	cp  = (u_char*)comp_dn;
 	eom = exp_dn + length;
 	while(cp < eomorig && (n = *cp++) != 0) {
 		switch(n & INDIR_MASK) {
@@ -105,22 +104,21 @@ int dn_expand(const u_char* msg, const u_char* eomorig,
 }
 
 int dn_comp(const u_char* exp_dn, u_char* comp_dn, int length,
-    u_char** dnptrs, u_char** lastdnptr) {
-	u_char* cp;
-	u_char* dn;
+	    u_char** dnptrs, u_char** lastdnptr) {
+	u_char*	 cp;
+	u_char*	 dn;
 	u_char** cpp = NULL;
 	u_char** lpp = NULL;
-	u_char* sp;
-	u_char* eob;
-	u_char* msg = NULL;
-	int c, l;
+	u_char*	 sp;
+	u_char*	 eob;
+	u_char*	 msg = NULL;
+	int	 c, l;
 
-	dn = (u_char*)exp_dn;
-	cp = comp_dn;
+	dn  = (u_char*)exp_dn;
+	cp  = comp_dn;
 	eob = cp + length;
 	if(dnptrs != NULL && (msg = *dnptrs++) != NULL) {
-		for(cpp = dnptrs; *cpp != NULL; cpp++)
-			;
+		for(cpp = dnptrs; *cpp != NULL; cpp++);
 		lpp = cpp;
 	}
 	for(c = *dn++; c != '\0';) {
@@ -133,7 +131,7 @@ int dn_comp(const u_char* exp_dn, u_char* comp_dn, int length,
 			}
 			if(lastdnptr != NULL && cpp < lastdnptr - 1) {
 				*cpp++ = cp;
-				*cpp = NULL;
+				*cpp   = NULL;
 			}
 		}
 		sp = cp++;
@@ -171,7 +169,7 @@ int dn_comp(const u_char* exp_dn, u_char* comp_dn, int length,
 
 int __dn_skipname(const u_char* comp_dn, const u_char* eom) {
 	u_char* cp;
-	int n;
+	int	n;
 
 	cp = (u_char*)comp_dn;
 	while(cp < eom && (n = *cp++) != 0) {
@@ -191,12 +189,12 @@ int __dn_skipname(const u_char* comp_dn, const u_char* eom) {
 }
 
 static int dn_find(const u_char* exp_dn, const u_char* msg,
-    u_char** dnptrs, u_char** lastdnptr) {
+		   u_char** dnptrs, u_char** lastdnptr) {
 	const u_char* dn;
-	u_char* cp;
-	u_char** cpp;
-	u_char* sp;
-	int n;
+	u_char*	      cp;
+	u_char**      cpp;
+	u_char*	      sp;
+	int	      n;
 
 	for(cpp = dnptrs; cpp < lastdnptr; cpp++) {
 		dn = exp_dn;
@@ -220,8 +218,7 @@ static int dn_find(const u_char* exp_dn, const u_char* msg,
 			}
 		}
 		if(*dn == '\0') return sp - msg;
-	next:
-		;
+	next:;
 	}
 	return -1;
 }

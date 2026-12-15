@@ -1661,10 +1661,7 @@ void start_login(char* host, int autologin, char* name) {
 }
 
 char**
-       addarg(argv, val)
-char** argv;
-char*  val;
-{
+addarg(char** argv, char* val) {
 	char** cpp;
 
 	if(argv == NULL) {

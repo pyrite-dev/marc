@@ -27,19 +27,14 @@
  * SUCH DAMAGE.
  */
 
-#if defined(LIBC_SCCS) && !defined(lint)
-static char sccsid[] = "@(#)localeconv.c	8.1 (Berkeley) 6/4/93";
-#endif /* LIBC_SCCS and not lint */
-
 #include <locale.h>
 
 /*
  * Return the current locale conversion.
  */
-struct lconv *
-localeconv()
-{
-	extern struct lconv *__lconv;
+struct lconv*
+localeconv(void) {
+	extern struct lconv* __lconv;
 
 	return (__lconv);
 }

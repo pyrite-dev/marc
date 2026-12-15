@@ -31,11 +31,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <termios.h>
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "csh.h"
 #include "extern.h"
@@ -277,23 +273,12 @@ static char* errorlist[] =
  * which sets the variable err as a side effect; later to be tested,
  * e.g. in process.
  */
-void
-#if __STDC__
-seterror(int id, ...)
-#else
-    seterror(id, va_alist) int id;
-va_dcl
-#endif
-{
+void seterror(int id, ...) {
 	if(seterr == 0) {
 		char	berr[BUFSIZ];
 		va_list va;
 
-#if __STDC__
 		va_start(va, id);
-#else
-		va_start(va);
-#endif
 		if(id < 0 || id > sizeof(errorlist) / sizeof(errorlist[0]))
 			id = ERR_INVALID;
 		vsprintf(berr, errorlist[id], va);
@@ -321,14 +306,7 @@ va_dcl
  * be closed in the routine process in sh.c which is the only
  * place error unwinds are ever caught.
  */
-void
-#if __STDC__
-stderror(int id, ...)
-#else
-    stderror(id, va_alist) int id;
-va_dcl
-#endif
-{
+void stderror(int id, ...) {
 	va_list va;
 	Char**	v;
 	int	flags = id & ERR_FLAGS;
@@ -353,11 +331,7 @@ va_dcl
 			/* Old error. */
 			(void)fprintf(csherr, "%s.\n", seterr);
 		else {
-#if __STDC__
 			va_start(va, id);
-#else
-			va_start(va);
-#endif
 			(void)vfprintf(csherr, errorlist[id], va);
 			va_end(va);
 			(void)fprintf(csherr, ".\n");

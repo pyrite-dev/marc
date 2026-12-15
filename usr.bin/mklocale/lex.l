@@ -31,10 +31,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)lex.l	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
-
 #include <ctype.h>
 #include <rune.h>
 #include <stddef.h>

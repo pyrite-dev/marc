@@ -30,10 +30,6 @@
  * SUCH DAMAGE.
  */
 
-#if defined(LIBC_SCCS) && !defined(lint)
-static char sccsid[] = "@(#)rune.c	8.1 (Berkeley) 6/4/93";
-#endif /* LIBC_SCCS and not lint */
-
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/endian.h>
@@ -46,154 +42,149 @@ static char sccsid[] = "@(#)rune.c	8.1 (Berkeley) 6/4/93";
 #include <stdlib.h>
 #include <string.h>
 
-extern int		_none_init __P((_RuneLocale *));
-extern int		_UTF2_init __P((_RuneLocale *));
-extern int		_EUC_init __P((_RuneLocale *));
-static _RuneLocale	*_Read_RuneMagi __P((FILE *));
+extern int	    _none_init(_RuneLocale*);
+extern int	    _UTF2_init(_RuneLocale*);
+extern int	    _EUC_init(_RuneLocale*);
+static _RuneLocale* _Read_RuneMagi(FILE*);
 
-static char *PathLocale = 0;
+static char* PathLocale = 0;
 
-int
-setrunelocale(char *encoding)
-{
-	FILE *fp;
-	char name[PATH_MAX];
-	_RuneLocale *rl;
+int setrunelocale(char* encoding) {
+	FILE*	     fp;
+	char	     name[PATH_MAX];
+	_RuneLocale* rl;
 
-	if (!encoding)
-	    return(EFAULT);
+	if(!encoding)
+		return (EFAULT);
 
 	/*
 	 * The "C" and "POSIX" locale are always here.
 	 */
-	if (!strcmp(encoding, "C") || !strcmp(encoding, "POSIX")) {
+	if(!strcmp(encoding, "C") || !strcmp(encoding, "POSIX")) {
 		_CurrentRuneLocale = &_DefaultRuneLocale;
-		__mb_cur_max = 1;
-		return(0);
+		__mb_cur_max	   = 1;
+		return (0);
 	}
 
-	if (!PathLocale && !(PathLocale = getenv("PATH_LOCALE")))
+	if(!PathLocale && !(PathLocale = getenv("PATH_LOCALE")))
 		PathLocale = _PATH_LOCALE;
 
 	sprintf(name, "%s/%s/LC_CTYPE", PathLocale, encoding);
 
-	if ((fp = fopen(name, "r")) == NULL)
-		return(ENOENT);
+	if((fp = fopen(name, "r")) == NULL)
+		return (ENOENT);
 
-	if ((rl = _Read_RuneMagi(fp)) == 0) {
+	if((rl = _Read_RuneMagi(fp)) == 0) {
 		fclose(fp);
-		return(EFTYPE);
+		return (EFTYPE);
 	}
 	fclose(fp);
 
-	if (!rl->encoding[0] || !strcmp(rl->encoding, "UTF2")) {
-		return(_UTF2_init(rl));
-	} else if (!strcmp(rl->encoding, "NONE")) {
-		return(_none_init(rl));
-	} else if (!strcmp(rl->encoding, "EUC")) {
-		return(_EUC_init(rl));
+	if(!rl->encoding[0] || !strcmp(rl->encoding, "UTF2")) {
+		return (_UTF2_init(rl));
+	} else if(!strcmp(rl->encoding, "NONE")) {
+		return (_none_init(rl));
+	} else if(!strcmp(rl->encoding, "EUC")) {
+		return (_EUC_init(rl));
 	} else {
 		free(rl);
-		return(EINVAL);
+		return (EINVAL);
 	}
 }
 
-void
-setinvalidrune(rune_t ir)
-{
+void setinvalidrune(rune_t ir) {
 	_INVALID_RUNE = ir;
 }
 
-static _RuneLocale *
-_Read_RuneMagi(FILE *fp)
-{
-	char *data;
-	void *np;
-	void *lastp;
-	_RuneLocale *rl;
-	_RuneEntry *rr;
-	struct stat sb;
-	int x;
+static _RuneLocale*
+_Read_RuneMagi(FILE* fp) {
+	char*	     data;
+	void*	     np;
+	void*	     lastp;
+	_RuneLocale* rl;
+	_RuneEntry*  rr;
+	struct stat  sb;
+	int	     x;
 
-	if (fstat(fileno(fp), &sb) < 0)
-		return(0);
+	if(fstat(fileno(fp), &sb) < 0)
+		return (0);
 
-	if (sb.st_size < sizeof(_RuneLocale))
-		return(0);
+	if(sb.st_size < sizeof(_RuneLocale))
+		return (0);
 
-	if ((data = malloc(sb.st_size)) == NULL)
-		return(0);
+	if((data = malloc(sb.st_size)) == NULL)
+		return (0);
 
 	rewind(fp); /* Someone might have read the magic number once already */
 
-	if (fread(data, sb.st_size, 1, fp) != 1) {
+	if(fread(data, sb.st_size, 1, fp) != 1) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
-	rl = (_RuneLocale *)data;
+	rl    = (_RuneLocale*)data;
 	lastp = data + sb.st_size;
 
 	rl->variable = rl + 1;
 
-	if (memcmp(rl->magic, _RUNE_MAGIC_1, sizeof(rl->magic))) {
+	if(memcmp(rl->magic, _RUNE_MAGIC_1, sizeof(rl->magic))) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
-	rl->invalid_rune = btohl(rl->invalid_rune);
-	rl->variable_len = btohl(rl->variable_len);
+	rl->invalid_rune	 = btohl(rl->invalid_rune);
+	rl->variable_len	 = btohl(rl->variable_len);
 	rl->runetype_ext.nranges = btohl(rl->runetype_ext.nranges);
 	rl->maplower_ext.nranges = btohl(rl->maplower_ext.nranges);
 	rl->mapupper_ext.nranges = btohl(rl->mapupper_ext.nranges);
 
-	for (x = 0; x < _CACHED_RUNES; ++x) {
+	for(x = 0; x < _CACHED_RUNES; ++x) {
 		rl->runetype[x] = btohl(rl->runetype[x]);
 		rl->maplower[x] = btohl(rl->maplower[x]);
 		rl->mapupper[x] = btohl(rl->mapupper[x]);
 	}
 
-	rl->runetype_ext.ranges = (_RuneEntry *)rl->variable;
-	rl->variable = rl->runetype_ext.ranges + rl->runetype_ext.nranges;
-	if (rl->variable > lastp) {
+	rl->runetype_ext.ranges = (_RuneEntry*)rl->variable;
+	rl->variable		= rl->runetype_ext.ranges + rl->runetype_ext.nranges;
+	if(rl->variable > lastp) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
-	rl->maplower_ext.ranges = (_RuneEntry *)rl->variable;
-	rl->variable = rl->maplower_ext.ranges + rl->maplower_ext.nranges;
-	if (rl->variable > lastp) {
+	rl->maplower_ext.ranges = (_RuneEntry*)rl->variable;
+	rl->variable		= rl->maplower_ext.ranges + rl->maplower_ext.nranges;
+	if(rl->variable > lastp) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
-	rl->mapupper_ext.ranges = (_RuneEntry *)rl->variable;
-	rl->variable = rl->mapupper_ext.ranges + rl->mapupper_ext.nranges;
-	if (rl->variable > lastp) {
+	rl->mapupper_ext.ranges = (_RuneEntry*)rl->variable;
+	rl->variable		= rl->mapupper_ext.ranges + rl->mapupper_ext.nranges;
+	if(rl->variable > lastp) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
-	for (x = 0; x < rl->runetype_ext.nranges; ++x) {
+	for(x = 0; x < rl->runetype_ext.nranges; ++x) {
 		rr = rl->runetype_ext.ranges;
 
 		rr[x].min = btohl(rr[x].min);
 		rr[x].max = btohl(rr[x].max);
-		if ((rr[x].map = btohl(rr[x].map)) == 0) {
-			int len = rr[x].max - rr[x].min + 1;
-			rr[x].types = rl->variable;
+		if((rr[x].map = btohl(rr[x].map)) == 0) {
+			int len	     = rr[x].max - rr[x].min + 1;
+			rr[x].types  = rl->variable;
 			rl->variable = rr[x].types + len;
-			if (rl->variable > lastp) {
+			if(rl->variable > lastp) {
 				free(data);
-				return(0);
+				return (0);
 			}
-			while (len-- > 0)
+			while(len-- > 0)
 				rr[x].types[len] = btohl(rr[x].types[len]);
 		} else
 			rr[x].types = 0;
 	}
 
-	for (x = 0; x < rl->maplower_ext.nranges; ++x) {
+	for(x = 0; x < rl->maplower_ext.nranges; ++x) {
 		rr = rl->maplower_ext.ranges;
 
 		rr[x].min = btohl(rr[x].min);
@@ -201,90 +192,87 @@ _Read_RuneMagi(FILE *fp)
 		rr[x].map = btohl(rr[x].map);
 	}
 
-	for (x = 0; x < rl->mapupper_ext.nranges; ++x) {
+	for(x = 0; x < rl->mapupper_ext.nranges; ++x) {
 		rr = rl->mapupper_ext.ranges;
 
 		rr[x].min = btohl(rr[x].min);
 		rr[x].max = btohl(rr[x].max);
 		rr[x].map = btohl(rr[x].map);
 	}
-	if (((char *)rl->variable) + rl->variable_len > (char *)lastp) {
+	if(((char*)rl->variable) + rl->variable_len > (char*)lastp) {
 		free(data);
-		return(0);
+		return (0);
 	}
 
 	/*
 	 * Go out and zero pointers that should be zero.
 	 */
-	if (!rl->variable_len)
+	if(!rl->variable_len)
 		rl->variable = 0;
 
-	if (!rl->runetype_ext.nranges)
+	if(!rl->runetype_ext.nranges)
 		rl->runetype_ext.ranges = 0;
 
-	if (!rl->maplower_ext.nranges)
+	if(!rl->maplower_ext.nranges)
 		rl->maplower_ext.ranges = 0;
 
-	if (!rl->mapupper_ext.nranges)
+	if(!rl->mapupper_ext.nranges)
 		rl->mapupper_ext.ranges = 0;
 
-	return(rl);
+	return (rl);
 }
 
 unsigned long
-___runetype(rune_t c)
-{
-	int x;
-	_RuneRange *rr = &_CurrentRuneLocale->runetype_ext;
-	_RuneEntry *re = rr->ranges;
+___runetype(rune_t c) {
+	int	    x;
+	_RuneRange* rr = &_CurrentRuneLocale->runetype_ext;
+	_RuneEntry* re = rr->ranges;
 
-	if (c == EOF)
-		return(0);
-	for (x = 0; x < rr->nranges; ++x, ++re) {
-		if (c < re->min)
-			return(0L);
-		if (c <= re->max) {
-			if (re->types)
-			    return(re->types[c - re->min]);
+	if(c == EOF)
+		return (0);
+	for(x = 0; x < rr->nranges; ++x, ++re) {
+		if(c < re->min)
+			return (0L);
+		if(c <= re->max) {
+			if(re->types)
+				return (re->types[c - re->min]);
 			else
-			    return(re->map);
+				return (re->map);
 		}
 	}
-	return(0L);
+	return (0L);
 }
 
 rune_t
-___toupper(rune_t c)
-{
-	int x;
-	_RuneRange *rr = &_CurrentRuneLocale->mapupper_ext;
-	_RuneEntry *re = rr->ranges;
+___toupper(rune_t c) {
+	int	    x;
+	_RuneRange* rr = &_CurrentRuneLocale->mapupper_ext;
+	_RuneEntry* re = rr->ranges;
 
-	if (c == EOF)
-		return(EOF);
-	for (x = 0; x < rr->nranges; ++x, ++re) {
-		if (c < re->min)
-			return(c);
-		if (c <= re->max)
-			return(re->map + c - re->min);
+	if(c == EOF)
+		return (EOF);
+	for(x = 0; x < rr->nranges; ++x, ++re) {
+		if(c < re->min)
+			return (c);
+		if(c <= re->max)
+			return (re->map + c - re->min);
 	}
-	return(c);
+	return (c);
 }
 
 rune_t
-___tolower(rune_t c)
-{
-	int x;
-	_RuneRange *rr = &_CurrentRuneLocale->maplower_ext;
-	_RuneEntry *re = rr->ranges;
+___tolower(rune_t c) {
+	int	    x;
+	_RuneRange* rr = &_CurrentRuneLocale->maplower_ext;
+	_RuneEntry* re = rr->ranges;
 
-	if (c == EOF)
-		return(EOF);
-	for (x = 0; x < rr->nranges; ++x, ++re) {
-		if (c < re->min)
-			return(c);
-		if (c <= re->max)
-			return(re->map + c - re->min);
+	if(c == EOF)
+		return (EOF);
+	for(x = 0; x < rr->nranges; ++x, ++re) {
+		if(c < re->min)
+			return (c);
+		if(c <= re->max)
+			return (re->map + c - re->min);
 	}
-	return(c);
+	return (c);
 }

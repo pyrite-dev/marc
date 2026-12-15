@@ -30,73 +30,57 @@
  * SUCH DAMAGE.
  */
 
-#if defined(LIBC_SCCS) && !defined(lint)
-static char sccsid[] = "@(#)mbrune.c	8.1 (Berkeley) 6/27/93";
-#endif /* LIBC_SCCS and not lint */
-
 #include <limits.h>
 #include <rune.h>
 #include <stddef.h>
 #include <string.h>
 
-char *
-mbrune(string, c)
-	const char *string;
-	rune_t c;
-{
-	char const *result;
-	rune_t r;
+char* mbrune(const char* string, rune_t c) {
+	char const* result;
+	rune_t	    r;
 
-	while ((r = sgetrune(string, MB_LEN_MAX, &result))) {
-		if (r == c)
-			return ((char *)string);
+	while((r = sgetrune(string, MB_LEN_MAX, &result))) {
+		if(r == c)
+			return ((char*)string);
 		string = result == string ? string + 1 : result;
 	}
 
-	return (c == *string ? (char *)string : NULL);
+	return (c == *string ? (char*)string : NULL);
 }
 
-char *
-mbrrune(string, c)
-	const char *string;
-	rune_t c;
-{
-	const char *last = 0;
-	char const *result;
-	rune_t  r;
+char* mbrrune(const char* string, rune_t c) {
+	const char* last = 0;
+	char const* result;
+	rune_t	    r;
 
-	while ((r = sgetrune(string, MB_LEN_MAX, &result))) {
-		if (r == c)
+	while((r = sgetrune(string, MB_LEN_MAX, &result))) {
+		if(r == c)
 			last = string;
 		string = result == string ? string + 1 : result;
 	}
-	return (c == *string ? (char *)string : (char *)last);
+	return (c == *string ? (char*)string : (char*)last);
 }
 
-char *
-mbmb(string, pattern)
-	const char *string;
-	char *pattern;
-{
-	rune_t first, r;
-	size_t plen, slen;
-	char const *result;
+char* mbmb(const char* string, char* pattern) {
+	rune_t	    first, r;
+	size_t	    plen, slen;
+	char const* result;
 
 	plen = strlen(pattern);
 	slen = strlen(string);
-	if (plen > slen)
+	if(plen > slen)
 		return (0);
 
 	first = sgetrune(pattern, plen, &result);
-	if (result == string)
+	if(result == string)
 		return (0);
 
-	while (slen >= plen && (r = sgetrune(string, slen, &result))) {
-		if (r == first) {
-			if (strncmp(string, pattern, slen) == 0)
-				return ((char *) string);
+	while(slen >= plen && (r = sgetrune(string, slen, &result))) {
+		if(r == first) {
+			if(strncmp(string, pattern, slen) == 0)
+				return ((char*)string);
 		}
-		if (result == string) {
+		if(result == string) {
 			--slen;
 			++string;
 		} else {

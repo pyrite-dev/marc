@@ -27,14 +27,14 @@
  * SUCH DAMAGE.
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -60,16 +60,16 @@
 #include <string.h>
 
 static int read_exact(int s, char* cp, int len) {
-	fd_set dsmask;
+	fd_set	       dsmask;
 	struct timeval timeout;
-	int n;
+	int	       n;
 
 	while(len > 0) {
 		FD_ZERO(&dsmask);
 		FD_SET(s, &dsmask);
-		timeout.tv_sec = _res.retrans;
+		timeout.tv_sec	= _res.retrans;
 		timeout.tv_usec = 0;
-		n = select(s + 1, &dsmask, NULL, NULL, &timeout);
+		n		= select(s + 1, &dsmask, NULL, NULL, &timeout);
 		if(n < 0 && errno == EINTR) continue;
 		if(n <= 0) {
 			if(n == 0) errno = ETIMEDOUT;
@@ -85,25 +85,25 @@ static int read_exact(int s, char* cp, int len) {
 }
 
 static int send_vc(const char* buf, int buflen, char* answer,
-    int anslen, int ns) {
-	HEADER* anhp = (HEADER*)answer;
+		   int anslen, int ns) {
+	HEADER*	     anhp = (HEADER*)answer;
 	struct iovec iov[2];
-	u_short len;
-	int s, resplen, truncated;
-	char junk[512];
+	u_short	     len;
+	int	     s, resplen, truncated;
+	char	     junk[512];
 
 	s = socket(AF_INET, SOCK_STREAM, 0);
 	if(s < 0) return -1;
 	if(connect(s, (struct sockaddr*)&_res.nsaddr_list[ns],
-	    sizeof(struct sockaddr_in)) < 0) {
+		   sizeof(struct sockaddr_in)) < 0) {
 		close(s);
 		return -1;
 	}
-	len = htons((u_short)buflen);
+	len		= htons((u_short)buflen);
 	iov[0].iov_base = &len;
-	iov[0].iov_len = sizeof(len);
+	iov[0].iov_len	= sizeof(len);
 	iov[1].iov_base = (char*)buf;
-	iov[1].iov_len = buflen;
+	iov[1].iov_len	= buflen;
 	if(writev(s, iov, 2) != (ssize_t)(sizeof(len) + buflen)) {
 		close(s);
 		return -1;
@@ -112,10 +112,10 @@ static int send_vc(const char* buf, int buflen, char* answer,
 		close(s);
 		return -1;
 	}
-	resplen = ntohs(*(u_short*)answer);
+	resplen	  = ntohs(*(u_short*)answer);
 	truncated = 0;
 	if(resplen > anslen) {
-		len = anslen;
+		len	  = anslen;
 		truncated = 1;
 	} else
 		len = resplen;
@@ -125,7 +125,7 @@ static int send_vc(const char* buf, int buflen, char* answer,
 	}
 	if(truncated) {
 		anhp->tc = 1;
-		len = resplen - anslen;
+		len	 = resplen - anslen;
 		while(len > 0) {
 			int n = len > (int)sizeof(junk) ? (int)sizeof(junk) : len;
 
@@ -139,17 +139,17 @@ static int send_vc(const char* buf, int buflen, char* answer,
 }
 
 int res_send(const char* buf, int buflen, char* answer, int anslen) {
-	HEADER* hp = (HEADER*)buf;
-	HEADER* anhp = (HEADER*)answer;
-	fd_set dsmask;
-	struct timeval timeout;
+	HEADER*		   hp	= (HEADER*)buf;
+	HEADER*		   anhp = (HEADER*)answer;
+	fd_set		   dsmask;
+	struct timeval	   timeout;
 	struct sockaddr_in from;
-	socklen_t fromlen;
-	u_short id;
-	u_int badns;
-	int s, n, try, ns, v_circuit, resplen;
-	int gotsomewhere = 0;
-	int terrno = ETIMEDOUT;
+	socklen_t	   fromlen;
+	u_short		   id;
+	u_int		   badns;
+	int		   s, n, try, ns, v_circuit, resplen;
+	int		   gotsomewhere = 0;
+	int		   terrno	= ETIMEDOUT;
 
 	if(!(_res.options & RES_INIT)) res_init();
 	if(_res.nscount == 0) {
@@ -157,15 +157,15 @@ int res_send(const char* buf, int buflen, char* answer, int anslen) {
 		return -1;
 	}
 	v_circuit = (_res.options & RES_USEVC) || buflen > PACKETSZ;
-	id = hp->id;
-	badns = 0;
+	id	  = hp->id;
+	badns	  = 0;
 
 	for(try = 0; try < _res.retry; try++) {
 		for(ns = 0; ns < _res.nscount; ns++) {
 			if(badns & (1u << ns)) continue;
 			if(v_circuit) {
 				resplen = send_vc(buf, buflen, answer,
-				    anslen, ns);
+						  anslen, ns);
 				if(resplen < 0) {
 					terrno = errno;
 					continue;
@@ -179,13 +179,13 @@ int res_send(const char* buf, int buflen, char* answer, int anslen) {
 				continue;
 			}
 			if(connect(s, (struct sockaddr*)&_res.nsaddr_list[ns],
-			    sizeof(struct sockaddr_in)) < 0 ||
-			    send(s, buf, buflen, 0) != buflen) {
+				   sizeof(struct sockaddr_in)) < 0 ||
+			   send(s, buf, buflen, 0) != buflen) {
 				terrno = errno;
 				close(s);
 				continue;
 			}
-			timeout.tv_sec = _res.retrans;
+			timeout.tv_sec	= _res.retrans;
 			timeout.tv_usec = 0;
 		wait:
 			FD_ZERO(&dsmask);
@@ -199,7 +199,7 @@ int res_send(const char* buf, int buflen, char* answer, int anslen) {
 			}
 			fromlen = sizeof(from);
 			resplen = recvfrom(s, answer, anslen, 0,
-			    (struct sockaddr*)&from, &fromlen);
+					   (struct sockaddr*)&from, &fromlen);
 			if(resplen <= 0) {
 				terrno = errno;
 				close(s);
@@ -208,19 +208,19 @@ int res_send(const char* buf, int buflen, char* answer, int anslen) {
 			gotsomewhere = 1;
 			if(id != anhp->id) goto wait;
 			if(from.sin_addr.s_addr !=
-			    _res.nsaddr_list[ns].sin_addr.s_addr ||
-			    from.sin_port != _res.nsaddr_list[ns].sin_port)
+			       _res.nsaddr_list[ns].sin_addr.s_addr ||
+			   from.sin_port != _res.nsaddr_list[ns].sin_port)
 				goto wait;
 			close(s);
 			if(anhp->rcode == SERVFAIL ||
-			    anhp->rcode == NOTIMP ||
-			    anhp->rcode == REFUSED) {
+			   anhp->rcode == NOTIMP ||
+			   anhp->rcode == REFUSED) {
 				badns |= (1u << ns);
 				continue;
 			}
 			if(!(_res.options & RES_IGNTC) && anhp->tc) {
 				resplen = send_vc(buf, buflen, answer,
-				    anslen, ns);
+						  anslen, ns);
 				if(resplen < 0) {
 					terrno = errno;
 					continue;

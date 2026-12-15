@@ -31,10 +31,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)yacc.y	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
-
 #include <sys/endian.h>
 
 #include <ctype.h>
@@ -55,9 +51,9 @@ rune_map	types = { 0, };
 
 _RuneLocale	new_locale = { 0, };
 
-void set_map __P((rune_map *, rune_list *, u_long));
-void set_digitmap __P((rune_map *, rune_list *));
-void add_map __P((rune_map *, rune_list *, u_long));
+void set_map (rune_map *, rune_list *, u_long);
+void set_digitmap (rune_map *, rune_list *);
+void add_map (rune_map *, rune_list *, u_long);
 int yyparse(void);
 int yylex(void);
 void yyerror(const char *);

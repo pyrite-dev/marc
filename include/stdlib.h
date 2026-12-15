@@ -69,11 +69,11 @@ char* cgetcap(char* record, const char* cap, char type);
 int   cgetnum(char* record, const char* cap, long* num);
 int   cgetstr(char* record, const char* cap, char** str);
 
-int	 mblen(const char* s, size_t n);
-size_t	 mbstowcs(wchar_t* pwcs, const char* s, size_t n);
-int	 mbtowc(wchar_t* pwc, const char* s, size_t n);
-int	 wctomb(char* s, wchar_t wc);
-size_t	 wcstombs(char* s, const wchar_t* pwcs, size_t n);
+int    mblen(const char* s, size_t n);
+size_t mbstowcs(wchar_t* pwcs, const char* s, size_t n);
+int    mbtowc(wchar_t* pwc, const char* s, size_t n);
+int    wctomb(char* s, wchar_t wc);
+size_t wcstombs(char* s, const wchar_t* pwcs, size_t n);
 
 __END_EXTERN_C__
 

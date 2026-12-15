@@ -1129,10 +1129,7 @@ STATIC char* regprop();
 /*
  - regdump - dump a regexp onto stdout in vaguely comprehensible form
  */
-void
-    regdump(r)
-	regexp* r;
-{
+void regdump(regexp* r) {
 	char*	     s;
 	char	     op = EXACTLY; /* Arbitrary non-END op. */
 	char*	     next;

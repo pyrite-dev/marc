@@ -323,9 +323,7 @@ long arg1, arg2, arg3, arg4, arg5, arg6, arg7;
 			manymsgs = TRUE;
 		}
 	}
-#ifdef __STDC__
 	va_end(ap);
-#endif
 }
 
 /* This function calls refresh() if the option exrefresh is set */

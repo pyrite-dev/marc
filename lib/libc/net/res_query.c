@@ -27,14 +27,14 @@
  * SUCH DAMAGE.
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -60,25 +60,25 @@
 #include <strings.h>
 
 #if PACKETSZ > 1024
-#define MAXPACKET	PACKETSZ
+#define MAXPACKET PACKETSZ
 #else
-#define MAXPACKET	1024
+#define MAXPACKET 1024
 #endif
 
 int res_query(const char* name, int class, int type,
-    u_char* answer, int anslen) {
-	char buf[MAXPACKET];
+	      u_char* answer, int anslen) {
+	char	buf[MAXPACKET];
 	HEADER* hp;
-	int n;
+	int	n;
 
 	if((_res.options & RES_INIT) == 0) res_init();
 	if(_res.nscount == 0) {
-		errno = ECONNREFUSED;
+		errno	= ECONNREFUSED;
 		h_errno = TRY_AGAIN;
 		return -1;
 	}
 	n = res_mkquery(QUERY, name, class, type, NULL, 0, NULL,
-	    buf, sizeof(buf));
+			buf, sizeof(buf));
 	if(n <= 0) {
 		h_errno = NO_RECOVERY;
 		return n;
@@ -114,18 +114,18 @@ int res_query(const char* name, int class, int type,
 }
 
 int res_search(const char* name, int class, int type,
-    u_char* answer, int anslen) {
+	       u_char* answer, int anslen) {
 	const char* cp;
-	char** domain;
-	int n, ret, got_nodata = 0;
+	char**	    domain;
+	int	    n, ret, got_nodata = 0;
 
 	if((_res.options & RES_INIT) == 0) res_init();
 	if(_res.nscount == 0) {
-		errno = ECONNREFUSED;
+		errno	= ECONNREFUSED;
 		h_errno = HOST_NOT_FOUND;
 		return -1;
 	}
-	errno = 0;
+	errno	= 0;
 	h_errno = HOST_NOT_FOUND;
 	for(cp = name, n = 0; *cp; cp++)
 		if(*cp == '.') n++;
@@ -133,11 +133,11 @@ int res_search(const char* name, int class, int type,
 		return res_query(cp, class, type, answer, anslen);
 
 	if((n == 0 && (_res.options & RES_DEFNAMES)) ||
-	    (n != 0 && cp[-1] != '.' && (_res.options & RES_DNSRCH))) {
+	   (n != 0 && cp[-1] != '.' && (_res.options & RES_DNSRCH))) {
 		for(domain = _res.dnsrch; *domain != NULL; domain++) {
 			if((*domain)[0] == '\0') continue;
 			ret = res_querydomain(name, *domain, class, type,
-			    answer, anslen);
+					      answer, anslen);
 			if(ret > 0) return ret;
 			if(errno == ECONNREFUSED) {
 				h_errno = TRY_AGAIN;
@@ -145,13 +145,13 @@ int res_search(const char* name, int class, int type,
 			}
 			if(h_errno == NO_DATA) got_nodata++;
 			if((h_errno != HOST_NOT_FOUND && h_errno != NO_DATA) ||
-			    (_res.options & RES_DNSRCH) == 0)
+			   (_res.options & RES_DNSRCH) == 0)
 				break;
 		}
 	}
 	if(n != 0 || _res.dnsrch[0] == NULL) {
 		ret = res_querydomain(name, NULL, class, type,
-		    answer, anslen);
+				      answer, anslen);
 		if(ret > 0) return ret;
 	}
 	if(got_nodata) h_errno = NO_DATA;
@@ -159,10 +159,10 @@ int res_search(const char* name, int class, int type,
 }
 
 int res_querydomain(const char* name, const char* domain, int class,
-    int type, u_char* answer, int anslen) {
-	char nbuf[2 * MAXDNAME + 2];
+		    int type, u_char* answer, int anslen) {
+	char	    nbuf[2 * MAXDNAME + 2];
 	const char* longname = nbuf;
-	int n;
+	int	    n;
 
 	if(domain == NULL) {
 		n = strlen(name) - 1;
@@ -177,27 +177,24 @@ int res_querydomain(const char* name, const char* domain, int class,
 }
 
 char* __hostalias(const char* name) {
-	char* c1;
-	char* c2;
-	FILE* fp;
-	char* file;
-	char buf[BUFSIZ];
+	char*	    c1;
+	char*	    c2;
+	FILE*	    fp;
+	char*	    file;
+	char	    buf[BUFSIZ];
 	static char abuf[MAXDNAME];
 
 	file = getenv("HOSTALIASES");
 	if(file == NULL || (fp = fopen(file, "r")) == NULL) return NULL;
 	buf[sizeof(buf) - 1] = '\0';
 	while(fgets(buf, sizeof(buf), fp) != NULL) {
-		for(c1 = buf; *c1 && !isspace((unsigned char)*c1); c1++)
-			;
+		for(c1 = buf; *c1 && !isspace((unsigned char)*c1); c1++);
 		if(!*c1) break;
 		*c1 = '\0';
 		if(strcasecmp(buf, name) == 0) {
-			while(isspace((unsigned char)*++c1))
-				;
+			while(isspace((unsigned char)*++c1));
 			if(!*c1) break;
-			for(c2 = c1 + 1; *c2 && !isspace((unsigned char)*c2); c2++)
-				;
+			for(c2 = c1 + 1; *c2 && !isspace((unsigned char)*c2); c2++);
 			abuf[sizeof(abuf) - 1] = *c2 = '\0';
 			strncpy(abuf, c1, sizeof(abuf) - 1);
 			fclose(fp);

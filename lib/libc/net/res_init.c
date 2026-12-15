@@ -27,14 +27,14 @@
  * SUCH DAMAGE.
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -60,10 +60,10 @@
 #include <time.h>
 
 struct __res_state _res = {
-	RES_TIMEOUT,
-	2,
-	RES_DEFAULT,
-	0,
+    RES_TIMEOUT,
+    2,
+    RES_DEFAULT,
+    0,
 };
 
 static char* skipspace(char* cp) {
@@ -94,21 +94,21 @@ static void parse_options(char* cp) {
 }
 
 int res_init(void) {
-	FILE* fp;
-	char* cp;
+	FILE*  fp;
+	char*  cp;
 	char** pp;
-	int n;
-	char buf[BUFSIZ];
-	int nserv = 0;
-	int haveenv = 0;
-	int havesearch = 0;
+	int    n;
+	char   buf[BUFSIZ];
+	int    nserv	  = 0;
+	int    haveenv	  = 0;
+	int    havesearch = 0;
 
-	_res.retrans = RES_TIMEOUT;
-	_res.retry = 2;
-	_res.options = RES_DEFAULT;
-	_res.nscount = 0;
+	_res.retrans	 = RES_TIMEOUT;
+	_res.retry	 = 2;
+	_res.options	 = RES_DEFAULT;
+	_res.nscount	 = 0;
 	_res.defdname[0] = '\0';
-	_res.dnsrch[0] = NULL;
+	_res.dnsrch[0]	 = NULL;
 
 	if((cp = getenv("LOCALDOMAIN")) != NULL) {
 		strncpy(_res.defdname, cp, sizeof(_res.defdname) - 1);
@@ -122,15 +122,15 @@ int res_init(void) {
 		while(fgets(buf, sizeof(buf), fp) != NULL) {
 			cp = skipspace(buf);
 			if(*cp == ';' || *cp == '#' || *cp == '\n' ||
-			    *cp == '\0')
+			   *cp == '\0')
 				continue;
 			if(strncmp(cp, "domain", 6) == 0 &&
-			    isspace((unsigned char)cp[6])) {
+			   isspace((unsigned char)cp[6])) {
 				if(haveenv) continue;
 				cp = skipspace(cp + 6);
 				if(*cp == '\0' || *cp == '\n') continue;
 				strncpy(_res.defdname, cp,
-				    sizeof(_res.defdname) - 1);
+					sizeof(_res.defdname) - 1);
 				_res.defdname[sizeof(_res.defdname) - 1] = '\0';
 				if((cp = strpbrk(_res.defdname, " \t\n")) != NULL)
 					*cp = '\0';
@@ -138,40 +138,40 @@ int res_init(void) {
 				continue;
 			}
 			if(strncmp(cp, "search", 6) == 0 &&
-			    isspace((unsigned char)cp[6])) {
+			   isspace((unsigned char)cp[6])) {
 				if(haveenv) continue;
 				cp = skipspace(cp + 6);
 				if(*cp == '\0' || *cp == '\n') continue;
 				strncpy(_res.defdname, cp,
-				    sizeof(_res.defdname) - 1);
+					sizeof(_res.defdname) - 1);
 				_res.defdname[sizeof(_res.defdname) - 1] = '\0';
 				if((cp = strchr(_res.defdname, '\n')) != NULL)
 					*cp = '\0';
-				cp = _res.defdname;
-				pp = _res.dnsrch;
+				cp    = _res.defdname;
+				pp    = _res.dnsrch;
 				*pp++ = cp;
 				for(n = 0; *cp && pp < _res.dnsrch + MAXDNSRCH; cp++) {
 					if(*cp == ' ' || *cp == '\t') {
 						*cp = 0;
-						n = 1;
+						n   = 1;
 					} else if(n) {
 						*pp++ = cp;
-						n = 0;
+						n     = 0;
 					}
 				}
 				while(*cp != '\0' && *cp != ' ' && *cp != '\t')
 					cp++;
-				*cp = '\0';
-				*pp = NULL;
+				*cp	   = '\0';
+				*pp	   = NULL;
 				havesearch = 1;
 				continue;
 			}
 			if(strncmp(cp, "nameserver", 10) == 0 &&
-			    isspace((unsigned char)cp[10]) && nserv < MAXNS) {
+			   isspace((unsigned char)cp[10]) && nserv < MAXNS) {
 				struct in_addr a;
-				char* end;
+				char*	       end;
 
-				cp = skipspace(cp + 10);
+				cp  = skipspace(cp + 10);
 				end = strpbrk(cp, " \t\n#;");
 				if(end != NULL) *end = '\0';
 				if(*cp != '\0' && inet_aton(cp, &a)) {
@@ -183,13 +183,13 @@ int res_init(void) {
 					    htons(NAMESERVER_PORT);
 					_res.nsaddr_list[nserv].sin_addr = a;
 					memset(_res.nsaddr_list[nserv].sin_zero,
-					    0, sizeof(_res.nsaddr_list[nserv].sin_zero));
+					       0, sizeof(_res.nsaddr_list[nserv].sin_zero));
 					nserv++;
 				}
 				continue;
 			}
 			if(strncmp(cp, "options", 7) == 0 &&
-			    isspace((unsigned char)cp[7])) {
+			   isspace((unsigned char)cp[7])) {
 				parse_options(skipspace(cp + 7));
 				continue;
 			}
@@ -199,7 +199,7 @@ int res_init(void) {
 	}
 	if(_res.defdname[0] == 0) {
 		if(gethostname(buf, sizeof(_res.defdname)) == 0 &&
-		    (cp = strchr(buf, '.')) != NULL)
+		   (cp = strchr(buf, '.')) != NULL)
 			strcpy(_res.defdname, cp + 1);
 	}
 
@@ -211,8 +211,9 @@ int res_init(void) {
 				if(*cp == '.') n++;
 			cp = _res.defdname;
 			for(; n >= LOCALDOMAINPARTS &&
-			    pp < _res.dnsrch + MAXDFLSRCH; n--) {
-				cp = strchr(cp, '.');
+			      pp < _res.dnsrch + MAXDFLSRCH;
+			    n--) {
+				cp    = strchr(cp, '.');
 				*pp++ = ++cp;
 			}
 		}

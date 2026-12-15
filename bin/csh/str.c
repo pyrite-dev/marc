@@ -35,11 +35,7 @@
  */
 
 #include <sys/types.h>
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 #include <vis.h>
 
 #include "csh.h"
