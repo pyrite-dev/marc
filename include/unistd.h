@@ -56,6 +56,7 @@ int   ttyname_r(int fd, char* buf, size_t size);
 char* getlogin(void);
 int   getlogin_r(char* buf, size_t size);
 int   unlink(const char* path);
+int   link(const char* oldpath, const char* newpath);
 int   rmdir(const char* path);
 int   rename(const char* oldpath, const char* newpath);
 int   ftruncate(int fd, off_t length);

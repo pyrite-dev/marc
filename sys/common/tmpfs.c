@@ -39,6 +39,7 @@ struct tmpfs_node {
 	struct tmpfs_node*  parent;
 	struct tmpfs_entry* entries;
 	struct tmpfs_chunk* chunks;
+	char*		    link;
 	off_t		    size;
 };
 
@@ -63,6 +64,9 @@ static int  tmpfs_truncate(struct vnode* vnode, off_t size);
 static int  tmpfs_getattr(struct vnode* vnode, struct stat* stat);
 static int  tmpfs_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
 static void tmpfs_release(struct vnode* vnode);
+static int  tmpfs_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
+static int  tmpfs_symlink(struct vnode* dir, const char* name, const char* target);
+static int  tmpfs_link(struct vnode* dir, const char* name, struct vnode* target);
 
 static const struct vnode_ops tmpfs_ops = {
     tmpfs_lookup,
@@ -78,7 +82,10 @@ static const struct vnode_ops tmpfs_ops = {
     tmpfs_truncate,
     tmpfs_getattr,
     tmpfs_setattr,
-    tmpfs_release};
+    tmpfs_release,
+    tmpfs_readlink,
+    tmpfs_symlink,
+    tmpfs_link};
 
 static char tmpfs_zero[TMPFS_CHUNK_SIZE];
 
@@ -162,6 +169,7 @@ static void tmpfs_node_destroy(struct tmpfs_node* node) {
 		free(entry);
 	}
 
+	free(node->link);
 	free(node);
 }
 
@@ -718,7 +726,7 @@ static int tmpfs_getattr(struct vnode* vnode, struct stat* stat) {
 	memset(stat, 0, sizeof(*stat));
 
 	stat->st_ino   = node->ino;
-	stat->st_mode  = (node->type == VNODE_DIR ? S_IFDIR : S_IFREG) | (node->mode & 07777);
+	stat->st_mode  = (node->type == VNODE_DIR ? S_IFDIR : (node->type == VNODE_LNK ? S_IFLNK : S_IFREG)) | (node->mode & 07777);
 	stat->st_nlink = node->nlink;
 	stat->st_size  = node->size;
 	stat->st_uid   = node->uid;
@@ -750,6 +758,116 @@ static int tmpfs_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid,
 	if(which & VNODE_SATTR_MTIME) node->mtime = mtime;
 	if(which & VNODE_SATTR_FLAGS) node->flags = flags;
 
+	node->ctime = tmpfs_now();
+
+	mutex_unlock(&data->lock);
+
+	return 0;
+}
+
+static int tmpfs_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len) {
+	struct tmpfs_data* data = vnode->mount->data;
+	struct tmpfs_node* node = vnode->vfs.ptr;
+	size_t		   n;
+
+	mutex_lock(&data->lock);
+
+	if(node->type != VNODE_LNK || node->link == NULL) {
+		mutex_unlock(&data->lock);
+		return EINVAL;
+	}
+
+	*len = strlen(node->link);
+	n    = *len < size ? *len : size;
+	memcpy(buf, node->link, n);
+
+	mutex_unlock(&data->lock);
+
+	return 0;
+}
+
+static int tmpfs_symlink(struct vnode* dir, const char* name, const char* target) {
+	struct tmpfs_data*  data     = dir->mount->data;
+	struct tmpfs_node*  dir_node = dir->vfs.ptr;
+	struct tmpfs_node*  node;
+	struct tmpfs_entry* entry;
+	int		    error = 0;
+
+	mutex_lock(&data->lock);
+
+	if(dir_node->type != VNODE_DIR) {
+		mutex_unlock(&data->lock);
+		return ENOTDIR;
+	}
+
+	if(tmpfs_find_entry(dir_node, name) != NULL) {
+		mutex_unlock(&data->lock);
+		return EEXIST;
+	}
+
+	node = tmpfs_node_alloc(data, VNODE_LNK, 0777);
+	if(node == NULL) {
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+
+	node->parent = dir_node;
+	node->size   = strlen(target);
+	node->link   = malloc(strlen(target) + 1);
+	if(node->link == NULL) {
+		free(node);
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+	strcpy(node->link, target);
+
+	entry = tmpfs_entry_alloc(name, node);
+	if(entry == NULL) {
+		free(node->link);
+		free(node);
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+
+	tmpfs_entry_link(dir_node, entry);
+
+	mutex_unlock(&data->lock);
+
+	return error;
+}
+
+static int tmpfs_link(struct vnode* dir, const char* name, struct vnode* target) {
+	struct tmpfs_data*  data     = dir->mount->data;
+	struct tmpfs_node*  dir_node = dir->vfs.ptr;
+	struct tmpfs_node*  node     = target->vfs.ptr;
+	struct tmpfs_entry* entry;
+
+	mutex_lock(&data->lock);
+
+	if(dir_node->type != VNODE_DIR) {
+		mutex_unlock(&data->lock);
+		return ENOTDIR;
+	}
+
+	if(node->type == VNODE_DIR) {
+		mutex_unlock(&data->lock);
+		return EPERM;
+	}
+
+	if(tmpfs_find_entry(dir_node, name) != NULL) {
+		mutex_unlock(&data->lock);
+		return EEXIST;
+	}
+
+	entry = tmpfs_entry_alloc(name, node);
+	if(entry == NULL) {
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+
+	tmpfs_entry_link(dir_node, entry);
+	node->nlink++;
+	node->refs++;
 	node->ctime = tmpfs_now();
 
 	mutex_unlock(&data->lock);

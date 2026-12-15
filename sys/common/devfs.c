@@ -27,6 +27,9 @@ static const struct vnode_ops devfs_ops = {
     NULL,
     NULL,
     devfs_getattr,
+    NULL,
+    NULL,
+    NULL,
     NULL};
 
 static int devfs_getattr(struct vnode* vnode, struct stat* stat) {

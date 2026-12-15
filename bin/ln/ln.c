@@ -37,30 +37,25 @@
 #include <string.h>
 #include <unistd.h>
 
-/* TODO: remove this */
-#define link NULL
+int dirflag; /* Undocumented directory flag. */
+int fflag;   /* Unlink existing files. */
+int sflag;   /* Symbolic, not hard, link. */
+	     /* System link call. */
+int (*linkf)(const char*, const char*);
 
-int	dirflag;			/* Undocumented directory flag. */
-int	fflag;				/* Unlink existing files. */
-int	sflag;				/* Symbolic, not hard, link. */
-					/* System link call. */
-int (*linkf) (const char *, const char *);
+int  linkit(char*, char*, int);
+void usage(void);
 
-int	linkit (char *, char *, int);
-void	usage (void);
-
-int 
-main (int argc, char *argv[])
-{
-	extern int optind;
+int main(int argc, char* argv[]) {
+	extern int  optind;
 	struct stat sb;
-	int ch, exitval;
-	char *sourcedir;
+	int	    ch, exitval;
+	char*	    sourcedir;
 
-	while ((ch = getopt(argc, argv, "Ffs")) != EOF)
-		switch (ch) {
+	while((ch = getopt(argc, argv, "Ffs")) != EOF)
+		switch(ch) {
 		case 'F':
-			dirflag = 1;	/* XXX: deliberately undocumented. */
+			dirflag = 1; /* XXX: deliberately undocumented. */
 			break;
 		case 'f':
 			fflag = 1;
@@ -81,45 +76,43 @@ main (int argc, char *argv[])
 	switch(argc) {
 	case 0:
 		usage();
-	case 1:				/* ln target */
+	case 1: /* ln target */
 		exit(linkit(argv[0], ".", 1));
-	case 2:				/* ln target source */
+	case 2: /* ln target source */
 		exit(linkit(argv[0], argv[1], 0));
 	}
-					/* ln target1 target2 directory */
+	/* ln target1 target2 directory */
 	sourcedir = argv[argc - 1];
-	if (stat(sourcedir, &sb))
+	if(stat(sourcedir, &sb))
 		err(1, "%s", sourcedir);
-	if (!S_ISDIR(sb.st_mode))
+	if(!S_ISDIR(sb.st_mode))
 		usage();
-	for (exitval = 0; *argv != sourcedir; ++argv)
+	for(exitval = 0; *argv != sourcedir; ++argv)
 		exitval |= linkit(*argv, sourcedir, 1);
 	exit(exitval);
 }
 
-int 
-linkit (char *target, char *source, int isdir)
-{
+int linkit(char* target, char* source, int isdir) {
 	struct stat sb;
-	int exists;
-	char *p, path[MAXPATHLEN];
+	int	    exists;
+	char *	    p, path[MAXPATHLEN];
 
-	if (!sflag) {
+	if(!sflag) {
 		/* If target doesn't exist, quit now. */
-		if (stat(target, &sb)) {
+		if(stat(target, &sb)) {
 			warn("%s", target);
 			return (1);
 		}
 		/* Only symbolic links to directories, unless -F option used. */
-		if (!dirflag && (sb.st_mode & S_IFMT) == S_IFDIR) {
+		if(!dirflag && (sb.st_mode & S_IFMT) == S_IFDIR) {
 			warnx("%s: is a directory", target);
 			return (1);
 		}
 	}
 
 	/* If the source is a directory, append the target's name. */
-	if (isdir || (exists = !stat(source, &sb)) && S_ISDIR(sb.st_mode)) {
-		if ((p = strrchr(target, '/')) == NULL)
+	if(isdir || (exists = !stat(source, &sb)) && S_ISDIR(sb.st_mode)) {
+		if((p = strrchr(target, '/')) == NULL)
 			p = target;
 		else
 			++p;
@@ -133,17 +126,15 @@ linkit (char *target, char *source, int isdir)
 	 * If the file exists, and -f was specified, unlink it.
 	 * Attempt the link.
 	 */
-	if (fflag && exists && unlink(source) || (*linkf)(target, source)) {
+	if(fflag && exists && unlink(source) || (*linkf)(target, source)) {
 		warn("%s", source);
 		return (1);
 	}
 	return (0);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-	    "usage:\tln [-fs] file1 file2\n\tln [-fs] file ... directory\n");
+		      "usage:\tln [-fs] file1 file2\n\tln [-fs] file ... directory\n");
 	exit(1);
 }
