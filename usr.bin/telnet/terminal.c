@@ -37,6 +37,8 @@ static char sccsid[] = "@(#)terminal.c	8.2 (Berkeley) 2/16/95";
 
 #include <arpa/telnet.h>
 #include <sys/types.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "ring.h"
 
@@ -48,7 +50,6 @@ unsigned char	ttyobuf[2*BUFSIZ], ttyibuf[BUFSIZ];
 
 int termdata;			/* Debugging flag */
 
-#ifdef	USE_TERMIO
 # ifndef VDISCARD
 cc_t termFlushChar;
 # endif
@@ -79,17 +80,13 @@ cc_t termForw2Char;
 # ifndef VSTATUS
 cc_t termAytChar;
 # endif
-#else
-cc_t termForw2Char;
-cc_t termAytChar;
-#endif
 
 /*
  * initialize the terminal data structures.
  */
 
     void
-init_terminal()
+init_terminal(void)
 {
     if (ring_init(&ttyoring, ttyobuf, sizeof ttyobuf) != 1) {
 	exit(1);
@@ -113,10 +110,9 @@ init_terminal()
 
 
     int
-ttyflush(drop)
-    int drop;
+ttyflush(int drop)
 {
-    register int n, n0, n1;
+    int n, n0, n1;
 
     n0 = ring_full_count(&ttyoring);
     if ((n1 = n = ring_full_consecutive(&ttyoring)) > 0) {
@@ -163,13 +159,10 @@ ttyflush(drop)
 
 
     int
-getconnmode()
+getconnmode(void)
 {
     extern int linemode;
     int mode = 0;
-#ifdef	KLUDGELINEMODE
-    extern int kludgelinemode;
-#endif
 
     if (In3270)
 	return(MODE_FLOW);
@@ -186,55 +179,26 @@ getconnmode()
     if (his_want_state_is_will(TELOPT_BINARY))
 	mode |= MODE_OUTBIN;
 
-#ifdef	KLUDGELINEMODE
-    if (kludgelinemode) {
-	if (my_want_state_is_dont(TELOPT_SGA)) {
-	    mode |= (MODE_TRAPSIG|MODE_EDIT);
-	    if (dontlecho && (clocks.echotoggle > clocks.modenegotiated)) {
-		mode &= ~MODE_ECHO;
-	    }
-	}
-	return(mode);
-    }
-#endif
     if (my_want_state_is_will(TELOPT_LINEMODE))
 	mode |= linemode;
     return(mode);
 }
 
     void
-setconnmode(force)
-    int force;
+setconnmode(int force)
 {
-#ifdef	ENCRYPTION
-    static int enc_passwd = 0;
-#endif	/* ENCRYPTION */
-    register int newmode;
+    int newmode;
 
     newmode = getconnmode()|(force?MODE_FORCE:0);
 
     TerminalNewMode(newmode);
 
-#ifdef  ENCRYPTION
-    if ((newmode & (MODE_ECHO|MODE_EDIT)) == MODE_EDIT) {
-	if (my_want_state_is_will(TELOPT_ENCRYPT)
-				&& (enc_passwd == 0) && !encrypt_output) {
-	    encrypt_request_start(0, 0);
-	    enc_passwd = 1;
-	}
-    } else {
-	if (enc_passwd) {
-	    encrypt_request_end();
-	    enc_passwd = 0;
-	}
-    }
-#endif	/* ENCRYPTION */
 
 }
 
 
     void
-setcommandmode()
+setcommandmode(void)
 {
     TerminalNewMode(-1);
 }

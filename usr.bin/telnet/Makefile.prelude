@@ -1,0 +1,5 @@
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libtelnet.so
+else
+LIBS += $(ROOT)/lib/libtelnet.a
+endif
