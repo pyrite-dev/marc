@@ -38,15 +38,16 @@
 #include <netdb.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <strings.h>
 #include "pathnames.h"
 
 void err(const char*, ...);
 
 int main(int argc, char* argv[]) {
-	register FILE*	   fp;
-	register int	   ch;
-	register char*	   lp;
+	FILE*		   fp;
+	int		   ch;
+	char*		   lp;
 	struct hostent*	   hp;
 	struct sockaddr_in sin;
 	int		   p[2], logging, secure, sval;
@@ -77,8 +78,9 @@ int main(int argc, char* argv[]) {
 		sval = sizeof(sin);
 		if(getpeername(0, (struct sockaddr*)&sin, &sval) < 0)
 			err("getpeername: %s", strerror(errno));
-		if(hp = gethostbyaddr((char*)&sin.sin_addr.s_addr,
-				      sizeof(sin.sin_addr.s_addr), AF_INET))
+		hp = gethostbyaddr((char*)&sin.sin_addr.s_addr,
+				   sizeof(sin.sin_addr.s_addr), AF_INET);
+		if(hp != NULL)
 			lp = hp->h_name;
 		else
 			lp = inet_ntoa(sin.sin_addr);
@@ -91,7 +93,7 @@ int main(int argc, char* argv[]) {
 	comp = &av[1];
 	for(lp = line, ap = &av[2];;) {
 		*ap = strtok(lp, " \t\r\n");
-		if(!*ap) {
+		if(*ap == NULL) {
 			if(secure && ap == &av[2]) {
 				puts("must provide username\r\n");
 				exit(1);
@@ -112,7 +114,8 @@ int main(int argc, char* argv[]) {
 		lp = NULL;
 	}
 
-	if(lp = strrchr(prog, '/'))
+	lp = strrchr(prog, '/');
+	if(lp != NULL)
 		*comp = ++lp;
 	else
 		*comp = prog;
