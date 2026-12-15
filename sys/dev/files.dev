@@ -32,6 +32,7 @@ file dev/vga.c		vga
 file dev/vbe.c		vbe
 file dev/cmos.c		cmos
 file dev/fbcons.c	fbcons
+file dev/ne.c		ne
 
 # TODO: add or condition
 !ifdrv vga
