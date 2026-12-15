@@ -25,3 +25,11 @@ void _intr_set(unsigned int vector, intr_raw_handler_t handler) {
 
 	((volatile unsigned int*)0)[vector] = (unsigned int)handler;
 }
+
+void _intr_enable(unsigned int vector) {
+	(void)vector;
+}
+
+void _intr_disable(unsigned int vector) {
+	(void)vector;
+}

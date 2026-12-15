@@ -114,8 +114,26 @@ static void i386_pic_init(void) {
 	outb(0xa1, 0x02);
 	outb(0x21, 0x01);
 	outb(0xa1, 0x01);
-	outb(0x21, 0x00);
-	outb(0xa1, 0x00);
+	outb(0x21, 0xfb);
+	outb(0xa1, 0xff);
+}
+
+static void i386_pic_mask(unsigned int irq, int mask) {
+	unsigned short port = irq < 8 ? 0x21 : 0xa1;
+	unsigned char  bit  = 1 << (irq & 7);
+	unsigned char  v    = inb(port);
+
+	outb(port, mask ? v | bit : v & ~bit);
+}
+
+void _intr_enable(unsigned int vector) {
+	if(vector >= PIC_IRQ_BASE && vector < PIC_IRQ_BASE + 16)
+		i386_pic_mask(vector - PIC_IRQ_BASE, 0);
+}
+
+void _intr_disable(unsigned int vector) {
+	if(vector >= PIC_IRQ_BASE && vector < PIC_IRQ_BASE + 16)
+		i386_pic_mask(vector - PIC_IRQ_BASE, 1);
 }
 
 void _intr_init(void) {
@@ -174,6 +192,7 @@ void _intr_set(unsigned int vector, intr_raw_handler_t handler) {
 	if(vector >= IDT_VECTORS) return;
 
 	i386_set_gate(vector, (void (*)(void))handler, GATE_INTR_32);
+	_intr_enable(vector);
 }
 
 void i386_vm86_iomap(int allow) {

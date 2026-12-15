@@ -26,6 +26,8 @@ intr_flags_t _intr_save(void);
 intr_flags_t _intr_restore(intr_flags_t flags);
 int	     _intr_vector(unsigned int irq);
 void	     _intr_set(unsigned int irq, intr_raw_handler_t handler);
+void	     _intr_enable(unsigned int vector);
+void	     _intr_disable(unsigned int vector);
 #endif
 
 __END_EXTERN_C__
