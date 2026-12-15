@@ -171,8 +171,6 @@ static int vbe_write(struct device* fb, unsigned int offset, const unsigned char
 }
 
 static int vbe_set_palette(struct device* fb, int index, int r, int g, int b) {
-	(void)fb;
-
 	outb(0x3c8, (unsigned char)index);
 	outb(0x3c9, (unsigned char)(r >> 2));
 	outb(0x3c9, (unsigned char)(g >> 2));

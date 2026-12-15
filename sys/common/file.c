@@ -1309,8 +1309,8 @@ int sys_accept(int fd, struct sockaddr* addr, int* len) {
 
 		if(newso->ops->sockname(newso, (struct sockaddr*)buf, &fulllen, 1) == 0) {
 			n = userlen < fulllen ? userlen : fulllen;
-			(void)copyout(addr, buf, (size_t)n);
-			(void)copyout(len, &fulllen, sizeof(fulllen));
+			copyout(addr, buf, (size_t)n);
+			copyout(len, &fulllen, sizeof(fulllen));
 		}
 	}
 
