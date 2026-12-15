@@ -25,6 +25,17 @@ int sigaddset(sigset_t* set, int sig);
 int sigdelset(sigset_t* set, int sig);
 int sigismember(const sigset_t* set, int sig);
 
+struct sigvec {
+	sig_t sv_handler;
+	int   sv_mask;
+	int   sv_flags;
+};
+
+#define SV_ONSTACK   0x0001
+#define SV_INTERRUPT 0x0002
+#define SV_RESETHAND 0x0004
+
+int sigvec(int sig, struct sigvec* vec, struct sigvec* ovec);
 int sigblock(int mask);
 int siginterrupt(int sig, int flag);
 int sigpause(int mask);
