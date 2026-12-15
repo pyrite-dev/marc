@@ -107,11 +107,7 @@
 
 #include "math.h"
 
-#ifdef __STDC__
 static const double
-#else
-static double
-#endif
     tiny = 1e-300,
     half = 5.00000000000000000000e-01, /* 0x3FE00000, 0x00000000 */
     one	 = 1.00000000000000000000e+00, /* 0x3FF00000, 0x00000000 */
@@ -186,13 +182,7 @@ static double
     sb6 = 4.74528541206955367215e+02,  /* 0x407DA874, 0xE79FE763 */
     sb7 = -2.24409524465858183362e+01; /* 0xC03670E2, 0x42712D62 */
 
-#ifdef __STDC__
-double erf(double x)
-#else
-double erf(x)
-double x;
-#endif
-{
+double erf(double x) {
 	int    hx, ix, i;
 	double R, S, P, Q, s, y, z, r;
 	hx = __HI(x);
@@ -244,13 +234,7 @@ double x;
 		return r / x - one;
 }
 
-#ifdef __STDC__
-double erfc(double x)
-#else
-double erfc(x)
-double x;
-#endif
-{
+double erfc(double x) {
 	int    hx, ix;
 	double R, S, P, Q, s, y, z, r;
 	hx = __HI(x);

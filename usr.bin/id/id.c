@@ -280,26 +280,11 @@ who(char* u) {
 	/* NOTREACHED */
 }
 
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
-void
-#if __STDC__
-err(const char* fmt, ...)
-#else
-    err(fmt, va_alist) char* fmt;
-va_dcl
-#endif
-{
+void err(const char* fmt, ...) {
 	va_list ap;
-#if __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)fprintf(stderr, "id: ");
 	(void)vfprintf(stderr, fmt, ap);
 	va_end(ap);

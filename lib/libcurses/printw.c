@@ -27,20 +27,11 @@
  * SUCH DAMAGE.
  */
 
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 #include "curses.h"
 
-/*
- * printw and friends.
- *
- * These routines make nonportable assumptions about varargs if __STDC__
- * is not in effect.
- */
+/* printw and friends. */
 
 static int __winwrite(void*, const char*, int);
 
@@ -48,23 +39,11 @@ static int __winwrite(void*, const char*, int);
  * printw --
  *	Printf on the standard screen.
  */
-int
-#ifdef __STDC__
-printw(const char* fmt, ...)
-#else
-      printw(fmt, va_alist)
-char* fmt;
-va_dcl
-#endif
-{
+int printw(const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwprintw(stdscr, fmt, ap);
 	va_end(ap);
 	return (ret);
@@ -74,24 +53,11 @@ va_dcl
  * wprintw --
  *	Printf on the given window.
  */
-int
-#ifdef __STDC__
-wprintw(WINDOW* win, const char* fmt, ...)
-#else
-	wprintw(win, fmt, va_alist)
-WINDOW* win;
-char*	fmt;
-va_dcl
-#endif
-{
+int wprintw(WINDOW* win, const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	ret = vwprintw(win, fmt, ap);
 	va_end(ap);
 	return (ret);
@@ -102,24 +68,11 @@ va_dcl
  *	Implement the mvprintw commands.  Due to the variable number of
  *	arguments, they cannot be macros.  Sigh....
  */
-int
-#ifdef __STDC__
-mvprintw(int y, int x, const char* fmt, ...)
-#else
-      mvprintw(y, x, fmt, va_alist)
-int   y, x;
-char* fmt;
-va_dcl
-#endif
-{
+int mvprintw(int y, int x, const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	if(move(y, x) != OK)
 		return (ERR);
 	ret = vwprintw(stdscr, fmt, ap);
@@ -127,26 +80,12 @@ va_dcl
 	return (ret);
 }
 
-int
-#ifdef __STDC__
-mvwprintw(WINDOW* win, int y, int x,
-	  const char* fmt, ...)
-#else
-	mvwprintw(win, y, x, fmt, va_alist)
-WINDOW* win;
-int	y, x;
-char*	fmt;
-va_dcl
-#endif
-{
+int mvwprintw(WINDOW* win, int y, int x,
+	      const char* fmt, ...) {
 	va_list ap;
 	int	ret;
 
-#ifdef __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	if(wmove(win, y, x) != OK)
 		return (ERR);
 

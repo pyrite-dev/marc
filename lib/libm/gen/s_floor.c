@@ -22,19 +22,9 @@
 
 #include "math.h"
 
-#ifdef __STDC__
 static const double huge = 1.0e300;
-#else
-static double huge = 1.0e300;
-#endif
 
-#ifdef __STDC__
-double floor(double x)
-#else
-double floor(x)
-double x;
-#endif
-{
+double floor(double x) {
 	int	 i0, i1, j0;
 	unsigned i, j;
 	i0 = __HI(x);

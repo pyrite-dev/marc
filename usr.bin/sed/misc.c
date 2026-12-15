@@ -82,29 +82,13 @@ char* strregerror(int errcode, regex_t* preg) {
 	return (oe);
 }
 
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 /*
  * Error reporting function
  */
-void
-#if __STDC__
-err(int severity, const char* fmt, ...)
-#else
-      err(severity, fmt, va_alist) int severity;
-char* fmt;
-va_dcl
-#endif
-{
+void err(int severity, const char* fmt, ...) {
 	va_list ap;
-#if __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)fprintf(stderr, "sed: ");
 	switch(severity) {
 	case WARNING:

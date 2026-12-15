@@ -30,60 +30,44 @@
  * SUCH DAMAGE.
  */
 
-#if defined(LIBC_SCCS) && !defined(lint)
-static char sccsid[] = "@(#)none.c	8.1 (Berkeley) 6/4/93";
-#endif /* LIBC_SCCS and not lint */
-
 #include <stddef.h>
 #include <stdio.h>
 #include <rune.h>
 #include <errno.h>
 #include <stdlib.h>
 
-rune_t	_none_sgetrune __P((const char *, size_t, char const **));
-int	_none_sputrune __P((rune_t, char *, size_t, char **));
+rune_t _none_sgetrune(const char*, size_t, char const**);
+int    _none_sputrune(rune_t, char*, size_t, char**);
 
-int
-_none_init(rl)
-	_RuneLocale *rl;
-{
-	rl->sgetrune = _none_sgetrune;
-	rl->sputrune = _none_sputrune;
+int _none_init(_RuneLocale* rl) {
+	rl->sgetrune	   = _none_sgetrune;
+	rl->sputrune	   = _none_sputrune;
 	_CurrentRuneLocale = rl;
-	__mb_cur_max = 1;
-	return(0);
+	__mb_cur_max	   = 1;
+	return (0);
 }
 
 rune_t
-_none_sgetrune(string, n, result)
-	const char *string;
-	size_t n;
-	char const **result;
-{
+_none_sgetrune(const char* string, size_t n, char const** result) {
 	int c;
 
-	if (n < 1) {
-		if (result)
+	if(n < 1) {
+		if(result)
 			*result = string;
-		return(_INVALID_RUNE);
+		return (_INVALID_RUNE);
 	}
-	if (result)
+	if(result)
 		*result = string + 1;
-	return(*string & 0xff);
+	return (*string & 0xff);
 }
 
-int
-_none_sputrune(c, string, n, result)
-	rune_t c;
-	char *string, **result;
-	size_t n;
-{
-	if (n >= 1) {
-		if (string)
+int _none_sputrune(rune_t c, char* string, size_t n, char** result) {
+	if(n >= 1) {
+		if(string)
 			*string = c;
-		if (result)
+		if(result)
 			*result = string + 1;
-	} else if (result)
-		*result = (char *)0;
-	return(1);
+	} else if(result)
+		*result = (char*)0;
+	return (1);
 }

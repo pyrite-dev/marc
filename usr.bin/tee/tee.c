@@ -114,27 +114,11 @@ void add(int fd, char* name) {
 	head	= p;
 }
 
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
-void
-#if __STDC__
-err(int doexit, const char* fmt, ...)
-#else
-      err(doexit, fmt, va_alist) int doexit;
-char* fmt;
-va_dcl
-#endif
-{
+void err(int doexit, const char* fmt, ...) {
 	va_list ap;
-#if __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)fprintf(stderr, "tee: ");
 	(void)vfprintf(stderr, fmt, ap);
 	va_end(ap);

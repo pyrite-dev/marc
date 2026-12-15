@@ -16,18 +16,18 @@
 
 #include "dns.h"
 
-#define DNS_PORT	 53
-#define DNS_MAX_SERVERS	 3
-#define DNS_MAX_SEARCH	 4
-#define DNS_MAX_QUERY	 512
-#define DNS_MAX_PACKET	 1024
-#define DNS_TIMEOUT_MS	 5000
-#define DNS_RETRIES	 2
+#define DNS_PORT	53
+#define DNS_MAX_SERVERS 3
+#define DNS_MAX_SEARCH	4
+#define DNS_MAX_QUERY	512
+#define DNS_MAX_PACKET	1024
+#define DNS_TIMEOUT_MS	5000
+#define DNS_RETRIES	2
 
-#define DNS_TYPE_A	 1
-#define DNS_TYPE_CNAME	 5
-#define DNS_TYPE_PTR	 12
-#define DNS_CLASS_IN	 1
+#define DNS_TYPE_A     1
+#define DNS_TYPE_CNAME 5
+#define DNS_TYPE_PTR   12
+#define DNS_CLASS_IN   1
 
 struct dns_config {
 	int	       ns_count;
@@ -130,7 +130,7 @@ static void dns_load_config(struct dns_config* cfg) {
 
 static int dns_encode_name(const char* name, unsigned char* out, size_t outlen, size_t* used) {
 	size_t len;
-	size_t in = 0;
+	size_t in     = 0;
 	size_t outpos = 0;
 
 	len = strlen(name);
@@ -239,10 +239,10 @@ static int dns_skip_name(const unsigned char* msg, size_t len, size_t off, size_
 
 static int dns_read_name(const unsigned char* msg, size_t len, size_t off, char* out, size_t outlen,
 			 size_t* next) {
-	size_t outpos = 0;
+	size_t outpos	  = 0;
 	size_t return_off = 0;
-	int    jumped = 0;
-	int    jumps = 0;
+	int    jumped	  = 0;
+	int    jumps	  = 0;
 
 	if(outlen == 0) return -1;
 

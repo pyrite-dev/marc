@@ -30,14 +30,14 @@
  *	$Id: resolv.h,v 4.9.1.2 1993/05/17 09:59:01 vixie Exp $
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
- * 
+ *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
  * copyright notice and this permission notice appear in all copies, and that
  * the name of Digital Equipment Corporation not be used in advertising or
  * publicity pertaining to distribution of the document or software without
  * specific, written prior permission.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS" AND DIGITAL EQUIPMENT CORP. DISCLAIMS ALL
  * WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES
  * OF MERCHANTABILITY AND FITNESS.   IN NO EVENT SHALL DIGITAL EQUIPMENT
@@ -59,70 +59,70 @@
 #include <arpa/nameser.h>
 
 #ifndef _PATH_RESCONF
-#define _PATH_RESCONF	"/etc/resolv.conf"
+#define _PATH_RESCONF "/etc/resolv.conf"
 #endif
 
-#define MAXNS		3
-#define MAXDFLSRCH	3
-#define MAXDNSRCH	6
+#define MAXNS		 3
+#define MAXDFLSRCH	 3
+#define MAXDNSRCH	 6
 #define LOCALDOMAINPARTS 2
 
-#define RES_TIMEOUT	5
+#define RES_TIMEOUT 5
 
 struct __res_state {
-	int retrans;
-	int retry;
-	long options;
-	int nscount;
+	int		   retrans;
+	int		   retry;
+	long		   options;
+	int		   nscount;
 	struct sockaddr_in nsaddr_list[MAXNS];
 #define nsaddr nsaddr_list[0]
 	u_short id;
-	char* dnsrch[MAXDNSRCH + 1];
-	char defdname[MAXDNAME];
+	char*	dnsrch[MAXDNSRCH + 1];
+	char	defdname[MAXDNAME];
 };
 
-#define RES_INIT	0x0001
-#define RES_DEBUG	0x0002
-#define RES_AAONLY	0x0004
-#define RES_USEVC	0x0008
-#define RES_PRIMARY	0x0010
-#define RES_IGNTC	0x0020
-#define RES_RECURSE	0x0040
-#define RES_DEFNAMES	0x0080
-#define RES_STAYOPEN	0x0100
-#define RES_DNSRCH	0x0200
+#define RES_INIT     0x0001
+#define RES_DEBUG    0x0002
+#define RES_AAONLY   0x0004
+#define RES_USEVC    0x0008
+#define RES_PRIMARY  0x0010
+#define RES_IGNTC    0x0020
+#define RES_RECURSE  0x0040
+#define RES_DEFNAMES 0x0080
+#define RES_STAYOPEN 0x0100
+#define RES_DNSRCH   0x0200
 
-#define RES_DEFAULT	(RES_RECURSE | RES_DEFNAMES | RES_DNSRCH)
+#define RES_DEFAULT (RES_RECURSE | RES_DEFNAMES | RES_DNSRCH)
 
 extern struct __res_state _res;
 
-#define dn_skipname	__dn_skipname
-#define hostalias	__hostalias
-#define putlong		__putlong
-#define putshort	__putshort
+#define dn_skipname __dn_skipname
+#define hostalias   __hostalias
+#define putlong	    __putlong
+#define putshort    __putshort
 
 __BEGIN_EXTERN_C__
 
-int __dn_skipname(const u_char* comp_dn, const u_char* eom);
+int   __dn_skipname(const u_char* comp_dn, const u_char* eom);
 char* __hostalias(const char* name);
-void __putlong(u_int32_t l, u_char* msgp);
-void __putshort(u_short s, u_char* msgp);
+void  __putlong(u_int32_t l, u_char* msgp);
+void  __putshort(u_short s, u_char* msgp);
 
 int dn_comp(const u_char* exp_dn, u_char* comp_dn, int length,
-    u_char** dnptrs, u_char** lastdnptr);
+	    u_char** dnptrs, u_char** lastdnptr);
 int dn_expand(const u_char* msg, const u_char* eomorig,
-    const u_char* comp_dn, u_char* exp_dn, int length);
+	      const u_char* comp_dn, u_char* exp_dn, int length);
 int res_init(void);
 int res_mkquery(int op, const char* dname, int class, int type,
-    const char* data, int datalen, const char* newrr_in,
-    char* buf, int buflen);
+		const char* data, int datalen, const char* newrr_in,
+		char* buf, int buflen);
 int res_send(const char* buf, int buflen, char* answer, int anslen);
 int res_query(const char* name, int class, int type,
-    u_char* answer, int anslen);
+	      u_char* answer, int anslen);
 int res_search(const char* name, int class, int type,
-    u_char* answer, int anslen);
+	       u_char* answer, int anslen);
 int res_querydomain(const char* name, const char* domain, int class,
-    int type, u_char* answer, int anslen);
+		    int type, u_char* answer, int anslen);
 
 __END_EXTERN_C__
 

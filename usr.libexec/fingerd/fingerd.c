@@ -146,26 +146,11 @@ int main(int argc, char* argv[]) {
 	exit(0);
 }
 
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
-void
-#if __STDC__
-err(const char* fmt, ...)
-#else
-    err(fmt, va_alist) char* fmt;
-va_dcl
-#endif
-{
+void err(const char* fmt, ...) {
 	va_list ap;
-#if __STDC__
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)vsyslog(LOG_ERR, fmt, ap);
 	va_end(ap);
 	exit(1);
