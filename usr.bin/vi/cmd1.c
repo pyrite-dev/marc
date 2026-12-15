@@ -16,11 +16,7 @@
 #include "vi.h"
 #include "regexp.h"
 #ifdef INTERNAL_TAGS
-#ifdef __STDC__
 #include "string.h"
-#else
-extern char* strrchr();
-#endif
 #endif
 
 #ifndef NO_TAGSTACK

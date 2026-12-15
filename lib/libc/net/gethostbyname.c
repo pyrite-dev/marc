@@ -170,8 +170,8 @@ struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type) {
 			host_reset();
 			strncpy(h_name, namebuf, sizeof(h_name) - 1);
 			h_name[sizeof(h_name) - 1] = '\0';
-			h_addrs[0]	 = in;
-			h_addr_list[0]	 = (char*)&h_addrs[0];
+			h_addrs[0]		   = in;
+			h_addr_list[0]		   = (char*)&h_addrs[0];
 			return &host;
 		}
 	}
@@ -180,8 +180,8 @@ struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type) {
 	host_reset();
 	strncpy(h_name, inet_ntoa(in), sizeof(h_name) - 1);
 	h_name[sizeof(h_name) - 1] = '\0';
-	h_addrs[0]     = in;
-	h_addr_list[0] = (char*)&h_addrs[0];
+	h_addrs[0]		   = in;
+	h_addr_list[0]		   = (char*)&h_addrs[0];
 	return &host;
 }
 

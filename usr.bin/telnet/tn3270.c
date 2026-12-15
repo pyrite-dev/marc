@@ -68,7 +68,7 @@ static int
 
 #endif /* defined(TN3270) */
 
-void init_3270() {
+void init_3270(void) {
 #if defined(TN3270)
 #if defined(unix)
 	HaveInput  = 0;
@@ -157,7 +157,7 @@ void
 }
 #endif /* defined(unix) */
 
-void outputPurge() {
+void outputPurge(void) {
 	(void)ttyflush(1);
 }
 
@@ -214,7 +214,7 @@ register int   count;  /* how much to send */
  * Push3270 - Try to send data along the 3270 output (to screen) direction.
  */
 
-int Push3270() {
+int Push3270(void) {
 	int save = ring_full_count(&netiring);
 
 	if(save) {
@@ -237,7 +237,7 @@ int Push3270() {
  *		before quitting.
  */
 
-void Finish3270() {
+void Finish3270(void) {
 	while(Push3270() || !DoTerminalOutput()) {
 #if defined(unix)
 		HaveInput = 0;
@@ -281,7 +281,7 @@ void
 }
 #endif /* ((!defined(NOT43)) || defined(PUTCHAR)) */
 
-void SetIn3270() {
+void SetIn3270(void) {
 	if(Sent3270TerminalType && my_want_state_is_will(TELOPT_BINARY) && my_want_state_is_do(TELOPT_BINARY) && !donebinarytoggle) {
 		if(!In3270) {
 			In3270 = 1;
@@ -308,7 +308,7 @@ void SetIn3270() {
  *	Return '0' if no more responses to send; '1' if a response sent.
  */
 
-int tn3270_ttype() {
+int tn3270_ttype(void) {
 	/*
 	 * Try to send a 3270 type terminal name.  Decide which one based
 	 * on the format of our screen, and (in the future) color
@@ -351,10 +351,7 @@ int tn3270_ttype() {
 }
 
 #if defined(unix)
-int   settranscom(argc, argv)
-int   argc;
-char* argv[];
-{
+int settranscom(int argc, char* argv[]) {
 	int i;
 
 	if(argc == 1 && transcom) {
