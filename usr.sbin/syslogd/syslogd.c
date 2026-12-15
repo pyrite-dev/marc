@@ -416,31 +416,42 @@ void printline(char* hname, char* msg) {
  * Take a raw input line from /dev/klog, split and format similar to syslog().
  */
 void printsys(char* msg) {
-	int   c, pri, flags;
+	static char partial[MAXLINE + 1];
+	static int  partiallen;
+	int	    c, pri, flags;
 	char *lp, *p, *q, line[MAXLINE + 1];
 
-	(void)strcpy(line, "kernel: ");
-	lp = line + strlen(line);
-	for(p = msg; *p != '\0';) {
+	for(p = msg; *p != '\0'; p++) {
+		c = *p;
+		if(c == '\r')
+			continue;
+		if(c != '\n') {
+			if(partiallen < MAXLINE)
+				partial[partiallen++] = c;
+			continue;
+		}
+		partial[partiallen] = '\0';
+		partiallen	   = 0;
+
 		flags = SYNC_FILE | ADDDATE; /* fsync file after write */
 		pri   = DEFSPRI;
-		if(*p == '<') {
+		q     = partial;
+		if(*q == '<') {
 			pri = 0;
-			while(isdigit(*++p))
-				pri = 10 * pri + (*p - '0');
-			if(*p == '>')
-				++p;
+			while(isdigit(*++q))
+				pri = 10 * pri + (*q - '0');
+			if(*q == '>')
+				++q;
 		} else {
 			/* kernel printf's come out on console */
 			flags |= IGN_CONS;
 		}
 		if(pri & ~(LOG_FACMASK | LOG_PRIMASK))
 			pri = DEFSPRI;
-		q = lp;
-		while(*p != '\0' && (c = *p++) != '\n' &&
-		      q < &line[MAXLINE])
-			*q++ = c;
-		*q = '\0';
+		(void)strcpy(line, "kernel: ");
+		lp = line + strlen(line);
+		(void)strncpy(lp, q, MAXLINE - (lp - line));
+		line[MAXLINE] = '\0';
 		logmsg(pri, line, LocalHostName, flags);
 	}
 }
