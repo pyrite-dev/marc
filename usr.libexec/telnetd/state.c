@@ -77,7 +77,7 @@ unsigned char* subsave;
 #define TS_DO	7 /* do " */
 #define TS_DONT 8 /* dont " */
 
-void telrcv() {
+void telrcv(void) {
 	int	   c;
 	static int state = TS_DATA;
 #if defined(CRAY2) && defined(UNICOS5)
@@ -427,10 +427,7 @@ void telrcv() {
  * is complete.
  *
  */
-void
-    send_do(option, init) int option,
-    init;
-{
+void send_do(int option, int init) {
 	if(init) {
 		if((do_dont_resp[option] == 0 && his_state_is_will(option)) ||
 		   his_want_state_is_will(option))
@@ -453,20 +450,18 @@ void
 }
 
 #ifdef AUTHENTICATION
-extern void auth_request();
+extern void auth_request(void);
 #endif
 #ifdef LINEMODE
-extern void doclientstat();
+extern void doclientstat(void);
 #endif
 #ifdef ENCRYPTION
-extern void encrypt_send_support();
+extern void encrypt_send_support(void);
 #endif /* ENCRYPTION */
 
-void
-    willoption(option) int option;
-{
-	int changeok   = 0;
-	void (*func)() = 0;
+void willoption(int option) {
+	int changeok	   = 0;
+	void (*func)(void) = 0;
 
 	/*
 	 * process input from peer.
@@ -654,10 +649,7 @@ void
 		(*func)();
 } /* end of willoption */
 
-void
-    send_dont(option, init) int option,
-    init;
-{
+void send_dont(int option, int init) {
 	if(init) {
 		if((do_dont_resp[option] == 0 && his_state_is_wont(option)) ||
 		   his_want_state_is_wont(option))
@@ -671,9 +663,7 @@ void
 	DIAG(TD_OPTIONS, printoption("td: send dont", option));
 }
 
-void
-    wontoption(option) int option;
-{
+void wontoption(int option) {
 	/*
 	 * Process client input.
 	 */
@@ -802,10 +792,7 @@ void
 
 } /* end of wontoption */
 
-void
-    send_will(option, init) int option,
-    init;
-{
+void send_will(int option, int init) {
 	if(init) {
 		if((will_wont_resp[option] == 0 && my_state_is_will(option)) ||
 		   my_want_state_is_will(option))
@@ -830,9 +817,7 @@ void
 int turn_on_sga = 0;
 #endif
 
-void
-    dooption(option) int option;
-{
+void dooption(int option) {
 	int changeok = 0;
 
 	/*
@@ -960,10 +945,7 @@ void
 
 } /* end of dooption */
 
-void
-    send_wont(option, init) int option,
-    init;
-{
+void send_wont(int option, int init) {
 	if(init) {
 		if((will_wont_resp[option] == 0 && my_state_is_wont(option)) ||
 		   my_want_state_is_wont(option))
@@ -977,9 +959,7 @@ void
 	DIAG(TD_OPTIONS, printoption("td: send wont", option));
 }
 
-void
-    dontoption(option) int option;
-{
+void dontoption(int option) {
 	/*
 	 * Process client input.
 	 */
@@ -1081,7 +1061,7 @@ int env_ovalue = -1;
  *	Window size
  *	Terminal speed
  */
-void suboption() {
+void suboption(void) {
 	int subchar;
 
 	DIAG(TD_OPTIONS, {netflush(); printsub('<', subpointer, SB_LEN()+2); });
@@ -1504,7 +1484,7 @@ void suboption() {
 
 } /* end of suboption */
 
-void doclientstat() {
+void doclientstat(void) {
 	clientstat(TELOPT_LINEMODE, WILL, 0);
 }
 
@@ -1514,7 +1494,7 @@ void doclientstat() {
 		*ncp++ = c; \
 		if(c == SE || c == IAC) *ncp++ = c; \
 	}
-void send_status() {
+void send_status(void) {
 	unsigned char  statusbuf[256];
 	unsigned char* ncp;
 	unsigned char  i;

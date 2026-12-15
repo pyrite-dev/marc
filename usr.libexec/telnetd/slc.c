@@ -44,7 +44,7 @@ static unsigned char  slcbuf[NSLC * 6]; /* buffer for slc negotiation */
  *
  * Write out the current special characters to the client.
  */
-void send_slc() {
+void send_slc(void) {
 	int i;
 
 	/*
@@ -66,7 +66,7 @@ void send_slc() {
  *
  * Set pty special characters to all the defaults.
  */
-void default_slc() {
+void default_slc(void) {
 	int i;
 
 	for(i = 1; i <= NSLC; i++) {
@@ -89,7 +89,7 @@ void default_slc() {
  *
  * Initialize the slc mapping table.
  */
-void get_slc_defaults() {
+void get_slc_defaults(void) {
 	int i;
 
 	init_termbuf();
@@ -109,11 +109,7 @@ void get_slc_defaults() {
  *
  * Add an slc triplet to the slc buffer.
  */
-void
-    add_slc(func, flag, val) char func,
-    flag;
-cc_t val;
-{
+void add_slc(int func, int flag, int val) {
 
 	if((*slcptr++ = (unsigned char)func) == 0xff)
 		*slcptr++ = 0xff;
@@ -134,9 +130,7 @@ cc_t val;
  * The parameter getit is non-zero if it is necessary to grab a copy
  * of the terminal control structures.
  */
-void
-    start_slc(getit) int getit;
-{
+void start_slc(int getit) {
 
 	slcchange = 0;
 	if(getit)
@@ -152,11 +146,9 @@ void
  *
  * Finish up the slc negotiation.  If something to send, then send it.
  */
-int		end_slc(bufp)
-unsigned char** bufp;
-{
+int end_slc(unsigned char** bufp) {
 	int  len;
-	void netflush();
+	void netflush(void);
 
 	/*
 	 * If a change has occured, store the new terminal control
@@ -198,11 +190,7 @@ unsigned char** bufp;
  *
  * Figure out what to do about the client's slc
  */
-void
-    process_slc(func, flag, val) unsigned char func,
-    flag;
-cc_t val;
-{
+void process_slc(unsigned char func, unsigned char flag, cc_t val) {
 	int hislevel, mylevel, ack;
 
 	/*
@@ -264,11 +252,7 @@ cc_t val;
  * Process a request to change one of our special characters.
  * Compare client's request with what we are capable of supporting.
  */
-void
-    change_slc(func, flag, val) char func,
-    flag;
-cc_t val;
-{
+void change_slc(int func, int flag, int val) {
 	int hislevel, mylevel;
 
 	hislevel = flag & SLC_LEVELBITS;
@@ -374,7 +358,7 @@ cc_t oldeofc = '\004';
  * likely to have changed.  If a local change occurs, kick the support level
  * and flags up to the defaults.
  */
-void check_slc() {
+void check_slc(void) {
 	int i;
 
 	for(i = 1; i <= NSLC; i++) {
@@ -415,10 +399,7 @@ void check_slc() {
  *
  * ptr points to the beginning of the buffer, len is the length.
  */
-void
-    do_opt_slc(ptr, len) unsigned char* ptr;
-int len;
-{
+void do_opt_slc(unsigned char* ptr, int len) {
 	unsigned char  func, flag;
 	cc_t	       val;
 	unsigned char* end = ptr + len;
@@ -454,7 +435,7 @@ int len;
  *
  * Do slc stuff that was deferred.
  */
-void deferslc() {
+void deferslc(void) {
 	if(def_slcbuf) {
 		start_slc(1);
 		do_opt_slc(def_slcbuf, def_slclen);

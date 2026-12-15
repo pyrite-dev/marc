@@ -87,7 +87,7 @@ char	      ptyibuf2[BUFSIZ];
 unsigned char ctlbuf[BUFSIZ];
 struct strbuf strbufc, strbufd;
 
-int readstream();
+int readstream(int, char*, int);
 
 #else /* ! STREAMPTY */
 
@@ -111,7 +111,8 @@ int   debug	= 0;
 int   keepalive = 1;
 char* progname;
 
-extern void usage P((void));
+extern void usage(void);
+static void doit(struct sockaddr_in*);
 
 /*
  * The string to pass to getopt().  We do it this way so
@@ -146,8 +147,7 @@ char valid_opts[] = {
 #endif
     '\0'};
 
-main(argc, argv) char* argv[];
-{
+int main(int argc, char* argv[]) {
 	struct sockaddr_in from;
 	int		   on = 1, fromlen;
 	int		   ch;
@@ -288,7 +288,6 @@ main(argc, argv) char* argv[];
 #ifdef CRAY
 		case 'r':
 		{
-			char* strchr();
 			char* c;
 
 			/*
@@ -512,7 +511,7 @@ main(argc, argv) char* argv[];
 	/* NOTREACHED */
 } /* end of main */
 
-void usage() {
+void usage(void) {
 	fprintf(stderr, "Usage: telnetd");
 #ifdef AUTHENTICATION
 	fprintf(stderr, " [-a (debug|other|user|valid|off|none)]\n\t");
@@ -565,11 +564,9 @@ void usage() {
 static unsigned char ttytype_sbbuf[] = {
     IAC, SB, TELOPT_TTYPE, TELQUAL_SEND, IAC, SE};
 
-int   getterminaltype(name)
-char* name;
-{
+int getterminaltype(char* name) {
 	int  retval = -1;
-	void _gettermname();
+	void _gettermname(void);
 
 	settimer(baseline);
 #if defined(AUTHENTICATION)
@@ -710,7 +707,7 @@ char* name;
 	return (retval);
 } /* end of getterminaltype */
 
-void _gettermname() {
+void _gettermname(void) {
 	/*
 	 * If the client turned off the option,
 	 * we can't send another request, so we
@@ -727,9 +724,7 @@ void _gettermname() {
 		ttloop();
 }
 
-int   terminaltypeok(s)
-char* s;
-{
+int terminaltypeok(char* s) {
 	char buf[1024];
 
 	if(terminaltype == NULL)
@@ -756,17 +751,16 @@ char  host_name[MAXHOSTNAMELEN];
 char  remote_host_name[MAXHOSTNAMELEN];
 
 #ifndef convex
-extern void telnet P((int, int));
+extern void telnet(int, int);
 #else
-extern void telnet P((int, int, char*));
+extern void telnet(int, int, char*);
 #endif
 
 /*
  * Get a pty, scan input lines.
  */
-doit(who) struct sockaddr_in* who;
-{
-	char *		host, *inet_ntoa();
+static void doit(struct sockaddr_in* who) {
+	char*		host;
 	int		t;
 	struct hostent* hp;
 	int		level;
@@ -783,7 +777,8 @@ doit(who) struct sockaddr_in* who;
 #else
 	for(;;) {
 		char*	     lp;
-		extern char *line, *getpty();
+		extern char* line;
+		char*	     getpty(void);
 
 		if((lp = getpty()) == NULL)
 			fatal(net, "Out of ptys");
@@ -872,10 +867,7 @@ doit(who) struct sockaddr_in* who;
 } /* end of doit */
 
 #if defined(CRAY2) && defined(UNICOS5) && defined(UNICOS50)
-int    Xterm_output(ibufp, obuf, icountp, ocount)
-char **ibufp, *obuf;
-int *  icountp, ocount;
-{
+int Xterm_output(char** ibufp, char* obuf, int* icountp, int ocount) {
 	int ret;
 	ret = term_output(*ibufp, obuf, *icountp, ocount);
 	*ibufp += *icountp;
@@ -891,14 +883,9 @@ int *  icountp, ocount;
  */
 void
 #ifndef convex
-    telnet(f, p)
+telnet(int f, int p)
 #else
-    telnet(f, p, host)
-#endif
-	int f,
-    p;
-#ifdef convex
-char* host;
+telnet(int f, int p, char* host)
 #endif
 {
 	int on = 1;
@@ -909,7 +896,7 @@ char* host;
 	char* HE;
 	char* HN;
 	char* IM;
-	void  netflush();
+	void  netflush(void);
 	int   nfd;
 
 	/*
@@ -1102,7 +1089,7 @@ char* host;
 #endif
 
 	if(getent(defent, "default") == 1) {
-		char* getstr();
+		char* getstr(char*, char**);
 		char* cp = defstrs;
 
 		HE = getstr("he", &cp);
@@ -1402,11 +1389,7 @@ char* host;
 
 int flowison = -1; /* current state of flow: -1 is unknown */
 
-int   readstream(p, ibuf, bufsize)
-int   p;
-char* ibuf;
-int   bufsize;
-{
+int readstream(int p, char* ibuf, int bufsize) {
 	int		flags = 0;
 	int		ret   = 0;
 	struct termios* tsp;
@@ -1492,7 +1475,7 @@ int   bufsize;
  * If it is in raw mode, just write NULL;
  * otherwise, write intr char.
  */
-void interrupt() {
+void interrupt(void) {
 	ptyflush(); /* half-hearted */
 
 #if defined(STREAMSPTY) && defined(TIOCSIGNAL)
@@ -1517,7 +1500,7 @@ void interrupt() {
  * If it is in raw mode, just write NULL;
  * otherwise, write quit char.
  */
-void sendbrk() {
+void sendbrk(void) {
 	ptyflush(); /* half-hearted */
 #ifdef TCSIG
 	(void)ioctl(pty, TCSIG, (char*)SIGQUIT);
@@ -1527,7 +1510,7 @@ void sendbrk() {
 #endif /* TCSIG */
 }
 
-void sendsusp() {
+void sendsusp(void) {
 #ifdef SIGTSTP
 	ptyflush(); /* half-hearted */
 #ifdef TCSIG
@@ -1542,7 +1525,7 @@ void sendsusp() {
  * When we get an AYT, if ^T is enabled, use that.  Otherwise,
  * just send back "[Yes]".
  */
-void recv_ayt() {
+void recv_ayt(void) {
 #if defined(SIGINFO) && defined(TCSIG)
 	if(slctab[SLC_AYT].sptr && *slctab[SLC_AYT].sptr != _POSIX_VDISABLE) {
 		(void)ioctl(pty, TCSIG, (char*)SIGINFO);
@@ -1553,7 +1536,7 @@ void recv_ayt() {
 	nfrontp += 9;
 }
 
-void doeof() {
+void doeof(void) {
 	init_termbuf();
 
 #if defined(LINEMODE) && defined(USE_TERMIO) && (VEOF == VMIN)
