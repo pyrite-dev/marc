@@ -22,10 +22,10 @@ static char*	      h_addr_list[MAXADDRS + 1];
 static void host_reset(void) {
 	int i;
 
-	host.h_name	= h_name;
-	host.h_aliases	= h_aliases;
-	host.h_addrtype = AF_INET;
-	host.h_length	= 4;
+	host.h_name	 = h_name;
+	host.h_aliases	 = h_aliases;
+	host.h_addrtype	 = AF_INET;
+	host.h_length	 = 4;
 	host.h_addr_list = h_addr_list;
 	for(i = 0; i <= MAXALIASES; i++) h_aliases[i] = NULL;
 	for(i = 0; i <= MAXADDRS; i++) h_addr_list[i] = NULL;
@@ -96,7 +96,7 @@ static struct hostent* hosts_lookup(const char* want_name, const struct in_addr*
 }
 
 struct hostent* gethostbyname(const char* name) {
-	struct in_addr addr;
+	struct in_addr	addr;
 	struct hostent* hp;
 
 	if(name == NULL || name[0] == '\0') {

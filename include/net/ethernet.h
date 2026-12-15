@@ -12,8 +12,8 @@ struct ether_addr {
 
 __BEGIN_EXTERN_C__
 
-char*		    ether_ntoa(const struct ether_addr* addr);
-struct ether_addr*  ether_aton(const char* asc);
+char*		   ether_ntoa(const struct ether_addr* addr);
+struct ether_addr* ether_aton(const char* asc);
 
 __END_EXTERN_C__
 
