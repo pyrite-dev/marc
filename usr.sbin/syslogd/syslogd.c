@@ -49,11 +49,11 @@
  * more extensive changes by Eric Allman (again)
  */
 
-#define	MAXLINE		1024		/* maximum line length */
-#define	MAXSVLINE	120		/* maximum saved line length */
-#define DEFUPRI		(LOG_USER|LOG_NOTICE)
-#define DEFSPRI		(LOG_KERN|LOG_CRIT)
-#define TIMERINTVL	30		/* interval for checking flush, mark */
+#define MAXLINE	   1024 /* maximum line length */
+#define MAXSVLINE  120	/* maximum saved line length */
+#define DEFUPRI	   (LOG_USER | LOG_NOTICE)
+#define DEFSPRI	   (LOG_KERN | LOG_CRIT)
+#define TIMERINTVL 30 /* interval for checking flush, mark */
 
 #include <sys/param.h>
 #include <sys/ioctl.h>
@@ -85,25 +85,24 @@
 #define SYSLOG_NAMES
 #include <sys/syslog.h>
 
-char	*LogName = _PATH_LOG;
-char	*ConfFile = _PATH_LOGCONF;
-char	*PidFile = _PATH_LOGPID;
-char	ctty[] = _PATH_CONSOLE;
+char* LogName  = _PATH_LOG;
+char* ConfFile = _PATH_LOGCONF;
+char* PidFile  = _PATH_LOGPID;
+char  ctty[]   = _PATH_CONSOLE;
 
-#define FDMASK(fd)	(1 << (fd))
+#define dprintf \
+	if(Debug) printf
 
-#define	dprintf		if (Debug) printf
-
-#define MAXUNAMES	20	/* maximum number of user names */
+#define MAXUNAMES 20 /* maximum number of user names */
 
 /*
  * Flags to logmsg().
  */
 
-#define IGN_CONS	0x001	/* don't print on console */
-#define SYNC_FILE	0x002	/* do fsync on file after printing */
-#define ADDDATE		0x004	/* add a date to the message */
-#define MARK		0x008	/* this message is a mark */
+#define IGN_CONS  0x001 /* don't print on console */
+#define SYNC_FILE 0x002 /* do fsync on file after printing */
+#define ADDDATE	  0x004 /* add a date to the message */
+#define MARK	  0x008 /* this message is a mark */
 
 /*
  * This structure represents the files that will have log
@@ -111,26 +110,26 @@ char	ctty[] = _PATH_CONSOLE;
  */
 
 struct filed {
-	struct	filed *f_next;		/* next in linked list */
-	short	f_type;			/* entry type, see below */
-	short	f_file;			/* file descriptor */
-	time_t	f_time;			/* time this was last written */
-	u_char	f_pmask[LOG_NFACILITIES+1];	/* priority mask */
+	struct filed* f_next;			    /* next in linked list */
+	short	      f_type;			    /* entry type, see below */
+	short	      f_file;			    /* file descriptor */
+	time_t	      f_time;			    /* time this was last written */
+	u_char	      f_pmask[LOG_NFACILITIES + 1]; /* priority mask */
 	union {
-		char	f_uname[MAXUNAMES][UT_NAMESIZE+1];
+		char f_uname[MAXUNAMES][UT_NAMESIZE + 1];
 		struct {
-			char	f_hname[MAXHOSTNAMELEN+1];
-			struct sockaddr_in	f_addr;
-		} f_forw;		/* forwarding address */
-		char	f_fname[MAXPATHLEN];
+			char		   f_hname[MAXHOSTNAMELEN + 1];
+			struct sockaddr_in f_addr;
+		} f_forw; /* forwarding address */
+		char f_fname[MAXPATHLEN];
 	} f_un;
-	char	f_prevline[MAXSVLINE];		/* last message logged */
-	char	f_lasttime[16];			/* time of last occurrence */
-	char	f_prevhost[MAXHOSTNAMELEN+1];	/* host from which recd. */
-	int	f_prevpri;			/* pri of f_prevline */
-	int	f_prevlen;			/* length of f_prevline */
-	int	f_prevcount;			/* repetition cnt of prevline */
-	int	f_repeatcount;			/* number of "repeated" msgs */
+	char f_prevline[MAXSVLINE];	     /* last message logged */
+	char f_lasttime[16];		     /* time of last occurrence */
+	char f_prevhost[MAXHOSTNAMELEN + 1]; /* host from which recd. */
+	int  f_prevpri;			     /* pri of f_prevline */
+	int  f_prevlen;			     /* length of f_prevline */
+	int  f_prevcount;		     /* repetition cnt of prevline */
+	int  f_repeatcount;		     /* number of "repeated" msgs */
 };
 
 /*
@@ -138,89 +137,87 @@ struct filed {
  * in seconds after previous message is logged.  After each flush,
  * we move to the next interval until we reach the largest.
  */
-int	repeatinterval[] = { 30, 120, 600 };	/* # of secs before flush */
-#define	MAXREPEAT ((sizeof(repeatinterval) / sizeof(repeatinterval[0])) - 1)
-#define	REPEATTIME(f)	((f)->f_time + repeatinterval[(f)->f_repeatcount])
-#define	BACKOFF(f)	{ if (++(f)->f_repeatcount > MAXREPEAT) \
-				 (f)->f_repeatcount = MAXREPEAT; \
-			}
+int repeatinterval[] = {30, 120, 600}; /* # of secs before flush */
+#define MAXREPEAT     ((sizeof(repeatinterval) / sizeof(repeatinterval[0])) - 1)
+#define REPEATTIME(f) ((f)->f_time + repeatinterval[(f)->f_repeatcount])
+#define BACKOFF(f) \
+	{ \
+		if(++(f)->f_repeatcount > MAXREPEAT) \
+			(f)->f_repeatcount = MAXREPEAT; \
+	}
 
 /* values for f_type */
-#define F_UNUSED	0		/* unused entry */
-#define F_FILE		1		/* regular file */
-#define F_TTY		2		/* terminal */
-#define F_CONSOLE	3		/* console terminal */
-#define F_FORW		4		/* remote machine */
-#define F_USERS		5		/* list of users */
-#define F_WALL		6		/* everyone logged on */
+#define F_UNUSED  0 /* unused entry */
+#define F_FILE	  1 /* regular file */
+#define F_TTY	  2 /* terminal */
+#define F_CONSOLE 3 /* console terminal */
+#define F_FORW	  4 /* remote machine */
+#define F_USERS	  5 /* list of users */
+#define F_WALL	  6 /* everyone logged on */
 
-char	*TypeNames[7] = {
-	"UNUSED",	"FILE",		"TTY",		"CONSOLE",
-	"FORW",		"USERS",	"WALL"
-};
+char* TypeNames[7] = {
+    "UNUSED", "FILE", "TTY", "CONSOLE",
+    "FORW", "USERS", "WALL"};
 
-struct	filed *Files;
-struct	filed consfile;
+struct filed* Files;
+struct filed  consfile;
 
-int	Debug;			/* debug flag */
-char	LocalHostName[MAXHOSTNAMELEN+1];	/* our hostname */
-char	*LocalDomain;		/* our local domain name */
-int	InetInuse = 0;		/* non-zero if INET sockets are being used */
-int	finet;			/* Internet datagram socket */
-int	LogPort;		/* port number for INET connections */
-int	Initialized = 0;	/* set when we have initialized ourselves */
-int	MarkInterval = 20 * 60;	/* interval between marks in seconds */
-int	MarkSeq = 0;		/* mark sequence number */
+int   Debug;				 /* debug flag */
+char  LocalHostName[MAXHOSTNAMELEN + 1]; /* our hostname */
+char* LocalDomain;			 /* our local domain name */
+int   InetInuse = 0;			 /* non-zero if INET sockets are being used */
+int   finet;				 /* Internet datagram socket */
+int   LogPort;				 /* port number for INET connections */
+int   Initialized  = 0;			 /* set when we have initialized ourselves */
+int   MarkInterval = 20 * 60;		 /* interval between marks in seconds */
+int   MarkSeq	   = 0;			 /* mark sequence number */
 
-void	cfline (char *, struct filed *);
-char   *cvthname (struct sockaddr_in *);
-int	decode (const char *, CODE *);
-void	die (int);
-void	domark (int);
-void	fprintlog (struct filed *, int, char *);
-void	init (int);
-void	logerror (char *);
-void	logmsg (int, char *, char *, int);
-void	printline (char *, char *);
-void	printsys (char *);
-void	reapchild (int);
-char   *ttymsg (struct iovec *, int, char *, int);
-void	usage (void);
-void	wallmsg (struct filed *, struct iovec *);
+void  cfline(char*, struct filed*);
+char* cvthname(struct sockaddr_in*);
+int   decode(const char*, CODE*);
+void  die(int);
+void  domark(int);
+void  fprintlog(struct filed*, int, char*);
+void  init(int);
+void  logerror(char*);
+void  logmsg(int, char*, char*, int);
+void  printline(char*, char*);
+void  printsys(char*);
+void  reapchild(int);
+char* ttymsg(struct iovec*, int, char*, int);
+void  usage(void);
+void  wallmsg(struct filed*, struct iovec*);
 
-int
-main(argc, argv)
-	int argc;
-	char *argv[];
-{
-	int ch, funix, i, inetm, fklog, klogm, len;
+int main(int argc, char* argv[]) {
+	int		   ch, funix, i, inetm, fklog, klogm, rcvbuf;
+	socklen_t	   len;
 	struct sockaddr_un sunx, fromunix;
 	struct sockaddr_in sin, frominet;
-	FILE *fp;
-	char *p, line[MSG_BSIZE + 1];
+	FILE*		   fp;
+	char *		   p, line[MSG_BSIZE + 1];
 
-	while ((ch = getopt(argc, argv, "df:m:p:")) != EOF)
+	while((ch = getopt(argc, argv, "df:m:p:")) != EOF)
 		switch(ch) {
-		case 'd':		/* debug */
+		case 'd': /* debug */
 			Debug++;
 			break;
-		case 'f':		/* configuration file */
+		case 'f': /* configuration file */
 			ConfFile = optarg;
 			break;
-		case 'm':		/* mark interval */
+		case 'm': /* mark interval */
 			MarkInterval = atoi(optarg) * 60;
 			break;
-		case 'p':		/* path */
+		case 'p': /* path */
 			LogName = optarg;
 			break;
 		case '?':
 		default:
 			usage();
 		}
-	if ((argc -= optind) != 0)
+	if((argc -= optind) != 0)
 		usage();
 
-	if (!Debug)
+	if(!Debug)
 		(void)daemon(0, 0);
 	else
 		setlinebuf(stdout);
@@ -228,8 +225,8 @@ main(argc, argv)
 	consfile.f_type = F_CONSOLE;
 	(void)strcpy(consfile.f_un.f_fname, ctty);
 	(void)gethostname(LocalHostName, sizeof(LocalHostName));
-	if ((p = strchr(LocalHostName, '.')) != NULL) {
-		*p++ = '\0';
+	if((p = strchr(LocalHostName, '.')) != NULL) {
+		*p++	    = '\0';
 		LocalDomain = p;
 	} else
 		LocalDomain = "";
@@ -248,21 +245,25 @@ main(argc, argv)
 	sunx.sun_family = AF_UNIX;
 	(void)strncpy(sunx.sun_path, LogName, sizeof(sunx.sun_path));
 	funix = socket(AF_UNIX, SOCK_DGRAM, 0);
-	if (funix < 0 ||
-	    bind(funix, (struct sockaddr *)&sunx, SUN_LEN(&sunx)) < 0 ||
-	    chmod(LogName, 0666) < 0) {
-		(void) sprintf(line, "cannot create %s", LogName);
+	if(funix >= 0) {
+		rcvbuf = 65536;
+		(void)setsockopt(funix, SOL_SOCKET, SO_RCVBUF,
+				 &rcvbuf, sizeof(rcvbuf));
+	}
+	if(funix < 0 ||
+	   bind(funix, (struct sockaddr*)&sunx, SUN_LEN(&sunx)) < 0) {
+		(void)sprintf(line, "cannot create %s", LogName);
 		logerror(line);
 		dprintf("cannot create %s (%d)\n", LogName, errno);
 		die(0);
 	}
 	finet = socket(AF_INET, SOCK_DGRAM, 0);
 	inetm = 0;
-	if (finet >= 0) {
-		struct servent *sp;
+	if(finet >= 0) {
+		struct servent* sp;
 
 		sp = getservbyname("syslog", "udp");
-		if (sp == NULL) {
+		if(sp == NULL) {
 			errno = 0;
 			logerror("syslog/udp: unknown service");
 			die(0);
@@ -270,17 +271,17 @@ main(argc, argv)
 		memset(&sin, 0, sizeof(sin));
 		sin.sin_family = AF_INET;
 		sin.sin_port = LogPort = sp->s_port;
-		if (bind(finet, (struct sockaddr *)&sin, sizeof(sin)) < 0) {
+		if(bind(finet, (struct sockaddr*)&sin, sizeof(sin)) < 0) {
 			logerror("bind");
-			if (!Debug)
+			if(!Debug)
 				die(0);
 		} else {
-			inetm = FDMASK(finet);
+			inetm	  = 1;
 			InetInuse = 1;
 		}
 	}
-	if ((fklog = open(_PATH_KLOG, O_RDONLY, 0)) >= 0)
-		klogm = FDMASK(fklog);
+	if((fklog = open(_PATH_KLOG, O_RDONLY, 0)) >= 0)
+		klogm = 1;
 	else {
 		dprintf("can't open %s (%d)\n", _PATH_KLOG, errno);
 		klogm = 0;
@@ -288,9 +289,9 @@ main(argc, argv)
 
 	/* tuck my process id away */
 	fp = fopen(PidFile, "w");
-	if (fp != NULL) {
+	if(fp != NULL) {
 		fprintf(fp, "%d\n", getpid());
-		(void) fclose(fp);
+		(void)fclose(fp);
 	}
 
 	dprintf("off & running....\n");
@@ -298,60 +299,71 @@ main(argc, argv)
 	init(0);
 	(void)signal(SIGHUP, init);
 
-	for (;;) {
-		int nfds, readfds = FDMASK(funix) | inetm | klogm;
+	for(;;) {
+		int    nfds, maxfd;
+		fd_set readfds;
 
-		dprintf("readfds = %#x\n", readfds);
-		nfds = select(20, (fd_set *)&readfds, (fd_set *)NULL,
-		    (fd_set *)NULL, (struct timeval *)NULL);
-		if (nfds == 0)
+		FD_ZERO(&readfds);
+		FD_SET(funix, &readfds);
+		maxfd = funix;
+		if(inetm) {
+			FD_SET(finet, &readfds);
+			if(finet > maxfd)
+				maxfd = finet;
+		}
+		if(klogm) {
+			FD_SET(fklog, &readfds);
+			if(fklog > maxfd)
+				maxfd = fklog;
+		}
+		nfds = select(maxfd + 1, &readfds, (fd_set*)NULL,
+			      (fd_set*)NULL, (struct timeval*)NULL);
+		if(nfds == 0)
 			continue;
-		if (nfds < 0) {
-			if (errno != EINTR)
+		if(nfds < 0) {
+			if(errno != EINTR)
 				logerror("select");
 			continue;
 		}
-		dprintf("got a message (%d, %#x)\n", nfds, readfds);
-		if (readfds & klogm) {
+		dprintf("got a message (%d)\n", nfds);
+		if(klogm && FD_ISSET(fklog, &readfds)) {
 			i = read(fklog, line, sizeof(line) - 1);
-			if (i > 0) {
+			if(i > 0) {
 				line[i] = '\0';
 				printsys(line);
-			} else if (i < 0 && errno != EINTR) {
+			} else if(i < 0 && errno != EINTR) {
 				logerror("klog");
 				fklog = -1;
 				klogm = 0;
 			}
 		}
-		if (readfds & FDMASK(funix)) {
+		if(FD_ISSET(funix, &readfds)) {
 			len = sizeof(fromunix);
-			i = recvfrom(funix, line, MAXLINE, 0,
-			    (struct sockaddr *)&fromunix, &len);
-			if (i > 0) {
+			i   = recvfrom(funix, line, MAXLINE, 0,
+				       (struct sockaddr*)&fromunix, &len);
+			if(i > 0) {
 				line[i] = '\0';
 				printline(LocalHostName, line);
-			} else if (i < 0 && errno != EINTR)
+			} else if(i < 0 && errno != EINTR)
 				logerror("recvfrom unix");
 		}
-		if (readfds & inetm) {
+		if(inetm && FD_ISSET(finet, &readfds)) {
 			len = sizeof(frominet);
-			i = recvfrom(finet, line, MAXLINE, 0,
-			    (struct sockaddr *)&frominet, &len);
-			if (i > 0) {
+			i   = recvfrom(finet, line, MAXLINE, 0,
+				       (struct sockaddr*)&frominet, &len);
+			if(i > 0) {
 				line[i] = '\0';
 				printline(cvthname(&frominet), line);
-			} else if (i < 0 && errno != EINTR)
+			} else if(i < 0 && errno != EINTR)
 				logerror("recvfrom inet");
-		} 
+		}
 	}
 }
 
-void
-usage()
-{
+void usage(void) {
 
 	(void)fprintf(stderr,
-	    "usage: syslogd [-f conffile] [-m markinterval] [-p logpath]\n");
+		      "usage: syslogd [-f conffile] [-m markinterval] [-p logpath]\n");
 	exit(1);
 }
 
@@ -359,39 +371,35 @@ usage()
  * Take a raw input line, decode the message, and print the message
  * on the appropriate log files.
  */
-void
-printline(hname, msg)
-	char *hname;
-	char *msg;
-{
-	int c, pri;
+void printline(char* hname, char* msg) {
+	int   c, pri;
 	char *p, *q, line[MAXLINE + 1];
 
 	/* test for special codes */
 	pri = DEFUPRI;
-	p = msg;
-	if (*p == '<') {
+	p   = msg;
+	if(*p == '<') {
 		pri = 0;
-		while (isdigit(*++p))
+		while(isdigit(*++p))
 			pri = 10 * pri + (*p - '0');
-		if (*p == '>')
+		if(*p == '>')
 			++p;
 	}
-	if (pri &~ (LOG_FACMASK|LOG_PRIMASK))
+	if(pri & ~(LOG_FACMASK | LOG_PRIMASK))
 		pri = DEFUPRI;
 
 	/* don't allow users to log kernel messages */
-	if (LOG_FAC(pri) == LOG_KERN)
+	if(LOG_FAC(pri) == LOG_KERN)
 		pri = LOG_MAKEPRI(LOG_USER, LOG_PRI(pri));
 
 	q = line;
 
-	while ((c = *p++ & 0177) != '\0' &&
-	    q < &line[sizeof(line) - 1])
-		if (iscntrl(c))
-			if (c == '\n')
+	while((c = *p++ & 0177) != '\0' &&
+	      q < &line[sizeof(line) - 1])
+		if(iscntrl(c))
+			if(c == '\n')
 				*q++ = ' ';
-			else if (c == '\t')
+			else if(c == '\t')
 				*q++ = '\t';
 			else {
 				*q++ = '^';
@@ -407,70 +415,62 @@ printline(hname, msg)
 /*
  * Take a raw input line from /dev/klog, split and format similar to syslog().
  */
-void
-printsys(msg)
-	char *msg;
-{
-	int c, pri, flags;
+void printsys(char* msg) {
+	int   c, pri, flags;
 	char *lp, *p, *q, line[MAXLINE + 1];
 
 	(void)strcpy(line, "vmunix: ");
 	lp = line + strlen(line);
-	for (p = msg; *p != '\0'; ) {
-		flags = SYNC_FILE | ADDDATE;	/* fsync file after write */
-		pri = DEFSPRI;
-		if (*p == '<') {
+	for(p = msg; *p != '\0';) {
+		flags = SYNC_FILE | ADDDATE; /* fsync file after write */
+		pri   = DEFSPRI;
+		if(*p == '<') {
 			pri = 0;
-			while (isdigit(*++p))
+			while(isdigit(*++p))
 				pri = 10 * pri + (*p - '0');
-			if (*p == '>')
+			if(*p == '>')
 				++p;
 		} else {
 			/* kernel printf's come out on console */
 			flags |= IGN_CONS;
 		}
-		if (pri &~ (LOG_FACMASK|LOG_PRIMASK))
+		if(pri & ~(LOG_FACMASK | LOG_PRIMASK))
 			pri = DEFSPRI;
 		q = lp;
-		while (*p != '\0' && (c = *p++) != '\n' &&
-		    q < &line[MAXLINE])
+		while(*p != '\0' && (c = *p++) != '\n' &&
+		      q < &line[MAXLINE])
 			*q++ = c;
 		*q = '\0';
 		logmsg(pri, line, LocalHostName, flags);
 	}
 }
 
-time_t	now;
+time_t now;
 
 /*
  * Log a message to the appropriate log files, users, etc. based on
  * the priority.
  */
-void
-logmsg(pri, msg, from, flags)
-	int pri;
-	char *msg, *from;
-	int flags;
-{
-	struct filed *f;
-	int fac, msglen, omask, prilev;
-	char *timestamp;
+void logmsg(int pri, char* msg, char* from, int flags) {
+	struct filed* f;
+	int	      fac, msglen, omask, prilev;
+	char*	      timestamp;
 
 	dprintf("logmsg: pri %o, flags %x, from %s, msg %s\n",
-	    pri, flags, from, msg);
+		pri, flags, from, msg);
 
-	omask = sigblock(sigmask(SIGHUP)|sigmask(SIGALRM));
+	omask = sigblock(sigmask(SIGHUP) | sigmask(SIGALRM));
 
 	/*
 	 * Check to see if msg looks non-standard.
 	 */
 	msglen = strlen(msg);
-	if (msglen < 16 || msg[3] != ' ' || msg[6] != ' ' ||
-	    msg[9] != ':' || msg[12] != ':' || msg[15] != ' ')
+	if(msglen < 16 || msg[3] != ' ' || msg[6] != ' ' ||
+	   msg[9] != ':' || msg[12] != ':' || msg[15] != ' ')
 		flags |= ADDDATE;
 
 	(void)time(&now);
-	if (flags & ADDDATE)
+	if(flags & ADDDATE)
 		timestamp = ctime(&now) + 4;
 	else {
 		timestamp = msg;
@@ -479,74 +479,74 @@ logmsg(pri, msg, from, flags)
 	}
 
 	/* extract facility and priority level */
-	if (flags & MARK)
+	if(flags & MARK)
 		fac = LOG_NFACILITIES;
 	else
 		fac = LOG_FAC(pri);
 	prilev = LOG_PRI(pri);
 
 	/* log the message to the particular outputs */
-	if (!Initialized) {
-		f = &consfile;
+	if(!Initialized) {
+		f	  = &consfile;
 		f->f_file = open(ctty, O_WRONLY, 0);
 
-		if (f->f_file >= 0) {
+		if(f->f_file >= 0) {
 			fprintlog(f, flags, msg);
 			(void)close(f->f_file);
 		}
 		(void)sigsetmask(omask);
 		return;
 	}
-	for (f = Files; f; f = f->f_next) {
+	for(f = Files; f; f = f->f_next) {
 		/* skip messages that are incorrect priority */
-		if (f->f_pmask[fac] < prilev ||
-		    f->f_pmask[fac] == INTERNAL_NOPRI)
+		if(f->f_pmask[fac] < prilev ||
+		   f->f_pmask[fac] == INTERNAL_NOPRI)
 			continue;
 
-		if (f->f_type == F_CONSOLE && (flags & IGN_CONS))
+		if(f->f_type == F_CONSOLE && (flags & IGN_CONS))
 			continue;
 
 		/* don't output marks to recently written files */
-		if ((flags & MARK) && (now - f->f_time) < MarkInterval / 2)
+		if((flags & MARK) && (now - f->f_time) < MarkInterval / 2)
 			continue;
 
 		/*
 		 * suppress duplicate lines to this file
 		 */
-		if ((flags & MARK) == 0 && msglen == f->f_prevlen &&
-		    !strcmp(msg, f->f_prevline) &&
-		    !strcmp(from, f->f_prevhost)) {
+		if((flags & MARK) == 0 && msglen == f->f_prevlen &&
+		   !strcmp(msg, f->f_prevline) &&
+		   !strcmp(from, f->f_prevhost)) {
 			(void)strncpy(f->f_lasttime, timestamp, 15);
 			f->f_prevcount++;
 			dprintf("msg repeated %d times, %ld sec of %d\n",
-			    f->f_prevcount, now - f->f_time,
-			    repeatinterval[f->f_repeatcount]);
+				f->f_prevcount, now - f->f_time,
+				repeatinterval[f->f_repeatcount]);
 			/*
 			 * If domark would have logged this by now,
 			 * flush it now (so we don't hold isolated messages),
 			 * but back off so we'll flush less often
 			 * in the future.
 			 */
-			if (now > REPEATTIME(f)) {
-				fprintlog(f, flags, (char *)NULL);
+			if(now > REPEATTIME(f)) {
+				fprintlog(f, flags, (char*)NULL);
 				BACKOFF(f);
 			}
 		} else {
 			/* new line, save it */
-			if (f->f_prevcount)
-				fprintlog(f, 0, (char *)NULL);
+			if(f->f_prevcount)
+				fprintlog(f, 0, (char*)NULL);
 			f->f_repeatcount = 0;
 			(void)strncpy(f->f_lasttime, timestamp, 15);
 			(void)strncpy(f->f_prevhost, from,
-					sizeof(f->f_prevhost));
-			if (msglen < MAXSVLINE) {
+				      sizeof(f->f_prevhost));
+			if(msglen < MAXSVLINE) {
 				f->f_prevlen = msglen;
 				f->f_prevpri = pri;
 				(void)strcpy(f->f_prevline, msg);
-				fprintlog(f, flags, (char *)NULL);
+				fprintlog(f, flags, (char*)NULL);
 			} else {
 				f->f_prevline[0] = 0;
-				f->f_prevlen = 0;
+				f->f_prevlen	 = 0;
 				fprintlog(f, flags, msg);
 			}
 		}
@@ -554,59 +554,54 @@ logmsg(pri, msg, from, flags)
 	(void)sigsetmask(omask);
 }
 
-void
-fprintlog(f, flags, msg)
-	struct filed *f;
-	int flags;
-	char *msg;
-{
-	struct iovec iov[6];
-	struct iovec *v;
-	int l;
-	char line[MAXLINE + 1], repbuf[80], greetings[200];
+void fprintlog(struct filed* f, int flags, char* msg) {
+	struct iovec  iov[6];
+	struct iovec* v;
+	int	      l;
+	char	      line[MAXLINE + 1], repbuf[80], greetings[200];
 
 	v = iov;
-	if (f->f_type == F_WALL) {
+	if(f->f_type == F_WALL) {
 		v->iov_base = greetings;
-		v->iov_len = sprintf(greetings,
-		    "\r\n\7Message from syslogd@%s at %.24s ...\r\n",
-		    f->f_prevhost, ctime(&now));
+		v->iov_len  = sprintf(greetings,
+				      "\r\n\7Message from syslogd@%s at %.24s ...\r\n",
+				      f->f_prevhost, ctime(&now));
 		v++;
 		v->iov_base = "";
-		v->iov_len = 0;
+		v->iov_len  = 0;
 		v++;
 	} else {
 		v->iov_base = f->f_lasttime;
-		v->iov_len = 15;
+		v->iov_len  = 15;
 		v++;
 		v->iov_base = " ";
-		v->iov_len = 1;
+		v->iov_len  = 1;
 		v++;
 	}
 	v->iov_base = f->f_prevhost;
-	v->iov_len = strlen(v->iov_base);
+	v->iov_len  = strlen(v->iov_base);
 	v++;
 	v->iov_base = " ";
-	v->iov_len = 1;
+	v->iov_len  = 1;
 	v++;
 
-	if (msg) {
+	if(msg) {
 		v->iov_base = msg;
-		v->iov_len = strlen(msg);
-	} else if (f->f_prevcount > 1) {
+		v->iov_len  = strlen(msg);
+	} else if(f->f_prevcount > 1) {
 		v->iov_base = repbuf;
-		v->iov_len = sprintf(repbuf, "last message repeated %d times",
-		    f->f_prevcount);
+		v->iov_len  = sprintf(repbuf, "last message repeated %d times",
+				      f->f_prevcount);
 	} else {
 		v->iov_base = f->f_prevline;
-		v->iov_len = f->f_prevlen;
+		v->iov_len  = f->f_prevlen;
 	}
 	v++;
 
 	dprintf("Logging to %s", TypeNames[f->f_type]);
 	f->f_time = now;
 
-	switch (f->f_type) {
+	switch(f->f_type) {
 	case F_UNUSED:
 		dprintf("\n");
 		break;
@@ -614,22 +609,22 @@ fprintlog(f, flags, msg)
 	case F_FORW:
 		dprintf(" %s\n", f->f_un.f_forw.f_hname);
 		l = sprintf(line, "<%d>%.15s %s", f->f_prevpri,
-		    iov[0].iov_base, iov[4].iov_base);
-		if (l > MAXLINE)
+			    (char*)iov[0].iov_base, (char*)iov[4].iov_base);
+		if(l > MAXLINE)
 			l = MAXLINE;
-		if (sendto(finet, line, l, 0,
-		    (struct sockaddr *)&f->f_un.f_forw.f_addr,
-		    sizeof(f->f_un.f_forw.f_addr)) != l) {
+		if(sendto(finet, line, l, 0,
+			  (struct sockaddr*)&f->f_un.f_forw.f_addr,
+			  sizeof(f->f_un.f_forw.f_addr)) != l) {
 			int e = errno;
 			(void)close(f->f_file);
 			f->f_type = F_UNUSED;
-			errno = e;
+			errno	  = e;
 			logerror("sendto");
 		}
 		break;
 
 	case F_CONSOLE:
-		if (flags & IGN_CONS) {
+		if(flags & IGN_CONS) {
 			dprintf(" (ignored)\n");
 			break;
 		}
@@ -638,34 +633,34 @@ fprintlog(f, flags, msg)
 	case F_TTY:
 	case F_FILE:
 		dprintf(" %s\n", f->f_un.f_fname);
-		if (f->f_type != F_FILE) {
+		if(f->f_type != F_FILE) {
 			v->iov_base = "\r\n";
-			v->iov_len = 2;
+			v->iov_len  = 2;
 		} else {
 			v->iov_base = "\n";
-			v->iov_len = 1;
+			v->iov_len  = 1;
 		}
 	again:
-		if (writev(f->f_file, iov, 6) < 0) {
+		if(writev(f->f_file, iov, 6) < 0) {
 			int e = errno;
 			(void)close(f->f_file);
 			/*
 			 * Check for errors on TTY's due to loss of tty
 			 */
-			if ((e == EIO || e == EBADF) && f->f_type != F_FILE) {
+			if((e == EIO || e == EBADF) && f->f_type != F_FILE) {
 				f->f_file = open(f->f_un.f_fname,
-				    O_WRONLY|O_APPEND, 0);
-				if (f->f_file < 0) {
+						 O_WRONLY | O_APPEND, 0);
+				if(f->f_file < 0) {
 					f->f_type = F_UNUSED;
 					logerror(f->f_un.f_fname);
 				} else
 					goto again;
 			} else {
 				f->f_type = F_UNUSED;
-				errno = e;
+				errno	  = e;
 				logerror(f->f_un.f_fname);
 			}
-		} else if (flags & SYNC_FILE)
+		} else if(flags & SYNC_FILE)
 			(void)fsync(f->f_file);
 		break;
 
@@ -673,7 +668,7 @@ fprintlog(f, flags, msg)
 	case F_WALL:
 		dprintf("\n");
 		v->iov_base = "\r\n";
-		v->iov_len = 2;
+		v->iov_len  = 2;
 		wallmsg(f, iov);
 		break;
 	}
@@ -686,46 +681,42 @@ fprintlog(f, flags, msg)
  *	Write the specified message to either the entire
  *	world, or a list of approved users.
  */
-void
-wallmsg(f, iov)
-	struct filed *f;
-	struct iovec *iov;
-{
-	static int reenter;			/* avoid calling ourselves */
-	FILE *uf;
+void wallmsg(struct filed* f, struct iovec* iov) {
+	static int  reenter; /* avoid calling ourselves */
+	FILE*	    uf;
 	struct utmp ut;
-	int i;
-	char *p;
-	char line[sizeof(ut.ut_line) + 1];
+	int	    i;
+	char*	    p;
+	char	    line[sizeof(ut.ut_line) + 1];
 
-	if (reenter++)
+	if(reenter++)
 		return;
-	if ((uf = fopen(_PATH_UTMP, "r")) == NULL) {
+	if((uf = fopen(_PATH_UTMP, "r")) == NULL) {
 		logerror(_PATH_UTMP);
 		reenter = 0;
 		return;
 	}
 	/* NOSTRICT */
-	while (fread((char *)&ut, sizeof(ut), 1, uf) == 1) {
-		if (ut.ut_name[0] == '\0')
+	while(fread((char*)&ut, sizeof(ut), 1, uf) == 1) {
+		if(ut.ut_name[0] == '\0')
 			continue;
 		strncpy(line, ut.ut_line, sizeof(ut.ut_line));
 		line[sizeof(ut.ut_line)] = '\0';
-		if (f->f_type == F_WALL) {
-			if ((p = ttymsg(iov, 6, line, 60*5)) != NULL) {
-				errno = 0;	/* already in msg */
+		if(f->f_type == F_WALL) {
+			if((p = ttymsg(iov, 6, line, 60 * 5)) != NULL) {
+				errno = 0; /* already in msg */
 				logerror(p);
 			}
 			continue;
 		}
 		/* should we send the message to this user? */
-		for (i = 0; i < MAXUNAMES; i++) {
-			if (!f->f_un.f_uname[i][0])
+		for(i = 0; i < MAXUNAMES; i++) {
+			if(!f->f_un.f_uname[i][0])
 				break;
-			if (!strncmp(f->f_un.f_uname[i], ut.ut_name,
-			    UT_NAMESIZE)) {
-				if ((p = ttymsg(iov, 6, line, 60*5)) != NULL) {
-					errno = 0;	/* already in msg */
+			if(!strncmp(f->f_un.f_uname[i], ut.ut_name,
+				    UT_NAMESIZE)) {
+				if((p = ttymsg(iov, 6, line, 60 * 5)) != NULL) {
+					errno = 0; /* already in msg */
 					logerror(p);
 				}
 				break;
@@ -736,63 +727,53 @@ wallmsg(f, iov)
 	reenter = 0;
 }
 
-void
-reapchild(signo)
-	int signo;
-{
+void reapchild(int signo) {
 	union wait status;
 
-	while (wait3((int *)&status, WNOHANG, (struct rusage *)NULL) > 0)
-		;
+	while(wait3((int*)&status, WNOHANG, (struct rusage*)NULL) > 0);
 }
 
 /*
  * Return a printable representation of a host address.
  */
-char *
-cvthname(f)
-	struct sockaddr_in *f;
-{
-	struct hostent *hp;
-	char *p;
+char* cvthname(struct sockaddr_in* f) {
+	struct hostent* hp;
+	char*		p;
 
 	dprintf("cvthname(%s)\n", inet_ntoa(f->sin_addr));
 
-	if (f->sin_family != AF_INET) {
+	if(f->sin_family != AF_INET) {
 		dprintf("Malformed from address\n");
 		return ("???");
 	}
-	hp = gethostbyaddr((char *)&f->sin_addr,
-	    sizeof(struct in_addr), f->sin_family);
-	if (hp == 0) {
+	hp = gethostbyaddr((char*)&f->sin_addr,
+			   sizeof(struct in_addr), f->sin_family);
+	if(hp == 0) {
 		dprintf("Host name for your address (%s) unknown\n",
 			inet_ntoa(f->sin_addr));
 		return (inet_ntoa(f->sin_addr));
 	}
-	if ((p = strchr(hp->h_name, '.')) && strcmp(p + 1, LocalDomain) == 0)
+	if((p = strchr(hp->h_name, '.')) && strcmp(p + 1, LocalDomain) == 0)
 		*p = '\0';
 	return (hp->h_name);
 }
 
-void
-domark(signo)
-	int signo;
-{
-	struct filed *f;
+void domark(int signo) {
+	struct filed* f;
 
-	now = time((time_t *)NULL);
+	now = time((time_t*)NULL);
 	MarkSeq += TIMERINTVL;
-	if (MarkSeq >= MarkInterval) {
-		logmsg(LOG_INFO, "-- MARK --", LocalHostName, ADDDATE|MARK);
+	if(MarkSeq >= MarkInterval) {
+		logmsg(LOG_INFO, "-- MARK --", LocalHostName, ADDDATE | MARK);
 		MarkSeq = 0;
 	}
 
-	for (f = Files; f; f = f->f_next) {
-		if (f->f_prevcount && now >= REPEATTIME(f)) {
+	for(f = Files; f; f = f->f_next) {
+		if(f->f_prevcount && now >= REPEATTIME(f)) {
 			dprintf("flush %s: repeated %d times, %d sec.\n",
-			    TypeNames[f->f_type], f->f_prevcount,
-			    repeatinterval[f->f_repeatcount]);
-			fprintlog(f, 0, (char *)NULL);
+				TypeNames[f->f_type], f->f_prevcount,
+				repeatinterval[f->f_repeatcount]);
+			fprintlog(f, 0, (char*)NULL);
 			BACKOFF(f);
 		}
 	}
@@ -802,35 +783,29 @@ domark(signo)
 /*
  * Print syslogd errors some place.
  */
-void
-logerror(type)
-	char *type;
-{
+void logerror(char* type) {
 	char buf[100];
 
-	if (errno)
+	if(errno)
 		(void)snprintf(buf,
-		    sizeof(buf), "syslogd: %s: %s", type, strerror(errno));
+			       sizeof(buf), "syslogd: %s: %s", type, strerror(errno));
 	else
 		(void)snprintf(buf, sizeof(buf), "syslogd: %s", type);
 	errno = 0;
 	dprintf("%s\n", buf);
-	logmsg(LOG_SYSLOG|LOG_ERR, buf, LocalHostName, ADDDATE);
+	logmsg(LOG_SYSLOG | LOG_ERR, buf, LocalHostName, ADDDATE);
 }
 
-void
-die(signo)
-	int signo;
-{
-	struct filed *f;
-	char buf[100];
+void die(int signo) {
+	struct filed* f;
+	char	      buf[100];
 
-	for (f = Files; f != NULL; f = f->f_next) {
+	for(f = Files; f != NULL; f = f->f_next) {
 		/* flush any pending output */
-		if (f->f_prevcount)
-			fprintlog(f, 0, (char *)NULL);
+		if(f->f_prevcount)
+			fprintlog(f, 0, (char*)NULL);
 	}
-	if (signo) {
+	if(signo) {
 		dprintf("syslogd: exiting on signal %d\n", signo);
 		(void)sprintf(buf, "exiting on signal %d", signo);
 		errno = 0;
@@ -843,15 +818,12 @@ die(signo)
 /*
  *  INIT -- Initialize syslogd from configuration table
  */
-void
-init(signo)
-	int signo;
-{
-	int i;
-	FILE *cf;
+void init(int signo) {
+	int	      i;
+	FILE*	      cf;
 	struct filed *f, *next, **nextp;
-	char *p;
-	char cline[LINE_MAX];
+	char*	      p;
+	char	      cline[LINE_MAX];
 
 	dprintf("init\n");
 
@@ -859,12 +831,12 @@ init(signo)
 	 *  Close all open log files.
 	 */
 	Initialized = 0;
-	for (f = Files; f != NULL; f = next) {
+	for(f = Files; f != NULL; f = next) {
 		/* flush any pending output */
-		if (f->f_prevcount)
-			fprintlog(f, 0, (char *)NULL);
+		if(f->f_prevcount)
+			fprintlog(f, 0, (char*)NULL);
 
-		switch (f->f_type) {
+		switch(f->f_type) {
 		case F_FILE:
 		case F_TTY:
 		case F_CONSOLE:
@@ -873,17 +845,17 @@ init(signo)
 			break;
 		}
 		next = f->f_next;
-		free((char *)f);
+		free((char*)f);
 	}
 	Files = NULL;
 	nextp = &Files;
 
 	/* open the configuration file */
-	if ((cf = fopen(ConfFile, "r")) == NULL) {
+	if((cf = fopen(ConfFile, "r")) == NULL) {
 		dprintf("cannot open %s\n", ConfFile);
-		*nextp = (struct filed *)calloc(1, sizeof(*f));
+		*nextp = (struct filed*)calloc(1, sizeof(*f));
 		cfline("*.ERR\t/dev/console", *nextp);
-		(*nextp)->f_next = (struct filed *)calloc(1, sizeof(*f));
+		(*nextp)->f_next = (struct filed*)calloc(1, sizeof(*f));
 		cfline("*.PANIC\t*", (*nextp)->f_next);
 		Initialized = 1;
 		return;
@@ -893,21 +865,21 @@ init(signo)
 	 *  Foreach line in the conf table, open that file.
 	 */
 	f = NULL;
-	while (fgets(cline, sizeof(cline), cf) != NULL) {
+	while(fgets(cline, sizeof(cline), cf) != NULL) {
 		/*
 		 * check for end-of-section, comments, strip off trailing
 		 * spaces and newline character.
 		 */
-		for (p = cline; isspace(*p); ++p)
+		for(p = cline; isspace(*p); ++p)
 			continue;
-		if (*p == NULL || *p == '#')
+		if(*p == '\0' || *p == '#')
 			continue;
-		for (p = strchr(cline, '\0'); isspace(*--p);)
+		for(p = strchr(cline, '\0'); isspace(*--p);)
 			continue;
-		*++p = '\0';
-		f = (struct filed *)calloc(1, sizeof(*f));
+		*++p   = '\0';
+		f      = (struct filed*)calloc(1, sizeof(*f));
 		*nextp = f;
-		nextp = &f->f_next;
+		nextp  = &f->f_next;
 		cfline(cline, f);
 	}
 
@@ -916,15 +888,15 @@ init(signo)
 
 	Initialized = 1;
 
-	if (Debug) {
-		for (f = Files; f; f = f->f_next) {
-			for (i = 0; i <= LOG_NFACILITIES; i++)
-				if (f->f_pmask[i] == INTERNAL_NOPRI)
+	if(Debug) {
+		for(f = Files; f; f = f->f_next) {
+			for(i = 0; i <= LOG_NFACILITIES; i++)
+				if(f->f_pmask[i] == INTERNAL_NOPRI)
 					printf("X ");
 				else
 					printf("%d ", f->f_pmask[i]);
 			printf("%s: ", TypeNames[f->f_type]);
-			switch (f->f_type) {
+			switch(f->f_type) {
 			case F_FILE:
 			case F_TTY:
 			case F_CONSOLE:
@@ -936,7 +908,7 @@ init(signo)
 				break;
 
 			case F_USERS:
-				for (i = 0; i < MAXUNAMES && *f->f_un.f_uname[i]; i++)
+				for(i = 0; i < MAXUNAMES && *f->f_un.f_uname[i]; i++)
 					printf("%s, ", f->f_un.f_uname[i]);
 				break;
 			}
@@ -944,81 +916,77 @@ init(signo)
 		}
 	}
 
-	logmsg(LOG_SYSLOG|LOG_INFO, "syslogd: restart", LocalHostName, ADDDATE);
+	logmsg(LOG_SYSLOG | LOG_INFO, "syslogd: restart", LocalHostName, ADDDATE);
 	dprintf("syslogd: restarted\n");
 }
 
 /*
  * Crack a configuration file line
  */
-void
-cfline(line, f)
-	char *line;
-	struct filed *f;
-{
-	struct hostent *hp;
-	int i, pri;
-	char *bp, *p, *q;
-	char buf[MAXLINE], ebuf[100];
+void cfline(char* line, struct filed* f) {
+	struct hostent* hp;
+	int		i, pri;
+	char *		bp, *p, *q;
+	char		buf[MAXLINE], ebuf[100];
 
 	dprintf("cfline(%s)\n", line);
 
-	errno = 0;	/* keep strerror() stuff out of logerror messages */
+	errno = 0; /* keep strerror() stuff out of logerror messages */
 
 	/* clear out file entry */
 	memset(f, 0, sizeof(*f));
-	for (i = 0; i <= LOG_NFACILITIES; i++)
+	for(i = 0; i <= LOG_NFACILITIES; i++)
 		f->f_pmask[i] = INTERNAL_NOPRI;
 
 	/* scan through the list of selectors */
-	for (p = line; *p && *p != '\t';) {
+	for(p = line; *p && *p != '\t';) {
 
 		/* find the end of this facility name list */
-		for (q = p; *q && *q != '\t' && *q++ != '.'; )
+		for(q = p; *q && *q != '\t' && *q++ != '.';)
 			continue;
 
 		/* collect priority name */
-		for (bp = buf; *q && !strchr("\t,;", *q); )
+		for(bp = buf; *q && !strchr("\t,;", *q);)
 			*bp++ = *q++;
 		*bp = '\0';
 
 		/* skip cruft */
-		while (strchr(", ;", *q))
+		while(strchr(", ;", *q))
 			q++;
 
 		/* decode priority name */
-		if (*buf == '*')
+		if(*buf == '*')
 			pri = LOG_PRIMASK + 1;
 		else {
 			pri = decode(buf, prioritynames);
-			if (pri < 0) {
+			if(pri < 0) {
 				(void)sprintf(ebuf,
-				    "unknown priority name \"%s\"", buf);
+					      "unknown priority name \"%s\"", buf);
 				logerror(ebuf);
 				return;
 			}
 		}
 
 		/* scan facilities */
-		while (*p && !strchr("\t.;", *p)) {
-			for (bp = buf; *p && !strchr("\t,;.", *p); )
+		while(*p && !strchr("\t.;", *p)) {
+			for(bp = buf; *p && !strchr("\t,;.", *p);)
 				*bp++ = *p++;
 			*bp = '\0';
-			if (*buf == '*')
-				for (i = 0; i < LOG_NFACILITIES; i++)
+			if(*buf == '*')
+				for(i = 0; i < LOG_NFACILITIES; i++)
 					f->f_pmask[i] = pri;
 			else {
 				i = decode(buf, facilitynames);
-				if (i < 0) {
+				if(i < 0) {
 					(void)sprintf(ebuf,
-					    "unknown facility name \"%s\"",
-					    buf);
+						      "unknown facility name \"%s\"",
+						      buf);
 					logerror(ebuf);
 					return;
 				}
 				f->f_pmask[i >> 3] = pri;
 			}
-			while (*p == ',' || *p == ' ')
+			while(*p == ',' || *p == ' ')
 				p++;
 		}
 
@@ -1026,42 +994,39 @@ cfline(line, f)
 	}
 
 	/* skip to action part */
-	while (*p == '\t')
+	while(*p == '\t')
 		p++;
 
-	switch (*p)
-	{
+	switch(*p) {
 	case '@':
-		if (!InetInuse)
+		if(!InetInuse)
 			break;
 		(void)strcpy(f->f_un.f_forw.f_hname, ++p);
 		hp = gethostbyname(p);
-		if (hp == NULL) {
-			extern int h_errno;
-
-			logerror(hstrerror(h_errno));
+		if(hp == NULL) {
+			logerror((char*)hstrerror(h_errno));
 			break;
 		}
 		memset(&f->f_un.f_forw.f_addr, 0,
-			 sizeof(f->f_un.f_forw.f_addr));
+		       sizeof(f->f_un.f_forw.f_addr));
 		f->f_un.f_forw.f_addr.sin_family = AF_INET;
-		f->f_un.f_forw.f_addr.sin_port = LogPort;
+		f->f_un.f_forw.f_addr.sin_port	 = LogPort;
 		memmove(&f->f_un.f_forw.f_addr.sin_addr, hp->h_addr, hp->h_length);
 		f->f_type = F_FORW;
 		break;
 
 	case '/':
 		(void)strcpy(f->f_un.f_fname, p);
-		if ((f->f_file = open(p, O_WRONLY|O_APPEND, 0)) < 0) {
+		if((f->f_file = open(p, O_WRONLY | O_APPEND | O_CREAT, 0644)) < 0) {
 			f->f_file = F_UNUSED;
 			logerror(p);
 			break;
 		}
-		if (isatty(f->f_file))
+		if(isatty(f->f_file))
 			f->f_type = F_TTY;
 		else
 			f->f_type = F_FILE;
-		if (strcmp(p, ctty) == 0)
+		if(strcmp(p, ctty) == 0)
 			f->f_type = F_CONSOLE;
 		break;
 
@@ -1070,15 +1035,15 @@ cfline(line, f)
 		break;
 
 	default:
-		for (i = 0; i < MAXUNAMES && *p; i++) {
-			for (q = p; *q && *q != ','; )
+		for(i = 0; i < MAXUNAMES && *p; i++) {
+			for(q = p; *q && *q != ',';)
 				q++;
 			(void)strncpy(f->f_un.f_uname[i], p, UT_NAMESIZE);
-			if ((q - p) > UT_NAMESIZE)
+			if((q - p) > UT_NAMESIZE)
 				f->f_un.f_uname[i][UT_NAMESIZE] = '\0';
 			else
 				f->f_un.f_uname[i][q - p] = '\0';
-			while (*q == ',' || *q == ' ')
+			while(*q == ',' || *q == ' ')
 				q++;
 			p = q;
 		}
@@ -1087,30 +1052,25 @@ cfline(line, f)
 	}
 }
 
-
 /*
  *  Decode a symbolic name to a numeric value
  */
-int
-decode(name, codetab)
-	const char *name;
-	CODE *codetab;
-{
-	CODE *c;
+int decode(const char* name, CODE* codetab) {
+	CODE* c;
 	char *p, buf[40];
 
-	if (isdigit(*name))
+	if(isdigit(*name))
 		return (atoi(name));
 
-	for (p = buf; *name && p < &buf[sizeof(buf) - 1]; p++, name++) {
-		if (isupper(*name))
+	for(p = buf; *name && p < &buf[sizeof(buf) - 1]; p++, name++) {
+		if(isupper(*name))
 			*p = tolower(*name);
 		else
 			*p = *name;
 	}
 	*p = '\0';
-	for (c = codetab; c->c_name; c++)
-		if (!strcmp(buf, c->c_name))
+	for(c = codetab; c->c_name; c++)
+		if(!strcmp(buf, c->c_name))
 			return (c->c_val);
 
 	return (-1);

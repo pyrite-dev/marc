@@ -207,12 +207,15 @@ static int un_parse_path(const struct sockaddr* addr, int len, char* out) {
 	if(len < 2) return EINVAL;
 	if(un->sun_family != AF_UNIX) return EAFNOSUPPORT;
 
-	for(i = 0; i < len - 2 && i < (int)sizeof(path); i++) {
+	for(i = 0; i < len - 2 && i < (int)sizeof(path) - 1; i++) {
 		path[i] = un->sun_path[i];
 		if(path[i] == '\0') break;
 	}
+	path[i] = '\0';
 
-	if(i >= len - 2 || i >= (int)sizeof(path)) return ENAMETOOLONG;
+	if(i >= (int)sizeof(path) - 1 && len - 2 > i &&
+	   un->sun_path[i] != '\0')
+		return ENAMETOOLONG;
 	if(path[0] == '\0') return EINVAL;
 
 	return file_canon_path(path, out, UN_PATHMAX);
