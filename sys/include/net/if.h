@@ -1,0 +1,94 @@
+#ifndef __NET_IF_H__
+#define __NET_IF_H__
+
+#include <sys/cdefs.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/spinlock.h>
+
+#define IFNAMSIZ 16
+
+/* if_flags */
+#define IFF_UP		0x0001 /* interface is up */
+#define IFF_BROADCAST	0x0002 /* broadcast address valid */
+#define IFF_LOOPBACK	0x0008 /* is a loopback net */
+#define IFF_POINTOPOINT 0x0010 /* interface is point-to-point link */
+#define IFF_RUNNING	0x0040 /* resources allocated */
+#define IFF_MULTICAST	0x8000 /* supports multicast */
+
+#define IFQ_MAXLEN 50 /* default send queue limit, as Lite2 */
+
+struct mbuf;
+struct ifnet;
+struct rtentry;
+
+struct ifqueue {
+	struct mbuf* ifq_head;
+	struct mbuf* ifq_tail;
+	int	     ifq_len;
+	int	     ifq_maxlen;
+	int	     ifq_drops;
+	spinlock_t   ifq_lock;
+};
+
+struct ifaddr {
+	struct ifaddr*	 ifa_next;
+	struct ifnet*	 ifa_ifp;
+	struct sockaddr* ifa_addr;    /* interface address */
+	struct sockaddr* ifa_dstaddr; /* broadcast / peer address */
+	struct sockaddr* ifa_netmask; /* subnet mask */
+};
+
+struct ifnet {
+	struct ifnet* if_next;		 /* list of all interfaces */
+	char	      if_name[IFNAMSIZ]; /* e.g. "lo", "ne" */
+	int	      if_unit;		 /* unit number */
+	int	      if_index;		 /* 1-based, if_attach order */
+	int	      if_mtu;
+	int	      if_flags;	  /* IFF_* */
+	int	      if_type;	  /* IFT_* */
+	int	      if_hdrlen;  /* link header length */
+	int	      if_addrlen; /* link address length */
+	int	      if_metric;
+
+	struct ifqueue if_snd;	    /* output queue */
+	struct ifaddr* if_addrlist; /* addresses */
+
+	int (*if_output)(struct ifnet* ifp, struct mbuf* m, struct sockaddr* dst, struct rtentry* rt);
+	void (*if_start)(struct ifnet* ifp);
+	int (*if_ioctl)(struct ifnet* ifp, unsigned long cmd, void* data);
+
+	void* if_softc;
+
+	unsigned char if_enaddr[6];
+
+	unsigned long if_ipackets;
+	unsigned long if_opackets;
+	unsigned long if_ierrors;
+	unsigned long if_oerrors;
+	unsigned long if_collisions;
+	unsigned long if_ibytes;
+	unsigned long if_obytes;
+};
+
+#define IFT_ETHER 0x6
+#define IFT_LOOP  0x18
+
+__BEGIN_EXTERN_C__
+
+#ifdef __KERNEL__
+extern struct ifnet* ifnet; /* head of interface list */
+
+void	      if_init(void); /* call once, before device attach */
+void	      if_attach(struct ifnet* ifp);
+struct ifnet* ifunit(const char* name);
+struct ifnet* if_by_index(int index);
+
+int	     if_enqueue(struct ifnet* ifp, struct mbuf* m);
+struct mbuf* if_dequeue(struct ifnet* ifp);
+int	     if_qempty(struct ifnet* ifp);
+#endif
+
+__END_EXTERN_C__
+
+#endif

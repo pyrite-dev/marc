@@ -11,6 +11,7 @@
 #include <sys/select.h>
 #include <sys/proc.h>
 #include <sys/vfs.h>
+#include <net/if.h>
 
 #include <sys/major.h>
 
@@ -52,6 +53,7 @@ void kmain(void) {
 	kprintf("\r\n");
 	kprintf("%s\r\n", copyright);
 
+	if_init();
 	device_init();
 
 	flags = _intr_save();
