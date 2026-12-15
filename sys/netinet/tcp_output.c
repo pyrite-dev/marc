@@ -9,8 +9,8 @@
 #include <stddef.h>
 
 static unsigned long rto_ticks(struct tcpcb* tp) {
-	unsigned long base = (unsigned long)hz; /* 1s */
-	int shift = tp->t_rxtshift;
+	unsigned long base  = (unsigned long)hz; /* 1s */
+	int	      shift = tp->t_rxtshift;
 
 	if(shift > 6) shift = 6;
 	return base << shift;
@@ -21,9 +21,9 @@ static void arm_rxt(struct tcpcb* tp) {
 }
 
 void tcp_output(struct tcpcb* tp) {
-	struct inpcb* inp = tp->t_inpcb;
-	int sendack = (tp->t_flags & TF_ACKNOW) != 0;
-	int guard;
+	struct inpcb* inp     = tp->t_inpcb;
+	int	      sendack = (tp->t_flags & TF_ACKNOW) != 0;
+	int	      guard;
 
 	tp->t_flags &= ~(TF_ACKNOW | TF_DELACK);
 	tp->t_delacktime = 0;
@@ -47,10 +47,10 @@ void tcp_output(struct tcpcb* tp) {
 
 	for(guard = 0; guard < 64; guard++) {
 		u_int32_t data_end = tp->snd_bufseq + inp->inp_snd.sb_cc;
-		u_int32_t win_end = tp->snd_una + tp->snd_wnd;
-		int flags = TH_ACK;
-		int datalen = 0;
-		int fin = 0;
+		u_int32_t win_end  = tp->snd_una + tp->snd_wnd;
+		int	  flags	   = TH_ACK;
+		int	  datalen  = 0;
+		int	  fin	   = 0;
 
 		if(TCP_SEQ_LT(tp->snd_nxt, data_end)) {
 			u_int32_t can = data_end - tp->snd_nxt;
@@ -75,14 +75,15 @@ void tcp_output(struct tcpcb* tp) {
 		if(datalen > 0) flags |= TH_PUSH;
 		if(fin) flags |= TH_FIN;
 		tcp_sendseg(tp, tp->snd_nxt, flags,
-		    (int)(tp->snd_nxt - tp->snd_bufseq), datalen);
+			    (int)(tp->snd_nxt - tp->snd_bufseq), datalen);
 		tp->snd_nxt += (u_int32_t)datalen + (fin ? 1 : 0);
 		if(tp->snd_nxt > tp->snd_max) tp->snd_max = tp->snd_nxt;
 		sendack = 0;
 		arm_rxt(tp);
 		if(fin) {
 			if(tp->t_state == TCPS_ESTABLISHED) tp->t_state = TCPS_FIN_WAIT_1;
-			else if(tp->t_state == TCPS_CLOSE_WAIT) tp->t_state = TCPS_LAST_ACK;
+			else if(tp->t_state == TCPS_CLOSE_WAIT)
+				tp->t_state = TCPS_LAST_ACK;
 			break;
 		}
 		if(datalen == 0) break;

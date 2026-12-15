@@ -8,14 +8,14 @@
 #include <stddef.h>
 
 #define TCP_TIME_WAIT_SECS 10
-#define TCP_MAX_RXT_SHIFT 12
+#define TCP_MAX_RXT_SHIFT  12
 
 void tcp_timer(void) {
 	struct inpcb* inp = tcb.head;
 
 	while(inp != NULL) {
 		struct inpcb* next = inp->inp_next;
-		struct tcpcb* tp = inp->inp_tcb;
+		struct tcpcb* tp   = inp->inp_tcb;
 
 		inp = next;
 		if(tp == NULL) continue;

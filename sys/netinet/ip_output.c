@@ -32,8 +32,8 @@ static struct mbuf* ip_prepend(struct mbuf* m, int len) {
 			m_freem(m);
 			return NULL;
 		}
-		n->m_next = m;
-		n->m_pkthdr.len = m->m_pkthdr.len + len;
+		n->m_next	  = m;
+		n->m_pkthdr.len	  = m->m_pkthdr.len + len;
 		n->m_pkthdr.rcvif = m->m_pkthdr.rcvif;
 		n->m_data += MHLEN - len;
 		n->m_len = len;
@@ -46,8 +46,8 @@ static int ip_send_if(struct ifnet* ifp, struct mbuf* m, u_int32_t dst, u_int32_
 		struct sockaddr_in sin;
 
 		memset(&sin, 0, sizeof(sin));
-		sin.sin_len = sizeof(sin);
-		sin.sin_family = AF_INET;
+		sin.sin_len	    = sizeof(sin);
+		sin.sin_family	    = AF_INET;
 		sin.sin_addr.s_addr = htonl(dst);
 		return ifp->if_output(ifp, m, (struct sockaddr*)&sin, NULL);
 	}
@@ -58,7 +58,7 @@ static int ip_send_if(struct ifnet* ifp, struct mbuf* m, u_int32_t dst, u_int32_
 	}
 	{
 		unsigned char mac[6];
-		int error = arp_resolve(ifp, nexthop, m, mac);
+		int	      error = arp_resolve(ifp, nexthop, m, mac);
 
 		if(error == EWOULDBLOCK) return 0; /* queued in ARP */
 		if(error != 0) return error;	   /* m freed */
@@ -67,17 +67,17 @@ static int ip_send_if(struct ifnet* ifp, struct mbuf* m, u_int32_t dst, u_int32_
 }
 
 static int ip_fragment_send(struct ifnet* ifp, struct mbuf* m, u_int32_t src, u_int32_t dst, int proto, u_int32_t nexthop) {
-	int payload = m->m_pkthdr.len;
-	int maxfrag = (ifp->if_mtu - 20) & ~7;
-	int off = 0;
-	int error = 0;
-	u_short id = ip_id++;
+	int	payload = m->m_pkthdr.len;
+	int	maxfrag = (ifp->if_mtu - 20) & ~7;
+	int	off	= 0;
+	int	error	= 0;
+	u_short id	= ip_id++;
 
 	while(off < payload) {
-		int chunk = payload - off;
+		int	     chunk = payload - off;
 		struct mbuf* f;
-		struct ip* ip;
-		int more;
+		struct ip*   ip;
+		int	     more;
 
 		if(chunk > maxfrag) chunk = maxfrag;
 		more = off + chunk < payload;
@@ -95,19 +95,19 @@ static int ip_fragment_send(struct ifnet* ifp, struct mbuf* m, u_int32_t src, u_
 		f->m_data += 32;
 		ip = mtod(f, struct ip*);
 		m_copydata(m, off, chunk, (char*)(ip + 1));
-		f->m_len = 20 + chunk;
+		f->m_len	= 20 + chunk;
 		f->m_pkthdr.len = 20 + chunk;
 
 		memset(ip, 0, IP_HDR_LEN);
-		ip->ip_vhl = (IPVERSION << 4) | 5;
-		ip->ip_len = htons((unsigned short)(20 + chunk));
-		ip->ip_id = htons(id);
-		ip->ip_off = htons((unsigned short)((off / 8) | (more ? IP_MF : 0)));
-		ip->ip_ttl = IPDEFTTL;
-		ip->ip_p = (unsigned char)proto;
+		ip->ip_vhl	  = (IPVERSION << 4) | 5;
+		ip->ip_len	  = htons((unsigned short)(20 + chunk));
+		ip->ip_id	  = htons(id);
+		ip->ip_off	  = htons((unsigned short)((off / 8) | (more ? IP_MF : 0)));
+		ip->ip_ttl	  = IPDEFTTL;
+		ip->ip_p	  = (unsigned char)proto;
 		ip->ip_src.s_addr = htonl(src);
 		ip->ip_dst.s_addr = htonl(dst);
-		ip->ip_sum = htons(in_cksum(f, 20));
+		ip->ip_sum	  = htons(in_cksum(f, 20));
 
 		error = ip_send_if(ifp, f, dst, nexthop);
 		if(error != 0) break;
@@ -118,11 +118,11 @@ static int ip_fragment_send(struct ifnet* ifp, struct mbuf* m, u_int32_t src, u_
 }
 
 int ip_output(struct mbuf* m, u_int32_t src, u_int32_t dst, int proto) {
-	struct ifnet* ifp;
-	struct rtentry* rt = NULL;
-	u_int32_t nexthop = dst;
-	struct ip* ip;
-	int payload = m->m_pkthdr.len;
+	struct ifnet*	ifp;
+	struct rtentry* rt	= NULL;
+	u_int32_t	nexthop = dst;
+	struct ip*	ip;
+	int		payload = m->m_pkthdr.len;
 
 	if(src == 0) src = in_selectsrc(dst);
 	if(src == 0) {
@@ -165,14 +165,14 @@ int ip_output(struct mbuf* m, u_int32_t src, u_int32_t dst, int proto) {
 	}
 	ip = mtod(m, struct ip*);
 	memset(ip, 0, IP_HDR_LEN);
-	ip->ip_vhl = (IPVERSION << 4) | 5;
-	ip->ip_len = htons((unsigned short)(20 + payload));
-	ip->ip_id = htons(ip_id++);
-	ip->ip_ttl = IPDEFTTL;
-	ip->ip_p = (unsigned char)proto;
+	ip->ip_vhl	  = (IPVERSION << 4) | 5;
+	ip->ip_len	  = htons((unsigned short)(20 + payload));
+	ip->ip_id	  = htons(ip_id++);
+	ip->ip_ttl	  = IPDEFTTL;
+	ip->ip_p	  = (unsigned char)proto;
 	ip->ip_src.s_addr = htonl(src);
 	ip->ip_dst.s_addr = htonl(dst);
-	ip->ip_sum = htons(in_cksum(m, 20));
+	ip->ip_sum	  = htons(in_cksum(m, 20));
 
 	{
 		int error = ip_send_if(ifp, m, dst, nexthop);
