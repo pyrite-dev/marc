@@ -58,6 +58,8 @@ int sys_sendmsg(int fd, const struct msghdr* msg, int flags);
 int sys_recvmsg(int fd, struct msghdr* msg, int flags);
 int sys_sendto(int fd, const void* buf, size_t len, int flags, const struct sockaddr* addr, int addrlen);
 int sys_recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, int* addrlen);
+int sys_setsockopt(int fd, int level, int name, const void* val, int len);
+int sys_getsockopt(int fd, int level, int name, void* val, int* len);
 int sys_chdir(const char* path);
 int sys_getcwd(char* buf, size_t size);
 int sys_access(const char* path, int mode);

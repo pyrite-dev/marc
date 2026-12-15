@@ -12,6 +12,13 @@
 
 struct inpcbhead udb;
 struct inpcbhead tcb;
+struct inpcbhead ripcb;
+
+struct inpcbhead* in_pcbhead_of(int proto) {
+	if(proto == IPPROTO_TCP) return &tcb;
+	if(proto == IPPROTO_UDP) return &udb;
+	return &ripcb;
+}
 
 static u_short next_ephemeral = 49152;
 
@@ -34,7 +41,7 @@ int in_pcballoc(struct socket* so, struct inpcbhead* head, int proto) {
 }
 
 void in_pcbdetach(struct inpcb* inp) {
-	struct inpcbhead* head = inp->inp_proto == IPPROTO_TCP ? &tcb : &udb;
+	struct inpcbhead* head = in_pcbhead_of(inp->inp_proto);
 	struct inpcb**	  pp;
 
 	for(pp = &head->head; *pp != NULL; pp = &(*pp)->inp_next) {
@@ -65,7 +72,7 @@ struct inpcb* in_pcblookup(struct inpcbhead* head, u_int32_t faddr, u_short fpor
 }
 
 static int port_inuse(struct inpcb* self, u_int32_t addr, u_short port) {
-	struct inpcbhead* head = self->inp_proto == IPPROTO_TCP ? &tcb : &udb;
+	struct inpcbhead* head = in_pcbhead_of(self->inp_proto);
 	struct inpcb*	  inp;
 
 	for(inp = head->head; inp != NULL; inp = inp->inp_next) {
@@ -74,6 +81,7 @@ static int port_inuse(struct inpcb* self, u_int32_t addr, u_short port) {
 			/* TIME_WAIT pcbs do not block rebind */
 			if(inp->inp_proto == IPPROTO_TCP && inp->inp_tcb != NULL &&
 			   inp->inp_socket == NULL) continue;
+			if((self->inp_flags & INP_REUSEADDR) && (inp->inp_flags & INP_REUSEADDR)) continue;
 			return 1;
 		}
 	}

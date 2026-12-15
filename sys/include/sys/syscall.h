@@ -102,6 +102,8 @@
 #define SYS_recvmsg	 95
 #define SYS_sendto	 96
 #define SYS_recvfrom	 97
+#define SYS_setsockopt	 98
+#define SYS_getsockopt	 99
 
 #define HALLOC_UNIT 4096
 

@@ -72,3 +72,11 @@ ssize_t sendto(int fd, const void* buf, size_t len, int flags, const struct sock
 ssize_t recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, socklen_t* addrlen) {
 	return sockret(_syscall(SYS_recvfrom, fd, (reg_t)buf, (reg_t)len, flags, (reg_t)addr, (reg_t)addrlen));
 }
+
+int setsockopt(int fd, int level, int optname, const void* optval, socklen_t optlen) {
+	return sockret(_syscall(SYS_setsockopt, fd, level, optname, (reg_t)optval, (reg_t)optlen));
+}
+
+int getsockopt(int fd, int level, int optname, void* optval, socklen_t* optlen) {
+	return sockret(_syscall(SYS_getsockopt, fd, level, optname, (reg_t)optval, (reg_t)optlen));
+}
