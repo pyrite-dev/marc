@@ -688,7 +688,7 @@ more:
 	 * clear the static buffer, since some fields (se_ctrladdr,
 	 * for example) don't get initialized here.
 	 */
-	memset((caddr_t)sep, 0, sizeof *sep);
+	memset(sep, 0, sizeof *sep);
 	arg = skip(&cp);
 	if(cp == NULL) {
 		/* got an empty line containing just blanks/tabs. */
@@ -711,10 +711,6 @@ more:
 		sep->se_socktype = SOCK_STREAM;
 	else if(strcmp(arg, "dgram") == 0)
 		sep->se_socktype = SOCK_DGRAM;
-	else if(strcmp(arg, "rdm") == 0)
-		sep->se_socktype = SOCK_RDM;
-	else if(strcmp(arg, "seqpacket") == 0)
-		sep->se_socktype = SOCK_SEQPACKET;
 	else if(strcmp(arg, "raw") == 0)
 		sep->se_socktype = SOCK_RAW;
 	else
@@ -1103,7 +1099,7 @@ getline(int fd, char* buf, int len) {
 #define strwrite(fd, buf) (void)write(fd, buf, sizeof(buf) - 1)
 
 struct servtab*
-tcpmux(int s, struct servtab* sep) {
+tcpmux(int s, struct servtab* _sep) {
 	struct servtab* sep;
 	char		service[MAX_SERV_LEN + 1];
 	int		len;
