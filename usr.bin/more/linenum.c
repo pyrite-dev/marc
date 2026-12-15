@@ -95,7 +95,7 @@ extern int sigs;
  * Initialize the line number structures.
  */
 void clr_linenum(void) {
-	register struct linenum* p;
+	struct linenum* p;
 
 	/*
 	 * Put all the entries on the free list.
@@ -138,11 +138,11 @@ static void calcgap(struct linenum* p) {
  * FIRST character in the specified line.
  */
 void add_lnum(int line, off_t pos) {
-	register struct linenum* p;
-	register struct linenum* new;
-	register struct linenum* nextp;
-	register struct linenum* prevp;
-	register off_t		 mingap;
+	struct linenum* p;
+	struct linenum* new;
+	struct linenum* nextp;
+	struct linenum* prevp;
+	off_t		mingap;
 
 	/*
 	 * Find the proper place in the list for the new one.
@@ -231,11 +231,11 @@ static void longloopmessage(void) {
  * Return 0 if we can't figure it out.
  */
 int find_linenum(off_t pos) {
-	register struct linenum* p;
-	register int		 lno;
-	register int		 loopcount;
-	off_t			 cpos;
-	time_t			 startime;
+	struct linenum* p;
+	int		lno;
+	int		loopcount;
+	off_t		cpos;
+	time_t		startime;
 
 	if(!linenums)
 		/*

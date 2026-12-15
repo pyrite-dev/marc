@@ -74,7 +74,7 @@ off_t position(int where) {
  * Add a new file position to the bottom of the position table.
  */
 void add_forw_pos(off_t pos) {
-	register int i;
+	int i;
 
 	/*
 	 * Scroll the position table up.
@@ -88,7 +88,7 @@ void add_forw_pos(off_t pos) {
  * Add a new file position to the top of the position table.
  */
 void add_back_pos(off_t pos) {
-	register int i;
+	int i;
 
 	/*
 	 * Scroll the position table down.
@@ -99,7 +99,7 @@ void add_back_pos(off_t pos) {
 }
 
 void copytable(void) {
-	register int a, b;
+	int a, b;
 
 	for(a = 0; a < sc_height && table[a] == NULL_POSITION; a++);
 	for(b = 0; a < sc_height; a++, b++) {
@@ -112,7 +112,7 @@ void copytable(void) {
  * Initialize the position table, done whenever we clear the screen.
  */
 void pos_clear(void) {
-	register int i;
+	int i;
 
 	if(table == 0) {
 		tablesize = sc_height > 25 ? sc_height : 25;
@@ -132,7 +132,7 @@ void pos_clear(void) {
  * Return the position table entry if found, -1 if not.
  */
 int onscreen(off_t pos) {
-	register int i;
+	int i;
 
 	if(pos < table[0])
 		return (-1);
