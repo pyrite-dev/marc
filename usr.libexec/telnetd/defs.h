@@ -34,6 +34,7 @@
  */
 #include <sys/types.h>
 #include <sys/param.h>
+#include <sys/utsname.h>
 
 #ifndef BSD
 #define BSD 43

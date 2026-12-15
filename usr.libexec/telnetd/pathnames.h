@@ -41,7 +41,7 @@
 
 #define _PATH_TTY "/dev/tty"
 #ifndef _PATH_LOGIN
-#define _PATH_LOGIN "/bin/login"
+#define _PATH_LOGIN "/usr/bin/login"
 #endif
 
 #endif

@@ -570,9 +570,20 @@ void proc_group_leave(proc_t* proc) {
 	proc_swap_to(last);
 
 	while(last->memblocks != NULL) {
-		memblock_t* mb = last->memblocks;
+		memblock_t* mb	  = last->memblocks;
+		hchunk_t*   chunk = (hchunk_t*)mb->block->home;
+		hchunk_t*   scan;
 
 		last->memblocks = mb->next;
+		for(scan = last->hchunks; scan != NULL; scan = scan->next) {
+			if(scan == chunk) break;
+		}
+		if(scan == NULL) {
+			chunk->base   = mb->block->home;
+			chunk->size   = mb->block->size;
+			chunk->next   = last->hchunks;
+			last->hchunks = chunk;
+		}
 		group_block_drop(group, mb->block);
 		memblock_free(mb);
 	}

@@ -1,3 +1,7 @@
 CPPFLAGS+=-DLINEMODE -DKLUDGELINEMODE -DUSE_TERMIO -DDIAGNOSTICS
 CPPFLAGS+=-DOLD_ENVIRON -DENV_HACK
-CPPFLAGS+=-DAUTHENTICATION -DENCRYPTION 
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libtelnet.so $(ROOT)/lib/libterm.so
+else
+LIBS += $(ROOT)/lib/libtelnet.a $(ROOT)/lib/libterm.a
+endif
