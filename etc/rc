@@ -1,3 +1,11 @@
 #!/bin/sh
 /bin/hostname -s marc
-TERM=vt100 /bin/sh
+#TERM=vt100 /bin/sh
+
+echo -n starting system logger
+/usr/sbin/syslogd
+echo .
+
+echo -n starting network daemons:
+echo -n ' inetd'; /usr/sbin/inetd
+echo .

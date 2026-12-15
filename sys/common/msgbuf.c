@@ -1,4 +1,5 @@
 #include <sys/msgbuf.h>
+#include <sys/klog.h>
 
 #define MSGBUF_SIZE 16384
 
@@ -9,6 +10,7 @@ static unsigned int msgbuf_read;
 void msgbuf_putc(int c) {
 	msgbuf[msgbuf_written % MSGBUF_SIZE] = (char)c;
 	msgbuf_written++;
+	if(c == '\n') klog_wakeup();
 }
 
 int msgbuf_peek(unsigned int* pos) {
@@ -24,4 +26,10 @@ int msgbuf_peek(unsigned int* pos) {
 
 int msgbuf_getc(void) {
 	return msgbuf_peek(&msgbuf_read);
+}
+
+int msgbuf_avail(void) {
+	unsigned int avail = msgbuf_written - msgbuf_read;
+
+	return avail > MSGBUF_SIZE ? MSGBUF_SIZE : (int)avail;
 }

@@ -18,6 +18,7 @@ __BEGIN_EXTERN_C__
 void msgbuf_putc(int c);
 int  msgbuf_getc(void);
 int  msgbuf_peek(unsigned int* pos);
+int  msgbuf_avail(void);
 #endif
 
 __END_EXTERN_C__

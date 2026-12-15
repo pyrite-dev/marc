@@ -14,6 +14,7 @@
 #include <sys/fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/major.h>
+#include <sys/klog.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/time.h>
@@ -690,6 +691,8 @@ int file_poll(int fd, int events, int* ready) {
 		struct tty* tty = ttydev_find(file->dev);
 
 		*ready = tty != NULL ? tty_poll(tty, events) : events;
+	} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_KLOG) {
+		*ready = klog_poll(events);
 	} else {
 		*ready = events;
 	}
@@ -713,6 +716,8 @@ struct selinfo* file_selinfo(int fd, int write) {
 		struct tty* tty = ttydev_find(file->dev);
 
 		if(tty != NULL) si = write ? &tty->sel_write : &tty->sel_read;
+	} else if(!file->is_block && DEVICE_MAJOR(file->dev) == CDEV_MAJOR_KLOG) {
+		if(!write) si = klog_selinfo();
 	}
 
 	file_put(file);
