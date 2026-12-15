@@ -179,7 +179,7 @@ int ttyfd = -1;
  * set_termbuf() writes the structure into the kernel.
  */
 
-void init_termbuf() {
+void init_termbuf(void) {
 #ifndef USE_TERMIO
 	(void)ioctl(pty, TIOCGETP, (char*)&termbuf.sg);
 	(void)ioctl(pty, TIOCGETC, (char*)&termbuf.tc);
@@ -198,10 +198,7 @@ void init_termbuf() {
 }
 
 #if defined(LINEMODE) && defined(TIOCPKT_IOCTL)
-void
-    copy_termbuf(cp, len) char* cp;
-int len;
-{
+void copy_termbuf(char* cp, int len) {
 	if(len > sizeof(termbuf))
 		len = sizeof(termbuf);
 	memmove((char*)&termbuf, cp, len);
@@ -209,7 +206,7 @@ int len;
 }
 #endif /* defined(LINEMODE) && defined(TIOCPKT_IOCTL) */
 
-void set_termbuf() {
+void set_termbuf(void) {
 	/*
 	 * Only make the necessary changes.
 	 */
@@ -243,18 +240,14 @@ void set_termbuf() {
  *
  * This function takes various special characters (func), and
  * sets *valp to the current value of that character, and
- * *valpp to point to where in the "termbuf" structure that
+ **valpp to point to where in the "termbuf" structure that
  * value is kept.
  *
  * It returns the SLC_ level of support for this function.
  */
 
 #ifndef USE_TERMIO
-int    spcset(func, valp, valpp)
-int    func;
-cc_t*  valp;
-cc_t** valpp;
-{
+int spcset(int func, cc_t* valp, cc_t** valpp) {
 	switch(func) {
 	case SLC_EOF:
 		*valp  = termbuf.tc.t_eofc;
@@ -324,11 +317,7 @@ cc_t** valpp;
 
 #else /* USE_TERMIO */
 
-int    spcset(func, valp, valpp)
-int    func;
-cc_t*  valp;
-cc_t** valpp;
-{
+int spcset(int func, cc_t* valp, cc_t** valpp) {
 
 #define setval(a, b) \
 	*valp  = termbuf.c_cc[a]; \
@@ -429,7 +418,7 @@ cc_t** valpp;
  *
  * Return the number of pty's configured into the system.
  */
-int getnpty() {
+int getnpty(void) {
 #ifdef _SC_CRAY_NPTY
 	int numptys;
 
@@ -460,13 +449,11 @@ char*	    line    = Xline;
 char* myline = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 #endif /* CRAY */
 
-int  getpty(ptynum)
-int* ptynum;
-{
+int getpty(int* ptynum) {
 	int p;
 #ifdef STREAMSPTY
 	int   t;
-	char* ptsname();
+	char* ptsname(int);
 
 	p = open("/dev/ptmx", 2);
 	if(p > 0) {
@@ -598,7 +585,7 @@ int* ptynum;
 static int linestate;
 #endif
 
-int tty_linemode() {
+int tty_linemode(void) {
 #ifndef convex
 #ifndef USE_TERMIO
 	return (termbuf.state & TS_EXTPROC);
@@ -610,9 +597,7 @@ int tty_linemode() {
 #endif
 }
 
-void
-    tty_setlinemode(on) int on;
-{
+void tty_setlinemode(int on) {
 #ifdef TIOCEXT
 #ifndef convex
 	set_termbuf();
@@ -634,7 +619,7 @@ void
 }
 #endif /* LINEMODE */
 
-int tty_isecho() {
+int tty_isecho(void) {
 #ifndef USE_TERMIO
 	return (termbuf.sg.sg_flags & ECHO);
 #else
@@ -642,7 +627,7 @@ int tty_isecho() {
 #endif
 }
 
-int tty_flowmode() {
+int tty_flowmode(void) {
 #ifndef USE_TERMIO
 	return (((termbuf.tc.t_startc) > 0 && (termbuf.tc.t_stopc) > 0) ? 1 : 0);
 #else
@@ -650,7 +635,7 @@ int tty_flowmode() {
 #endif
 }
 
-int tty_restartany() {
+int tty_restartany(void) {
 #ifndef USE_TERMIO
 #ifdef DECCTQ
 	return ((termbuf.lflags & DECCTQ) ? 0 : 1);
@@ -662,9 +647,7 @@ int tty_restartany() {
 #endif
 }
 
-void
-    tty_setecho(on) int on;
-{
+void tty_setecho(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.sg.sg_flags |= ECHO | CRMOD;
@@ -678,7 +661,7 @@ void
 #endif
 }
 
-int tty_israw() {
+int tty_israw(void) {
 #ifndef USE_TERMIO
 	return (termbuf.sg.sg_flags & RAW);
 #else
@@ -687,7 +670,7 @@ int tty_israw() {
 }
 
 #if defined(AUTHENTICATION) && defined(NO_LOGIN_F) && defined(LOGIN_R)
-int tty_setraw(on) {
+int tty_setraw(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.sg.sg_flags |= RAW;
@@ -702,9 +685,7 @@ int tty_setraw(on) {
 }
 #endif
 
-void
-    tty_binaryin(on) int on;
-{
+void tty_binaryin(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.lflags |= LPASS8;
@@ -719,9 +700,7 @@ void
 #endif
 }
 
-void
-    tty_binaryout(on) int on;
-{
+void tty_binaryout(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.lflags |= LLITOUT;
@@ -740,7 +719,7 @@ void
 #endif
 }
 
-int tty_isbinaryin() {
+int tty_isbinaryin(void) {
 #ifndef USE_TERMIO
 	return (termbuf.lflags & LPASS8);
 #else
@@ -748,7 +727,7 @@ int tty_isbinaryin() {
 #endif
 }
 
-int tty_isbinaryout() {
+int tty_isbinaryout(void) {
 #ifndef USE_TERMIO
 	return (termbuf.lflags & LLITOUT);
 #else
@@ -757,7 +736,7 @@ int tty_isbinaryout() {
 }
 
 #ifdef LINEMODE
-int tty_isediting() {
+int tty_isediting(void) {
 #ifndef USE_TERMIO
 	return (!(termbuf.sg.sg_flags & (CBREAK | RAW)));
 #else
@@ -765,7 +744,7 @@ int tty_isediting() {
 #endif
 }
 
-int tty_istrapsig() {
+int tty_istrapsig(void) {
 #ifndef USE_TERMIO
 	return (!(termbuf.sg.sg_flags & RAW));
 #else
@@ -773,9 +752,7 @@ int tty_istrapsig() {
 #endif
 }
 
-void
-    tty_setedit(on) int on;
-{
+void tty_setedit(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.sg.sg_flags &= ~CBREAK;
@@ -789,9 +766,7 @@ void
 #endif
 }
 
-void
-    tty_setsig(on) int on;
-{
+void tty_setsig(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		;
@@ -804,7 +779,7 @@ void
 }
 #endif /* LINEMODE */
 
-int tty_issofttab() {
+int tty_issofttab(void) {
 #ifndef USE_TERMIO
 	return (termbuf.sg.sg_flags & XTABS);
 #else
@@ -817,9 +792,7 @@ int tty_issofttab() {
 #endif
 }
 
-void
-    tty_setsofttab(on) int on;
-{
+void tty_setsofttab(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.sg.sg_flags |= XTABS;
@@ -846,7 +819,7 @@ void
 #endif
 }
 
-int tty_islitecho() {
+int tty_islitecho(void) {
 #ifndef USE_TERMIO
 	return (!(termbuf.lflags & LCTLECH));
 #else
@@ -862,9 +835,7 @@ int tty_islitecho() {
 #endif
 }
 
-void
-    tty_setlitecho(on) int on;
-{
+void tty_setlitecho(int on) {
 #ifndef USE_TERMIO
 	if(on)
 		termbuf.lflags &= ~LCTLECH;
@@ -886,7 +857,7 @@ void
 #endif
 }
 
-int tty_iscrnl() {
+int tty_iscrnl(void) {
 #ifndef USE_TERMIO
 	return (termbuf.sg.sg_flags & CRMOD);
 #else
@@ -939,9 +910,7 @@ struct termspeeds {
     {-1, 0}};
 #endif /* DECODE_BUAD */
 
-void
-    tty_tspeed(val) int val;
-{
+void tty_tspeed(int val) {
 #ifdef DECODE_BAUD
 	struct termspeeds* tp;
 
@@ -954,9 +923,7 @@ void
 #endif /* DECODE_BUAD */
 }
 
-void
-    tty_rspeed(val) int val;
-{
+void tty_rspeed(int val) {
 #ifdef DECODE_BAUD
 	struct termspeeds* tp;
 
@@ -970,7 +937,7 @@ void
 }
 
 #if defined(CRAY2) && defined(UNICOS5)
-int tty_isnewmap() {
+int tty_isnewmap(void) {
 	return ((termbuf.c_oflag & OPOST) && (termbuf.c_oflag & ONLCR) &&
 		!(termbuf.c_oflag & ONLRET));
 }
@@ -984,9 +951,7 @@ extern char	   wtmpf[];
 int gotalarm;
 
 /* ARGSUSED */
-void
-    nologinproc(sig) int sig;
-{
+void nologinproc(int sig) {
 	gotalarm++;
 }
 #endif /* NEWINIT */
@@ -994,10 +959,10 @@ void
 
 #ifndef NEWINIT
 #ifdef PARENT_DOES_UTMP
-extern void utmp_sig_init   P((void));
-extern void utmp_sig_reset  P((void));
-extern void utmp_sig_wait   P((void));
-extern void utmp_sig_notify P((int));
+extern void utmp_sig_init(void);
+extern void utmp_sig_reset(void);
+extern void utmp_sig_wait(void);
+extern void utmp_sig_notify(int);
 #endif /* PARENT_DOES_UTMP */
 #endif
 
@@ -1008,7 +973,7 @@ extern void utmp_sig_notify P((int));
  * that is necessary.  The return value is a file descriptor
  * for the slave side.
  */
-int getptyslave() {
+int getptyslave(void) {
 	int t = -1;
 
 #if !defined(CRAY) || !defined(NEWINIT)
@@ -1150,9 +1115,7 @@ int getptyslave() {
  * Open the specified slave side of the pty,
  * making sure that we have a clean tty.
  */
-int   cleanopen(line)
-char* line;
-{
+int cleanopen(char* line) {
 	int t;
 #ifdef UNICOS7x
 	struct secstat secbuf;
@@ -1248,9 +1211,7 @@ char* line;
 
 #if BSD <= 43
 
-int login_tty(t)
-int t;
-{
+int login_tty(int t) {
 	if(setsid() < 0) {
 #ifdef ultrix
 		/*
@@ -1313,18 +1274,14 @@ char* gen_id = "fe";
  */
 
 /* ARGSUSED */
-void
-      startslave(host, autologin, autoname) char* host;
-int   autologin;
-char* autoname;
-{
+void startslave(char* host, int autologin, char* autoname) {
 	int  i;
 	long time();
 	char name[256];
 #ifdef NEWINIT
 	extern char*	    ptyip;
 	struct init_request request;
-	void		    nologinproc();
+	void		    nologinproc(int);
 	int		    n;
 #endif /* NEWINIT */
 
@@ -1352,8 +1309,8 @@ char* autoname;
 		 * signal to child to tell when done.  Child waits for signal
 		 * before doing anything important.
 		 */
-		int	    pid = i;
-		void sigjob P((int));
+		int  pid = i;
+		void sigjob(int);
 
 		setpgrp();
 		utmp_sig_reset(); /* reset handler to default */
@@ -1383,7 +1340,7 @@ char* autoname;
 		utmp_sig_notify(pid);
 #endif /* PARENT_DOES_UTMP */
 	} else {
-		getptyslave(autologin);
+		getptyslave();
 		start_login(host, autologin, autoname);
 		/*NOTREACHED*/
 	}
@@ -1446,9 +1403,8 @@ char* autoname;
 char*	      envinit[3];
 extern char** environ;
 
-void init_env() {
-	extern char* getenv();
-	char**	     envp;
+void init_env(void) {
+	char** envp;
 
 	envp = envinit;
 	if(*envp = getenv("TZ"))
@@ -1470,15 +1426,10 @@ void init_env() {
  * function will turn us into the login process.
  */
 
-void
-      start_login(host, autologin, name) char* host;
-int   autologin;
-char* name;
-{
-	char*	     cp;
-	char**	     argv;
-	char**	     addarg();
-	extern char* getenv();
+void start_login(char* host, int autologin, char* name) {
+	char*  cp;
+	char** argv;
+	char** addarg(char**, char*);
 #ifdef UTMPX
 	int	     pid = getpid();
 	struct utmpx utmpx;
@@ -1749,9 +1700,7 @@ char*  val;
  * clean up anything that needs to be cleaned up.
  */
 /* ARGSUSED */
-void
-    cleanup(sig) int sig;
-{
+void cleanup(int sig) {
 #ifndef PARENT_DOES_UTMP
 #if (BSD > 43) || defined(convex)
 	char* p;
@@ -1767,7 +1716,7 @@ void
 	(void)shutdown(net, 2);
 	exit(1);
 #else
-	void rmut();
+	void rmut(void);
 
 	rmut();
 	vhangup(); /* XXX */
@@ -1849,17 +1798,15 @@ void
  *	utmp_sig_wait(), until the server calls utmp_sig_notify() and
  *	signals the future-login shell to proceed.
  */
-static int caught = 0; /* NZ when signal intercepted */
-static void (*func)(); /* address of previous handler */
+static int caught = 0;	  /* NZ when signal intercepted */
+static void (*func)(int); /* address of previous handler */
 
-void
-    _utmp_sig_rcv(sig) int sig;
-{
+void _utmp_sig_rcv(int sig) {
 	caught = 1;
 	(void)signal(SIGUSR1, func);
 }
 
-void utmp_sig_init() {
+void utmp_sig_init(void) {
 	/*
 	 * signal handler for UTMP creation
 	 */
@@ -1867,7 +1814,7 @@ void utmp_sig_init() {
 		fatalperror(net, "telnetd/signal");
 }
 
-void utmp_sig_reset() {
+void utmp_sig_reset(void) {
 	(void)signal(SIGUSR1, func); /* reset handler to default */
 }
 
@@ -1876,7 +1823,7 @@ void utmp_sig_reset() {
 #define sigon()	 /* do nothing */
 #endif
 
-void utmp_sig_wait() {
+void utmp_sig_wait(void) {
 	/*
 	 * Wait for parent to write our utmp entry.
 	 */
@@ -1888,7 +1835,7 @@ void utmp_sig_wait() {
 	sigon(); /* turn on signals again */
 }
 
-void utmp_sig_notify(pid) {
+void utmp_sig_notify(int pid) {
 	kill(pid, SIGUSR1);
 }
 
@@ -1896,9 +1843,7 @@ void utmp_sig_notify(pid) {
 static int gotsigjob = 0;
 
 /*ARGSUSED*/
-void
-    sigjob(sig) int sig;
-{
+void sigjob(int sig) {
 	int		jid;
 	struct jobtemp* jp;
 
@@ -1917,10 +1862,7 @@ void
  *		to find the correct $TMPDIR to cleanup.
  */
 
-struct utmp*
-    jid_getutid(jid)
-int jid;
-{
+struct utmp* jid_getutid(int jid) {
 	struct utmp* cur = NULL;
 
 	setutent(); /* just to make sure */
@@ -1941,13 +1883,11 @@ int jid;
  * when this is called the second time it will wait
  * for the signal that the job is done.
  */
-int	     cleantmp(wtp)
-struct utmp* wtp;
-{
-	struct utmp*		    utp;
-	static int		    first = 1;
-	int			    mask, omask, ret;
-	extern struct utmp* getutid P((const struct utmp* _Id));
+int cleantmp(struct utmp* wtp) {
+	struct utmp*	    utp;
+	static int	    first = 1;
+	int		    mask, omask, ret;
+	extern struct utmp* getutid(const struct utmp* _Id);
 
 	mask = sigmask(WJSIGNAL);
 
@@ -1980,11 +1920,7 @@ struct utmp* wtp;
 	return (ret);
 }
 
-int   jobend(jid, path, user)
-int   jid;
-char* path;
-char* user;
-{
+int jobend(int jid, char* path, char* user) {
 	static int  saved_jid	  = 0;
 	static int  pty_saved_jid = 0;
 	static char saved_path[sizeof(wtmp.ut_tpath) + 1];
@@ -2022,7 +1958,7 @@ char* user;
 
 	if(saved_jid != jid) {
 		struct utmp* utp = NULL;
-		struct utmp* jid_getutid();
+		struct utmp* jid_getutid(int);
 
 		utp = jid_getutid(pty_saved_jid);
 
@@ -2042,10 +1978,7 @@ char* user;
 /*
  * Fork a child process to clean up the TMPDIR
  */
-cleantmpdir(jid, tpath, user) int jid;
-char* tpath;
-char* user;
-{
+void cleantmpdir(int jid, char* tpath, char* user) {
 	switch(fork()) {
 	case -1:
 		syslog(LOG_ERR, "TMPDIR cleanup(%s): fork() failed: %m\n",
@@ -2075,7 +2008,7 @@ char* user;
  */
 
 #ifdef UTMPX
-void rmut() {
+void rmut(void) {
 	f;
 	int	     found = 0;
 	struct utmp *u, *utmp;
@@ -2103,7 +2036,7 @@ void rmut() {
 #endif
 
 #if !defined(UTMPX) && !(defined(CRAY) || defined(__hpux)) && BSD <= 43
-void rmut() {
+void rmut(void) {
 	int	     f;
 	int	     found = 0;
 	struct utmp *u, *utmp;
@@ -2154,8 +2087,7 @@ void rmut() {
 #endif /* CRAY */
 
 #ifdef __hpux
-rmut(line) char* line;
-{
+void rmut(char* line) {
 	struct utmp  utmp;
 	struct utmp* utptr;
 	int	     fd; /* for /etc/wtmp */

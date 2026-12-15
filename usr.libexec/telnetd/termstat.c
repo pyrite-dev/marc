@@ -121,8 +121,8 @@ int newmap = 1; /* nonzero if \n maps to ^M^J */
  *	   then linemode is off, if server won't SGA, then linemode
  *	   is on.
  */
-void localstat() {
-	void netflush();
+void localstat(void) {
+	void netflush(void);
 	int  need_will_echo = 0;
 
 #if defined(CRAY2) && defined(UNICOS5)
@@ -343,7 +343,7 @@ done:
  *
  * Check for changes to flow control
  */
-void flowstat() {
+void flowstat(void) {
 	if(his_state_is_will(TELOPT_LFLOW)) {
 		if(tty_flowmode() != flowmode) {
 			flowmode = tty_flowmode();
@@ -373,11 +373,8 @@ void flowstat() {
  * at a time, and if using kludge linemode, then only linemode may be
  * affected.
  */
-void
-    clientstat(code, parm1, parm2) int code,
-    parm1, parm2;
-{
-	void netflush();
+void clientstat(int code, int parm1, int parm2) {
+	void netflush(void);
 
 	/*
 	 * Get a copy of terminal characteristics.
@@ -576,11 +573,11 @@ void
 } /* end of clientstat */
 
 #if defined(CRAY2) && defined(UNICOS5)
-void termstat() {
+void termstat(void) {
 	needtermstat = 1;
 }
 
-void _termstat() {
+void _termstat(void) {
 	needtermstat = 0;
 	init_termbuf();
 	localstat();
@@ -597,7 +594,7 @@ void _termstat() {
  * function is called when the pty state has been processed for the first time.
  * It calls other functions that do things that were deferred in each module.
  */
-void defer_terminit() {
+void defer_terminit(void) {
 
 	/*
 	 * local stuff that got deferred.
@@ -630,7 +627,7 @@ void defer_terminit() {
  *
  * Returns true if the pty state has been processed yet.
  */
-int terminit() {
+int terminit(void) {
 	return (_terminit);
 
 } /* end of terminit */

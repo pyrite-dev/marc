@@ -43,8 +43,8 @@
  * too full.
  */
 
-void ttloop() {
-	void netflush();
+void ttloop(void) {
+	void netflush(void);
 
 	DIAG(TD_REPORT, {sprintf(nfrontp, "td: ttloop\r\n");
 		     nfrontp += strlen(nfrontp); });
@@ -72,9 +72,7 @@ void ttloop() {
 /*
  * Check a descriptor to see if out of band data exists on it.
  */
-int stilloob(s)
-int s; /* socket number */
-{
+int stilloob(int s) {
 	static struct timeval timeout = {0};
 	fd_set		      excepts;
 	int		      value;
@@ -95,7 +93,7 @@ int s; /* socket number */
 	}
 }
 
-void ptyflush() {
+void ptyflush(void) {
 	int n;
 
 	if((n = pfrontp - pbackp) > 0) {
@@ -125,9 +123,7 @@ void ptyflush() {
  * if the current address is a TELNET IAC ("I Am a Command")
  * character.
  */
-char* nextitem(current)
-char* current;
-{
+char* nextitem(char* current) {
 	if((*current & 0xff) != IAC) {
 		return current + 1;
 	}
@@ -170,7 +166,7 @@ char* current;
  * caller should be setting the urgent data pointer AFTER calling
  * us in any case.
  */
-void netclear() {
+void netclear(void) {
 	char *thisitem, *next;
 	char* good;
 #define wewant(p) ((nfrontp > p) && ((*p & 0xff) == IAC) && \
@@ -221,7 +217,7 @@ void netclear() {
  *		Send as much data as possible to the network,
  *	handling requests for urgent data.
  */
-void netflush() {
+void netflush(void) {
 	int	   n;
 	extern int not42;
 
@@ -297,10 +293,7 @@ void netflush() {
  *    ptr - A pointer to a character string to write
  *    len - How many bytes to write
  */
-void
-    writenet(ptr, len) unsigned char* ptr;
-int len;
-{
+void writenet(unsigned char* ptr, int len) {
 	/* flush buffer if no room for new data) */
 	if((&netobuf[BUFSIZ] - nfrontp) < len) {
 		/* if this fails, don't worry, buffer is a little big */
@@ -316,10 +309,7 @@ int len;
  * miscellaneous functions doing a variety of little jobs follow ...
  */
 
-void
-      fatal(f, msg) int f;
-char* msg;
-{
+void fatal(int f, char* msg) {
 	char buf[BUFSIZ];
 
 	(void)sprintf(buf, "telnetd: %s.\r\n", msg);
@@ -338,11 +328,8 @@ char* msg;
 	exit(1);
 }
 
-void
-      fatalperror(f, msg) int f;
-char* msg;
-{
-	char buf[BUFSIZ], *strerror();
+void fatalperror(int f, char* msg) {
+	char buf[BUFSIZ];
 
 	(void)sprintf(buf, "%s: %s", msg, strerror(errno));
 	fatal(f, buf);
@@ -350,12 +337,8 @@ char* msg;
 
 char editedhost[32];
 
-void
-      edithost(pat, host) char* pat;
-char* host;
-{
+void edithost(char* pat, char* host) {
 	char* res = editedhost;
-	char* strncpy();
 
 	if(!pat)
 		pat = "";
@@ -392,17 +375,13 @@ char* host;
 
 static char* putlocation;
 
-void
-    putstr(s) char* s;
-{
+void putstr(char* s) {
 
 	while(*s)
 		putchr(*s++);
 }
 
-void
-    putchr(cc) int cc;
-{
+void putchr(int cc) {
 	*putlocation++ = cc;
 }
 
@@ -413,18 +392,13 @@ void
 static char fmtstr[] = {"%l:%M\
 %P on %A, %d %B %Y"};
 
-void
-      putf(cp, where) char* cp;
-char* where;
-{
+void putf(char* cp, char* where) {
 	char*	       slash;
 	time_t	       t;
 	char	       db[100];
 	struct utsname uts;
 #ifdef STREAMSPTY
-	extern char* strchr();
 #else
-	extern char* strrchr();
 #endif
 
 	uname(&uts);
@@ -481,10 +455,7 @@ char* where;
 /*
  * Print telnet options and commands in plain text, if possible.
  */
-void
-    printoption(fmt, option) char* fmt;
-int option;
-{
+void printoption(char* fmt, int option) {
 	if(TELOPT_OK(option))
 		sprintf(nfrontp, "%s %s\r\n", fmt, TELOPT(option));
 	else if(TELCMD_OK(option))
@@ -495,11 +466,7 @@ int option;
 	return;
 }
 
-void
-	       printsub(direction, pointer, length) char direction; /* '<' or '>' */
-unsigned char* pointer;						    /* where suboption data sits */
-int	       length;						    /* length of suboption data */
-{
+void printsub(int direction, unsigned char* pointer, int length) {
 	int  i;
 	char buf[512];
 
@@ -1143,11 +1110,7 @@ int	       length;						    /* length of suboption data */
 /*
  * Dump a data buffer in hex and ascii to the output data stream.
  */
-void
-      printdata(tag, ptr, cnt) char* tag;
-char* ptr;
-int   cnt;
-{
+void printdata(char* tag, char* ptr, int cnt) {
 	int  i;
 	char xbuf[30];
 

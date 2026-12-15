@@ -31,10 +31,7 @@
 #include "telnetd.h"
 #include <libtelnet/misc.h>
 
-int	       net_write(str, len)
-unsigned char* str;
-int	       len;
-{
+int net_write(unsigned char* str, int len) {
 	if(nfrontp + len < netobuf + BUFSIZ) {
 		memmove((void*)nfrontp, (void*)str, len);
 		nfrontp += len;
@@ -43,7 +40,7 @@ int	       len;
 	return (0);
 }
 
-void net_encrypt() {
+void net_encrypt(void) {
 #ifdef ENCRYPTION
 	char* s = (nclearto > nbackp) ? nclearto : nbackp;
 	if(s < nfrontp && encrypt_output) {
@@ -53,24 +50,16 @@ void net_encrypt() {
 #endif /* ENCRYPTION */
 }
 
-int telnet_spin() {
+int telnet_spin(void) {
 	ttloop();
 	return (0);
 }
 
-char* telnet_getenv(val)
-char* val;
-{
-	extern char* getenv();
+char* telnet_getenv(char* val) {
 	return (getenv(val));
 }
 
-char* telnet_gets(prompt, result, length, echo)
-char* prompt;
-char* result;
-int   length;
-int   echo;
-{
+char* telnet_gets(char* prompt, char* result, int length, int echo) {
 	return ((char*)0);
 }
 #endif /* defined(AUTHENTICATION) || defined(ENCRYPTION) */

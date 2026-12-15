@@ -52,16 +52,16 @@
 #ifndef __MISC_PROTO__
 #define __MISC_PROTO__
 
-void auth_encrypt_init	  (char*, char*, char*, int);
-void auth_encrypt_connect (int);
-void printd		  (unsigned char*, int);
+void auth_encrypt_init(char*, char*, char*, int);
+void auth_encrypt_connect(int);
+void printd(unsigned char*, int);
 
 /*
  * These functions are imported from the application
  */
-int net_write	    (unsigned char*, int);
-void net_encrypt    (void);
-int telnet_spin	    (void);
-char* telnet_getenv (char*);
-char* telnet_gets   (char*, char*, int, int);
+int   net_write(unsigned char*, int);
+void  net_encrypt(void);
+int   telnet_spin(void);
+char* telnet_getenv(char*);
+char* telnet_gets(char*, char*, int, int);
 #endif
