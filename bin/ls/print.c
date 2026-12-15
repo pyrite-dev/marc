@@ -257,10 +257,10 @@ printtype(u_int mode) {
 static void
 printlink(FTSENT* p) {
 	int  lnklen;
-	char name[MAXPATHLEN + 1], path[MAXPATHLEN + 1];
+	char name[256], path[256];
 
 	if(p->fts_level == FTS_ROOTLEVEL)
-		(void)snprintf(name, sizeof(name), "%s", p->fts_name);
+		(void)snprintf(name, sizeof(name), "%s", p->fts_accpath);
 	else
 		(void)snprintf(name, sizeof(name),
 			       "%s/%s", p->fts_parent->fts_accpath, p->fts_name);
@@ -269,5 +269,6 @@ printlink(FTSENT* p) {
 		return;
 	}
 	path[lnklen] = '\0';
-	(void)printf(" -> %s", path);
+	(void)printf(" -> ");
+	(void)fwrite(path, 1, lnklen, stdout);
 }

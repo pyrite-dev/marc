@@ -177,6 +177,9 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 static int ext2_truncate(struct vnode* vnode, off_t size);
 static int ext2_getattr(struct vnode* vnode, struct stat* stat);
 static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
+static int ext2_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
+static int ext2_symlink(struct vnode* dir, const char* name, const char* target);
+static int ext2_link(struct vnode* dir, const char* name, struct vnode* target);
 
 static const struct vnode_ops ext2_ops = {
     ext2_lookup,
@@ -191,7 +194,11 @@ static const struct vnode_ops ext2_ops = {
     ext2_rename,
     ext2_truncate,
     ext2_getattr,
-    ext2_setattr};
+    ext2_setattr,
+    NULL,
+    ext2_readlink,
+    ext2_symlink,
+    ext2_link};
 
 static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
@@ -1638,7 +1645,10 @@ static int ext2_remove(struct vnode* dir, const char* name) {
 		goto out;
 	}
 
-	error = ext2_truncate_inode(data, ino, &inode, 0);
+	/* fast symlink: i_block holds the target, not block pointers */
+	if((ltohs(inode.i_mode) & 0xF000) == EXT2_S_IFLNK && ltohl(inode.i_blocks) == 0) error = 0;
+	else
+		error = ext2_truncate_inode(data, ino, &inode, 0);
 	if(error == 0) error = ext2_delete_inode(data, ino, &inode);
 
 	if(error == 0) ext2_free_inode(data, ino, 0);
@@ -1964,7 +1974,7 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 	if(error != 0) goto out;
 
 	src_is_dir = (ltohs(src_inode.i_mode) & 0xF000) == EXT2_S_IFDIR;
-	src_type   = src_is_dir ? EXT2_FT_DIR : ((ltohs(src_inode.i_mode) & 0xF000) == EXT2_S_IFREG ? EXT2_FT_REG_FILE : EXT2_FT_UNKNOWN);
+	src_type   = src_is_dir ? EXT2_FT_DIR : ((ltohs(src_inode.i_mode) & 0xF000) == EXT2_S_IFREG ? EXT2_FT_REG_FILE : ((ltohs(src_inode.i_mode) & 0xF000) == EXT2_S_IFLNK ? EXT2_FT_SYMLINK : EXT2_FT_UNKNOWN));
 
 	if(same_dir) {
 		dst_dir_inode = &src_dir_inode;
@@ -2021,7 +2031,9 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 			error = ext2_write_inode(data, newdir->data.dev, dst_dir_inode);
 			if(error != 0) goto out;
 
-			error = ext2_truncate_inode(data, dst_ino, &dst_inode, 0);
+			if((ltohs(dst_inode.i_mode) & 0xF000) == EXT2_S_IFLNK && ltohl(dst_inode.i_blocks) == 0) error = 0;
+			else
+				error = ext2_truncate_inode(data, dst_ino, &dst_inode, 0);
 			if(error == 0) error = ext2_delete_inode(data, dst_ino, &dst_inode);
 
 			if(error == 0) ext2_free_inode(data, dst_ino, 1);
@@ -2035,7 +2047,9 @@ static int ext2_rename(struct vnode* dir, const char* name, struct vnode* newdir
 			error = ext2_write_inode(data, dst_ino, &dst_inode);
 			if(error != 0) goto out;
 		} else {
-			error = ext2_truncate_inode(data, dst_ino, &dst_inode, 0);
+			if((ltohs(dst_inode.i_mode) & 0xF000) == EXT2_S_IFLNK && ltohl(dst_inode.i_blocks) == 0) error = 0;
+			else
+				error = ext2_truncate_inode(data, dst_ino, &dst_inode, 0);
 			if(error == 0) error = ext2_delete_inode(data, dst_ino, &dst_inode);
 
 			if(error == 0) ext2_free_inode(data, dst_ino, 0);
@@ -2204,6 +2218,9 @@ static int ext2_lookup(struct vnode* vnode, const char* name, struct vnode** res
 				case EXT2_S_IFBLK:
 					type = VNODE_BLK;
 					break;
+				case EXT2_S_IFLNK:
+					type = VNODE_LNK;
+					break;
 				case EXT2_S_IFREG:
 				default:
 					type = VNODE_REG;
@@ -2297,6 +2314,194 @@ static int ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, 
 
 	mutex_unlock(&data->lock);
 
+	return error;
+}
+
+static int ext2_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len) {
+	struct ext2_data* data = vnode->mount->data;
+	struct ext2_inode inode;
+	unsigned int	  n;
+	int		  error;
+
+	error = ext2_read_inode(data, vnode->data.dev, &inode);
+	if(error != 0) return error;
+
+	if((ltohs(inode.i_mode) & 0xF000) != EXT2_S_IFLNK) return EINVAL;
+
+	*len = ltohl(inode.i_size);
+	n    = *len < size ? (unsigned int)*len : (unsigned int)size;
+
+	if(ltohl(inode.i_blocks) == 0) {
+		/* fast symlink */
+		if(n > sizeof(inode.i_block)) n = sizeof(inode.i_block);
+		memcpy(buf, inode.i_block, n);
+		return 0;
+	}
+
+	{
+		unsigned char* block = malloc(data->block_size);
+
+		if(block == NULL) return ENOMEM;
+
+		error = ext2_read_block(data, ltohl(inode.i_block[0]), block);
+		if(error == 0) {
+			if(n > data->block_size) n = data->block_size;
+			memcpy(buf, block, n);
+		}
+
+		free(block);
+		return error;
+	}
+}
+
+static int ext2_symlink(struct vnode* dir, const char* name, const char* target) {
+	struct ext2_data* data = dir->mount->data;
+	struct ext2_inode dir_inode;
+	struct ext2_inode inode;
+	unsigned int	  ino;
+	unsigned int	  existing;
+	unsigned int	  block = 0;
+	size_t		  tlen	= strlen(target);
+	struct timeval	  now;
+	int		  error;
+
+	mutex_lock(&data->lock);
+
+	error = ext2_read_inode(data, dir->data.dev, &dir_inode);
+	if(error != 0) goto out;
+
+	if((ltohs(dir_inode.i_mode) & 0xF000) != EXT2_S_IFDIR) {
+		error = ENOTDIR;
+		goto out;
+	}
+
+	error = ext2_find_entry(data, &dir_inode, name, &existing, NULL);
+	if(error == 0) {
+		error = EEXIST;
+		goto out;
+	}
+	if(error != ENOENT) goto out;
+
+	if(tlen > sizeof(inode.i_block) && tlen > data->block_size) {
+		error = ENAMETOOLONG;
+		goto out;
+	}
+
+	error = ext2_alloc_inode(data, 0, &ino);
+	if(error != 0) goto out;
+
+	memset(&inode, 0, sizeof(inode));
+	inode.i_mode	    = htols(EXT2_S_IFLNK | 0777);
+	inode.i_links_count = htols(1);
+	inode.i_size	    = htoll((unsigned int)tlen);
+	ext2_fill_owner(&inode);
+
+	microtime(&now);
+	inode.i_atime = htoll((unsigned int)now.tv_sec);
+	inode.i_mtime = htoll((unsigned int)now.tv_sec);
+	inode.i_ctime = htoll((unsigned int)now.tv_sec);
+
+	if(tlen <= sizeof(inode.i_block)) {
+		memcpy(inode.i_block, target, tlen);
+	} else {
+		unsigned char* buf;
+
+		error = ext2_alloc_block(data, &block);
+		if(error != 0) {
+			ext2_free_inode(data, ino, 0);
+			goto out;
+		}
+
+		buf = malloc(data->block_size);
+		if(buf == NULL) {
+			ext2_free_block(data, block);
+			ext2_free_inode(data, ino, 0);
+			error = ENOMEM;
+			goto out;
+		}
+
+		memset(buf, 0, data->block_size);
+		memcpy(buf, target, tlen);
+		error = ext2_write_block(data, block, buf);
+		free(buf);
+		if(error != 0) {
+			ext2_free_block(data, block);
+			ext2_free_inode(data, ino, 0);
+			goto out;
+		}
+
+		inode.i_block[0] = htoll(block);
+		inode.i_blocks	 = htoll(data->block_size / 512);
+	}
+
+	error = ext2_write_inode(data, ino, &inode);
+	if(error != 0) {
+		if(block != 0) ext2_free_block(data, block);
+		ext2_free_inode(data, ino, 0);
+		goto out;
+	}
+
+	error = ext2_dir_add(data, dir->data.dev, &dir_inode, name, ino, EXT2_FT_SYMLINK);
+	if(error != 0) {
+		ext2_delete_inode(data, ino, &inode);
+		if(block != 0) ext2_free_block(data, block);
+		ext2_free_inode(data, ino, 0);
+		goto out;
+	}
+
+	error = 0;
+
+out:
+	mutex_unlock(&data->lock);
+	return error;
+}
+
+static int ext2_link(struct vnode* dir, const char* name, struct vnode* target) {
+	struct ext2_data* data = dir->mount->data;
+	struct ext2_inode dir_inode;
+	struct ext2_inode inode;
+	unsigned int	  existing;
+	unsigned int	  type;
+	struct timeval	  now;
+	int		  error;
+
+	mutex_lock(&data->lock);
+
+	error = ext2_read_inode(data, dir->data.dev, &dir_inode);
+	if(error != 0) goto out;
+
+	if((ltohs(dir_inode.i_mode) & 0xF000) != EXT2_S_IFDIR) {
+		error = ENOTDIR;
+		goto out;
+	}
+
+	error = ext2_read_inode(data, target->data.dev, &inode);
+	if(error != 0) goto out;
+
+	if((ltohs(inode.i_mode) & 0xF000) == EXT2_S_IFDIR) {
+		error = EPERM;
+		goto out;
+	}
+
+	error = ext2_find_entry(data, &dir_inode, name, &existing, NULL);
+	if(error == 0) {
+		error = EEXIST;
+		goto out;
+	}
+	if(error != ENOENT) goto out;
+
+	type = (ltohs(inode.i_mode) & 0xF000) == EXT2_S_IFLNK ? EXT2_FT_SYMLINK : EXT2_FT_REG_FILE;
+
+	error = ext2_dir_add(data, dir->data.dev, &dir_inode, name, target->data.dev, type);
+	if(error != 0) goto out;
+
+	microtime(&now);
+	inode.i_ctime	    = htoll((unsigned int)now.tv_sec);
+	inode.i_links_count = htols(ltohs(inode.i_links_count) + 1);
+	error		    = ext2_write_inode(data, target->data.dev, &inode);
+
+out:
+	mutex_unlock(&data->lock);
 	return error;
 }
 

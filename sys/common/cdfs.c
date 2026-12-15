@@ -79,6 +79,9 @@ static const struct vnode_ops cdfs_ops = {
     NULL,
     NULL,
     cdfs_getattr,
+    NULL,
+    NULL,
+    NULL,
     NULL};
 
 static int read_sector(struct cdfs_data* data, int sector, void* block) {
