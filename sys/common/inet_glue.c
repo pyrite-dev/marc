@@ -1156,6 +1156,78 @@ int inet_ifconf(struct ifconf* ifc) {
 	return error;
 }
 
+static int rt_addr(const struct sockaddr* addr, u_int32_t* ip) {
+	if(addr->sa_family == AF_UNSPEC) {
+		*ip = 0;
+		return 0;
+	}
+	if(addr->sa_family != AF_INET) return EAFNOSUPPORT;
+	*ip = ntohl(((const struct sockaddr_in*)addr)->sin_addr.s_addr);
+	return 0;
+}
+
+static int inet_route_ioctl(unsigned long cmd, struct rtireq* req) {
+	u_int32_t     dst, gw, mask;
+	struct ifnet* ifp = NULL;
+	intr_flags_t  flags;
+	int	      error;
+
+	req->rt_dev[IFNAMSIZ - 1] = '\0';
+	flags			  = spinlock_lock_irqsave(&net_lock);
+	if(cmd == SIOCGRT) {
+		struct rtentry* rt = rt_get(req->rt_index);
+		int		l;
+
+		if(rt == NULL) {
+			spinlock_unlock_irqrestore(&net_lock, flags);
+			return ESRCH;
+		}
+		l = sizeof(struct sockaddr_in);
+		fill_sin(&req->rt_dst, &l, rt->rt_dst, 0);
+		l = sizeof(struct sockaddr_in);
+		fill_sin(&req->rt_gateway, &l, rt->rt_gateway, 0);
+		l = sizeof(struct sockaddr_in);
+		fill_sin(&req->rt_netmask, &l, rt->rt_mask, 0);
+		req->rt_flags = rt->rt_flags;
+		if(rt->rt_ifp != NULL) {
+			snprintf(req->rt_dev, IFNAMSIZ, "%s%d", rt->rt_ifp->if_name,
+				 rt->rt_ifp->if_unit);
+		} else {
+			req->rt_dev[0] = '\0';
+		}
+		spinlock_unlock_irqrestore(&net_lock, flags);
+		return 0;
+	}
+	error = rt_addr(&req->rt_dst, &dst);
+	if(error == 0) error = rt_addr(&req->rt_gateway, &gw);
+	if(error == 0) error = rt_addr(&req->rt_netmask, &mask);
+	if(error == 0 && req->rt_dev[0] != '\0') {
+		ifp = ifunit(req->rt_dev);
+		if(ifp == NULL) error = ENXIO;
+	}
+	if(error == 0 && cmd == SIOCADDRT) {
+		if(ifp == NULL) {
+			/* interface holding the route to the gateway */
+			struct rtentry* rt = rtalloc(gw != 0 ? gw : dst);
+
+			if(rt != NULL) {
+				ifp = rt->rt_ifp;
+				rtfree(rt);
+			}
+		}
+		if(ifp == NULL) error = ENETUNREACH;
+		else
+			error = rt_add(dst, mask, gw, ifp,
+				       req->rt_flags & (RTF_GATEWAY | RTF_HOST | RTF_LOCAL));
+	} else if(error == 0 && cmd == SIOCDELRT) {
+		error = rt_delete(dst, mask, ifp);
+	} else if(error == 0) {
+		error = ENOTTY;
+	}
+	spinlock_unlock_irqrestore(&net_lock, flags);
+	return error;
+}
+
 int inet_ioctl(unsigned long cmd, void* data) {
 	struct ifreq*	  ifr = (struct ifreq*)data;
 	struct ifnet*	  ifp;
@@ -1165,6 +1237,9 @@ int inet_ioctl(unsigned long cmd, void* data) {
 
 	if(cmd == SIOCGARP || cmd == SIOCSARP || cmd == SIOCDARP) {
 		return inet_arp_ioctl(cmd, (struct arpreq*)data);
+	}
+	if(cmd == SIOCADDRT || cmd == SIOCDELRT || cmd == SIOCGRT) {
+		return inet_route_ioctl(cmd, (struct rtireq*)data);
 	}
 	ifr->ifr_name[IFNAMSIZ - 1] = '\0';
 	flags			    = spinlock_lock_irqsave(&net_lock);
