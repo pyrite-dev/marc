@@ -30,24 +30,29 @@
 #include <sys/param.h>
 #include <signal.h>
 
+/* Old-style masks use sigmask() bits (signal N is bit N-1);
+ * sigset_t uses bit N, hence the shifts. */
 int sigsetmask(int mask) {
-	int omask, n;
+	sigset_t set, oset;
 
-	n = sigprocmask(SIG_SETMASK, (sigset_t*)&mask, (sigset_t*)&omask);
-	if(n)
-		return (n);
-	return (omask);
+	set = (sigset_t)mask << 1;
+	if(sigprocmask(SIG_SETMASK, &set, &oset) != 0)
+		return -1;
+	return (int)(oset >> 1);
 }
 
 int sigblock(int mask) {
-	int omask, n;
+	sigset_t set, oset;
 
-	n = sigprocmask(SIG_BLOCK, (sigset_t*)&mask, (sigset_t*)&omask);
-	if(n)
-		return (n);
-	return (omask);
+	set = (sigset_t)mask << 1;
+	if(sigprocmask(SIG_BLOCK, &set, &oset) != 0)
+		return -1;
+	return (int)(oset >> 1);
 }
 
 int sigpause(int mask) {
-	return (sigsuspend((sigset_t*)&mask));
+	sigset_t set;
+
+	set = (sigset_t)mask << 1;
+	return sigsuspend(&set);
 }
