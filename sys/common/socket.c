@@ -9,6 +9,7 @@
 #include <sys/spinlock.h>
 #include <sys/uio.h>
 #include <sys/waiter.h>
+#include <sys/inet_glue.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -409,7 +410,7 @@ static int un_connect_dgram(struct socket* so, const struct sockaddr* addr, int 
 	return 0;
 }
 
-static int un_connect(struct socket* so, const struct sockaddr* addr, int len) {
+static int un_connect(struct socket* so, const struct sockaddr* addr, int len, int nonblock) {
 	struct unpcb*  un = un_of(so);
 	char	       path[UN_PATHMAX];
 	struct socket* listener;
@@ -1173,13 +1174,13 @@ int socket_create(int domain, int type, int protocol, struct socket** result) {
 	struct socket* so;
 	int	       error;
 
-	if(domain != AF_UNIX) return EAFNOSUPPORT;
+	if(domain != AF_UNIX && domain != AF_INET) return EAFNOSUPPORT;
 
 	so = malloc(sizeof(*so));
 	if(so == NULL) return ENOMEM;
 
 	memset(so, 0, sizeof(*so));
-	so->ops	   = &un_ops;
+	so->ops	   = domain == AF_INET ? &inet_sockops : &un_ops;
 	so->domain = domain;
 	so->type   = type;
 	so->ref	   = 1;
