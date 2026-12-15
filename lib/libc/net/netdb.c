@@ -4,6 +4,11 @@
 #include <netdb.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+
+#include "dns.h"
+
+#define HOST_MAX_ADDRS 8
 
 int h_errno;
 
@@ -12,9 +17,9 @@ static struct netent   net;
 static struct protoent proto;
 static struct servent  serv;
 static char	       host_name[256];
-static char	       host_addr[4];
+static char	       host_addr[HOST_MAX_ADDRS][4];
 static char*	       host_aliases[1];
-static char*	       host_addrs[2];
+static char*	       host_addrs[HOST_MAX_ADDRS + 1];
 static char	       net_name[64];
 static char*	       net_aliases[1];
 static char*	       proto_aliases[1];
@@ -35,7 +40,7 @@ static int host_lookup(const char* name, struct in_addr* addr) {
 
 	while(fgets(line, sizeof(line), fp) != NULL) {
 		if(sscanf(line, "%63s %127s", addrstr, hostname) != 2) continue;
-		if(strcmp(hostname, name) != 0) continue;
+		if(strcasecmp(hostname, name) != 0) continue;
 
 		if(inet_aton(addrstr, addr)) {
 			fclose(fp);
@@ -49,25 +54,51 @@ static int host_lookup(const char* name, struct in_addr* addr) {
 }
 
 struct hostent* gethostbyname(const char* name) {
+	struct in_addr addrs[HOST_MAX_ADDRS];
 	struct in_addr addr;
-	unsigned char* p = (unsigned char*)&addr;
+	char	       canon[DNS_NAME_MAX];
+	char	       hname[256];
+	int	       count = 0;
+	int	       err;
+	int	       i;
 
-	if(!host_lookup(name, &addr)) {
+	if(name == NULL || *name == '\0') {
 		h_errno = HOST_NOT_FOUND;
 		return NULL;
 	}
 
-	strncpy(host_name, name, sizeof(host_name) - 1);
+	canon[0] = '\0';
+
+	if(host_lookup(name, &addr)) {
+		addrs[0] = addr;
+		count	 = 1;
+		strncpy(hname, name, sizeof(hname) - 1);
+		hname[sizeof(hname) - 1] = '\0';
+	} else {
+		err = dns_resolve_name(name, addrs, HOST_MAX_ADDRS, &count, canon, sizeof(canon));
+		if(err != 0) {
+			h_errno = err;
+			return NULL;
+		}
+		if(count <= 0) {
+			h_errno = NO_DATA;
+			return NULL;
+		}
+		strncpy(hname, canon[0] != '\0' ? canon : name, sizeof(hname) - 1);
+		hname[sizeof(hname) - 1] = '\0';
+	}
+
+	strncpy(host_name, hname, sizeof(host_name) - 1);
 	host_name[sizeof(host_name) - 1] = '\0';
 
-	host_addr[0] = (char)p[0];
-	host_addr[1] = (char)p[1];
-	host_addr[2] = (char)p[2];
-	host_addr[3] = (char)p[3];
+	if(count > HOST_MAX_ADDRS) count = HOST_MAX_ADDRS;
+	for(i = 0; i < count; i++) {
+		memcpy(host_addr[i], &addrs[i], 4);
+		host_addrs[i] = host_addr[i];
+	}
+	host_addrs[count] = NULL;
 
 	host_aliases[0] = NULL;
-	host_addrs[0]   = host_addr;
-	host_addrs[1]   = NULL;
 
 	host.h_name	 = host_name;
 	host.h_aliases	 = host_aliases;
@@ -79,10 +110,10 @@ struct hostent* gethostbyname(const char* name) {
 }
 
 struct hostent* gethostbyaddr(const void* addr, int len, int type) {
-	FILE* fp;
-	char  line[256];
-	char  hostname[128];
-	char  addrstr[64];
+	FILE*	      fp;
+	char	      line[256];
+	char	      hostname[128];
+	char	      addrstr[64];
 	struct in_addr in;
 
 	(void)len;
@@ -112,15 +143,36 @@ struct hostent* gethostbyaddr(const void* addr, int len, int type) {
 	}
 
 	{
+		char namebuf[DNS_NAME_MAX];
+		int  err = dns_resolve_addr(&in, namebuf, sizeof(namebuf));
+
+		if(err == 0) {
+			strncpy(host_name, namebuf, sizeof(host_name) - 1);
+			host_name[sizeof(host_name) - 1] = '\0';
+			memcpy(host_addr[0], &in, 4);
+			host_aliases[0] = NULL;
+			host_addrs[0]	= host_addr[0];
+			host_addrs[1]	= NULL;
+			host.h_name	= host_name;
+			host.h_aliases	= host_aliases;
+			host.h_addrtype = AF_INET;
+			host.h_length	= 4;
+			host.h_addr_list = host_addrs;
+
+			return &host;
+		}
+	}
+
+	{
 		char* p = inet_ntoa(in);
 
 		strncpy(host_name, p, sizeof(host_name) - 1);
 		host_name[sizeof(host_name) - 1] = '\0';
 	}
 
-	memcpy(host_addr, &in, 4);
+	memcpy(host_addr[0], &in, 4);
 	host_aliases[0] = NULL;
-	host_addrs[0]	= host_addr;
+	host_addrs[0]	= host_addr[0];
 	host_addrs[1]	= NULL;
 	host.h_name	= host_name;
 	host.h_aliases	= host_aliases;
