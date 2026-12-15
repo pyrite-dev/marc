@@ -4,8 +4,8 @@
 #define TTYMODES_H 1
 
 #ifdef DEBUG
-void log_ttymodes(char *file, int line);
-void dump_ttymodes(char *tag, int flag);
+void log_ttymodes(char* file, int line);
+void dump_ttymodes(char* tag, int flag);
 #else
 #define log_ttymodes(file, line) /*nothing*/
 #define dump_ttymodes(tag, flag) /*nothing*/
