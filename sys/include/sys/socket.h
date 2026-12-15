@@ -77,7 +77,7 @@ struct sockops {
 	int (*bind)(struct socket* so, const struct sockaddr* addr, int len);
 	int (*listen)(struct socket* so, int backlog);
 	int (*accept)(struct socket* so, struct socket** result, int nonblock);
-	int (*connect)(struct socket* so, const struct sockaddr* addr, int len);
+	int (*connect)(struct socket* so, const struct sockaddr* addr, int len, int nonblock);
 	int (*socketpair)(struct socket* so1, struct socket* so2);
 	int (*send)(struct socket* so, struct uio* uio, int nonblock, int flags, const struct sockaddr* addr, int addrlen);
 	int (*recv)(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags);

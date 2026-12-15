@@ -4,6 +4,8 @@
 #include <sys/cdev.h>
 #include <sys/pipe.h>
 #include <sys/socket.h>
+#include <sys/inet_glue.h>
+#include <net/if.h>
 #include <sys/select.h>
 #include <sys/tty.h>
 #include <sys/ttydev.h>
@@ -1257,7 +1259,7 @@ int sys_connect(int fd, const struct sockaddr* addr, int len) {
 	if(so == NULL) return -error;
 
 	error = file_copy_sockaddr(addr, len, buf, &copied);
-	if(error == 0) error = so->ops->connect(so, (const struct sockaddr*)buf, copied);
+	if(error == 0) error = so->ops->connect(so, (const struct sockaddr*)buf, copied, (file->flags & O_NONBLOCK) != 0);
 
 	file_put(file);
 
@@ -1842,6 +1844,16 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 	if(file->vnode != NULL && file->vnode->type == VNODE_DIR) {
 		file_put(file);
 		return -ENOTTY;
+	}
+
+	if(file->socket != NULL && IOC_GRP(cmd) == 'i') {
+		struct ifreq ifr;
+
+		error = copyin(&ifr, data, sizeof(ifr));
+		if(error == 0) error = inet_ioctl(cmd, &ifr);
+		if(error == 0 && (IOC_DIR(cmd) & IOC_OUT) != 0) error = copyout(data, &ifr, sizeof(ifr));
+		file_put(file);
+		return -error;
 	}
 
 	if(file->pipe != NULL || file->socket != NULL) {
