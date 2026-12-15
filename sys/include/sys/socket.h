@@ -32,7 +32,7 @@
 #define SO_SNDLOWAT  0x1003
 #define SO_RCVLOWAT  0x1004
 #define SO_ERROR     0x1007
-#define SO_TYPE      0x1008
+#define SO_TYPE	     0x1008
 
 struct linger {
 	int l_onoff;

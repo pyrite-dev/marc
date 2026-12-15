@@ -19,8 +19,8 @@
 #define ATF_PUBL  0x08 /* publish entry (proxy) */
 
 struct arpreq {
-	struct sockaddr arp_pa;	 /* protocol address */
-	struct sockaddr arp_ha;	 /* hardware address */
+	struct sockaddr arp_pa; /* protocol address */
+	struct sockaddr arp_ha; /* hardware address */
 	int		arp_flags;
 	char		arp_dev[IFNAMSIZ];
 };
