@@ -12,8 +12,6 @@
 static struct ifnet loif;
 
 static int looutput(struct ifnet* ifp, struct mbuf* m, struct sockaddr* dst, struct rtentry* rt) {
-	(void)rt;
-
 	if(dst == NULL || dst->sa_family != AF_INET) {
 		m_freem(m);
 		return EAFNOSUPPORT;

@@ -8,8 +8,6 @@
 struct mbuf* m_get(int how, int type) {
 	struct mbuf* m;
 
-	(void)how;
-
 	m = malloc(MSIZE);
 	if(m == NULL) return NULL;
 
@@ -39,8 +37,6 @@ struct mbuf* m_gethdr(int how, int type) {
 
 int m_clget(struct mbuf* m, int how) {
 	char* buf;
-
-	(void)how;
 
 	if(m->m_flags & M_EXT) return 1;
 
