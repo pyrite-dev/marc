@@ -75,8 +75,8 @@ struct mbuf {
 		struct {
 			struct pkthdr MH_pkthdr;
 			union {
-				char	      MH_databuf[MHLEN];
-				struct m_ext  MH_ext;
+				char	     MH_databuf[MHLEN];
+				struct m_ext MH_ext;
 			} MH_dat;
 		} MH;
 		char M_databuf[MLEN];
@@ -100,11 +100,11 @@ struct mbuf {
 #define mtod(m, t) ((t)((m)->m_data))
 
 #define M_LEADINGSPACE(m) \
-	(((m)->m_flags & M_EXT) ? (int)((m)->m_data - (m)->m_ext.ext_buf) \
+	(((m)->m_flags & M_EXT)	     ? (int)((m)->m_data - (m)->m_ext.ext_buf) \
 	 : ((m)->m_flags & M_PKTHDR) ? (int)((m)->m_data - (m)->m_pktdat) \
 				     : (int)((m)->m_data - (m)->m_dat))
 #define M_TRAILINGSPACE(m) \
-	(((m)->m_flags & M_EXT) ? (int)((m)->m_ext.ext_buf + (m)->m_ext.ext_size - ((m)->m_data + (m)->m_len)) \
+	(((m)->m_flags & M_EXT)	     ? (int)((m)->m_ext.ext_buf + (m)->m_ext.ext_size - ((m)->m_data + (m)->m_len)) \
 	 : ((m)->m_flags & M_PKTHDR) ? (int)((m)->m_pktdat + MHLEN - ((m)->m_data + (m)->m_len)) \
 				     : (int)((m)->m_dat + MLEN - ((m)->m_data + (m)->m_len)))
 

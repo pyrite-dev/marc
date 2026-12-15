@@ -29,28 +29,28 @@ enum un_state {
 };
 
 struct unpcb {
-	spinlock_t	 lock;
-	waiter_t	 rwait;
-	waiter_t	 wwait;
-	struct selinfo	 sel_read;
-	struct selinfo	 sel_write;
-	int		 state;
-	int		 closed;
-	int		 shut_rd;
-	int		 shut_wr;
-	int		 rd_eof;
-	int		 wr_broken;
-	struct socket*	 peer;
-	struct sockbuf	 rcv;
-	unsigned int	 dg_count;
-	char		 path[UN_PATHMAX];
-	int		 bound;
-	int		 registered;
-	struct socket*	 reg_next;
-	struct socket*	 queue;
-	struct socket*	 next;
-	unsigned int	 qlen;
-	unsigned int	 backlog;
+	spinlock_t     lock;
+	waiter_t       rwait;
+	waiter_t       wwait;
+	struct selinfo sel_read;
+	struct selinfo sel_write;
+	int	       state;
+	int	       closed;
+	int	       shut_rd;
+	int	       shut_wr;
+	int	       rd_eof;
+	int	       wr_broken;
+	struct socket* peer;
+	struct sockbuf rcv;
+	unsigned int   dg_count;
+	char	       path[UN_PATHMAX];
+	int	       bound;
+	int	       registered;
+	struct socket* reg_next;
+	struct socket* queue;
+	struct socket* next;
+	unsigned int   qlen;
+	unsigned int   backlog;
 };
 
 static int un_is_dgram(struct socket* so) {
@@ -88,9 +88,9 @@ static void un_free_records(struct mbuf* m) {
 }
 
 static int un_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
-	struct mbuf* head = NULL;
-	struct mbuf** tail = &head;
-	size_t	     resid = uio->uio_resid;
+	struct mbuf*  head  = NULL;
+	struct mbuf** tail  = &head;
+	size_t	      resid = uio->uio_resid;
 
 	*result = NULL;
 
@@ -116,8 +116,8 @@ static int un_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
 			if(seg > MCLBYTES) seg = MCLBYTES;
 		}
 
-		before = uio->uio_resid;
-		error  = uiomove(m->m_data, seg, uio);
+		before	 = uio->uio_resid;
+		error	 = uiomove(m->m_data, seg, uio);
 		m->m_len = (int)(before - uio->uio_resid);
 		n -= (size_t)m->m_len;
 
@@ -659,12 +659,12 @@ static int un_recv_stream(struct socket* so, struct uio* uio, int nonblock, int 
 }
 
 static int un_recv_dgram(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen, int* msgflags) {
-	struct unpcb*	 un = un_of(so);
-	struct mbuf*	 m;
-	struct mbuf*	 data;
+	struct unpcb*	    un = un_of(so);
+	struct mbuf*	    m;
+	struct mbuf*	    data;
 	struct sockaddr_un* sun;
-	intr_flags_t	 lflags = spinlock_lock_irqsave(&un->lock);
-	int		 error  = 0;
+	intr_flags_t	    lflags = spinlock_lock_irqsave(&un->lock);
+	int		    error  = 0;
 
 	while(un->rcv.sb_mb == NULL) {
 		if(un->shut_rd || un->rd_eof || un->closed) {
@@ -812,18 +812,18 @@ static int un_send_stream(struct socket* so, struct uio* uio, int nonblock) {
 }
 
 static int un_send_dgram(struct socket* so, struct uio* uio, int nonblock, const struct sockaddr* addr, int addrlen) {
-	struct unpcb*	 un   = un_of(so);
-	struct socket*	 dest = NULL;
-	struct unpcb*	 pun;
-	struct mbuf*	 m;
-	struct mbuf*	 data;
+	struct unpcb*	    un	 = un_of(so);
+	struct socket*	    dest = NULL;
+	struct unpcb*	    pun;
+	struct mbuf*	    m;
+	struct mbuf*	    data;
 	struct sockaddr_un* sun;
-	char		 path[UN_PATHMAX];
-	char		 from[UN_PATHMAX];
-	int		 from_bound;
-	size_t		 total = uio->uio_resid;
-	intr_flags_t	 lflags;
-	int		 error;
+	char		    path[UN_PATHMAX];
+	char		    from[UN_PATHMAX];
+	int		    from_bound;
+	size_t		    total = uio->uio_resid;
+	intr_flags_t	    lflags;
+	int		    error;
 
 	if(total > UN_DGRAM_MAX) return EMSGSIZE;
 
@@ -881,8 +881,8 @@ static int un_send_dgram(struct socket* so, struct uio* uio, int nonblock, const
 		return error;
 	}
 
-	m->m_next	  = data;
-	m->m_pkthdr.len	  = (int)total;
+	m->m_next	= data;
+	m->m_pkthdr.len = (int)total;
 
 	pun    = un_of(dest);
 	lflags = spinlock_lock_irqsave(&pun->lock);
@@ -959,10 +959,10 @@ static int un_send(struct socket* so, struct uio* uio, int nonblock, int flags, 
 }
 
 static int un_shutdown(struct socket* so, int how) {
-	struct unpcb*	 un = un_of(so);
-	struct socket*	 peer;
-	struct mbuf*	 m = NULL;
-	intr_flags_t	 flags;
+	struct unpcb*  un = un_of(so);
+	struct socket* peer;
+	struct mbuf*   m = NULL;
+	intr_flags_t   flags;
 
 	if(how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) return EINVAL;
 
@@ -1002,11 +1002,11 @@ static int un_shutdown(struct socket* so, int how) {
 }
 
 static void un_detach(struct socket* so) {
-	struct unpcb*	 un = un_of(so);
-	struct socket*	 peer;
-	struct socket*	 queue;
-	struct mbuf*	 m;
-	intr_flags_t	 flags = spinlock_lock_irqsave(&un->lock);
+	struct unpcb*  un = un_of(so);
+	struct socket* peer;
+	struct socket* queue;
+	struct mbuf*   m;
+	intr_flags_t   flags = spinlock_lock_irqsave(&un->lock);
 
 	if(un->closed) {
 		spinlock_unlock_irqrestore(&un->lock, flags);
