@@ -2,6 +2,7 @@
 #define __LIMITS_H__
 
 #define CHAR_BIT 8
+#define MB_LEN_MAX 6 /* Allow 31 bit UTF2 */
 
 #define SCHAR_MIN (-128)
 #define SCHAR_MAX 127
