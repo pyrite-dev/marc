@@ -36,6 +36,7 @@ struct arphdr {
 struct arp_entry {
 	int	      valid;
 	int	      complete;
+	int	      perm;
 	u_int32_t     addr; /* host order */
 	unsigned char mac[6];
 	struct ifnet* ifp;
@@ -68,7 +69,17 @@ static struct arp_entry* arp_lookup(u_int32_t addr, struct ifnet* ifp, int creat
 		if(!e->valid && free_e == NULL) free_e = e;
 	}
 	if(!create) return NULL;
-	if(free_e == NULL) free_e = &arp_cache[0];
+	if(free_e == NULL) {
+		int i;
+
+		free_e = &arp_cache[0];
+		for(i = 0; i < ARP_CACHE_SIZE; i++) {
+			if(!arp_cache[i].perm) {
+				free_e = &arp_cache[i];
+				break;
+			}
+		}
+	}
 	if(free_e->held != NULL) m_freem(free_e->held);
 	memset(free_e, 0, sizeof(*free_e));
 	free_e->valid = 1;
@@ -110,7 +121,7 @@ int arp_resolve(struct ifnet* ifp, u_int32_t dst, struct mbuf* m, unsigned char*
 		m_freem(m);
 		return ENOBUFS;
 	}
-	if(e->complete && (long)(ticks - e->expire) < 0) {
+	if(e->complete && (e->perm || (long)(ticks - e->expire) < 0)) {
 		memcpy(mac, e->mac, 6);
 		return 0;
 	}
@@ -159,4 +170,61 @@ void arp_input(struct ifnet* ifp, struct mbuf* m) {
 	if(ntohs(ah.ar_op) == ARPOP_REQUEST && ia != NULL && tpa == ia->ia_addr) {
 		arp_send(ifp, ARPOP_REPLY, ah.ar_sha, spa);
 	}
+}
+
+int arp_get(u_int32_t addr, struct ifnet* ifp, int index, u_int32_t* out_addr, unsigned char* mac, int* flags, struct ifnet** out_ifp) {
+	int i;
+	int seen = 0;
+
+	for(i = 0; i < ARP_CACHE_SIZE; i++) {
+		struct arp_entry* e = &arp_cache[i];
+
+		if(!e->valid) continue;
+		if(ifp != NULL && e->ifp != ifp) continue;
+		if(addr != 0) {
+			if(e->addr != addr) continue;
+		} else {
+			if(seen++ != index) continue;
+		}
+		*out_addr = e->addr;
+		memcpy(mac, e->mac, 6);
+		*flags = 0x01; /* ATF_INUSE */
+		if(e->complete) *flags |= 0x02; /* ATF_COM */
+		if(e->perm) *flags |= 0x04; /* ATF_PERM */
+		*out_ifp = e->ifp;
+		return 0;
+	}
+	return ENXIO;
+}
+
+int arp_set(u_int32_t addr, const unsigned char* mac, struct ifnet* ifp, int perm) {
+	struct arp_entry* e = arp_lookup(addr, ifp, 1);
+
+	if(e == NULL) return ENOBUFS;
+	memcpy(e->mac, mac, 6);
+	e->complete = 1;
+	e->perm	    = perm;
+	e->expire   = ticks + (unsigned long)ARP_EXPIRE * (unsigned long)hz;
+	if(e->held != NULL) {
+		struct mbuf* held = e->held;
+
+		e->held = NULL;
+		ether_output(ifp, held, ETHERTYPE_IP, e->mac);
+	}
+	return 0;
+}
+
+int arp_delete(u_int32_t addr, struct ifnet* ifp) {
+	int i;
+
+	for(i = 0; i < ARP_CACHE_SIZE; i++) {
+		struct arp_entry* e = &arp_cache[i];
+
+		if(!e->valid || e->addr != addr) continue;
+		if(ifp != NULL && e->ifp != ifp) continue;
+		if(e->held != NULL) m_freem(e->held);
+		memset(e, 0, sizeof(*e));
+		return 0;
+	}
+	return ENXIO;
 }

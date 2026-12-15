@@ -18,6 +18,8 @@ extern spinlock_t net_lock;
 
 void			    inet_init(void);
 int			    inet_ioctl(unsigned long cmd, void* data);
+struct ifconf;
+int			    inet_ifconf(struct ifconf* ifc);
 extern const struct sockops inet_sockops;
 
 void ipintr_enqueue(struct mbuf* m);

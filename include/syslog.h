@@ -42,12 +42,17 @@
 #define LOG_PERROR 0x20 /* log to stderr as well */
 
 #include <sys/cdefs.h>
+#include <stdarg.h>
 
 __BEGIN_EXTERN_C__
 
 void syslog(int priority, const char* message, ...);
 void openlog(const char* ident, int logopt, int facility);
 void closelog(void);
+void vsyslog(int priority, const char* message, va_list ap);
+int  setlogmask(int mask);
+#define LOG_MASK(pri) (1 << (pri))
+#define LOG_UPTO(pri) ((1 << ((pri) + 1)) - 1)
 
 __END_EXTERN_C__
 

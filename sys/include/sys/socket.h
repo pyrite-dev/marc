@@ -11,10 +11,33 @@
 #define AF_UNIX	  1
 #define AF_LOCAL  AF_UNIX
 #define AF_INET	  2
-#define AF_MAX	  3
+#define AF_LINK	  18
+#define AF_MAX	  19
 
 #define SOCK_STREAM 1
 #define SOCK_DGRAM  2
+#define SOCK_RAW    3
+
+#define SOL_SOCKET 0xffff
+
+#define SO_DEBUG     0x0001
+#define SO_REUSEADDR 0x0004
+#define SO_KEEPALIVE 0x0008
+#define SO_DONTROUTE 0x0010
+#define SO_BROADCAST 0x0020
+#define SO_LINGER    0x0080
+#define SO_OOBINLINE 0x0100
+#define SO_SNDBUF    0x1001
+#define SO_RCVBUF    0x1002
+#define SO_SNDLOWAT  0x1003
+#define SO_RCVLOWAT  0x1004
+#define SO_ERROR     0x1007
+#define SO_TYPE      0x1008
+
+struct linger {
+	int l_onoff;
+	int l_linger;
+};
 
 #define SHUT_RD	  0
 #define SHUT_WR	  1
@@ -70,6 +93,8 @@ ssize_t sendto(int fd, const void* buf, size_t len, int flags, const struct sock
 ssize_t recvfrom(int fd, void* buf, size_t len, int flags, struct sockaddr* addr, socklen_t* addrlen);
 ssize_t sendmsg(int fd, const struct msghdr* msg, int flags);
 ssize_t recvmsg(int fd, struct msghdr* msg, int flags);
+int	setsockopt(int fd, int level, int optname, const void* optval, socklen_t optlen);
+int	getsockopt(int fd, int level, int optname, void* optval, socklen_t* optlen);
 
 #ifdef __KERNEL__
 struct sockops {
@@ -87,6 +112,7 @@ struct sockops {
 	struct selinfo* (*selinfo)(struct socket* so, int write);
 	int (*sockname)(struct socket* so, struct sockaddr* addr, int* len, int peer);
 	int (*size)(struct socket* so);
+	int (*sockopt)(struct socket* so, int level, int name, void* val, int* len, int set);
 };
 
 struct socket {

@@ -79,12 +79,33 @@ struct ifreq {
 	char ifr_name[IFNAMSIZ];
 	union {
 		struct sockaddr ifru_addr;
+		struct sockaddr ifru_dstaddr;
+		struct sockaddr ifru_broadaddr;
+		struct sockaddr ifru_netmask;
+		struct sockaddr ifru_hwaddr;
 		int		ifru_flags;
 		int		ifru_metric;
+		int		ifru_mtu;
 	} ifr_ifru;
 };
-#define ifr_addr  ifr_ifru.ifru_addr
-#define ifr_flags ifr_ifru.ifru_flags
+#define ifr_addr      ifr_ifru.ifru_addr
+#define ifr_dstaddr   ifr_ifru.ifru_dstaddr
+#define ifr_broadaddr ifr_ifru.ifru_broadaddr
+#define ifr_netmask   ifr_ifru.ifru_netmask
+#define ifr_hwaddr    ifr_ifru.ifru_hwaddr
+#define ifr_flags     ifr_ifru.ifru_flags
+#define ifr_metric    ifr_ifru.ifru_metric
+#define ifr_mtu       ifr_ifru.ifru_mtu
+
+struct ifconf {
+	int ifc_len; /* size of buffer / bytes filled */
+	union {
+		char* 	    ifcu_buf;
+		struct ifreq* ifcu_req;
+	} ifc_ifcu;
+};
+#define ifc_buf ifc_ifcu.ifcu_buf
+#define ifc_req ifc_ifcu.ifcu_req
 
 #define SIOCGIFADDR    _IOWR('i', 12, struct ifreq)
 #define SIOCSIFADDR    _IOW('i', 13, struct ifreq)
@@ -93,6 +114,10 @@ struct ifreq {
 #define SIOCGIFNETMASK _IOWR('i', 16, struct ifreq)
 #define SIOCSIFNETMASK _IOW('i', 17, struct ifreq)
 #define SIOCSIFGW      _IOW('i', 18, struct ifreq) /* default gw via if */
+#define SIOCGIFCONF    _IOWR('i', 19, struct ifconf)
+#define SIOCGIFMTU     _IOWR('i', 20, struct ifreq)
+#define SIOCGIFHWADDR  _IOWR('i', 21, struct ifreq)
+#define SIOCGIFBRDADDR _IOWR('i', 22, struct ifreq)
 
 __BEGIN_EXTERN_C__
 

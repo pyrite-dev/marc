@@ -40,6 +40,7 @@ int	     execle(const char* path, const char* arg, ...);
 int	     execlp(const char* file, const char* arg, ...);
 int	     execvp(const char* file, char* const* argv);
 pid_t	     setsid(void);
+int	     daemon(int nochdir, int noclose);
 int	     setlogin(const char* name);
 unsigned int alarm(unsigned int seconds);
 int	     gethostname(char* name, size_t len);

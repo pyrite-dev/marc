@@ -1417,6 +1417,50 @@ int sys_getpeername(int fd, struct sockaddr* addr, int* len) {
 	return sys_sockname(fd, addr, len, 1);
 }
 
+int sys_setsockopt(int fd, int level, int name, const void* val, int len) {
+	struct file*   file;
+	struct socket* so;
+	char	       buf[64];
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+	if(len < 0 || len > (int)sizeof(buf)) {
+		file_put(file);
+		return -EINVAL;
+	}
+	error = copyin(buf, val, (size_t)len);
+	if(error == 0) error = so->ops->sockopt(so, level, name, buf, &len, 1);
+	file_put(file);
+	return -error;
+}
+
+int sys_getsockopt(int fd, int level, int name, void* val, int* len) {
+	struct file*   file;
+	struct socket* so;
+	char	       buf[64];
+	int	       userlen;
+	int	       error;
+
+	so = file_get_socket(fd, &file, &error);
+	if(so == NULL) return -error;
+	error = copyin(&userlen, len, sizeof(userlen));
+	if(error == 0 && (userlen < 0 || userlen > (int)sizeof(buf))) error = EINVAL;
+	if(error == 0) {
+		int n = userlen;
+
+		error = so->ops->sockopt(so, level, name, buf, &n, 0);
+		if(error == 0) {
+			int c = userlen < n ? userlen : n;
+
+			error = copyout(val, buf, (size_t)c);
+			if(error == 0) error = copyout(len, &n, sizeof(n));
+		}
+	}
+	file_put(file);
+	return -error;
+}
+
 int sys_send(int fd, const void* buf, size_t len, int flags) {
 	struct file*   file;
 	struct socket* so;
@@ -1847,11 +1891,18 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 	}
 
 	if(file->socket != NULL && IOC_GRP(cmd) == 'i') {
-		struct ifreq ifr;
+		char   buf[128];
+		size_t plen = IOC_PLEN(cmd);
 
-		error = copyin(&ifr, data, sizeof(ifr));
-		if(error == 0) error = inet_ioctl(cmd, &ifr);
-		if(error == 0 && (IOC_DIR(cmd) & IOC_OUT) != 0) error = copyout(data, &ifr, sizeof(ifr));
+		if(plen > sizeof(buf)) {
+			file_put(file);
+			return -EINVAL;
+		}
+		error = copyin(buf, data, plen);
+		if(error == 0 && cmd == SIOCGIFCONF) error = inet_ifconf((struct ifconf*)buf);
+		else if(error == 0)
+			error = inet_ioctl(cmd, buf);
+		if(error == 0 && (IOC_DIR(cmd) & IOC_OUT) != 0) error = copyout(data, buf, plen);
 		file_put(file);
 		return -error;
 	}

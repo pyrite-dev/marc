@@ -19,6 +19,11 @@ struct tcpcb;
 #define INP_RD_EOF     0x40
 #define INP_WR_BROKEN  0x80
 #define INP_CONNECTING 0x100
+#define INP_KEEPALIVE  0x200
+#define INP_BROADCAST  0x400
+#define INP_DONTROUTE  0x800
+#define INP_OOBINLINE  0x1000
+#define INP_LINGER     0x2000
 
 struct inpcb {
 	struct inpcb*  inp_next;
@@ -30,6 +35,7 @@ struct inpcb {
 	u_short	       inp_fport; /* host byte order */
 	int	       inp_flags;
 	int	       inp_error; /* pending async error */
+	int	       inp_linger; /* SO_LINGER seconds */
 
 	struct sockbuf inp_rcv;
 	struct sockbuf inp_snd; /* TCP: unacked + unsent bytes */
@@ -57,6 +63,8 @@ struct inpcbhead {
 #ifdef __KERNEL__
 extern struct inpcbhead udb;
 extern struct inpcbhead tcb;
+extern struct inpcbhead ripcb;
+struct inpcbhead* in_pcbhead_of(int proto);
 
 struct inpcb* in_pcblookup(struct inpcbhead* head, u_int32_t faddr, u_short fport, u_int32_t laddr, u_short lport);
 int	      in_pcbbind(struct inpcb* inp, u_int32_t addr, u_short port);

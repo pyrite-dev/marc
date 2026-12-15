@@ -91,6 +91,7 @@ void ip_input(struct ifnet* ifp, struct mbuf* m) {
 
 	switch(ip.ip_p) {
 	case IPPROTO_ICMP:
+		rip_input(m, hlen, src, dst);
 		icmp_input(m, hlen, src, dst);
 		break;
 	case IPPROTO_UDP:
