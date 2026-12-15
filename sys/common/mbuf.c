@@ -29,9 +29,9 @@ struct mbuf* m_gethdr(int how, int type) {
 	m = m_get(how, type);
 	if(m == NULL) return NULL;
 
-	m->m_flags	 = M_PKTHDR;
-	m->m_data	 = m->m_pktdat;
-	m->m_pkthdr.len	 = 0;
+	m->m_flags	  = M_PKTHDR;
+	m->m_data	  = m->m_pktdat;
+	m->m_pkthdr.len	  = 0;
 	m->m_pkthdr.rcvif = NULL;
 
 	return m;
@@ -133,7 +133,6 @@ void m_adj(struct mbuf* m, int req_len) {
 			}
 		}
 	}
-
 }
 
 struct mbuf* m_pullup(struct mbuf* m, int len) {
