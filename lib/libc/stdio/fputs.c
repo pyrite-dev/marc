@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include <unistd.h>
+#include <errno.h>
 #include <string.h>
 
 #include "_stdio.h"
@@ -22,6 +22,8 @@ int fputs(const char* str, FILE* stream) {
 		while(done < len) {
 			int r = stream->writefn(stream->cookie, str + done, len - done);
 
+			if(r < 0 && errno == EINTR) continue;
+
 			if(r <= 0) {
 				stream->flags |= _IO_ERR;
 				return EOF;
@@ -34,7 +36,7 @@ int fputs(const char* str, FILE* stream) {
 	}
 
 	while(done < len) {
-		int r = write(stream->fd, str + done, len - done);
+		int r = _stdio_write(stream->fd, str + done, len - done);
 
 		if(r <= 0) {
 			stream->flags |= _IO_ERR;

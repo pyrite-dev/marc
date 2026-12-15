@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdarg.h>
-#include <unistd.h>
+
+#include "_stdio.h"
 
 struct vdprintf_state {
 	int  fd;
@@ -13,7 +14,7 @@ static void flush(struct vdprintf_state* state) {
 	int done = 0;
 
 	while(!state->err && done < state->len) {
-		int r = write(state->fd, state->buf + done, state->len - done);
+		int r = _stdio_write(state->fd, state->buf + done, state->len - done);
 
 		if(r <= 0) {
 			state->err = 1;
