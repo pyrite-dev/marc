@@ -44,7 +44,6 @@ static char sccsid[] = "@(#)main.c	8.6 (Berkeley) 10/9/94";
 /*
  * FTP User Program -- Command Interface.
  */
-/*#include <sys/ioctl.h>*/
 #include <sys/types.h>
 #include <sys/socket.h>
 
@@ -62,9 +61,7 @@ static char sccsid[] = "@(#)main.c	8.6 (Berkeley) 10/9/94";
 #include "ftp_var.h"
 
 int
-main(argc, argv)
-	int argc;
-	char *argv[];
+main(int argc, char *argv[])
 {
 	int ch, top;
 	struct passwd *pw = NULL;
@@ -161,15 +158,17 @@ main(argc, argv)
 }
 
 void
-intr()
+intr(int signo)
 {
+	(void)signo;
 
 	longjmp(toplevel, 1);
 }
 
 void
-lostpeer()
+lostpeer(int signo)
 {
+	(void)signo;
 
 	if (connected) {
 		if (cout != NULL) {
@@ -199,8 +198,7 @@ lostpeer()
 
 /*
 char *
-tail(filename)
-	char *filename;
+tail(char *filename)
 {
 	char *s;
 	
@@ -220,8 +218,7 @@ tail(filename)
  * Command parser.
  */
 void
-cmdscanner(top)
-	int top;
+cmdscanner(int top)
 {
 	struct cmd *c;
 	int l;
@@ -276,8 +273,7 @@ cmdscanner(top)
 }
 
 struct cmd *
-getcmd(name)
-	char *name;
+getcmd(char *name)
 {
 	char *p, *q;
 	struct cmd *c, *found;
@@ -286,7 +282,7 @@ getcmd(name)
 	longest = 0;
 	nmatches = 0;
 	found = 0;
-	for (c = cmdtab; p = c->c_name; c++) {
+	for (c = cmdtab; (p = c->c_name) != 0; c++) {
 		for (q = name; *q == *p++; q++)
 			if (*q == 0)		/* exact match? */
 				return (c);
@@ -311,7 +307,7 @@ getcmd(name)
 int slrflag;
 
 void
-makeargv()
+makeargv(void)
 {
 	char **argp;
 
@@ -320,7 +316,7 @@ makeargv()
 	stringbase = line;		/* scan from first of buffer */
 	argbase = argbuf;		/* store from first of buffer */
 	slrflag = 0;
-	while (*argp++ = slurpstring())
+	while ((*argp++ = slurpstring()) != 0)
 		margc++;
 }
 
@@ -330,7 +326,7 @@ makeargv()
  * handle quoting and strings
  */
 char *
-slurpstring()
+slurpstring(void)
 {
 	int got_one = 0;
 	char *sb = stringbase;
@@ -454,9 +450,7 @@ OUT:
  * Call each command handler with argc == 0 and argv[0] == name.
  */
 void
-help(argc, argv)
-	int argc;
-	char *argv[];
+help(int argc, char *argv[])
 {
 	struct cmd *c;
 
