@@ -392,9 +392,9 @@ int pappend(int c) {
  * {{ This is supposed to be more efficient than forw_line(). }}
  */
 off_t forw_raw_line(off_t curr_pos) {
-	register char* p;
-	register int   c;
-	off_t	       new_pos;
+	char* p;
+	int   c;
+	off_t new_pos;
 
 	if(curr_pos == NULL_POSITION || ch_seek(curr_pos) ||
 	   (c = ch_forw_get()) == EOI)
@@ -430,9 +430,9 @@ off_t forw_raw_line(off_t curr_pos) {
  * {{ This is supposed to be more efficient than back_line(). }}
  */
 off_t back_raw_line(off_t curr_pos) {
-	register char* p;
-	register int   c;
-	off_t	       new_pos;
+	char* p;
+	int   c;
+	off_t new_pos;
 
 	if(curr_pos == NULL_POSITION || curr_pos <= (off_t)0 ||
 	   ch_seek(curr_pos - 1))

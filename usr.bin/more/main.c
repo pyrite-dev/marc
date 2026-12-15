@@ -67,11 +67,11 @@ extern int   tagoption;
  * No filename means the "current" file, from the command line.
  */
 int edit(char* filename) {
-	register int   f;
-	register char* m;
-	off_t	       initial_pos;
-	static int     didpipe;
-	char	       message[100], *p;
+	int	   f;
+	char*	   m;
+	off_t	   initial_pos;
+	static int didpipe;
+	char	   message[100], *p;
 
 	initial_pos = NULL_POSITION;
 	if(filename == NULL || *filename == '\0') {
@@ -200,8 +200,8 @@ void prev_file(int n) {
  * the only processing is to squeeze multiple blank input lines.
  */
 static void cat_file(void) {
-	extern int   squeeze;
-	register int c, empty;
+	extern int squeeze;
+	int	   c, empty;
 
 	if(squeeze) {
 		empty = 0;

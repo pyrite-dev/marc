@@ -53,8 +53,8 @@ extern char* line;
  * of the NEXT line.  The line obtained is the line starting at curr_pos.
  */
 off_t forw_line(off_t curr_pos) {
-	off_t	     new_pos;
-	register int c;
+	off_t new_pos;
+	int   c;
 
 	if(curr_pos == NULL_POSITION || ch_seek(curr_pos))
 		return (NULL_POSITION);

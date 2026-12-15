@@ -232,7 +232,7 @@ void noprefix(void) {
  * Decode a command character and return the associated action.
  */
 int cmd_decode(int c) {
-	register int action = A_INVALID;
+	int action = A_INVALID;
 
 	/*
 	 * Append the new command character to the command string in kbuf.
@@ -252,7 +252,7 @@ int cmd_decode(int c) {
  * Search a command table for the current command string (in kbuf).
  */
 int cmd_search(char* table, char* endtable) {
-	register char *p, *q;
+	char *p, *q;
 
 	for(p = table, q = kbuf; p < endtable; p++, q++) {
 		if(*p == *q) {

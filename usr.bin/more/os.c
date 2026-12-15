@@ -149,7 +149,7 @@ void lsystem(char* cmd) {
  * any pending iread().
  */
 int iread(int fd, char* buf, int len) {
-	register int n;
+	int n;
 
 	if(setjmp(read_label))
 		/*

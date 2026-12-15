@@ -148,7 +148,7 @@ void init_signals(int on) {
  * A received signal cause a bit to be set in "sigs".
  */
 void psignals(void) {
-	register int tsignals;
+	int tsignals;
 
 	if((tsignals = sigs) == 0)
 		return;
