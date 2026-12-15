@@ -28,6 +28,9 @@ static const struct vnode_ops rootfs_ops = {
     NULL,
     NULL,
     rootfs_getattr,
+    NULL,
+    NULL,
+    NULL,
     NULL};
 
 static struct vnode* rootfs_root;
@@ -232,97 +235,206 @@ static int vfs_resolve_path(const char* path, char* resolved, size_t resolved_si
 }
 
 int vfs_lookup(const char* path, struct vnode** result) {
+	return vfs_lookup_flags(path, result, 0);
+}
+
+int vfs_lookup_flags(const char* path, struct vnode** result, int flags) {
 	char resolved[256];
 	int  error;
 
 	error = vfs_resolve_path(path, resolved, sizeof(resolved));
 	if(error != 0) return error;
 
-	return vfs_lookup_abs(resolved, result);
+	return vfs_lookup_abs_flags(resolved, result, flags);
 }
 
+#define VFS_MAX_SYMLINKS 32
+
 int vfs_lookup_abs(const char* path, struct vnode** result) {
-	struct vnode* parents[VFS_LOOKUP_MAX_DEPTH];
-	struct vnode* current;
-	const char*   p;
-	int	      depth = 0;
-	int	      jail_depth;
-	int	      error;
+	return vfs_lookup_abs_flags(path, result, 0);
+}
 
-	jail_depth = vfs_jail_depth();
+int vfs_lookup_abs_flags(const char* path, struct vnode** result, int flags) {
+	char work[512];
+	char prefix[512];
+	int  links = 0;
+	int  want_dir;
 
-	current = rootfs_root;
-	vnode_get(current);
+	if(strlen(path) >= sizeof(work)) return ENAMETOOLONG;
+	strcpy(work, path);
 
-	p = path;
+	want_dir = strlen(work) > 1 && work[strlen(work) - 1] == '/';
 
-	while(*p != '\0') {
-		const char*   start;
-		size_t	      length;
-		char	      name[DIRENT_NAME_MAX];
-		struct vnode* next;
+	for(;;) {
+		struct vnode* parents[VFS_LOOKUP_MAX_DEPTH];
+		struct vnode* current;
+		const char*   p;
+		int	      depth = 0;
+		int	      jail_depth;
+		int	      error   = 0;
+		int	      restart = 0;
 
-		while(*p == '/') p++;
-		if(*p == '\0') break;
+		jail_depth = vfs_jail_depth();
+		prefix[0]  = '\0';
 
-		start = p;
+		current = rootfs_root;
+		vnode_get(current);
 
-		while(*p != '\0' && *p != '/') p++;
+		p = work;
 
-		length = (size_t)(p - start);
+		while(*p != '\0') {
+			const char*   start;
+			size_t	      length;
+			char	      name[DIRENT_NAME_MAX];
+			struct vnode* next;
+			const char*   rest;
+			int	      final;
 
-		if(length >= DIRENT_NAME_MAX) {
-			error = ENAMETOOLONG;
-			goto out;
-		}
+			while(*p == '/') p++;
+			if(*p == '\0') break;
 
-		memcpy(name, start, length);
-		name[length] = '\0';
+			start = p;
 
-		current = vfs_cross_mount(current);
+			while(*p != '\0' && *p != '/') p++;
 
-		if(current->type != VNODE_DIR) {
-			error = ENOTDIR;
-			goto out;
-		}
+			length = (size_t)(p - start);
+			rest   = p;
 
-		if(strcmp(name, ".") == 0) continue;
+			while(*rest == '/') rest++;
+			final = *rest == '\0';
 
-		if(strcmp(name, "..") == 0) {
-			if(depth > jail_depth) {
-				vnode_put(current);
-				current = parents[--depth];
+			if(length >= DIRENT_NAME_MAX) {
+				error = ENAMETOOLONG;
+				goto out;
 			}
 
-			continue;
+			memcpy(name, start, length);
+			name[length] = '\0';
+
+			current = vfs_cross_mount(current);
+
+			if(current->type != VNODE_DIR) {
+				error = ENOTDIR;
+				goto out;
+			}
+
+			if(strcmp(name, ".") == 0) continue;
+
+			if(strcmp(name, "..") == 0) {
+				if(depth > jail_depth) {
+					char* slash;
+
+					vnode_put(current);
+					current = parents[--depth];
+
+					slash = strrchr(prefix, '/');
+					if(slash != NULL) *slash = '\0';
+				}
+
+				continue;
+			}
+
+			if(depth >= VFS_LOOKUP_MAX_DEPTH) {
+				error = ENAMETOOLONG;
+				goto out;
+			}
+
+			error = current->ops->lookup(current, name, &next);
+			if(error != 0) goto out;
+
+			if(next->type == VNODE_LNK && (!final || !(flags & VFS_NOFOLLOW))) {
+				char   target[256];
+				char   joined[512];
+				size_t tlen = 0;
+
+				if(++links > VFS_MAX_SYMLINKS) {
+					vnode_put(next);
+					error = ELOOP;
+					goto out;
+				}
+
+				if(next->ops == NULL || next->ops->readlink == NULL) {
+					vnode_put(next);
+					error = EINVAL;
+					goto out;
+				}
+
+				error = next->ops->readlink(next, target, sizeof(target) - 1, &tlen);
+				vnode_put(next);
+				if(error != 0) goto out;
+
+				if(tlen >= sizeof(target)) {
+					error = ENAMETOOLONG;
+					goto out;
+				}
+				target[tlen] = '\0';
+
+				if(target[0] == '/') {
+					const char* root = vfs_jail();
+
+					if(strcmp(root, "/") == 0) {
+						if(strlen(target) + strlen(p) >= sizeof(joined)) {
+							error = ENAMETOOLONG;
+							goto out;
+						}
+						strcpy(joined, target);
+					} else {
+						if(strlen(root) + strlen(target) + strlen(p) >= sizeof(joined)) {
+							error = ENAMETOOLONG;
+							goto out;
+						}
+						strcpy(joined, root);
+						strcat(joined, target);
+					}
+				} else {
+					if(strlen(prefix) + 1 + strlen(target) + strlen(p) >= sizeof(joined)) {
+						error = ENAMETOOLONG;
+						goto out;
+					}
+					strcpy(joined, prefix);
+					strcat(joined, "/");
+					strcat(joined, target);
+				}
+
+				strcat(joined, p);
+				strcpy(work, joined);
+				restart = 1;
+				break;
+			}
+
+			parents[depth++] = current;
+			current		 = next;
+
+			if(strlen(prefix) + 1 + strlen(name) < sizeof(prefix)) {
+				strcat(prefix, "/");
+				strcat(prefix, name);
+			}
 		}
 
-		if(depth >= VFS_LOOKUP_MAX_DEPTH) {
-			error = ENAMETOOLONG;
-			goto out;
+		if(!restart) {
+			current = vfs_cross_mount(current);
+
+			if(want_dir && current->type != VNODE_DIR) error = ENOTDIR;
+
+			while(depth > 0) vnode_put(parents[--depth]);
+
+			if(error != 0) {
+				vnode_put(current);
+				return error;
+			}
+
+			*result = current;
+
+			return 0;
 		}
 
-		error = current->ops->lookup(current, name, &next);
-		if(error != 0) goto out;
+	out:
+		vnode_put(current);
 
-		parents[depth++] = current;
-		current		 = next;
+		while(depth > 0) vnode_put(parents[--depth]);
+
+		if(!restart) return error;
 	}
-
-	current = vfs_cross_mount(current);
-
-	while(depth > 0) vnode_put(parents[--depth]);
-
-	*result = current;
-
-	return 0;
-
-out:
-	vnode_put(current);
-
-	while(depth > 0) vnode_put(parents[--depth]);
-
-	return error;
 }
 
 int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size) {

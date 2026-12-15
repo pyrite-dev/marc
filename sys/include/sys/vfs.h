@@ -13,7 +13,8 @@ enum vtype {
 	VNODE_DIR,
 	VNODE_CHR,
 	VNODE_BLK,
-	VNODE_REG
+	VNODE_REG,
+	VNODE_LNK
 };
 
 union vnode_data {
@@ -59,6 +60,9 @@ struct vnode_ops {
 	int (*getattr)(struct vnode* vnode, struct stat* stat);
 	int (*setattr)(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid, time_t atime, time_t mtime, u_long flags, int which);
 	void (*release)(struct vnode* vnode);
+	int (*readlink)(struct vnode* vnode, char* buf, size_t size, size_t* len);
+	int (*symlink)(struct vnode* dir, const char* name, const char* target);
+	int (*link)(struct vnode* dir, const char* name, struct vnode* target);
 };
 
 struct mount {
@@ -86,9 +90,13 @@ __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
 void vfs_init(void);
-int  vfs_lookup(const char* path, struct vnode** result);
-int  vfs_lookup_abs(const char* path, struct vnode** result);
-int  vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size);
+#define VFS_NOFOLLOW 0x01
+
+int vfs_lookup(const char* path, struct vnode** result);
+int vfs_lookup_flags(const char* path, struct vnode** result, int flags);
+int vfs_lookup_abs(const char* path, struct vnode** result);
+int vfs_lookup_abs_flags(const char* path, struct vnode** result, int flags);
+int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_t name_size);
 
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount);
 void	      vnode_get(struct vnode* vnode);

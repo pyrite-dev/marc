@@ -86,6 +86,14 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_fcntl((int)args->arg1, (int)args->arg2, (int)args->arg3);
 	case SYS_flock:
 		return sys_flock((int)args->arg1, (int)args->arg2);
+	case SYS_lstat:
+		return sys_lstat((const char*)args->arg1, (struct stat*)args->arg2);
+	case SYS_readlink:
+		return sys_readlink((const char*)args->arg1, (char*)args->arg2, (size_t)args->arg3);
+	case SYS_symlink:
+		return sys_symlink((const char*)args->arg1, (const char*)args->arg2);
+	case SYS_link:
+		return sys_link((const char*)args->arg1, (const char*)args->arg2);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:

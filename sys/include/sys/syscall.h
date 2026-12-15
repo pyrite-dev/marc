@@ -105,6 +105,10 @@
 #define SYS_setsockopt	 98
 #define SYS_getsockopt	 99
 #define SYS_flock	 100
+#define SYS_lstat	 101
+#define SYS_readlink	 102
+#define SYS_symlink	 103
+#define SYS_link	 104
 
 #define HALLOC_UNIT 4096
 

@@ -1,13 +1,15 @@
 #include <errno.h>
+#include <sys/syscall.h>
+#include <sys/types.h>
 #include <unistd.h>
 
-/* TODO: symlink */
-
 ssize_t readlink(const char* path, char* buf, size_t bufsiz) {
-	(void)path;
-	(void)buf;
-	(void)bufsiz;
+	int r = _syscall(SYS_readlink, (reg_t)path, (reg_t)buf, (reg_t)bufsiz, 0, 0);
 
-	errno = ENOSYS;
-	return -1;
+	if(r < 0) {
+		errno = -r;
+		return -1;
+	}
+
+	return r;
 }
