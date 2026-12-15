@@ -52,11 +52,11 @@ extern char* line;
  * to find the tag.
  */
 void findtag(char* tag) {
-	register char* p;
-	register FILE* f;
-	register int   taglen;
-	int	       search_char;
-	static char    tline[200];
+	char*	    p;
+	FILE*	    f;
+	int	    taglen;
+	int	    search_char;
+	static char tline[200];
 
 	if((f = fopen(tags, "r")) == NULL) {
 		error("No tags file");

@@ -237,8 +237,8 @@ static int getcc(void) {
 
 /* execute a multicharacter command. */
 static void exec_mca(void) {
-	extern char*   tagfile;
-	register char* p;
+	extern char* tagfile;
+	char*	     p;
 
 	*cp = '\0';
 	CMD_EXEC;
@@ -311,8 +311,8 @@ static int mca_char(int c) {
  * Accept and execute commands until a quit command, then return.
  */
 void commands(void) {
-	register int c;
-	register int action;
+	int c;
+	int action;
 
 	last_mca = 0;
 	scroll	 = (sc_height + 1) / 2;
@@ -586,7 +586,7 @@ void editfile(void) {
 void showlist(void) {
 	extern int    sc_width;
 	extern char** av;
-	register int  indx, width;
+	int	      indx, width;
 	int	      len;
 	char*	      p;
 

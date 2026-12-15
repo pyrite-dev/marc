@@ -155,11 +155,11 @@ char** args;
 char* pfile(char* pfname);
 int   egsecute(char* file);
 int   chimaera(char* file, char* pat);
-char* linesave(char str[], register int count);
-char* submatch(char file[], char pat[], char str[], register char* strend, register char* k, int altindex);
-char* kanji(register char* str, register char* s, register char* k);
+char* linesave(char str[], int count);
+char* submatch(char file[], char pat[], char str[], char* strend, char* k, int altindex);
+char* kanji(char* str, char* s, char* k);
 int   gosper(char* pattern);
-char* gotamatch(register char* file, register char* s);
+char* gotamatch(char* file, char* s);
 char* fold(char* line);
 int   strindex(char* s, char* t);
 char* grepxlat(char* pattern);
@@ -167,7 +167,7 @@ char* alternate(char* regexpr);
 int   execstrategy(char* file);
 int   nlcount(char* bstart, char* bstop);
 char* isolate(char* regexpr);
-char* savematch(register char* s);
+char* savematch(char* s);
 int   flushmatches(void);
 int   oops(char* message);
 int   kernighan(char* args[]);
@@ -386,11 +386,11 @@ int chimaera(/* "reach out and boyer-moore search someone" */
 	     char* file,
 	     char* pat /* -- soon-to-be-popular bumper sticker */
 ) {
-	register char *k, *strend, *s;
-	register int   j, count;
-	register int*  deltazero = delta0;
-	int	       patlen	 = altmin;
-	char*	       t;
+	char *k, *strend, *s;
+	int   j, count;
+	int*  deltazero = delta0;
+	int   patlen	= altmin;
+	char* t;
 
 	nleftover = boyfound = flushflag = 0;
 	nline				 = 1L;
@@ -476,9 +476,9 @@ int chimaera(/* "reach out and boyer-moore search someone" */
 }
 
 char* linesave(/* accumulate partial line at end of buffer */
-	       char	    str[],
-	       register int count) {
-	register int j;
+	       char str[],
+	       int  count) {
+	int j;
 
 	count += nleftover;
 	if(count != BUFSIZE && fd != 0)
@@ -508,9 +508,9 @@ char* linesave(/* accumulate partial line at end of buffer */
  * against full compiled r.e. if statistics do not warrant handing off to
  * standard egrep.
  */
-char* submatch(char file[], char pat[], char str[], register char* strend, register char* k, int altindex) {
-	register char* s;
-	char *	       t, c;
+char* submatch(char file[], char pat[], char str[], char* strend, char* k, int altindex) {
+	char* s;
+	char *t, c;
 
 	t = k;
 	s = ((altflag) ? k - altlen[altindex] + 1 : k - altmin + 1);
@@ -555,8 +555,8 @@ char* submatch(char file[], char pat[], char str[], register char* strend, regis
  * counting intervening 8-bit codes.  If odd, reject unaligned Kanji pattern.
  * SS2/3 checks are for intermixed Japanase Katakana or Kanji2.
  */
-char* kanji(register char* str, register char* s, register char* k) {
-	register int j = 0;
+char* kanji(char* str, char* s, char* k) {
+	int j = 0;
 
 	for(s--; s >= str; s--) {
 		if(*s == SS2 || *s == SS3 || (*s & NONASCII) == 0)
@@ -577,7 +577,7 @@ char* kanji(register char* str, register char* s, register char* k) {
 int gosper(
     char* pattern /* ... HAKMEM lives ... */
 ) {
-	register int  i, j;
+	int	      i, j;
 	unsigned char c;
 
 	/* Make one-string case look like simple alternatives case */
@@ -618,7 +618,7 @@ int gosper(
  * Print, count, or stop on full match. Result is either the location for
  * continued search, or NULL to stop.
  */
-char* gotamatch(register char* file, register char* s) {
+char* gotamatch(char* file, char* s) {
 	char* savematch();
 	int   squirrel = 0; /* nonzero to squirrel away FIRSTFEW matches */
 
@@ -669,8 +669,8 @@ char* gotamatch(register char* file, register char* s) {
 }
 
 char* fold(char* line) {
-	static char    fline[BUFSIZE];
-	register char *s, *t = fline;
+	static char fline[BUFSIZE];
+	char *	    s, *t = fline;
 
 	for(s = line; *s != EOS; s++)
 		*t++ = (isupper((int)*s) ? (char)tolower((int)*s) : *s);
@@ -692,8 +692,8 @@ int strindex(/* the easy way, as in K&P, p. 192 */
 
 char* grepxlat(/* grep pattern meta conversion */
 	       char* pattern) {
-	register char *p, *s;
-	static char    newpat[BUFSIZE];
+	char *	    p, *s;
+	static char newpat[BUFSIZE];
 
 	for(s = newpat, p = pattern; *p != EOS;) {
 		if(*p == '\\') { /* skip escapes ... */
@@ -722,9 +722,9 @@ char* grepxlat(/* grep pattern meta conversion */
  * altpat[] to arbitrary size is not useful.
  */
 char* alternate(char* regexpr) {
-	register int   i, j;
-	register char *start, *stop;
-	unsigned char  c;
+	int	      i, j;
+	char *	      start, *stop;
+	unsigned char c;
 
 	if(fgrepflag && strchr(regexpr, '|'))
 		return (NULL);
@@ -798,9 +798,9 @@ int execstrategy(char* file) {
 int nlcount(/* flail interval to totalize newlines. */
 	    char* bstart,
 	    char* bstop) {
-	register char* s     = bstart;
-	register char* t     = bstop;
-	register int   count = 0;
+	char* s	    = bstart;
+	char* t	    = bstop;
+	int   count = 0;
 
 	do {		     /* loop unroll for older architectures */
 		if(*t == NL) /* ... ask ames!jaw for sample code */
@@ -829,7 +829,7 @@ char*	   matches[FIRSTFEW];
 static int mcount = 0;
 
 char* savematch(/* horde matches during statistics gathering */
-		register char* s) {
+		char* s) {
 	char* p;
 	char* start = s;
 	int   msize = 0;

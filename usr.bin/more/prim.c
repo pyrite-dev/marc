@@ -309,7 +309,7 @@ void jump_forw(void) {
  * Jump to line n in the file.
  */
 void jump_back(int n) {
-	register int c, nlines;
+	int c, nlines;
 
 	/*
 	 * This is done the slow way, by starting at the beginning
@@ -352,8 +352,8 @@ void jump_back(int n) {
  * quickly jump to a specific line number.
  */
 void jump_percent(int percent) {
-	off_t	     pos, len;
-	register int c;
+	off_t pos, len;
+	int   c;
 
 	/*
 	 * Determine the position in the file
@@ -381,8 +381,8 @@ void jump_percent(int percent) {
  * Jump to a specified position in the file.
  */
 void jump_loc(off_t pos) {
-	register int nline;
-	off_t	     tpos;
+	int   nline;
+	off_t tpos;
 
 	if((nline = onscreen(pos)) >= 0) {
 		/*
@@ -528,11 +528,11 @@ int get_back_scroll(void) {
  * either forward or backward.
  */
 int search(int search_forward, char* pattern, int n, int wantmatch) {
-	off_t	       pos, linepos;
-	register char* p;
-	register char* q;
-	int	       linenum;
-	int	       linematch;
+	off_t pos, linepos;
+	char* p;
+	char* q;
+	int   linenum;
+	int   linematch;
 #ifdef RECOMP
 	char* re_comp(char*);
 	char* errmsg;
@@ -744,7 +744,7 @@ int search(int search_forward, char* pattern, int n, int wantmatch) {
  * It supports no metacharacters like *, etc.
  */
 static int match(char* pattern, char* buf) {
-	register char *pp, *lp;
+	char *pp, *lp;
 
 	for(; *buf != '\0'; buf++) {
 		for(pp = pattern, lp = buf; *pp == *lp; pp++, lp++)

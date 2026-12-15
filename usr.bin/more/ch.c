@@ -91,11 +91,11 @@ static off_t last_piped_pos;
 	     : fch_get())
 
 static int fch_get(void) {
-	extern int	     bs_mode;
-	register struct buf* bp;
-	register int	     n, ch;
-	register char *	     p, *t;
-	off_t		     pos;
+	extern int  bs_mode;
+	struct buf* bp;
+	int	    n, ch;
+	char *	    p, *t;
+	off_t	    pos;
 
 	/* look for a buffer holding the desired block. */
 	for(bp = buf_head; bp != END_OF_CHAIN; bp = bp->next)
@@ -228,7 +228,7 @@ found:
  * Determine if a specific block is currently in one of the buffers.
  */
 static int buffered(long block) {
-	register struct buf* bp;
+	struct buf* bp;
 
 	for(bp = buf_head; bp != END_OF_CHAIN; bp = bp->next)
 		if(bp->block == block)
@@ -278,7 +278,7 @@ int ch_end_seek(void) {
  * beginning of the pipe is no longer buffered.
  */
 int ch_beg_seek(void) {
-	register struct buf *bp, *firstbp;
+	struct buf *bp, *firstbp;
 
 	/*
 	 * Try a plain ch_seek first.
@@ -322,7 +322,7 @@ off_t ch_tell(void) {
  * Get the current char and post-increment the read pointer.
  */
 int ch_forw_get(void) {
-	register int c;
+	int c;
 
 	c = ch_get();
 	if(c != EOI && ++ch_offset >= BUFSIZ) {
@@ -354,8 +354,8 @@ int ch_back_get(void) {
  * otherwise discard the old data.
  */
 void ch_init(int want_nbufs, int keep) {
-	register struct buf* bp;
-	char		     message[80];
+	struct buf* bp;
+	char	    message[80];
 
 	cbufs = nbufs;
 	if(nbufs < want_nbufs && ch_addbuf(want_nbufs - nbufs)) {
@@ -391,8 +391,8 @@ void ch_init(int want_nbufs, int keep) {
  * The buffers are added to the tail of the buffer chain.
  */
 int ch_addbuf(int nnew) {
-	register struct buf* bp;
-	register struct buf* newbufs;
+	struct buf* bp;
+	struct buf* newbufs;
 
 	/*
 	 * We don't have enough buffers.

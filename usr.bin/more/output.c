@@ -51,10 +51,10 @@ extern char* line;
 
 /* display the line which is in the line buffer. */
 void put_line(void) {
-	register char* p;
-	register int   c;
-	register int   column;
-	extern int     auto_wrap, ignaw;
+	char*	   p;
+	int	   c;
+	int	   column;
+	extern int auto_wrap, ignaw;
 
 	if(sigs) {
 		/*
@@ -123,7 +123,7 @@ static char* ob = obuf;
  * Flush buffered output.
  */
 void flush(void) {
-	register int n;
+	int n;
 
 	n = ob - obuf;
 	if(n == 0)
