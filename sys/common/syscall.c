@@ -84,6 +84,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_dup2((int)args->arg1, (int)args->arg2);
 	case SYS_fcntl:
 		return sys_fcntl((int)args->arg1, (int)args->arg2, (int)args->arg3);
+	case SYS_flock:
+		return sys_flock((int)args->arg1, (int)args->arg2);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:

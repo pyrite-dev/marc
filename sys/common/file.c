@@ -18,6 +18,8 @@
 #include <sys/pty.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
+#include <sys/spinlock.h>
+#include <sys/waiter.h>
 #include <sys/time.h>
 #include <sys/uaccess.h>
 #include <sys/uio.h>
@@ -112,6 +114,105 @@ static void file_put(struct file* file) {
 	file->ref--;
 }
 
+struct flock_key {
+	struct mount*		 mount;
+	const struct vnode_ops*	 ops;
+	int			 type;
+	union vnode_data	 data;
+	union vnode_vfs		 vfs;
+	struct vnode*		 vnode;
+};
+
+struct flock_entry {
+	struct flock_key	 key;
+	struct file*		 owner;
+	int			 type;
+	struct flock_entry*	 next;
+};
+
+static struct flock_entry* flock_list;
+static spinlock_t	  flock_lock;
+static waiter_t		  flock_wait;
+
+static void flock_key_fill(struct flock_key* key, struct vnode* vnode) {
+	memset(key, 0, sizeof(*key));
+
+	key->mount = vnode->mount;
+	key->ops   = vnode->ops;
+	key->type  = vnode->type;
+
+	if(vnode->mount == NULL) {
+		key->vnode = vnode;
+		return;
+	}
+
+	key->data = vnode->data;
+	key->vfs  = vnode->vfs;
+}
+
+static int flock_key_equal(const struct flock_key* a, const struct flock_key* b) {
+	if(a->mount != b->mount || a->ops != b->ops || a->type != b->type) return 0;
+	if(a->mount == NULL) return a->vnode == b->vnode;
+	if(memcmp(&a->data, &b->data, sizeof(a->data)) != 0) return 0;
+	if(memcmp(&a->vfs, &b->vfs, sizeof(a->vfs)) != 0) return 0;
+	return 1;
+}
+
+static struct flock_entry** flock_find(struct flock_key* key, struct file* owner) {
+	struct flock_entry** link;
+
+	for(link = &flock_list; *link != NULL; link = &(*link)->next) {
+		struct flock_entry* entry = *link;
+
+		if(entry->owner != owner) continue;
+		if(flock_key_equal(&entry->key, key)) return link;
+	}
+
+	return NULL;
+}
+
+static int flock_conflict(struct flock_key* key, struct file* owner, int type) {
+	struct flock_entry* entry;
+
+	for(entry = flock_list; entry != NULL; entry = entry->next) {
+		if(entry->owner == owner) continue;
+		if(!flock_key_equal(&entry->key, key)) continue;
+
+		if(type == LOCK_EX || entry->type == LOCK_EX) return 1;
+	}
+
+	return 0;
+}
+
+static void flock_remove(struct flock_entry** link) {
+	struct flock_entry* entry = *link;
+
+	*link = entry->next;
+	free(entry);
+}
+
+static void flock_release_owner(struct file* file) {
+	struct flock_entry** link;
+	int		    removed = 0;
+	intr_flags_t	    flags;
+
+	flags = spinlock_lock_irqsave(&flock_lock);
+
+	for(link = &flock_list; *link != NULL;) {
+		if((*link)->owner != file) {
+			link = &(*link)->next;
+			continue;
+		}
+
+		flock_remove(link);
+		removed = 1;
+	}
+
+	if(removed) waiter_wakeup(&flock_wait);
+
+	spinlock_unlock_irqrestore(&flock_lock, flags);
+}
+
 static int file_block_io(struct file* file, int read) {
 	struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(file->dev));
 	struct buf     b;
@@ -164,6 +265,8 @@ static int file_block_fill(struct file* file, off_t blkno) {
 
 static void file_release(struct file* file) {
 	if(file->ref != 0) return;
+
+	flock_release_owner(file);
 
 	if(file->pipe != NULL) {
 		pipe_detach(file->pipe, (file->flags & 3) == O_RDONLY);
@@ -255,6 +358,9 @@ static struct file* file_open_device(dev_t dev, int is_block, int flags, int* er
 
 void file_init(void) {
 	file_std_valid = cdev_first_device(CDEV_MAJOR_TTY, &file_std_dev) == 0;
+
+	spinlock_init(&flock_lock);
+	waiter_init(&flock_wait);
 }
 
 static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) {
@@ -535,6 +641,108 @@ int sys_fcntl(int fd, int cmd, int arg) {
 		return -EMFILE;
 	default:
 		return -EINVAL;
+	}
+}
+
+int sys_flock(int fd, int how) {
+	struct file*		file;
+	struct flock_key	key;
+	struct flock_entry*	fresh;
+	struct flock_entry**	link;
+	struct flock_entry*	own;
+	proc_t*			proc;
+	intr_flags_t		flags;
+	int			type;
+	int			nonblock;
+
+	file = file_get(fd);
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL ||
+	   (file->vnode->type != VNODE_REG && file->vnode->type != VNODE_DIR)) {
+		file_put(file);
+		return -EOPNOTSUPP;
+	}
+
+	flock_key_fill(&key, file->vnode);
+
+	if(how & LOCK_UN) {
+		flags = spinlock_lock_irqsave(&flock_lock);
+		link  = flock_find(&key, file);
+		if(link != NULL) {
+			flock_remove(link);
+			waiter_wakeup(&flock_wait);
+		}
+		spinlock_unlock_irqrestore(&flock_lock, flags);
+		file_put(file);
+		return 0;
+	}
+
+	if(how & LOCK_EX) type = LOCK_EX;
+	else if(how & LOCK_SH) type = LOCK_SH;
+	else {
+		file_put(file);
+		return -EBADF;
+	}
+
+	fresh = malloc(sizeof(*fresh));
+	if(fresh == NULL) {
+		file_put(file);
+		return -ENOMEM;
+	}
+
+	nonblock = (how & LOCK_NB) != 0;
+	proc	 = proc_current();
+
+	flags = spinlock_lock_irqsave(&flock_lock);
+
+	for(;;) {
+		own  = NULL;
+		link = flock_find(&key, file);
+		if(link != NULL) own = *link;
+
+		if(!flock_conflict(&key, file, type)) {
+			if(own != NULL) {
+				int oldtype = own->type;
+
+				own->type = type;
+
+				if(oldtype == LOCK_EX && type == LOCK_SH) waiter_wakeup(&flock_wait);
+			} else {
+				fresh->key   = key;
+				fresh->owner = file;
+				fresh->type  = type;
+				fresh->next  = flock_list;
+				flock_list   = fresh;
+				fresh	     = NULL;
+			}
+
+			spinlock_unlock_irqrestore(&flock_lock, flags);
+			if(fresh != NULL) free(fresh);
+			file_put(file);
+			return 0;
+		}
+
+		if(nonblock) {
+			spinlock_unlock_irqrestore(&flock_lock, flags);
+			free(fresh);
+			file_put(file);
+			return -EWOULDBLOCK;
+		}
+
+		if(type == LOCK_EX && own != NULL && own->type == LOCK_SH) {
+			flock_remove(link);
+			waiter_wakeup(&flock_wait);
+		}
+
+		if(signal_pending_eintr(proc)) {
+			spinlock_unlock_irqrestore(&flock_lock, flags);
+			free(fresh);
+			file_put(file);
+			return -EINTR;
+		}
+
+		waiter_sleep(&flock_wait, &flock_lock, flags);
 	}
 }
 

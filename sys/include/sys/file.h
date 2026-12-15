@@ -8,6 +8,10 @@
 
 #include <stddef.h>
 
+#ifndef __KERNEL__
+#include <sys/fcntl.h>
+#endif
+
 struct proc;
 struct vnode;
 struct selinfo;
@@ -15,6 +19,10 @@ struct iovec;
 struct sockaddr;
 
 __BEGIN_EXTERN_C__
+
+#ifndef __KERNEL__
+int flock(int fd, int operation);
+#endif
 
 #ifdef __KERNEL__
 void file_init(void);
@@ -74,6 +82,7 @@ int sys_chflags(const char* path, u_long flags);
 int sys_fchflags(int fd, u_long flags);
 int sys_dup2(int oldfd, int newfd);
 int sys_fcntl(int fd, int cmd, int arg);
+int sys_flock(int fd, int how);
 
 int		file_poll(int fd, int events, int* ready);
 struct selinfo* file_selinfo(int fd, int write);
