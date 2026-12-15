@@ -7,7 +7,7 @@
 #include <string.h>
 
 char* ether_ntoa(const struct ether_addr* addr) {
-	static char buf[18];
+	static char	     buf[18];
 	const unsigned char* a = addr->ether_addr_octet;
 
 	snprintf(buf, sizeof(buf), "%02x:%02x:%02x:%02x:%02x:%02x",
@@ -29,7 +29,7 @@ struct ether_addr* ether_aton(const char* asc) {
 		v = strtol(p, &end, 16);
 		if(v < 0 || v > 255 || end == p) return NULL;
 		addr.ether_addr_octet[i] = (unsigned char)v;
-		p = end;
+		p			 = end;
 		if(i < ETHER_ADDR_LEN - 1) {
 			if(*p != ':' && *p != '-') return NULL;
 			p++;

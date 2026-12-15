@@ -900,13 +900,14 @@ static int inet_size(struct socket* so) {
 static int inet_sockopt(struct socket* so, int level, int name, void* val, int* len, int set) {
 	struct inpcb* inp = inp_of(so);
 	intr_flags_t  flags;
-	int	      v = 0;
+	int	      v	    = 0;
 	int	      error = 0;
 
 	flags = spinlock_lock_irqsave(&net_lock);
 	if(level == IPPROTO_TCP) {
 		if(so->type != SOCK_STREAM || inp->inp_tcb == NULL) error = ENOPROTOOPT;
-		else if(name != TCP_NODELAY) error = ENOPROTOOPT;
+		else if(name != TCP_NODELAY)
+			error = ENOPROTOOPT;
 		else if(set) {
 			if(*len < (int)sizeof(int)) error = EINVAL;
 			else {
@@ -1084,7 +1085,7 @@ static int inet_arp_ioctl(unsigned long cmd, struct arpreq* req) {
 		{
 			u_int32_t     out_addr = 0;
 			unsigned char mac[6];
-			int	      aflags = 0;
+			int	      aflags  = 0;
 			struct ifnet* out_ifp = NULL;
 			int	      l;
 
@@ -1105,7 +1106,8 @@ static int inet_arp_ioctl(unsigned long cmd, struct arpreq* req) {
 		}
 		case SIOCSARP:
 			if(addr == 0) error = EINVAL;
-			else if(ifp == NULL) error = ENXIO;
+			else if(ifp == NULL)
+				error = ENXIO;
 			else
 				error = arp_set(addr, (unsigned char*)req->arp_ha.sa_data, ifp,
 						(req->arp_flags & ATF_PERM) != 0);
@@ -1127,9 +1129,9 @@ static int inet_arp_ioctl(unsigned long cmd, struct arpreq* req) {
 int inet_ifconf(struct ifconf* ifc) {
 	struct ifnet* ifp;
 	intr_flags_t  flags;
-	int	      count = 0;
+	int	      count  = 0;
 	int	      filled = 0;
-	int	      error = 0;
+	int	      error  = 0;
 
 	flags = spinlock_lock_irqsave(&net_lock);
 	for(ifp = ifnet; ifp != NULL; ifp = ifp->if_next) count++;

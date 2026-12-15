@@ -188,9 +188,9 @@ int arp_get(u_int32_t addr, struct ifnet* ifp, int index, u_int32_t* out_addr, u
 		}
 		*out_addr = e->addr;
 		memcpy(mac, e->mac, 6);
-		*flags = 0x01; /* ATF_INUSE */
+		*flags = 0x01;			/* ATF_INUSE */
 		if(e->complete) *flags |= 0x02; /* ATF_COM */
-		if(e->perm) *flags |= 0x04; /* ATF_PERM */
+		if(e->perm) *flags |= 0x04;	/* ATF_PERM */
 		*out_ifp = e->ifp;
 		return 0;
 	}

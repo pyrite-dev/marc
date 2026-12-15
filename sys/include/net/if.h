@@ -95,12 +95,12 @@ struct ifreq {
 #define ifr_hwaddr    ifr_ifru.ifru_hwaddr
 #define ifr_flags     ifr_ifru.ifru_flags
 #define ifr_metric    ifr_ifru.ifru_metric
-#define ifr_mtu       ifr_ifru.ifru_mtu
+#define ifr_mtu	      ifr_ifru.ifru_mtu
 
 struct ifconf {
 	int ifc_len; /* size of buffer / bytes filled */
 	union {
-		char* 	    ifcu_buf;
+		char*	      ifcu_buf;
 		struct ifreq* ifcu_req;
 	} ifc_ifcu;
 };

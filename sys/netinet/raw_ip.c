@@ -55,8 +55,8 @@ void rip_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 
 	(void)iphlen;
 	for(inp = ripcb.head; inp != NULL; inp = inp->inp_next) {
-		struct mbuf*	      copy;
-		struct mbuf*	      soname;
+		struct mbuf*	    copy;
+		struct mbuf*	    soname;
 		struct sockaddr_in* sin;
 
 		if(inp->inp_socket == NULL) continue;

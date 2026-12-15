@@ -34,7 +34,7 @@ struct inpcb {
 	u_short	       inp_lport; /* host byte order */
 	u_short	       inp_fport; /* host byte order */
 	int	       inp_flags;
-	int	       inp_error; /* pending async error */
+	int	       inp_error;  /* pending async error */
 	int	       inp_linger; /* SO_LINGER seconds */
 
 	struct sockbuf inp_rcv;
@@ -64,7 +64,7 @@ struct inpcbhead {
 extern struct inpcbhead udb;
 extern struct inpcbhead tcb;
 extern struct inpcbhead ripcb;
-struct inpcbhead* in_pcbhead_of(int proto);
+struct inpcbhead*	in_pcbhead_of(int proto);
 
 struct inpcb* in_pcblookup(struct inpcbhead* head, u_int32_t faddr, u_short fport, u_int32_t laddr, u_short lport);
 int	      in_pcbbind(struct inpcb* inp, u_int32_t addr, u_short port);

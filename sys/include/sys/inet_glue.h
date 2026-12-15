@@ -16,8 +16,8 @@ extern spinlock_t net_lock;
 #define splx(s)	 spinlock_unlock_irqrestore(&net_lock, (s))
 #define splimp() splnet()
 
-void			    inet_init(void);
-int			    inet_ioctl(unsigned long cmd, void* data);
+void inet_init(void);
+int  inet_ioctl(unsigned long cmd, void* data);
 struct ifconf;
 int			    inet_ifconf(struct ifconf* ifc);
 extern const struct sockops inet_sockops;
