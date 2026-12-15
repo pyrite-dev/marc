@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -39,287 +35,305 @@
 #include <termios.h>
 #include <string.h>
 
-#define	SUBBUFSIZE	256
+#define SUBBUFSIZE 256
 
 extern int
-    autologin,		/* Autologin enabled */
-    skiprc,		/* Don't process the ~/.telnetrc file */
-    eight,		/* use eight bit mode (binary in and/or out */
-    flushout,		/* flush output */
-    connected,		/* Are we connected to the other side? */
-    globalmode,		/* Mode tty should be in */
-    In3270,		/* Are we in 3270 mode? */
-    telnetport,		/* Are we connected to the telnet port? */
-    localflow,		/* Flow control handled locally */
-    restartany,		/* If flow control, restart output on any character */
-    localchars,		/* we recognize interrupt/quit */
-    donelclchars,	/* the user has set "localchars" */
+    autologin,	  /* Autologin enabled */
+    skiprc,	  /* Don't process the ~/.telnetrc file */
+    eight,	  /* use eight bit mode (binary in and/or out */
+    flushout,	  /* flush output */
+    connected,	  /* Are we connected to the other side? */
+    globalmode,	  /* Mode tty should be in */
+    In3270,	  /* Are we in 3270 mode? */
+    telnetport,	  /* Are we connected to the telnet port? */
+    localflow,	  /* Flow control handled locally */
+    restartany,	  /* If flow control, restart output on any character */
+    localchars,	  /* we recognize interrupt/quit */
+    donelclchars, /* the user has set "localchars" */
     showoptions,
-    net,		/* Network file descriptor */
-    tin,		/* Terminal input file descriptor */
-    tout,		/* Terminal output file descriptor */
-    crlf,		/* Should '\r' be mapped to <CR><LF> (or <CR><NUL>)? */
-    autoflush,		/* flush output when interrupting? */
-    autosynch,		/* send interrupt characters with SYNCH? */
-    SYNCHing,		/* Is the stream in telnet SYNCH mode? */
-    donebinarytoggle,	/* the user has put us in binary */
-    dontlecho,		/* do we suppress local echoing right now? */
+    net,	      /* Network file descriptor */
+    tin,	      /* Terminal input file descriptor */
+    tout,	      /* Terminal output file descriptor */
+    crlf,	      /* Should '\r' be mapped to <CR><LF> (or <CR><NUL>)? */
+    autoflush,	      /* flush output when interrupting? */
+    autosynch,	      /* send interrupt characters with SYNCH? */
+    SYNCHing,	      /* Is the stream in telnet SYNCH mode? */
+    donebinarytoggle, /* the user has put us in binary */
+    dontlecho,	      /* do we suppress local echoing right now? */
     crmod,
-    netdata,		/* Print out network data flow */
-    prettydump,		/* Print "netdata" output in user readable format */
-    termdata,		/* Print out terminal data flow */
-    debug;		/* Debug level */
+    netdata,	/* Print out network data flow */
+    prettydump, /* Print "netdata" output in user readable format */
+    termdata,	/* Print out terminal data flow */
+    debug;	/* Debug level */
 
-extern cc_t escape;	/* Escape to command mode */
-extern cc_t rlogin;	/* Rlogin mode escape character */
+extern cc_t escape; /* Escape to command mode */
+extern cc_t rlogin; /* Rlogin mode escape character */
 
-extern char
-    *prompt;		/* Prompt for command. */
+extern char* prompt; /* Prompt for command. */
 
 extern char
     doopt[],
     dont[],
     will[],
     wont[],
-    options[],		/* All the little options */
-    *hostname;		/* Who are we connected to? */
+    options[], /* All the little options */
+    *hostname; /* Who are we connected to? */
 
 /*
  * We keep track of each side of the option negotiation.
  */
 
-#define	MY_STATE_WILL		0x01
-#define	MY_WANT_STATE_WILL	0x02
-#define	MY_STATE_DO		0x04
-#define	MY_WANT_STATE_DO	0x08
+#define MY_STATE_WILL	   0x01
+#define MY_WANT_STATE_WILL 0x02
+#define MY_STATE_DO	   0x04
+#define MY_WANT_STATE_DO   0x08
 
 /*
  * Macros to check the current state of things
  */
 
-#define	my_state_is_do(opt)		(options[opt]&MY_STATE_DO)
-#define	my_state_is_will(opt)		(options[opt]&MY_STATE_WILL)
-#define my_want_state_is_do(opt)	(options[opt]&MY_WANT_STATE_DO)
-#define my_want_state_is_will(opt)	(options[opt]&MY_WANT_STATE_WILL)
+#define my_state_is_do(opt)	   (options[opt] & MY_STATE_DO)
+#define my_state_is_will(opt)	   (options[opt] & MY_STATE_WILL)
+#define my_want_state_is_do(opt)   (options[opt] & MY_WANT_STATE_DO)
+#define my_want_state_is_will(opt) (options[opt] & MY_WANT_STATE_WILL)
 
-#define	my_state_is_dont(opt)		(!my_state_is_do(opt))
-#define	my_state_is_wont(opt)		(!my_state_is_will(opt))
-#define my_want_state_is_dont(opt)	(!my_want_state_is_do(opt))
-#define my_want_state_is_wont(opt)	(!my_want_state_is_will(opt))
+#define my_state_is_dont(opt)	   (!my_state_is_do(opt))
+#define my_state_is_wont(opt)	   (!my_state_is_will(opt))
+#define my_want_state_is_dont(opt) (!my_want_state_is_do(opt))
+#define my_want_state_is_wont(opt) (!my_want_state_is_will(opt))
 
-#define	set_my_state_do(opt)		{options[opt] |= MY_STATE_DO;}
-#define	set_my_state_will(opt)		{options[opt] |= MY_STATE_WILL;}
-#define	set_my_want_state_do(opt)	{options[opt] |= MY_WANT_STATE_DO;}
-#define	set_my_want_state_will(opt)	{options[opt] |= MY_WANT_STATE_WILL;}
+#define set_my_state_do(opt) \
+	{ \
+		options[opt] |= MY_STATE_DO; \
+	}
+#define set_my_state_will(opt) \
+	{ \
+		options[opt] |= MY_STATE_WILL; \
+	}
+#define set_my_want_state_do(opt) \
+	{ \
+		options[opt] |= MY_WANT_STATE_DO; \
+	}
+#define set_my_want_state_will(opt) \
+	{ \
+		options[opt] |= MY_WANT_STATE_WILL; \
+	}
 
-#define	set_my_state_dont(opt)		{options[opt] &= ~MY_STATE_DO;}
-#define	set_my_state_wont(opt)		{options[opt] &= ~MY_STATE_WILL;}
-#define	set_my_want_state_dont(opt)	{options[opt] &= ~MY_WANT_STATE_DO;}
-#define	set_my_want_state_wont(opt)	{options[opt] &= ~MY_WANT_STATE_WILL;}
+#define set_my_state_dont(opt) \
+	{ \
+		options[opt] &= ~MY_STATE_DO; \
+	}
+#define set_my_state_wont(opt) \
+	{ \
+		options[opt] &= ~MY_STATE_WILL; \
+	}
+#define set_my_want_state_dont(opt) \
+	{ \
+		options[opt] &= ~MY_WANT_STATE_DO; \
+	}
+#define set_my_want_state_wont(opt) \
+	{ \
+		options[opt] &= ~MY_WANT_STATE_WILL; \
+	}
 
 /*
  * Make everything symetrical
  */
 
-#define	HIS_STATE_WILL			MY_STATE_DO
-#define	HIS_WANT_STATE_WILL		MY_WANT_STATE_DO
-#define HIS_STATE_DO			MY_STATE_WILL
-#define HIS_WANT_STATE_DO		MY_WANT_STATE_WILL
+#define HIS_STATE_WILL	    MY_STATE_DO
+#define HIS_WANT_STATE_WILL MY_WANT_STATE_DO
+#define HIS_STATE_DO	    MY_STATE_WILL
+#define HIS_WANT_STATE_DO   MY_WANT_STATE_WILL
 
-#define	his_state_is_do			my_state_is_will
-#define	his_state_is_will		my_state_is_do
-#define his_want_state_is_do		my_want_state_is_will
-#define his_want_state_is_will		my_want_state_is_do
+#define his_state_is_do	       my_state_is_will
+#define his_state_is_will      my_state_is_do
+#define his_want_state_is_do   my_want_state_is_will
+#define his_want_state_is_will my_want_state_is_do
 
-#define	his_state_is_dont		my_state_is_wont
-#define	his_state_is_wont		my_state_is_dont
-#define his_want_state_is_dont		my_want_state_is_wont
-#define his_want_state_is_wont		my_want_state_is_dont
+#define his_state_is_dont      my_state_is_wont
+#define his_state_is_wont      my_state_is_dont
+#define his_want_state_is_dont my_want_state_is_wont
+#define his_want_state_is_wont my_want_state_is_dont
 
-#define	set_his_state_do		set_my_state_will
-#define	set_his_state_will		set_my_state_do
-#define	set_his_want_state_do		set_my_want_state_will
-#define	set_his_want_state_will		set_my_want_state_do
+#define set_his_state_do	set_my_state_will
+#define set_his_state_will	set_my_state_do
+#define set_his_want_state_do	set_my_want_state_will
+#define set_his_want_state_will set_my_want_state_do
 
-#define	set_his_state_dont		set_my_state_wont
-#define	set_his_state_wont		set_my_state_dont
-#define	set_his_want_state_dont		set_my_want_state_wont
-#define	set_his_want_state_wont		set_my_want_state_dont
+#define set_his_state_dont	set_my_state_wont
+#define set_his_state_wont	set_my_state_dont
+#define set_his_want_state_dont set_my_want_state_wont
+#define set_his_want_state_wont set_my_want_state_dont
 
-
-extern FILE
-    *NetTrace;		/* Where debugging output goes */
+extern FILE* NetTrace; /* Where debugging output goes */
 extern unsigned char
-    NetTraceFile[];	/* Name of file where debugging output goes */
+    NetTraceFile[]; /* Name of file where debugging output goes */
 extern void
-    SetNetTrace (char *);	/* Function to change where debugging goes */
+SetNetTrace(char*); /* Function to change where debugging goes */
 
 extern jmp_buf
     peerdied,
-    toplevel;		/* For error conditions. */
+    toplevel; /* For error conditions. */
 
 extern void
-    command (int, char *, int),
-    Dump (char, unsigned char *, int),
-    printoption (char *, int, int),
-    printsub (char, unsigned char *, int),
-    sendnaws (void),
-    setconnmode (int),
-    setcommandmode (void),
-    setneturg (void),
-    sys_telnet_init (void),
-    telnet (char *),
-    tel_enter_binary (int),
-    tel_leave_binary (int),
-    TerminalFlushOutput (void),
-    TerminalNewMode (int),
-    TerminalRestoreState (void),
-    TerminalSaveState (void),
-    tninit (void),
-    upcase (char *),
-    willoption (int),
-    wontoption (int);
+command(int, char*, int),
+    Dump(char, unsigned char*, int),
+    printoption(char*, int, int),
+    printsub(char, unsigned char*, int),
+    sendnaws(void),
+    setconnmode(int),
+    setcommandmode(void),
+    setneturg(void),
+    sys_telnet_init(void),
+    telnet(char*),
+    tel_enter_binary(int),
+    tel_leave_binary(int),
+    TerminalFlushOutput(void),
+    TerminalNewMode(int),
+    TerminalRestoreState(void),
+    TerminalSaveState(void),
+    tninit(void),
+    upcase(char*),
+    willoption(int),
+    wontoption(int);
 
 extern void
-    send_do (int, int),
-    send_dont (int, int),
-    send_will (int, int),
-    send_wont (int, int);
+send_do(int, int),
+    send_dont(int, int),
+    send_will(int, int),
+    send_wont(int, int);
 
 extern void
-    lm_will (unsigned char *, int),
-    lm_wont (unsigned char *, int),
-    lm_do (unsigned char *, int),
-    lm_dont (unsigned char *, int),
-    lm_mode (unsigned char *, int, int);
+lm_will(unsigned char*, int),
+    lm_wont(unsigned char*, int),
+    lm_do(unsigned char*, int),
+    lm_dont(unsigned char*, int),
+    lm_mode(unsigned char*, int, int);
 
 extern void
-    slc_init (void),
-    slcstate (void),
-    slc_mode_export (void),
-    slc_mode_import (int),
-    slc_import (int),
-    slc_export (void),
-    slc (unsigned char *, int),
-    slc_check (void),
-    slc_start_reply (void),
-    slc_add_reply (unsigned char, unsigned char, cc_t),
-    slc_end_reply (void);
+slc_init(void),
+    slcstate(void),
+    slc_mode_export(void),
+    slc_mode_import(int),
+    slc_import(int),
+    slc_export(void),
+    slc(unsigned char*, int),
+    slc_check(void),
+    slc_start_reply(void),
+    slc_add_reply(unsigned char, unsigned char, cc_t),
+    slc_end_reply(void);
 extern int
-    slc_update (void);
+slc_update(void);
 
 extern void
-    env_opt (unsigned char *, int),
-    env_opt_start (void),
-    env_opt_start_info (void),
-    env_opt_add (unsigned char *),
-    env_opt_end (int);
+env_opt(unsigned char*, int),
+    env_opt_start(void),
+    env_opt_start_info(void),
+    env_opt_add(unsigned char*),
+    env_opt_end(int);
 
 extern unsigned char
-    *env_default (int, int),
-    *env_getvalue (unsigned char *);
+    *
+    env_default(int, int),
+    *env_getvalue(unsigned char*);
 
 extern int
-    get_status (void),
-    dosynch (void);
+get_status(void),
+    dosynch(void);
 
-extern cc_t
-    *tcval (int);
+extern cc_t* tcval(int);
 
+extern struct termios new_tc;
 
-extern struct	termios new_tc;
+#define termEofChar   new_tc.c_cc[VEOF]
+#define termEraseChar new_tc.c_cc[VERASE]
+#define termIntChar   new_tc.c_cc[VINTR]
+#define termKillChar  new_tc.c_cc[VKILL]
+#define termQuitChar  new_tc.c_cc[VQUIT]
 
-# define termEofChar		new_tc.c_cc[VEOF]
-# define termEraseChar		new_tc.c_cc[VERASE]
-# define termIntChar		new_tc.c_cc[VINTR]
-# define termKillChar		new_tc.c_cc[VKILL]
-# define termQuitChar		new_tc.c_cc[VQUIT]
-
-# ifndef	VSUSP
+#ifndef VSUSP
 extern cc_t termSuspChar;
-# else
-#  define termSuspChar		new_tc.c_cc[VSUSP]
-# endif
-# if	defined(VFLUSHO) && !defined(VDISCARD)
-#  define VDISCARD VFLUSHO
-# endif
-# ifndef	VDISCARD
+#else
+#define termSuspChar new_tc.c_cc[VSUSP]
+#endif
+#if defined(VFLUSHO) && !defined(VDISCARD)
+#define VDISCARD VFLUSHO
+#endif
+#ifndef VDISCARD
 extern cc_t termFlushChar;
-# else
-#  define termFlushChar		new_tc.c_cc[VDISCARD]
-# endif
-# ifndef VWERASE
+#else
+#define termFlushChar new_tc.c_cc[VDISCARD]
+#endif
+#ifndef VWERASE
 extern cc_t termWerasChar;
-# else
-#  define termWerasChar		new_tc.c_cc[VWERASE]
-# endif
-# ifndef	VREPRINT
+#else
+#define termWerasChar new_tc.c_cc[VWERASE]
+#endif
+#ifndef VREPRINT
 extern cc_t termRprntChar;
-# else
-#  define termRprntChar		new_tc.c_cc[VREPRINT]
-# endif
-# ifndef	VLNEXT
+#else
+#define termRprntChar new_tc.c_cc[VREPRINT]
+#endif
+#ifndef VLNEXT
 extern cc_t termLiteralNextChar;
-# else
-#  define termLiteralNextChar	new_tc.c_cc[VLNEXT]
-# endif
-# ifndef	VSTART
+#else
+#define termLiteralNextChar new_tc.c_cc[VLNEXT]
+#endif
+#ifndef VSTART
 extern cc_t termStartChar;
-# else
-#  define termStartChar		new_tc.c_cc[VSTART]
-# endif
-# ifndef	VSTOP
+#else
+#define termStartChar new_tc.c_cc[VSTART]
+#endif
+#ifndef VSTOP
 extern cc_t termStopChar;
-# else
-#  define termStopChar		new_tc.c_cc[VSTOP]
-# endif
-# ifndef	VEOL
+#else
+#define termStopChar new_tc.c_cc[VSTOP]
+#endif
+#ifndef VEOL
 extern cc_t termForw1Char;
-# else
-#  define termForw1Char		new_tc.c_cc[VEOL]
-# endif
-# ifndef	VEOL2
+#else
+#define termForw1Char new_tc.c_cc[VEOL]
+#endif
+#ifndef VEOL2
 extern cc_t termForw2Char;
-# else
-#  define termForw2Char		new_tc.c_cc[VEOL]
-# endif
-# ifndef	VSTATUS
+#else
+#define termForw2Char new_tc.c_cc[VEOL]
+#endif
+#ifndef VSTATUS
 extern cc_t termAytChar;
 #else
-#  define termAytChar		new_tc.c_cc[VSTATUS]
+#define termAytChar new_tc.c_cc[VSTATUS]
 #endif
 
-#  define termEofCharp		&termEofChar
-#  define termEraseCharp	&termEraseChar
-#  define termIntCharp		&termIntChar
-#  define termKillCharp		&termKillChar
-#  define termQuitCharp		&termQuitChar
-#  define termSuspCharp		&termSuspChar
-#  define termFlushCharp	&termFlushChar
-#  define termWerasCharp	&termWerasChar
-#  define termRprntCharp	&termRprntChar
-#  define termLiteralNextCharp	&termLiteralNextChar
-#  define termStartCharp	&termStartChar
-#  define termStopCharp		&termStopChar
-#  define termForw1Charp	&termForw1Char
-#  define termForw2Charp	&termForw2Char
-#  define termAytCharp		&termAytChar
-
-
+#define termEofCharp	     &termEofChar
+#define termEraseCharp	     &termEraseChar
+#define termIntCharp	     &termIntChar
+#define termKillCharp	     &termKillChar
+#define termQuitCharp	     &termQuitChar
+#define termSuspCharp	     &termSuspChar
+#define termFlushCharp	     &termFlushChar
+#define termWerasCharp	     &termWerasChar
+#define termRprntCharp	     &termRprntChar
+#define termLiteralNextCharp &termLiteralNextChar
+#define termStartCharp	     &termStartChar
+#define termStopCharp	     &termStopChar
+#define termForw1Charp	     &termForw1Char
+#define termForw2Charp	     &termForw2Char
+#define termAytCharp	     &termAytChar
 
 extern void
-    init_terminal(void),
+init_terminal(void),
     init_network(void),
     init_telnet(void),
     init_sys(void),
     env_init(void),
-    set_escape_char(char *),
+    set_escape_char(char*),
     Exit(int),
-    ExitString(char *, int),
+    ExitString(char*, int),
     EmptyTerminal(void),
     SetForExit(void),
     TerminalDefaultChars(void),
-    TerminalSpeeds(long *, long *),
+    TerminalSpeeds(long*, long*),
     NetNonblockingIO(int, int),
     sendabort(void),
     sendayt(void),
@@ -332,18 +346,18 @@ extern void
     xmitEL(void),
     optionstatus(void);
 extern int
-    tn(int, char **),
-    quit(int, char **),
-    logout(int, char **),
-    shell(int, char **),
-    suspend(int, char **),
+tn(int, char**),
+    quit(int, char**),
+    logout(int, char**),
+    shell(int, char**),
+    suspend(int, char**),
     TerminalAutoFlush(void),
     TerminalSpecialChars(int),
-    TerminalWindowSize(long *, long *),
+    TerminalWindowSize(long*, long*),
     netflush(void),
     ttyflush(int),
-    TerminalWrite(char *, int),
-    TerminalRead(char *, int),
+    TerminalWrite(char*, int),
+    TerminalRead(char*, int),
     NetClose(int),
     telrcv(void),
     stilloob(void),
@@ -352,9 +366,8 @@ extern int
     Scheduler(int),
     getconnmode(void),
     rlogin_susp(void),
-    opt_welldefined(char *);
-extern char
-    *gettermname(void);
+    opt_welldefined(char*);
+extern char* gettermname(void);
 
 /* Ring buffer structures which are shared */
 
