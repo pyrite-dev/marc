@@ -1154,6 +1154,64 @@ static int un_size(struct socket* so) {
 	return count;
 }
 
+static int un_sockopt(struct socket* so, int level, int name, void* val, int* len, int set) {
+	struct unpcb* un = un_of(so);
+	int	      v;
+	intr_flags_t  flags;
+
+	if(level != SOL_SOCKET) return ENOPROTOOPT;
+	if(set) {
+		if(*len < (int)sizeof(int)) return EINVAL;
+		memcpy(&v, val, sizeof(v));
+		switch(name) {
+		case SO_RCVBUF:
+			if(v < 256) v = 256;
+			if(v > 262144) v = 262144;
+			flags = spinlock_lock_irqsave(&un->lock);
+			sbreserve(&un->rcv, (u_int)v);
+			spinlock_unlock_irqrestore(&un->lock, flags);
+			return 0;
+		case SO_REUSEADDR:
+		case SO_KEEPALIVE:
+		case SO_BROADCAST:
+		case SO_DONTROUTE:
+		case SO_OOBINLINE:
+			return 0; /* accepted, no effect on AF_UNIX */
+		default:
+			return ENOPROTOOPT;
+		}
+	}
+	switch(name) {
+	case SO_TYPE:
+		v = so->type;
+		break;
+	case SO_ERROR:
+		v = 0;
+		break;
+	case SO_RCVBUF:
+		flags = spinlock_lock_irqsave(&un->lock);
+		v     = (int)un->rcv.sb_hiwat;
+		spinlock_unlock_irqrestore(&un->lock, flags);
+		break;
+	case SO_SNDBUF:
+		v = UN_BUFSIZE;
+		break;
+	case SO_REUSEADDR:
+	case SO_KEEPALIVE:
+	case SO_BROADCAST:
+	case SO_DONTROUTE:
+	case SO_OOBINLINE:
+		v = 0;
+		break;
+	default:
+		return ENOPROTOOPT;
+	}
+	if(*len > (int)sizeof(int)) *len = sizeof(int);
+	if(*len > 0) memcpy(val, &v, (size_t)*len);
+	*len = sizeof(int);
+	return 0;
+}
+
 static const struct sockops un_ops = {
     un_attach,
     un_bind,
@@ -1168,7 +1226,8 @@ static const struct sockops un_ops = {
     un_poll,
     un_selinfo,
     un_sockname,
-    un_size};
+    un_size,
+    un_sockopt};
 
 int socket_create(int domain, int type, int protocol, struct socket** result) {
 	struct socket* so;
