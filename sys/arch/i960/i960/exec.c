@@ -45,9 +45,6 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	unsigned int* frame;
 	void*	      trampoline;
 
-	(void)frame_anchor;
-	(void)auxv;
-
 	trampoline = (char*)top - _exec_trampoline_size();
 	memcpy(trampoline, _exec_trampoline, _exec_trampoline_size());
 

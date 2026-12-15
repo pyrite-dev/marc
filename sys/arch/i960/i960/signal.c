@@ -9,8 +9,6 @@ extern char _signal_trampoline_end[];
 int _signal_return(struct iregs* iregs) {
 	proc_t* proc;
 
-	(void)iregs;
-
 	proc = proc_current();
 	if(proc == NULL || proc->sig_active == 0) return -EINVAL;
 
