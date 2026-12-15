@@ -9,13 +9,13 @@
 
 int inet_aton(const char* cp, struct in_addr* inp) {
 	unsigned int parts[4];
-	int n = 0;
-	const char* p = cp;
+	int	     n = 0;
+	const char*  p = cp;
 
 	if(cp == NULL) return 0;
 	while(n < 4) {
-		unsigned int v = 0;
-		int digits = 0;
+		unsigned int v	    = 0;
+		int	     digits = 0;
 
 		while(*p >= '0' && *p <= '9') {
 			v = v * 10 + (unsigned int)(*p - '0');
@@ -48,16 +48,16 @@ u_int32_t inet_addr(const char* cp) {
 
 char* inet_ntoa(struct in_addr in) {
 	static char buf[16];
-	u_int32_t a = ntohl(in.s_addr);
+	u_int32_t   a = ntohl(in.s_addr);
 
 	snprintf(buf, sizeof(buf), "%u.%u.%u.%u",
-	    (a >> 24) & 0xff, (a >> 16) & 0xff, (a >> 8) & 0xff, a & 0xff);
+		 (a >> 24) & 0xff, (a >> 16) & 0xff, (a >> 8) & 0xff, a & 0xff);
 	return buf;
 }
 
 const char* inet_ntop(int af, const void* src, char* dst, socklen_t size) {
 	struct in_addr in;
-	char* s;
+	char*	       s;
 
 	if(af != AF_INET || src == NULL || dst == NULL || size < 16) return NULL;
 	memcpy(&in, src, sizeof(in));

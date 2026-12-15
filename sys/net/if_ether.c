@@ -13,10 +13,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ARPHRD_ETHER 1
+#define ARPHRD_ETHER  1
 #define ARPOP_REQUEST 1
 #define ARPOP_REPLY   2
-#define ARP_WIRE_LEN 28 /* sizeof(struct arphdr) may pad */
+#define ARP_WIRE_LEN  28 /* sizeof(struct arphdr) may pad */
 
 struct arphdr {
 	unsigned short ar_hrd;
@@ -31,7 +31,7 @@ struct arphdr {
 };
 
 #define ARP_CACHE_SIZE 32
-#define ARP_EXPIRE (20 * 60) /* seconds */
+#define ARP_EXPIRE     (20 * 60) /* seconds */
 
 struct arp_entry {
 	int	      valid;
@@ -39,7 +39,7 @@ struct arp_entry {
 	u_int32_t     addr; /* host order */
 	unsigned char mac[6];
 	struct ifnet* ifp;
-	struct mbuf*  held; /* one queued packet */
+	struct mbuf*  held;   /* one queued packet */
 	unsigned long expire; /* tick */
 	unsigned long last_req;
 };
@@ -58,7 +58,7 @@ static void put32(unsigned char* p, u_int32_t v) {
 }
 
 static struct arp_entry* arp_lookup(u_int32_t addr, struct ifnet* ifp, int create) {
-	int i;
+	int		  i;
 	struct arp_entry* free_e = NULL;
 
 	for(i = 0; i < ARP_CACHE_SIZE; i++) {
@@ -72,15 +72,15 @@ static struct arp_entry* arp_lookup(u_int32_t addr, struct ifnet* ifp, int creat
 	if(free_e->held != NULL) m_freem(free_e->held);
 	memset(free_e, 0, sizeof(*free_e));
 	free_e->valid = 1;
-	free_e->addr = addr;
-	free_e->ifp = ifp;
+	free_e->addr  = addr;
+	free_e->ifp   = ifp;
 	return free_e;
 }
 
 static void arp_send(struct ifnet* ifp, int op, const unsigned char* tha, u_int32_t tpa) {
-	struct in_ifaddr* ia = in_ifaddr_of(ifp);
-	struct mbuf* m;
-	struct arphdr* ah;
+	struct in_ifaddr*	   ia = in_ifaddr_of(ifp);
+	struct mbuf*		   m;
+	struct arphdr*		   ah;
 	static const unsigned char bcast[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 
 	if(ia == NULL) return;
@@ -93,12 +93,12 @@ static void arp_send(struct ifnet* ifp, int op, const unsigned char* tha, u_int3
 	ah->ar_pro = htons(ETHERTYPE_IP);
 	ah->ar_hln = 6;
 	ah->ar_pln = 4;
-	ah->ar_op = htons((unsigned short)op);
+	ah->ar_op  = htons((unsigned short)op);
 	memcpy(ah->ar_sha, ifp->if_enaddr, 6);
 	put32(ah->ar_spa, ia->ia_addr);
 	if(tha != NULL) memcpy(ah->ar_tha, tha, 6);
 	put32(ah->ar_tpa, tpa);
-	m->m_len = ARP_WIRE_LEN;
+	m->m_len	= ARP_WIRE_LEN;
 	m->m_pkthdr.len = ARP_WIRE_LEN;
 	ether_output(ifp, m, ETHERTYPE_ARP, op == ARPOP_REQUEST ? bcast : tha);
 }
@@ -125,8 +125,8 @@ int arp_resolve(struct ifnet* ifp, u_int32_t dst, struct mbuf* m, unsigned char*
 }
 
 void arp_input(struct ifnet* ifp, struct mbuf* m) {
-	struct arphdr ah;
-	u_int32_t spa, tpa;
+	struct arphdr	  ah;
+	u_int32_t	  spa, tpa;
 	struct in_ifaddr* ia;
 	struct arp_entry* e;
 
@@ -142,16 +142,16 @@ void arp_input(struct ifnet* ifp, struct mbuf* m) {
 
 	spa = get32(ah.ar_spa);
 	tpa = get32(ah.ar_tpa);
-	ia = in_ifaddr_of(ifp);
+	ia  = in_ifaddr_of(ifp);
 
 	e = arp_lookup(spa, ifp, 1);
 	if(e != NULL) {
 		memcpy(e->mac, ah.ar_sha, 6);
 		e->complete = 1;
-		e->expire = ticks + (unsigned long)ARP_EXPIRE * (unsigned long)hz;
+		e->expire   = ticks + (unsigned long)ARP_EXPIRE * (unsigned long)hz;
 		if(e->held != NULL) {
 			struct mbuf* held = e->held;
-			e->held = NULL;
+			e->held		  = NULL;
 			ether_output(ifp, held, ETHERTYPE_IP, e->mac);
 		}
 	}

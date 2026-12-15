@@ -12,7 +12,7 @@
 
 void icmp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 	struct icmp ic;
-	int len = m->m_pkthdr.len - iphlen;
+	int	    len = m->m_pkthdr.len - iphlen;
 
 	if(len < ICMP_MINLEN) {
 		m_freem(m);
@@ -33,11 +33,11 @@ void icmp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 
 		m = m_pullup(m, ICMP_MINLEN);
 		if(m == NULL) return;
-		p = mtod(m, struct icmp*);
-		p->icmp_type = ICMP_ECHOREPLY;
-		p->icmp_code = 0;
-		p->icmp_cksum = 0;
-		p->icmp_cksum = htons(in_cksum(m, len));
+		p		= mtod(m, struct icmp*);
+		p->icmp_type	= ICMP_ECHOREPLY;
+		p->icmp_code	= 0;
+		p->icmp_cksum	= 0;
+		p->icmp_cksum	= htons(in_cksum(m, len));
 		m->m_pkthdr.len = len;
 		ip_output(m, dst, src, IPPROTO_ICMP);
 	}
@@ -45,7 +45,7 @@ void icmp_input(struct mbuf* m, int iphlen, u_int32_t src, u_int32_t dst) {
 
 void ip_input(struct ifnet* ifp, struct mbuf* m) {
 	struct ip ip;
-	int hlen, len;
+	int	  hlen, len;
 	u_int32_t src, dst;
 
 	if(m->m_pkthdr.len < 20) {
