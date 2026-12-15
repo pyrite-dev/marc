@@ -39,40 +39,36 @@
 #include <unistd.h>
 #include <string.h>
 
-#define	DEFNICE	10
+#define DEFNICE 10
 
-void usage (void);
+void usage(void);
 
-int 
-main (int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
 	int niceness = DEFNICE;
 
-	if (argv[1] == NULL)
+	if(argv[1] == NULL)
 		usage();
-	if (argv[1][0] == '-')
-		if (argv[1][1] == '-' || isdigit(argv[1][1])) {
+	if(argv[1][0] == '-')
+		if(argv[1][1] == '-' || isdigit(argv[1][1])) {
 			niceness = atoi(argv[1] + 1);
 			++argv;
-			if (argv[1] == NULL)
+			if(argv[1] == NULL)
 				usage();
 		} else
 			errx(1, "illegal option -- %s", argv[1]);
 
 	errno = 0;
 	niceness += getpriority(PRIO_PROCESS, 0);
-	if (errno)
+	if(errno)
 		err(1, "getpriority");
-	if (setpriority(PRIO_PROCESS, 0, niceness))
+	if(setpriority(PRIO_PROCESS, 0, niceness))
 		err(1, "setpriority");
 	execvp(argv[1], &argv[1]);
 	err(1, "%s", argv[1]);
 }
 
-void 
-usage (void)
-{
+void usage(void) {
 	(void)fprintf(stderr,
-	    "nice [ -# ] command [ options ] [ operands ]\n");
+		      "nice [ -# ] command [ options ] [ operands ]\n");
 	exit(1);
 }

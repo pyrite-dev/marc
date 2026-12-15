@@ -30,14 +30,15 @@
 #include <sys/types.h>
 #include <utmp.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #define MAXUSERS 200
 
 int scmp(char* p, char* q);
 
 int main(int argc, char** argv) {
-	extern int   optind;
-	register int cnt, ncnt;
+	int cnt, ncnt;
 	struct utmp  utmp;
 	char	     names[MAXUSERS][UT_NAMESIZE];
 	int	     ch;
