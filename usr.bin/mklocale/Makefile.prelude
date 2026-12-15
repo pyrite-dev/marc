@@ -1,0 +1,21 @@
+MKLOCALE_OBJ = $(OBJ)/usr.bin/mklocale
+MKLOCALE_SRC = $(TOP)/usr.bin/mklocale
+
+OBJS += $(MKLOCALE_OBJ)/y.tab.o $(MKLOCALE_OBJ)/lex.o
+
+$(MKLOCALE_OBJ)/y.tab.h: $(MKLOCALE_SRC)/yacc.y
+	mkdir -p $(MKLOCALE_OBJ)
+	cd $(MKLOCALE_OBJ) && yacc -d $(MKLOCALE_SRC)/yacc.y
+
+$(MKLOCALE_OBJ)/y.tab.c: $(MKLOCALE_OBJ)/y.tab.h
+	@if [ ! -f $@ ]; then cd $(MKLOCALE_OBJ) && yacc -d $(MKLOCALE_SRC)/yacc.y; fi
+
+$(MKLOCALE_OBJ)/y.tab.o: $(MKLOCALE_OBJ)/y.tab.c $(MKLOCALE_OBJ)/y.tab.h $(MKLOCALE_SRC)/ldef.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(MKLOCALE_OBJ) -I$(MKLOCALE_SRC) -c -o $@ $(MKLOCALE_OBJ)/y.tab.c
+
+$(MKLOCALE_OBJ)/lex.c: $(MKLOCALE_SRC)/lex.l $(MKLOCALE_OBJ)/y.tab.h $(MKLOCALE_SRC)/ldef.h
+	mkdir -p $(MKLOCALE_OBJ)
+	cd $(MKLOCALE_OBJ) && lex -o lex.c $(MKLOCALE_SRC)/lex.l
+
+$(MKLOCALE_OBJ)/lex.o: $(MKLOCALE_OBJ)/lex.c $(MKLOCALE_OBJ)/y.tab.h $(MKLOCALE_SRC)/ldef.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(MKLOCALE_OBJ) -I$(MKLOCALE_SRC) -c -o $@ $(MKLOCALE_OBJ)/lex.c

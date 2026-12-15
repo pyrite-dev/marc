@@ -14,6 +14,10 @@
 
 #define __packed __attribute__((__packed__))
 
+#ifndef __P
+#define __P(protos) protos
+#endif
+
 #define __BARRIER__() __asm__ __volatile__("" ::: "memory");
 
 #if defined(__i960__) || defined(__i386__)

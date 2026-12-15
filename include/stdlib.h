@@ -8,6 +8,9 @@
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 
+extern int __mb_cur_max;
+#define MB_CUR_MAX __mb_cur_max
+
 typedef void* (*libc_malloc_t)(size_t size);
 typedef void* (*libc_realloc_t)(void* ptr, size_t size);
 typedef void (*libc_free_t)(void* ptr);
@@ -65,6 +68,12 @@ int   cgetent(char** buf, char** db_array, const char* name);
 char* cgetcap(char* record, const char* cap, char type);
 int   cgetnum(char* record, const char* cap, long* num);
 int   cgetstr(char* record, const char* cap, char** str);
+
+int	 mblen(const char* s, size_t n);
+size_t	 mbstowcs(wchar_t* pwcs, const char* s, size_t n);
+int	 mbtowc(wchar_t* pwc, const char* s, size_t n);
+int	 wctomb(char* s, wchar_t wc);
+size_t	 wcstombs(char* s, const wchar_t* pwcs, size_t n);
 
 __END_EXTERN_C__
 
