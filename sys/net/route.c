@@ -74,3 +74,27 @@ void rt_delete_if(struct ifnet* ifp) {
 		}
 	}
 }
+
+int rt_delete(u_int32_t dst, u_int32_t mask, struct ifnet* ifp) {
+	struct rtentry** pp = &routes;
+
+	while(*pp != NULL) {
+		struct rtentry* rt = *pp;
+
+		if(rt->rt_dst == (dst & mask) && rt->rt_mask == mask &&
+		   (ifp == NULL || rt->rt_ifp == ifp)) {
+			*pp = rt->rt_next;
+			free(rt);
+			return 0;
+		}
+		pp = &rt->rt_next;
+	}
+	return ESRCH;
+}
+
+struct rtentry* rt_get(int index) {
+	struct rtentry* rt;
+
+	for(rt = routes; rt != NULL && index > 0; rt = rt->rt_next) index--;
+	return rt;
+}

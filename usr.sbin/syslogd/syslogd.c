@@ -419,7 +419,7 @@ void printsys(char* msg) {
 	static char partial[MAXLINE + 1];
 	static int  partiallen;
 	int	    c, pri, flags;
-	char *lp, *p, *q, line[MAXLINE + 1];
+	char *	    lp, *p, *q, line[MAXLINE + 1];
 
 	for(p = msg; *p != '\0'; p++) {
 		c = *p;
@@ -431,7 +431,7 @@ void printsys(char* msg) {
 			continue;
 		}
 		partial[partiallen] = '\0';
-		partiallen	   = 0;
+		partiallen	    = 0;
 
 		flags = SYNC_FILE | ADDDATE; /* fsync file after write */
 		pri   = DEFSPRI;
