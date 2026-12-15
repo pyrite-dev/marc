@@ -60,10 +60,16 @@ static void pit_enable_ints(struct device* self) {
 	_intr_set(softc->vector, _sched_intr);
 }
 
+static void pit_detach(struct device* self) {
+	struct pit_softc* softc = self->softc;
+
+	free(softc);
+}
+
 struct device_driver pit_driver = {
     "pit",
     pit_match,
     pit_attach,
     pit_enable_ints,
-    NULL,
+    pit_detach,
     NULL};
