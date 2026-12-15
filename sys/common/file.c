@@ -15,6 +15,7 @@
 #include <sys/ioctl.h>
 #include <sys/major.h>
 #include <sys/klog.h>
+#include <sys/pty.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/time.h>
@@ -693,6 +694,8 @@ int file_poll(int fd, int events, int* ready) {
 		*ready = tty != NULL ? tty_poll(tty, events) : events;
 	} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_KLOG) {
 		*ready = klog_poll(events);
+	} else if((DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
+		*ready = pty_poll(file->dev, events);
 	} else {
 		*ready = events;
 	}
@@ -718,6 +721,8 @@ struct selinfo* file_selinfo(int fd, int write) {
 		if(tty != NULL) si = write ? &tty->sel_write : &tty->sel_read;
 	} else if(!file->is_block && DEVICE_MAJOR(file->dev) == CDEV_MAJOR_KLOG) {
 		if(!write) si = klog_selinfo();
+	} else if(!file->is_block && (DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
+		si = pty_selinfo(file->dev, write);
 	}
 
 	file_put(file);
@@ -1872,6 +1877,8 @@ int sys_ioctl(int fd, unsigned long cmd, void* data) {
 			}
 
 			value = size > file->offset ? (int)(size - file->offset) : 0;
+		} else if((DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
+			value = pty_fionread(file->dev);
 		} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_TTY) {
 			struct tty* tty = ttydev_find(file->dev);
 

@@ -93,8 +93,8 @@ static void fill_pa(struct arpreq* req, u_int32_t ip) {
 }
 
 static void print_entry(const struct arpreq* req) {
-	const struct sockaddr_in* sin = (const struct sockaddr_in*)&req->arp_pa;
-	struct hostent*		  hp = NULL;
+	const struct sockaddr_in* sin  = (const struct sockaddr_in*)&req->arp_pa;
+	struct hostent*		  hp   = NULL;
 	const char*		  host = "?";
 	char			  ipbuf[16];
 
@@ -133,9 +133,9 @@ static void dump(void) {
 
 /* Display an individual arp entry */
 static void get(const char* host) {
-	struct arpreq req;
-	u_int32_t     ip = getaddr(host);
-	char	      ipbuf[16];
+	struct arpreq  req;
+	u_int32_t      ip = getaddr(host);
+	char	       ipbuf[16];
 	struct in_addr in;
 
 	getsocket();
@@ -180,12 +180,12 @@ static int default_dev(char* dev) {
 
 /* Set an individual arp entry */
 static int set(int argc, char* argv[]) {
-	struct arpreq	    req;
-	struct ether_addr*  ea;
-	const char*	    host = argv[0];
-	const char*	    eaddr = argv[1];
-	const char*	    dev = NULL;
-	int		    i;
+	struct arpreq	   req;
+	struct ether_addr* ea;
+	const char*	   host	 = argv[0];
+	const char*	   eaddr = argv[1];
+	const char*	   dev	 = NULL;
+	int		   i;
 
 	getsocket();
 	fill_pa(&req, getaddr(host));
