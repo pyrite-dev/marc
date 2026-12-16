@@ -378,7 +378,7 @@ static int pty_close(dev_t dev, int flags, int mode) {
 	pty->allocated = 0;
 	pty->locked    = 0;
 
-	irq = spinlock_lock_irqsave(&pty->lock);
+	irq		  = spinlock_lock_irqsave(&pty->lock);
 	pty->master_open  = 0;
 	pty->slave_opened = 0;
 	spinlock_unlock_irqrestore(&pty->lock, irq);
@@ -580,7 +580,8 @@ static int pty_slave_open(dev_t dev, int flags, int mode) {
 
 		proc = proc_current();
 		if(proc != NULL && proc->euid != 0) {
-			want = (flags & 3) == O_RDONLY ? 4 : (flags & 3) == O_WRONLY ? 2 : 6;
+			want = (flags & 3) == O_RDONLY ? 4 : (flags & 3) == O_WRONLY ? 2
+										     : 6;
 
 			if(proc->euid == uid) {
 				bits = (perm >> 6) & 7;
