@@ -42,8 +42,8 @@ int ttyslot(void) {
 	setttyent();
 	for(cnt = 0; cnt < 3; ++cnt)
 		if(name = ttyname(cnt)) {
-			if(p = rindex(name, '/'))
-				++p;
+			if(strncmp(name, "/dev/", 5) == 0)
+				p = name + 5;
 			else
 				p = name;
 			for(slot = 1; ttyp = getttyent(); ++slot)

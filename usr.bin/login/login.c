@@ -159,12 +159,9 @@ int main(int argc, char* argv[]) {
 		(void)snprintf(tname, sizeof(tname), "%s??", _PATH_TTY);
 		ttyn = tname;
 	}
-#if 1
-	if(tty = strchr(ttyn + 1, '/'))
-#else
-	if(tty = strrchr(ttyn, '/'))
-#endif
-		++tty;
+	/* canonical name: strip /dev/, keep pts/N intact */
+	if(strncmp(ttyn, _PATH_DEV, sizeof(_PATH_DEV) - 1) == 0)
+		tty = ttyn + sizeof(_PATH_DEV) - 1;
 	else
 		tty = ttyn;
 
