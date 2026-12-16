@@ -1,0 +1,2 @@
+$(OBJ)/usr.libexec/ftpd/y.tab.c: $(TOP)/usr.libexec/ftpd/ftpcmd.y
+	cd $(OBJ)/usr.libexec/ftpd && yacc -d $(TOP)/usr.libexec/ftpd/ftpcmd.y
