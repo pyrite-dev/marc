@@ -3,6 +3,7 @@
 #include <sys/cdfs.h>
 #include <sys/ext2.h>
 #include <sys/tmpfs.h>
+#include <sys/ptyfs.h>
 #include <sys/dirent.h>
 #include <sys/errno.h>
 #include <sys/proc.h>
@@ -484,6 +485,7 @@ int vfs_lookup_parent(const char* path, struct vnode** parent, char* name, size_
 static struct vfs vfs_list[] = {
     {"devfs", &devfs},
     {"tmpfs", &tmpfs},
+    {"ptyfs", &ptyfs},
     {"cdfs", &cdfs},
     {"ext2", &ext2}};
 
