@@ -451,6 +451,17 @@ char* myline = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 
 int getpty(int* ptynum) {
 	int p;
+#if 1
+	int   t;
+
+	p = open("/dev/ptmx", 2);
+	if(p > 0) {
+		grantpt(p);
+		unlockpt(p);
+		strcpy(line, ptsname(p));
+		return (p);
+	}
+#else
 #ifdef STREAMSPTY
 	int   t;
 	char* ptsname(int);
@@ -555,6 +566,7 @@ int getpty(int* ptynum) {
 	}
 #endif /* CRAY */
 #endif /* STREAMSPTY */
+#endif
 	return (-1);
 }
 #endif /* convex */
