@@ -46,22 +46,19 @@ static int fd = -1;
  * after first call, for use with ftp (which may chroot
  * after login, but before logout).
  */
-void
-logwtmp(line, name, host)
-	char *line, *name, *host;
-{
+void logwtmp(char* line, char* name, char* host) {
 	struct utmp ut;
 	struct stat buf;
 
-	if (fd < 0 && (fd = open(_PATH_WTMP, O_WRONLY|O_APPEND, 0)) < 0)
+	if(fd < 0 && (fd = open(_PATH_WTMP, O_WRONLY | O_APPEND, 0)) < 0)
 		return;
-	if (fstat(fd, &buf) == 0) {
+	if(fstat(fd, &buf) == 0) {
 		(void)strncpy(ut.ut_line, line, sizeof(ut.ut_line));
 		(void)strncpy(ut.ut_name, name, sizeof(ut.ut_name));
 		(void)strncpy(ut.ut_host, host, sizeof(ut.ut_host));
 		(void)time(&ut.ut_time);
-		if (write(fd, (char *)&ut, sizeof(struct utmp)) !=
-		    sizeof(struct utmp))
+		if(write(fd, (char*)&ut, sizeof(struct utmp)) !=
+		   sizeof(struct utmp))
 			(void)ftruncate(fd, buf.st_size);
 	}
 }

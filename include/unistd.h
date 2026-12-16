@@ -67,6 +67,7 @@ int   revoke(const char* path);
 int   vhangup(void);
 int   fchdir(int fd);
 char* getcwd(char* buf, size_t size);
+char* getwd(char* buf);
 int   access(const char* path, int mode);
 int   pipe(int fds[2]);
 

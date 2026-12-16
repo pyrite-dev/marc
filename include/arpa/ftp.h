@@ -24,4 +24,32 @@
 #define TRANSIENT 4
 #define ERROR	  5
 
+#ifdef FTP_NAMES
+static char* typenames[] = {
+    "0",
+    "ASCII",
+    "EBCDIC",
+    "Image",
+    "Local byte size",
+};
+static char* formnames[] = {
+    "0",
+    "Nonprint",
+    "Telnet",
+    "Carriage Control",
+};
+static char* strunames[] = {
+    "0",
+    "File",
+    "Record",
+    "Page",
+};
+static char* modenames[] = {
+    "0",
+    "Stream",
+    "Block",
+    "Compressed",
+};
+#endif
+
 #endif

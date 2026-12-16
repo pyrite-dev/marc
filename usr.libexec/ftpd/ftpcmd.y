@@ -176,16 +176,12 @@ cmd
 				break;
 
 			case TYPE_L:
-#if NBBY == 8
 				if (cmd_bytesz == 8) {
 					reply(200,
 					    "Type set to L (byte size 8).");
 					type = cmd_type;
 				} else
 					reply(504, "Byte size must be 8.");
-#else /* NBBY == 8 */
-				UNIMPLEMENTED for NBBY != 8
-#endif /* NBBY == 8 */
 			}
 		}
 	| STRU SP struct_code CRLF
@@ -433,16 +429,7 @@ cmd
 		}
 	| SYST CRLF
 		{
-#ifdef unix
-#ifdef BSD
-			reply(215, "UNIX Type: L%d Version: BSD-%d",
-				NBBY, BSD);
-#else /* BSD */
-			reply(215, "UNIX Type: L%d", NBBY);
-#endif /* BSD */
-#else /* unix */
-			reply(215, "UNKNOWN Type: L%d", NBBY);
-#endif /* unix */
+			reply(215, "UNIX Type: L8");
 		}
 
 		/*
@@ -517,7 +504,7 @@ rcmd
 		{
 			fromname = (char *) 0;
 			restart_point = $3;	/* XXX $3 is only "int" */
-			reply(350, "Restarting at %qd. %s", restart_point,
+			reply(350, "Restarting at %ld. %s", (long)restart_point,
 			    "Send STORE or RETRIEVE to initiate transfer.");
 		}
 	;
@@ -548,6 +535,7 @@ host_port
 			a[0] = $1; a[1] = $3; a[2] = $5; a[3] = $7;
 			p = (char *)&data_dest.sin_port;
 			p[0] = $9; p[1] = $11;
+			data_dest.sin_len = sizeof(data_dest);
 			data_dest.sin_family = AF_INET;
 		}
 	;
@@ -595,7 +583,7 @@ type_code
 	| L
 		{
 			cmd_type = TYPE_L;
-			cmd_bytesz = NBBY;
+			cmd_bytesz = 8;
 		}
 	| L SP byte_size
 		{
@@ -792,18 +780,16 @@ struct tab sitetab[] = {
 	{ NULL,   0,    0,    0,	0 }
 };
 
-static char	*copy __P((char *));
-static void	 help __P((struct tab *, char *));
+static char	*copy (char *);
+static void	 help (struct tab *, char *);
 static struct tab *
-		 lookup __P((struct tab *, char *));
-static void	 sizecmd __P((char *));
-static void	 toolong __P((int));
-static int	 yylex __P((void));
+		 lookup (struct tab *, char *);
+static void	 sizecmd (char *);
+static void	 toolong (int);
+int	 yylex (void);
 
 static struct tab *
-lookup(p, cmd)
-	struct tab *p;
-	char *cmd;
+lookup(struct tab *p, char *cmd)
 {
 
 	for (; p->name != NULL; p++)
@@ -818,13 +804,10 @@ lookup(p, cmd)
  * getline - a hacked up version of fgets to ignore TELNET escape codes.
  */
 char *
-getline(s, n, iop)
-	char *s;
-	int n;
-	FILE *iop;
+getline(char *s, int n, FILE *iop)
 {
 	int c;
-	register char *cs;
+	char *cs;
 
 	cs = s;
 /* tmpline may contain saved command from urgent mode interruption */
@@ -877,8 +860,8 @@ getline(s, n, iop)
 			/* Don't syslog passwords */
 			syslog(LOG_DEBUG, "command: %.5s ???", s);
 		} else {
-			register char *cp;
-			register int len;
+			char *cp;
+			int len;
 
 			/* Don't syslog trailing CR-LF */
 			len = strlen(s);
@@ -894,8 +877,7 @@ getline(s, n, iop)
 }
 
 static void
-toolong(signo)
-	int signo;
+toolong(int signo)
 {
 
 	reply(421,
@@ -906,8 +888,8 @@ toolong(signo)
 	dologout(1);
 }
 
-static int
-yylex()
+int
+yylex(void)
 {
 	static int cpos, state;
 	char *cp, *cp2;
@@ -1125,8 +1107,7 @@ yylex()
 }
 
 void
-upper(s)
-	char *s;
+upper(char *s)
 {
 	while (*s != '\0') {
 		if (islower(*s))
@@ -1136,8 +1117,7 @@ upper(s)
 }
 
 static char *
-copy(s)
-	char *s;
+copy(char *s)
 {
 	char *p;
 
@@ -1149,9 +1129,7 @@ copy(s)
 }
 
 static void
-help(ctab, s)
-	struct tab *ctab;
-	char *s;
+help(struct tab *ctab, char *s)
 {
 	struct tab *c;
 	int width, NCMDS;
@@ -1214,8 +1192,7 @@ help(ctab, s)
 }
 
 static void
-sizecmd(filename)
-	char *filename;
+sizecmd(char *filename)
 {
 	switch (type) {
 	case TYPE_L:
@@ -1224,7 +1201,7 @@ sizecmd(filename)
 		if (stat(filename, &stbuf) < 0 || !S_ISREG(stbuf.st_mode))
 			reply(550, "%s: not a plain file.", filename);
 		else
-			reply(213, "%qu", stbuf.st_size);
+			reply(213, "%ld", (long)stbuf.st_size);
 		break; }
 	case TYPE_A: {
 		FILE *fin;
@@ -1250,7 +1227,7 @@ sizecmd(filename)
 		}
 		(void) fclose(fin);
 
-		reply(213, "%qd", count);
+		reply(213, "%ld", (long)count);
 		break; }
 	default:
 		reply(504, "SIZE not implemented for Type %c.", "?AEIL"[type]);
