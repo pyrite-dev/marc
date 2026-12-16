@@ -337,7 +337,9 @@ static struct file* file_open_device(dev_t dev, int is_block, int flags, int* er
 	file->is_block = is_block;
 	file->ref      = 1;
 
-	if(is_block) {
+	if(!is_block && dev == DEVICE_MAKE(CDEV_MAJOR_PTY, PTY_MINOR_PTMX)) {
+		err = pty_open_ptmx(&file->dev);
+	} else if(is_block) {
 		struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(dev));
 
 		err = (sw != NULL && sw->open != NULL) ? sw->open(dev, flags, 0) : ENXIO;
@@ -446,7 +448,7 @@ int sys_open(const char* path, int flags, mode_t mode) {
 	if((flags & 3) == 3) return -EINVAL;
 
 	cloexec = (flags & O_CLOEXEC) != 0;
-	flags &= ~O_CLOEXEC;
+	flags &= ~(O_CLOEXEC | O_NOCTTY);
 
 	error = copyinstr(name, path, sizeof(name), NULL);
 	if(error != 0) return -error;

@@ -63,6 +63,12 @@ int   mkstemp(char* path);
 
 int system(const char* command);
 
+int   posix_openpt(int flags);
+char* ptsname(int fd);
+int   ptsname_r(int fd, char* buf, size_t size);
+int   grantpt(int fd);
+int   unlockpt(int fd);
+
 int   cgetset(const char* ent);
 int   cgetent(char** buf, char** db_array, const char* name);
 char* cgetcap(char* record, const char* cap, char type);

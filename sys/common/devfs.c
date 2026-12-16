@@ -10,6 +10,9 @@
 #include <stddef.h>
 #include <string.h>
 
+/* mount point for ptyfs; ino 3 is how vfs finds the mount again */
+#define DEVFS_PTS_DEV ((dev_t)-2)
+
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result);
 static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
 static int devfs_getattr(struct vnode* vnode, struct stat* stat);
@@ -38,7 +41,7 @@ static int devfs_getattr(struct vnode* vnode, struct stat* stat) {
 	stat->st_nlink = 1;
 
 	if(vnode->type == VNODE_DIR) {
-		stat->st_ino  = 2;
+		stat->st_ino  = vnode->data.dev == DEVFS_PTS_DEV ? 3 : 2;
 		stat->st_mode = S_IFDIR | 0755;
 	} else {
 		stat->st_ino  = vnode->data.dev;
@@ -69,8 +72,18 @@ static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** resu
 	enum vtype    type;
 
 	if(dir->type != VNODE_DIR || dir->ops != &devfs_ops) return ENOENT;
+	if(dir->data.dev == DEVFS_PTS_DEV) return ENOENT;
 
-	if(strcmp(name, "tty") == 0) {
+	if(strcmp(name, "pts") == 0) {
+		vnode = vnode_alloc(VNODE_DIR, &devfs_ops, dir->mount);
+		if(vnode == NULL) return ENOMEM;
+
+		vnode->data.dev = DEVFS_PTS_DEV;
+
+		*result = vnode;
+
+		return 0;
+	} else if(strcmp(name, "tty") == 0) {
 		proc_t* proc;
 
 		file_ensure_std();
@@ -106,6 +119,21 @@ static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char
 
 	if(dir->type != VNODE_DIR || dir->ops != &devfs_ops) return ENOENT;
 
+	if(dir->data.dev == DEVFS_PTS_DEV) {
+		switch(index) {
+		case 0:
+			strcpy(name, ".");
+			*ino = 3;
+			return 0;
+		case 1:
+			strcpy(name, "..");
+			*ino = 2;
+			return 0;
+		default:
+			return ENOENT;
+		}
+	}
+
 	switch(index) {
 	case 0:
 		strcpy(name, ".");
@@ -119,11 +147,15 @@ static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char
 		strcpy(name, "tty");
 		*ino = 2;
 		return 0;
+	case 3:
+		strcpy(name, "pts");
+		*ino = 3;
+		return 0;
 	default:
 		break;
 	}
 
-	index -= 3;
+	index -= 4;
 
 	count = cdev_device_count();
 
