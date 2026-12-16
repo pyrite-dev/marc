@@ -722,14 +722,14 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 	}
 
 	if(iflag & IXON) {
-		if(c == tty->termios.c_cc[VSTOP]) {
+		if(c == tty->termios.c_cc[VSTOP] && tty->termios.c_cc[VSTOP] != _POSIX_VDISABLE) {
 			tty->state |= TS_TTSTOP;
 			spinlock_unlock_irqrestore(&tty->lock, irq);
 			tty_pkt_notify(tty, TIOCPKT_STOP);
 			return;
 		}
 
-		if(c == tty->termios.c_cc[VSTART]) {
+		if(c == tty->termios.c_cc[VSTART] && tty->termios.c_cc[VSTART] != _POSIX_VDISABLE) {
 			tty->state &= ~TS_TTSTOP;
 			start = 1;
 			spinlock_unlock_irqrestore(&tty->lock, irq);
@@ -752,7 +752,7 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 	}
 
 	if(canonical) {
-		if(c == tty->termios.c_cc[VERASE]) {
+		if(c == tty->termios.c_cc[VERASE] && tty->termios.c_cc[VERASE] != _POSIX_VDISABLE) {
 			if(ttyq_unput(&tty->rawq) && (lflag & ECHO) && (lflag & ECHOE)) {
 				tty_echo_locked(tty, '\b');
 				tty_echo_locked(tty, ' ');
@@ -766,7 +766,7 @@ void tty_input(struct tty* tty, unsigned char data, unsigned int flags) {
 			return;
 		}
 
-		if(c == tty->termios.c_cc[VKILL]) {
+		if(c == tty->termios.c_cc[VKILL] && tty->termios.c_cc[VKILL] != _POSIX_VDISABLE) {
 			ttyq_clear(&tty->rawq);
 
 			if((lflag & ECHO) && (lflag & ECHOK)) {
