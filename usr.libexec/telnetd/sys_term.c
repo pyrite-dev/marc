@@ -2089,9 +2089,12 @@ void rmut(void) {
 	}
 	(void)chmod(line, 0666);
 	(void)chown(line, 0, 0);
-	line[strlen("/dev/")] = 'p';
-	(void)chmod(line, 0666);
-	(void)chown(line, 0, 0);
+	/* legacy pair only: /dev/ttypN -> /dev/ptypN; ptyfs master is ptmx */
+	if(strncmp(line, "/dev/tty", 8) == 0) {
+		line[strlen("/dev/")] = 'p';
+		(void)chmod(line, 0666);
+		(void)chown(line, 0, 0);
+	}
 } /* end of rmut */
 #endif /* CRAY */
 
