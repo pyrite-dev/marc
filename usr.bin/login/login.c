@@ -159,7 +159,11 @@ int main(int argc, char* argv[]) {
 		(void)snprintf(tname, sizeof(tname), "%s??", _PATH_TTY);
 		ttyn = tname;
 	}
+#if 1
+	if(tty = strchr(ttyn + 1, '/'))
+#else
 	if(tty = strrchr(ttyn, '/'))
+#endif
 		++tty;
 	else
 		tty = ttyn;
