@@ -1,0 +1,2 @@
+PREREQS = $(OBJ)/usr.libexec/ftpd/y.tab.c
+CPPFLAGS += -I$(OBJ)/usr.libexec/ftpd -I$(TOP)/usr.libexec/ftpd
