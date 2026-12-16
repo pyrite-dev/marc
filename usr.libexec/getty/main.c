@@ -501,7 +501,7 @@ static void
 putf(char* cp) {
 	extern char editedhost[];
 	time_t	    t;
-	char *	    slash, db[100];
+	char	    db[100];
 
 	while(*cp) {
 		if(*cp != '%') {
@@ -511,11 +511,10 @@ putf(char* cp) {
 		switch(*++cp) {
 
 		case 't':
-			slash = strrchr(ttyn, '/');
-			if(slash == (char*)0)
-				xputs(ttyn);
+			if(strncmp(ttyn, "/dev/", 5) == 0)
+				xputs(ttyn + 5);
 			else
-				xputs(&slash[1]);
+				xputs(ttyn);
 			break;
 
 		case 'h':

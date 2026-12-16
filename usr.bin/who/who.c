@@ -48,7 +48,6 @@ int main(int argc, char** argv) {
 	struct utmp    usr;
 	struct passwd* pw;
 	FILE *	       ufp, *file(char*);
-	char*	       t;
 
 	switch(argc) {
 	case 1: /* who */
@@ -69,9 +68,9 @@ int main(int argc, char** argv) {
 
 		/* search through the utmp and find an entry for this tty */
 		if(p = ttyname(0)) {
-			/* strip any directory component */
-			if(t = rindex(p, '/'))
-				p = t + 1;
+			/* canonical name: strip /dev/, keep pts/N */
+			if(strncmp(p, "/dev/", 5) == 0)
+				p += 5;
 			while(fread((char*)&usr, sizeof(usr), 1, ufp) == 1)
 				if(usr.ut_name && !strcmp(usr.ut_line, p)) {
 					output(&usr);
