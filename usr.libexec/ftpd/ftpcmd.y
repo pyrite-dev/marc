@@ -83,6 +83,11 @@ static	int cmd_bytesz;
 char	cbuf[512];
 char	*fromname;
 
+struct tab;
+extern struct tab cmdtab[], sitetab[];
+static void help(struct tab *, char *);
+static void sizecmd(char *);
+
 %}
 
 %union {
