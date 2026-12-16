@@ -15,6 +15,11 @@ typedef long clock_t;
 #define CLOCKS_PER_SEC 1000000
 #define TIME_UTC 1
 
+typedef int clockid_t;
+
+#define CLOCK_REALTIME  0
+#define CLOCK_MONOTONIC 1
+
 struct tm {
 	int   tm_sec;	 /* seconds after the minute [0, 60] */
 	int   tm_min;	 /* minutes after the hour [0, 59] */

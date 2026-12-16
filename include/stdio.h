@@ -109,6 +109,8 @@ int vfprintf(FILE* stream, const char* format, va_list ap);
 int vdprintf(int fd, const char* format, va_list ap);
 int vsprintf(char* str, const char* format, va_list ap);
 int vsnprintf(char* str, size_t size, const char* format, va_list ap);
+int asprintf(char** strp, const char* format, ...);
+int vasprintf(char** strp, const char* format, va_list ap);
 
 int scanf(const char* format, ...);
 int fscanf(FILE* stream, const char* format, ...);

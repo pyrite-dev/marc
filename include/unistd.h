@@ -1,6 +1,29 @@
 #ifndef __UNISTD_H__
 #define __UNISTD_H__
 
+#define _POSIX_THREADS 200112L
+#define _POSIX_TIMEOUTS 200112L
+#define _POSIX_THREAD_SAFE_FUNCTIONS 200112L
+
+#define _PC_LINK_MAX 0
+#define _PC_MAX_CANON 1
+#define _PC_MAX_INPUT 2
+#define _PC_NAME_MAX 3
+#define _PC_PATH_MAX 4
+#define _PC_PIPE_BUF 5
+#define _PC_CHOWN_RESTRICTED 6
+#define _PC_NO_TRUNC 7
+#define _PC_VDISABLE 8
+
+#define _SC_ARG_MAX 0
+#define _SC_CLK_TCK 2
+#define _SC_NGROUPS_MAX 3
+#define _SC_OPEN_MAX 4
+#define _SC_PAGESIZE 30
+#define _SC_PAGE_SIZE _SC_PAGESIZE
+#define _SC_NPROCESSORS_CONF 83
+#define _SC_NPROCESSORS_ONLN 84
+
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/unistd.h>
@@ -47,6 +70,11 @@ unsigned int alarm(unsigned int seconds);
 int	     gethostname(char* name, size_t len);
 int	     sethostname(const char* name, size_t len);
 int	     getdtablesize(void);
+
+long pathconf(const char* path, int name);
+long fpathconf(int fd, int name);
+long sysconf(int name);
+int  getpagesize(void);
 
 int   close(int fd);
 int   dup(int oldfd);

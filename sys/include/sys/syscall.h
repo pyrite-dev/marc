@@ -109,6 +109,10 @@
 #define SYS_readlink	 102
 #define SYS_symlink	 103
 #define SYS_link	 104
+#define SYS_clone	 105
+#define SYS_futex	 106
+#define SYS_exit_group	 107
+#define SYS_set_thread_area 108
 
 #define HALLOC_UNIT 4096
 
