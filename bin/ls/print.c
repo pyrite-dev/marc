@@ -270,5 +270,5 @@ printlink(FTSENT* p) {
 	}
 	path[lnklen] = '\0';
 	(void)printf(" -> ");
-	(void)fwrite(path, 1, lnklen, stdout);
+	(void)printf("%s", path);
 }
