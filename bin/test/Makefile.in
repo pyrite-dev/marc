@@ -1,0 +1,2 @@
+$(ROOT)/bin/[: $(ROOT)/bin/test
+	cp $(ROOT)/bin/test $@
