@@ -413,11 +413,15 @@ void putf(char* cp, char* where) {
 		switch(*++cp) {
 
 		case 't':
+#if 1
+			slash = strchr(line + 1, '/');
+#else
 #ifdef STREAMSPTY
 			/* names are like /dev/pts/2 -- we want pts/2 */
 			slash = strchr(line + 1, '/');
 #else
 			slash = strrchr(line, '/');
+#endif
 #endif
 			if(slash == (char*)0)
 				putstr(line);

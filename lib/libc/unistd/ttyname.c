@@ -42,8 +42,8 @@ int ttyname_r(int fd, char* buf, size_t size) {
 	if(fstat(fd, &st) != 0) return errno;
 
 	/* /dev first: a legacy pair keeps its ttypN name */
-	found = ttyname_scan("/dev", st.st_rdev, path, sizeof(path));
-	if(!found) found = ttyname_scan("/dev/pts", st.st_rdev, path, sizeof(path));
+	found = ttyname_scan("/dev/pts", st.st_rdev, path, sizeof(path));
+	if(!found) found = ttyname_scan("/dev", st.st_rdev, path, sizeof(path));
 
 	if(!found) return ENODEV;
 	if(strlen(path) + 1 > size) return ERANGE;
