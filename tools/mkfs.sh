@@ -1,4 +1,5 @@
 #!/bin/sh
+# Creates filesystem root
 rm -rf fs
 mkdir -p fs
 mkdir -p fs/dev
