@@ -50,6 +50,10 @@
 #define TIOCGETD   _IOR('t', 15, int)
 #define TIOCSETD   _IOW('t', 16, int)
 #define TIOCPKT	   _IOW('t', 17, int)
+#define TIOCGPTN   _IOR('t', 18, unsigned int)
+#define TIOCSPTLCK _IOW('t', 19, int)
+#define TIOCGPTLCK _IOR('t', 20, int)
+#define TIOCGRANTPT _IO('t', 21)
 
 #define TIOCPKT_DATA	   0x00
 #define TIOCPKT_FLUSHREAD  0x01

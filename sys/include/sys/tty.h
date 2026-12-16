@@ -94,6 +94,7 @@ __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
 void tty_init(struct tty* tty, const struct tty_ops* ops);
+void tty_defaults(struct tty* tty);
 
 int tty_open(struct tty* tty, int flags, int mode);
 int tty_close(struct tty* tty);

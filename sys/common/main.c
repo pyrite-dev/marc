@@ -78,6 +78,7 @@ void kmain(void) {
 		}
 	}
 	vfs_mount("/dev", "devfs", 0);
+	vfs_mount("/dev/pts", "ptyfs", 0);
 	vfs_mount("/tmp", "tmpfs", 0);
 
 	proc_spawn(proc_main, NULL); /* pid 1: init */

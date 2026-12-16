@@ -11,22 +11,31 @@
 #include <signal.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#define NPTY	  8
+#define NPTY	  8  /* legacy fixed pairs, /dev/ptypN + /dev/ttypN */
+#define PTY_MAX	  32 /* total pairs, dynamic ones pooled past NPTY */
 #define PKTQ_SIZE 32
 
 struct pty {
 	struct tty    tty;
 	struct device device;
+	struct pty*   next;
 
 	spinlock_t     lock;
 	waiter_t       rwait;
 	struct selinfo sel_read;
 	struct selinfo sel_write;
 
-	int master_open;
-	int slave_opened;
+	int    minor;
+	int    master_open;
+	int    slave_opened;
+	int    allocated; /* master open: slave node exists in ptyfs */
+	int    locked;	  /* slave open waits for unlockpt */
+	uid_t  uid;
+	gid_t  gid;
+	mode_t mode;
 
 	unsigned char pktq[PKTQ_SIZE];
 	unsigned int  pkt_head;
@@ -42,6 +51,9 @@ struct pty {
 };
 
 static struct pty ptys[NPTY];
+
+static struct pty* pty_list;
+static spinlock_t  pty_list_lock;
 
 static struct pty* pty_from_tty(struct tty* tty) {
 	return (struct pty*)tty;
@@ -94,15 +106,29 @@ static const struct tty_ops pty_tty_ops = {
     pty_pkt_notify,
     pty_slave_closed};
 
-static struct pty* pty_lookup(dev_t dev) {
-	unsigned int minor = DEVICE_MINOR(dev);
+static struct pty* pty_find_locked(int minor) {
+	struct pty* pty;
 
-	if((DEVICE_MAJOR(dev) != CDEV_MAJOR_PTY && DEVICE_MAJOR(dev) != CDEV_MAJOR_PTYSLAVE) || minor >= NPTY) return NULL;
+	for(pty = pty_list; pty != NULL; pty = pty->next) {
+		if(pty->minor == minor) return pty;
+	}
 
-	return &ptys[minor];
+	return NULL;
 }
 
-/* pty->lock held */
+static struct pty* pty_lookup(dev_t dev) {
+	struct pty*  pty;
+	intr_flags_t irq;
+
+	if(DEVICE_MAJOR(dev) != CDEV_MAJOR_PTY && DEVICE_MAJOR(dev) != CDEV_MAJOR_PTYSLAVE) return NULL;
+
+	irq = spinlock_lock_irqsave(&pty_list_lock);
+	pty = pty_find_locked((int)DEVICE_MINOR(dev));
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return pty;
+}
+
 static int pty_readable_locked(struct pty* pty) {
 	intr_flags_t irq;
 	int	     readable;
@@ -117,11 +143,9 @@ static int pty_readable_locked(struct pty* pty) {
 	return readable;
 }
 
-static int pty_open(dev_t dev, int flags, int mode) {
-	struct pty*  pty = pty_lookup(dev);
+static int pty_master_open_locked(struct pty* pty, int locked) {
+	proc_t*	     proc;
 	intr_flags_t irq;
-
-	if(pty == NULL) return ENXIO;
 
 	irq = spinlock_lock_irqsave(&pty->lock);
 
@@ -146,17 +170,215 @@ static int pty_open(dev_t dev, int flags, int mode) {
 	pty->tty.t_pgrp = 0;
 	spinlock_unlock_irqrestore(&pty->tty.lock, irq);
 
+	proc = proc_current();
+
+	pty->allocated = 1;
+	pty->locked    = locked;
+	pty->uid       = proc != NULL ? proc->euid : 0;
+	pty->gid       = proc != NULL ? proc->egid : 0;
+	pty->mode      = 0620;
+
+	return 0;
+}
+
+static int pty_open(dev_t dev, int flags, int mode) {
+	struct pty*  pty = pty_lookup(dev);
+	intr_flags_t irq;
+	int	     error;
+
+	if(pty == NULL) return ENXIO;
+
+	irq   = spinlock_lock_irqsave(&pty_list_lock);
+	error = pty_master_open_locked(pty, 0);
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return error;
+}
+
+static void pty_setup(struct pty* pty, int minor) {
+	memset(pty, 0, sizeof(*pty));
+
+	spinlock_init(&pty->lock);
+	waiter_init(&pty->rwait);
+
+	tty_init(&pty->tty, &pty_tty_ops);
+
+	pty->minor	  = minor;
+	pty->device.name  = "pty";
+	pty->device.unit  = (unsigned int)minor;
+	pty->device.softc = &pty->tty;
+	pty->tty.device	  = &pty->device;
+	pty->tty.dev	  = DEVICE_MAKE(CDEV_MAJOR_PTYSLAVE, minor);
+	pty->tty.state |= TS_HANGUP;
+	pty->mode = 0620;
+}
+
+int pty_open_ptmx(dev_t* result) {
+	struct pty*  fresh = NULL;
+	struct pty*  pty;
+	intr_flags_t irq;
+	int	     minor;
+	int	     error;
+
+	for(;;) {
+		irq = spinlock_lock_irqsave(&pty_list_lock);
+
+		for(minor = 0; minor < PTY_MAX; minor++) {
+			pty = pty_find_locked(minor);
+			if(pty == NULL) break;
+			if(!pty->allocated && !pty->master_open && pty->tty.open_count == 0) break;
+		}
+
+		if(minor >= PTY_MAX) {
+			spinlock_unlock_irqrestore(&pty_list_lock, irq);
+			free(fresh);
+			return ENOSPC;
+		}
+
+		if(pty != NULL) {
+			error = pty_master_open_locked(pty, 1);
+			spinlock_unlock_irqrestore(&pty_list_lock, irq);
+			free(fresh);
+			if(error != 0) return error;
+			break;
+		}
+
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+		if(fresh == NULL) {
+			fresh = malloc(sizeof(*fresh));
+			if(fresh == NULL) return ENOMEM;
+		}
+		pty_setup(fresh, minor);
+
+		irq = spinlock_lock_irqsave(&pty_list_lock);
+		if(pty_find_locked(minor) == NULL) {
+			fresh->next = pty_list;
+			pty_list    = fresh;
+			pty	    = fresh;
+			fresh	    = NULL;
+			error	    = pty_master_open_locked(pty, 1);
+			spinlock_unlock_irqrestore(&pty_list_lock, irq);
+			if(error != 0) return error;
+			break;
+		}
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+	}
+
+	tty_flush(&pty->tty, TTY_FLUSH_INPUT | TTY_FLUSH_OUTPUT);
+
+	irq = spinlock_lock_irqsave(&pty->tty.lock);
+	tty_defaults(&pty->tty);
+	pty->tty.ws_row = 0;
+	pty->tty.ws_col = 0;
+	spinlock_unlock_irqrestore(&pty->tty.lock, irq);
+
+	*result = DEVICE_MAKE(CDEV_MAJOR_PTY, pty->minor);
+
+	return 0;
+}
+
+int pty_slave_allocated(int minor) {
+	struct pty*  pty;
+	intr_flags_t irq;
+	int	     allocated;
+
+	irq	  = spinlock_lock_irqsave(&pty_list_lock);
+	pty	  = pty_find_locked(minor);
+	allocated = pty != NULL && pty->allocated;
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return allocated;
+}
+
+int pty_allocated_minor(unsigned int index, int* minor) {
+	intr_flags_t irq;
+	int	     i;
+
+	irq = spinlock_lock_irqsave(&pty_list_lock);
+
+	for(i = 0; i < PTY_MAX; i++) {
+		struct pty* pty = pty_find_locked(i);
+
+		if(pty == NULL || !pty->allocated) continue;
+		if(index == 0) {
+			*minor = i;
+			spinlock_unlock_irqrestore(&pty_list_lock, irq);
+			return 0;
+		}
+		index--;
+	}
+
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return ENOENT;
+}
+
+int pty_slave_info(int minor, uid_t* uid, gid_t* gid, mode_t* mode) {
+	struct pty*  pty;
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&pty_list_lock);
+	pty = pty_find_locked(minor);
+	if(pty == NULL) {
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+		return ENOENT;
+	}
+	*uid  = pty->uid;
+	*gid  = pty->gid;
+	*mode = pty->mode;
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return 0;
+}
+
+int pty_slave_chmod(int minor, mode_t mode) {
+	struct pty*  pty;
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&pty_list_lock);
+	pty = pty_find_locked(minor);
+	if(pty == NULL) {
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+		return ENOENT;
+	}
+	pty->mode = mode & 07777;
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	return 0;
+}
+
+int pty_slave_chown(int minor, uid_t uid, gid_t gid) {
+	struct pty*  pty;
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&pty_list_lock);
+	pty = pty_find_locked(minor);
+	if(pty == NULL) {
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+		return ENOENT;
+	}
+	if(uid != (uid_t)-1) pty->uid = uid;
+	if(gid != (gid_t)-1) pty->gid = gid;
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
 	return 0;
 }
 
 static int pty_close(dev_t dev, int flags, int mode) {
 	struct pty*  pty = pty_lookup(dev);
+	intr_flags_t list_irq;
 	intr_flags_t irq;
 	pid_t	     pgrp;
 
 	if(pty == NULL) return ENXIO;
 
-	irq		  = spinlock_lock_irqsave(&pty->lock);
+	list_irq = spinlock_lock_irqsave(&pty_list_lock);
+
+	pty->allocated = 0;
+	pty->locked    = 0;
+
+	irq = spinlock_lock_irqsave(&pty->lock);
 	pty->master_open  = 0;
 	pty->slave_opened = 0;
 	spinlock_unlock_irqrestore(&pty->lock, irq);
@@ -166,6 +388,8 @@ static int pty_close(dev_t dev, int flags, int mode) {
 	pty->tty.state |= TS_HANGUP;
 	pgrp = pty->tty.t_pgrp;
 	spinlock_unlock_irqrestore(&pty->tty.lock, irq);
+
+	spinlock_unlock_irqrestore(&pty_list_lock, list_irq);
 
 	if(pgrp != 0) proc_post_signal_group(pgrp, SIGHUP);
 
@@ -278,6 +502,28 @@ static int pty_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 
 	if(pty == NULL) return ENXIO;
 
+	if(cmd == TIOCGPTN) {
+		*(unsigned int*)data = (unsigned int)pty->minor;
+		return 0;
+	}
+
+	if(cmd == TIOCSPTLCK || cmd == TIOCGPTLCK || cmd == TIOCGRANTPT) {
+		proc_t* proc = proc_current();
+
+		irq = spinlock_lock_irqsave(&pty_list_lock);
+		if(cmd == TIOCSPTLCK) pty->locked = *(int*)data != 0;
+		else if(cmd == TIOCGPTLCK)
+			*(int*)data = pty->locked;
+		else {
+			pty->uid  = proc != NULL ? proc->euid : 0;
+			pty->gid  = proc != NULL ? proc->egid : 0;
+			pty->mode = 0620;
+		}
+		spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+		return 0;
+	}
+
 	if(cmd == TIOCPKT) {
 		irq		  = spinlock_lock_irqsave(&pty->lock);
 		pty->pkt_head	  = 0;
@@ -305,9 +551,50 @@ struct cdevsw pty_cdevsw = {
     pty_ioctl};
 
 static int pty_slave_open(dev_t dev, int flags, int mode) {
-	struct pty* pty = pty_lookup(dev);
+	struct pty*  pty = pty_lookup(dev);
+	proc_t*	     proc;
+	intr_flags_t irq;
+	int	     allocated;
+	int	     locked;
+	uid_t	     uid;
+	gid_t	     gid;
+	mode_t	     perm;
 
 	if(pty == NULL) return ENXIO;
+
+	irq	  = spinlock_lock_irqsave(&pty_list_lock);
+	allocated = pty->allocated;
+	locked	  = pty->locked;
+	uid	  = pty->uid;
+	gid	  = pty->gid;
+	perm	  = pty->mode;
+	spinlock_unlock_irqrestore(&pty_list_lock, irq);
+
+	/* unallocated pairs keep the legacy slave-first behaviour */
+	if(allocated) {
+		int want;
+		int bits;
+		int i;
+
+		if(locked) return EIO;
+
+		proc = proc_current();
+		if(proc != NULL && proc->euid != 0) {
+			want = (flags & 3) == O_RDONLY ? 4 : (flags & 3) == O_WRONLY ? 2 : 6;
+
+			if(proc->euid == uid) {
+				bits = (perm >> 6) & 7;
+			} else {
+				bits = perm & 7;
+				if(proc->egid == gid) bits = (perm >> 3) & 7;
+				for(i = 0; i < proc->ngroups; i++) {
+					if(proc->groups[i] == gid) bits = (perm >> 3) & 7;
+				}
+			}
+
+			if((bits & want) != want) return EACCES;
+		}
+	}
 
 	return tty_open(&pty->tty, flags, mode);
 }
@@ -400,23 +687,17 @@ int pty_fionread(dev_t dev) {
 void pty_init(void) {
 	int i;
 
+	spinlock_init(&pty_list_lock);
+	pty_list = NULL;
+
 	for(i = 0; i < NPTY; i++) {
 		struct pty* pty = &ptys[i];
 		char	    name[16];
 
-		memset(pty, 0, sizeof(*pty));
+		pty_setup(pty, i);
 
-		spinlock_init(&pty->lock);
-		waiter_init(&pty->rwait);
-
-		tty_init(&pty->tty, &pty_tty_ops);
-
-		pty->device.name  = "pty";
-		pty->device.unit  = i;
-		pty->device.softc = &pty->tty;
-		pty->tty.device	  = &pty->device;
-		pty->tty.dev	  = DEVICE_MAKE(CDEV_MAJOR_PTYSLAVE, i);
-		pty->tty.state |= TS_HANGUP;
+		pty->next = pty_list;
+		pty_list  = pty;
 
 		snprintf(name, sizeof(name), "ttyp%d", i);
 		cdev_register_device(pty->tty.dev, &pty->device, name);
@@ -424,4 +705,6 @@ void pty_init(void) {
 		snprintf(name, sizeof(name), "ptyp%d", i);
 		cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PTY, i), NULL, name);
 	}
+
+	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PTY, PTY_MINOR_PTMX), NULL, "ptmx");
 }
