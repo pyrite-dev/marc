@@ -11,7 +11,7 @@
 #include <string.h>
 
 /* mount point for ptyfs; ino 3 is how vfs finds the mount again */
-#define DEVFS_PTS_DEV ((dev_t)-2)
+#define DEVFS_PTS_DEV ((dev_t) - 2)
 
 static int devfs_lookup(struct vnode* dir, const char* name, struct vnode** result);
 static int devfs_readdir(struct vnode* dir, off_t index, unsigned int* ino, char* name, size_t name_size);
