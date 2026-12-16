@@ -113,15 +113,15 @@ int dn_comp(const u_char* exp_dn, u_char* comp_dn, int length,
 int dn_expand(const u_char* msg, const u_char* eomorig,
 	      const u_char* comp_dn, u_char* exp_dn, int length);
 int res_init(void);
-int res_mkquery(int op, const char* dname, int class, int type,
+int res_mkquery(int op, const char* dname, int cls, int type,
 		const char* data, int datalen, const char* newrr_in,
 		char* buf, int buflen);
 int res_send(const char* buf, int buflen, char* answer, int anslen);
-int res_query(const char* name, int class, int type,
+int res_query(const char* name, int cls, int type,
 	      u_char* answer, int anslen);
-int res_search(const char* name, int class, int type,
+int res_search(const char* name, int cls, int type,
 	       u_char* answer, int anslen);
-int res_querydomain(const char* name, const char* domain, int class,
+int res_querydomain(const char* name, const char* domain, int cls,
 		    int type, u_char* answer, int anslen);
 
 __END_EXTERN_C__

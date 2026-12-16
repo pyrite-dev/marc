@@ -37,7 +37,7 @@ void  dologout(int);
 void  fatal(char*);
 int   ftpd_pclose(FILE*);
 FILE* ftpd_popen(char*, char*);
-char* getline(char*, int, FILE*);
+char* ftpd_getline(char*, int, FILE*);
 void  logwtmp(char*, char*, char*);
 void  lreply(int, const char*, ...);
 void  makedir(char*);

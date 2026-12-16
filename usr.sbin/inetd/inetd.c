@@ -1075,7 +1075,7 @@ void print_service(char* action, struct servtab* sep) {
  */
 
 static int /* # of characters upto \r,\n or \0 */
-getline(int fd, char* buf, int len) {
+tcp_getline(int fd, char* buf, int len) {
 	int count = 0, n;
 
 	do {
@@ -1105,7 +1105,7 @@ tcpmux(int s, struct servtab* _sep) {
 	int		len;
 
 	/* Get requested service name */
-	if((len = getline(s, service, MAX_SERV_LEN)) < 0) {
+	if((len = tcp_getline(s, service, MAX_SERV_LEN)) < 0) {
 		strwrite(s, "-Error reading service name\r\n");
 		return (NULL);
 	}

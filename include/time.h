@@ -7,6 +7,14 @@
 
 #include <stddef.h>
 
+#ifndef __CLOCK_T_DEFINED
+#define __CLOCK_T_DEFINED
+typedef long clock_t;
+#endif
+
+#define CLOCKS_PER_SEC 1000000
+#define TIME_UTC 1
+
 struct tm {
 	int   tm_sec;	 /* seconds after the minute [0, 60] */
 	int   tm_min;	 /* minutes after the hour [0, 59] */
@@ -25,12 +33,21 @@ __BEGIN_EXTERN_C__
 
 time_t	   time(time_t* t);
 time_t	   mktime(struct tm* tm);
+time_t	   timegm(struct tm* tm);
+clock_t	   clock(void);
+double	   difftime(time_t time1, time_t time0);
 struct tm* localtime(const time_t* clock);
 struct tm* gmtime(const time_t* clock);
+struct tm* gmtime_r(const time_t* clock, struct tm* result);
+struct tm* localtime_r(const time_t* clock, struct tm* result);
+char*	   asctime_r(const struct tm* tm, char* buf);
+char*	   ctime_r(const time_t* clock, char* buf);
 char*	   asctime(const struct tm* tm);
 char*	   ctime(const time_t* clock);
 size_t	   strftime(char* s, size_t max, const char* format, const struct tm* tm);
 int	   nanosleep(const struct timespec* req, struct timespec* rem);
+int	   timespec_get(struct timespec* ts, int base);
+char*	   strptime(const char* s, const char* format, struct tm* tm);
 
 __END_EXTERN_C__
 

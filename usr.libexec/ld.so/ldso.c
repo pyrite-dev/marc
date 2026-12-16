@@ -910,9 +910,6 @@ void* ldso_main(int argc, char** argv, char** envp, unsigned int* auxv) {
 	void*		   main_base = 0;
 	void*		   entry;
 
-	(void)argc;
-	(void)argv;
-
 	if(auxv == 0) return ldso_fail("no auxv");
 
 	phdr	  = (void*)ldso_auxv(auxv, ELF_AT_PHDR);
@@ -964,6 +961,14 @@ void* ldso_main(int argc, char** argv, char** envp, unsigned int* auxv) {
 
 	if(ldso_load_needed(main_map) != 0) return ldso_fail("cannot load dependencies");
 	if(ldso_reloc_map(main_map) != 0) return ldso_fail("relocation failed");
+
+	{
+		unsigned int addr;
+		if(ldso_find_global("environ", &addr) == 0)
+			*(char***)addr = envp;
+		if(ldso_find_global("__progname", &addr) == 0)
+			*(char**)addr = (argv != 0 && argv[0] != 0) ? argv[0] : "";
+	}
 
 	ldso_init_tree(main_map);
 	ldso_register_fini(main_map);

@@ -57,9 +57,12 @@ int   ttyname_r(int fd, char* buf, size_t size);
 char* getlogin(void);
 int   getlogin_r(char* buf, size_t size);
 int   unlink(const char* path);
+int   unlinkat(int dirfd, const char* path, int flags);
 int   link(const char* oldpath, const char* newpath);
+int   linkat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath, int flags);
 int   rmdir(const char* path);
 int   rename(const char* oldpath, const char* newpath);
+int   renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath);
 int   ftruncate(int fd, off_t length);
 int   chdir(const char* path);
 int   chroot(const char* path);
@@ -69,6 +72,7 @@ int   fchdir(int fd);
 char* getcwd(char* buf, size_t size);
 char* getwd(char* buf);
 int   access(const char* path, int mode);
+int   faccessat(int dirfd, const char* path, int mode, int flags);
 int   pipe(int fds[2]);
 
 ssize_t read(int fd, void* buf, size_t count);
@@ -90,7 +94,9 @@ int getopt(int nargc, char* const* nargv, const char* ostr);
 extern char** environ;
 
 ssize_t readlink(const char* path, char* buf, size_t bufsiz);
+ssize_t readlinkat(int dirfd, const char* path, char* buf, size_t bufsiz);
 int	symlink(const char* target, const char* link);
+int	symlinkat(const char* target, int newdirfd, const char* linkpath);
 
 int chflags(const char* path, u_long flags);
 int fchflags(int fd, u_long flags);

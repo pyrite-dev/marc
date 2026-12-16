@@ -7,6 +7,7 @@
 
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
+#define RAND_MAX 0x7fffffff
 
 extern int __mb_cur_max;
 #define MB_CUR_MAX __mb_cur_max
@@ -20,9 +21,23 @@ __BEGIN_EXTERN_C__
 int  atoi(const char* nptr);
 long atol(const char* nptr);
 int  abs(int j);
+long labs(long j);
+long long llabs(long long j);
+
+typedef struct { int quot; int rem; } div_t;
+typedef struct { long quot; long rem; } ldiv_t;
+typedef struct { long long quot; long long rem; } lldiv_t;
+
+div_t  div(int numer, int denom);
+ldiv_t ldiv(long numer, long denom);
+lldiv_t lldiv(long long numer, long long denom);
+
+long long atoll(const char* nptr);
 
 double atof(const char* nptr);
 double strtod(const char* nptr, char** endptr);
+float  strtof(const char* nptr, char** endptr);
+long double strtold(const char* nptr, char** endptr);
 
 long		   strtol(const char* nptr, char** endptr, int base);
 long long	   strtoll(const char* nptr, char** endptr, int base);
@@ -58,10 +73,12 @@ void srandom(unsigned int seed);
 
 void* bsearch(const void* key, const void* base0, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
-char* mktemp(char* template);
+char* mktemp(char* tmpl);
 int   mkstemp(char* path);
+char* mkdtemp(char* tmpl);
 
 int system(const char* command);
+void _Exit(int status);
 
 int   posix_openpt(int flags);
 char* ptsname(int fd);
