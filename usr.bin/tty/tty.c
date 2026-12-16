@@ -28,8 +28,8 @@
  */
 
 #include <stdio.h>
-#include <unistd.H>
-#include <stdlib.H>
+#include <unistd.h>
+#include <stdlib.h>
 
 int main(int argc, char** argv) {
 	int   ch, sflag;
