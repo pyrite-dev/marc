@@ -452,7 +452,7 @@ char* myline = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 int getpty(int* ptynum) {
 	int p;
 #if 1
-	int   t;
+	int t;
 
 	p = open("/dev/ptmx", 2);
 	if(p > 0) {

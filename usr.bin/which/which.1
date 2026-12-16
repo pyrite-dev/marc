@@ -1,0 +1,50 @@
+.Dd December 16, 2026
+.Dt WHICH 1
+.Os
+.Sh NAME
+.Nm which
+.Nd locate a command
+.Sh SYNOPSIS
+.Nm
+.Op Fl as
+.Ar name Op Ar ...
+.Sh DESCRIPTION
+The
+.Nm
+utility searches the directories listed in the
+.Ev PATH
+environment variable for executable files matching each
+.Ar name
+operand, and prints the pathname of each match found.
+If
+.Ev PATH
+is not set, the default search path is used.
+An empty element in
+.Ev PATH
+means the current directory.
+.Pp
+A
+.Ar name
+containing a slash is checked as given, without searching
+.Ev PATH .
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl a
+Print every match in
+.Ev PATH ,
+not just the first.
+.It Fl s
+Silent operation: print nothing, only return the exit status.
+.El
+.Sh EXIT STATUS
+The
+.Nm
+utility exits 0 if every
+.Ar name
+was found, and 1 if any
+.Ar name
+was not found or an error occurred.
+.Sh SEE ALSO
+.Xr csh 1 ,
+.Xr sh 1
