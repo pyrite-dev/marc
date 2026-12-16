@@ -119,6 +119,21 @@ struct ifconf {
 #define SIOCGIFHWADDR  _IOWR('i', 21, struct ifreq)
 #define SIOCGIFBRDADDR _IOWR('i', 22, struct ifreq)
 
+struct ifdatareq {
+	char	      ifdr_name[IFNAMSIZ];
+	int	      ifdr_flags; /* IFF_* */
+	int	      ifdr_mtu;
+	unsigned long ifdr_ipackets;
+	unsigned long ifdr_opackets;
+	unsigned long ifdr_ierrors;
+	unsigned long ifdr_oerrors;
+	unsigned long ifdr_collisions;
+	unsigned long ifdr_ibytes;
+	unsigned long ifdr_obytes;
+};
+
+#define SIOCGIFDATA _IOWR('i', 26, struct ifdatareq)
+
 __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
