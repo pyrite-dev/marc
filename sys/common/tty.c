@@ -121,6 +121,12 @@ void tty_init(struct tty* tty, const struct tty_ops* ops) {
 
 	tty->ops = ops;
 
+	tty_defaults(tty);
+}
+
+void tty_defaults(struct tty* tty) {
+	memset(&tty->termios, 0, sizeof(tty->termios));
+
 	tty->termios.c_iflag = ICRNL;
 	tty->termios.c_oflag = OPOST | ONLCR;
 	tty->termios.c_cflag = CREAD | CS8;

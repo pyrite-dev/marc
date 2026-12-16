@@ -41,7 +41,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-int openpty(int* amaster, int* aslave, char* name, struct termios* termp, struct winsize* winp) {
+static int openpty_legacy(int* amaster, int* aslave, char* name, struct termios* termp, struct winsize* winp) {
 	static char   line[] = "/dev/ptyXX";
 	const char *  cp1, *cp2;
 	int	      master, slave, ttygid;
@@ -84,6 +84,40 @@ int openpty(int* amaster, int* aslave, char* name, struct termios* termp, struct
 	}
 	errno = ENOENT; /* out of ptys */
 	return (-1);
+}
+
+int openpty(int* amaster, int* aslave, char* name, struct termios* termp, struct winsize* winp) {
+	int   master, slave;
+	int   saved_errno;
+	char* slave_name;
+
+	master = posix_openpt(O_RDWR | O_NOCTTY);
+	if(master == -1 && errno != ENOENT && errno != ENXIO)
+		return (-1);
+	if(master != -1) {
+		if(grantpt(master) == 0 && unlockpt(master) == 0 && (slave_name = ptsname(master)) != NULL &&
+		   (slave = open(slave_name, O_RDWR | O_NOCTTY, 0)) != -1) {
+			*amaster = master;
+			*aslave	 = slave;
+			if(name)
+				strcpy(name, slave_name);
+			if(termp)
+				(void)tcsetattr(slave, TCSAFLUSH, termp);
+			if(winp)
+				(void)ioctl(slave, TIOCSWINSZ, (char*)winp);
+			return (0);
+		}
+		saved_errno = errno;
+		(void)close(master);
+		if(saved_errno != ENOENT && saved_errno != ENXIO) {
+			errno = saved_errno;
+			return (-1);
+		}
+	}
+
+	/* newer pty method failed; use legacy method */
+
+	return (openpty_legacy(amaster, aslave, name, termp, winp));
 }
 
 int forkpty(int* amaster, char* name, struct termios* termp, struct winsize* winp) {

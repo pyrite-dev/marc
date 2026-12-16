@@ -12,6 +12,7 @@
 #define O_EXCL	    0x80
 #define O_DIRECTORY 0x100 /* hint */
 #define O_NOFOLLOW  0x200
+#define O_NOCTTY    0x400
 
 #define F_DUPFD 0
 #define F_GETFD 1
