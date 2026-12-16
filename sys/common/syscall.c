@@ -285,8 +285,14 @@ int sys_uname(struct utsname* buf) {
 #undef PRINT
 
 int sys_sethostname(const char* name, size_t len) {
-	char tmp[MAXHOSTNAMELEN];
-	int  error;
+	char	tmp[MAXHOSTNAMELEN];
+	proc_t* proc;
+	int	error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid != 0) return -EPERM;
 
 	if((len + 1) > sizeof(tmp)) return -ERANGE;
 

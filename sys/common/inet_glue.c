@@ -1268,6 +1268,12 @@ int inet_ioctl(unsigned long cmd, void* data) {
 	intr_flags_t	  flags;
 	int		  error = 0;
 
+	if(cmd == SIOCSIFADDR || cmd == SIOCSIFNETMASK || cmd == SIOCSIFFLAGS || cmd == SIOCSIFGW || cmd == SIOCADDRT || cmd == SIOCDELRT || cmd == SIOCSARP || cmd == SIOCDARP) {
+		proc_t* proc = proc_current();
+
+		if(proc == NULL || proc->euid != 0) return EPERM;
+	}
+
 	if(cmd == SIOCGARP || cmd == SIOCSARP || cmd == SIOCDARP) {
 		return inet_arp_ioctl(cmd, (struct arpreq*)data);
 	}

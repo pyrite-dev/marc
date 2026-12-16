@@ -2233,8 +2233,14 @@ int sys_mount(const char* path, const char* type, const char* source) {
 	char	      typebuf[32];
 	char	      srcbuf[128];
 	struct vnode* vnode;
+	proc_t*	      proc;
 	dev_t	      dev = 0;
 	int	      error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid != 0) return -EPERM;
 
 	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
 	if(error != 0) return -error;
@@ -2265,8 +2271,14 @@ int sys_mount(const char* path, const char* type, const char* source) {
 }
 
 int sys_umount(const char* path) {
-	char pathbuf[128];
-	int  error;
+	char	pathbuf[128];
+	proc_t* proc;
+	int	error;
+
+	proc = proc_current();
+	if(proc == NULL) return -ESRCH;
+
+	if(proc->euid != 0) return -EPERM;
 
 	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
 	if(error != 0) return -error;
