@@ -16,6 +16,7 @@
 #include <net/if_arp.h>
 #include <sys/uaccess.h>
 #include <netinet/in.h>
+#include <netinet/in_pcb.h>
 #include <netinet/tcp.h>
 #include <netinet/ip.h>
 #include "../netinet/in_pcb.h"
@@ -1228,6 +1229,38 @@ static int inet_route_ioctl(unsigned long cmd, struct rtireq* req) {
 	return error;
 }
 
+static int inet_pcb_ioctl(struct inpcbreq* req) {
+	struct inpcbhead* head;
+	struct inpcb*	  inp;
+	intr_flags_t	  flags;
+	int		  i;
+
+	if(req->inpr_proto != IPPROTO_TCP && req->inpr_proto != IPPROTO_UDP &&
+	   req->inpr_proto != IPPROTO_ICMP)
+		return EPROTONOSUPPORT;
+	if(req->inpr_index < 0) return EINVAL;
+	head  = in_pcbhead_of(req->inpr_proto);
+	flags = spinlock_lock_irqsave(&net_lock);
+	inp   = head->head;
+	for(i = 0; inp != NULL && i < req->inpr_index; i++) inp = inp->inp_next;
+	if(inp == NULL) {
+		spinlock_unlock_irqrestore(&net_lock, flags);
+		return ESRCH;
+	}
+	req->inpr_laddr = inp->inp_laddr;
+	req->inpr_faddr = inp->inp_faddr;
+	req->inpr_lport = inp->inp_lport;
+	req->inpr_fport = inp->inp_fport;
+	req->inpr_state = inp->inp_tcb != NULL ? inp->inp_tcb->t_state : -1;
+	req->inpr_flags = 0;
+	if((inp->inp_flags & INP_LISTENING) != 0) req->inpr_flags |= INPR_LISTENING;
+	if((inp->inp_flags & INP_CONNECTED) != 0) req->inpr_flags |= INPR_CONNECTED;
+	req->inpr_rcvcc = (int)inp->inp_rcv.sb_cc;
+	req->inpr_sndcc = (int)inp->inp_snd.sb_cc;
+	spinlock_unlock_irqrestore(&net_lock, flags);
+	return 0;
+}
+
 int inet_ioctl(unsigned long cmd, void* data) {
 	struct ifreq*	  ifr = (struct ifreq*)data;
 	struct ifnet*	  ifp;
@@ -1240,6 +1273,32 @@ int inet_ioctl(unsigned long cmd, void* data) {
 	}
 	if(cmd == SIOCADDRT || cmd == SIOCDELRT || cmd == SIOCGRT) {
 		return inet_route_ioctl(cmd, (struct rtireq*)data);
+	}
+	if(cmd == SIOCGPCB) {
+		return inet_pcb_ioctl((struct inpcbreq*)data);
+	}
+	if(cmd == SIOCGIFDATA) {
+		struct ifdatareq* req = (struct ifdatareq*)data;
+		struct ifnet*	  ifp;
+
+		req->ifdr_name[IFNAMSIZ - 1] = '\0';
+		flags			     = spinlock_lock_irqsave(&net_lock);
+		ifp			     = ifunit(req->ifdr_name);
+		if(ifp == NULL) {
+			spinlock_unlock_irqrestore(&net_lock, flags);
+			return ENXIO;
+		}
+		req->ifdr_flags	     = ifp->if_flags;
+		req->ifdr_mtu	     = ifp->if_mtu;
+		req->ifdr_ipackets   = ifp->if_ipackets;
+		req->ifdr_opackets   = ifp->if_opackets;
+		req->ifdr_ierrors    = ifp->if_ierrors;
+		req->ifdr_oerrors    = ifp->if_oerrors;
+		req->ifdr_collisions = ifp->if_collisions;
+		req->ifdr_ibytes     = ifp->if_ibytes;
+		req->ifdr_obytes     = ifp->if_obytes;
+		spinlock_unlock_irqrestore(&net_lock, flags);
+		return 0;
 	}
 	ifr->ifr_name[IFNAMSIZ - 1] = '\0';
 	flags			    = spinlock_lock_irqsave(&net_lock);
