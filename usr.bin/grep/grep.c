@@ -79,6 +79,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <errno.h>
 #include <ctype.h>
 #include "pathnames.h"
 
@@ -364,7 +365,6 @@ char* pfile(/* absorb expression from file */
 }
 
 int egsecute(char* file) {
-	extern int errno;
 
 	if(file == NULL)
 		fd = 0;

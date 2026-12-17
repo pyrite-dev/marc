@@ -33,7 +33,6 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-extern char** environ;
 
 int main(int argc, char** argv) {
 	char **ep, *p;

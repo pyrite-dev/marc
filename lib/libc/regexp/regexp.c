@@ -770,7 +770,6 @@ STATIC char* regprop(int);
  */
 int regexec(const regexp* prog, const char* string) {
 	char*	     s;
-	extern char* strchr();
 
 	/* Be paranoid... */
 	if(prog == NULL || string == NULL) {
@@ -864,7 +863,6 @@ static int
 regmatch(char* prog) {
 	char*	     scan; /* Current node. */
 	char*	     next; /* Next node. */
-	extern char* strchr();
 
 	scan = prog;
 #ifdef DEBUG
@@ -1133,7 +1131,6 @@ void regdump(regexp* r) {
 	char*	     s;
 	char	     op = EXACTLY; /* Arbitrary non-END op. */
 	char*	     next;
-	extern char* strchr();
 
 	s = r->program + 1;
 	while(op != END) { /* While that wasn't END last time... */

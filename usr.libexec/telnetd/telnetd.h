@@ -30,6 +30,7 @@
  */
 
 #include "defs.h"
+#include <unistd.h>
 #include "ext.h"
 
 #ifdef DIAGNOSTICS
@@ -40,5 +41,3 @@
 #endif
 
 /* other external variables */
-extern char** environ;
-extern int    errno;

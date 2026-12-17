@@ -40,6 +40,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <time.h>
+#include <errno.h>
 
 int output(struct utmp* up);
 
@@ -94,8 +95,6 @@ int main(int argc, char** argv) {
 }
 
 int output(struct utmp* up) {
-	char* ctime();
-
 	(void)printf("%-*.*s %-*.*s", UT_NAMESIZE, UT_NAMESIZE, up->ut_name,
 		     UT_LINESIZE, UT_LINESIZE, up->ut_line);
 	(void)printf("%.12s", ctime(&up->ut_time) + 4);
@@ -105,9 +104,7 @@ int output(struct utmp* up) {
 }
 
 FILE* file(char* name) {
-	extern int errno;
 	FILE*	   ufp;
-	char*	   strerror();
 
 	if(!(ufp = fopen(name, "r"))) {
 		(void)fprintf(stderr, "who: %s: %s.\n", name, strerror(errno));

@@ -503,8 +503,7 @@ savemail(char name[], FILE *fi)
 	FILE *fo;
 	char buf[BUFSIZ];
 	int i;
-	time_t now, time();
-	char *ctime();
+	time_t now;
 
 	if ((fo = Fopen(name, "a")) == NULL) {
 		perror(name);

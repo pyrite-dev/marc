@@ -47,7 +47,6 @@
  * execute only the full path name.  If there is no search path then we
  * execute only full path names.
  */
-extern char** environ;
 
 /*
  * As we search for the command we note the first non-trivial error

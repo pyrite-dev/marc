@@ -47,6 +47,8 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
+#include <time.h>
+#include <errno.h>
 #include "pathnames.h"
 
 #define	APPEND				/* New mail goes to end of mailbox */

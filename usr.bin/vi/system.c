@@ -21,8 +21,8 @@
 
 #include "config.h"
 #include "vi.h"
+#include <unistd.h>
 #ifndef XDOS
-extern char** environ;
 #endif
 
 #if ANY_UNIX

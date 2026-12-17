@@ -47,8 +47,6 @@ char*	   firstsearch;
 extern int sc_height;
 
 int option(int argc, char** argv) {
-	extern char* optarg;
-	extern int   optind;
 	static int   sc_window_set = 0;
 	int	     ch;
 	char*	     p;
