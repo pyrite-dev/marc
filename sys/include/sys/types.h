@@ -31,6 +31,7 @@ typedef unsigned long long u_quad_t;
 
 #define major(dev) (((dev) >> 16) & 0xffff)
 #define minor(dev) (((dev) >> 0) & 0xffff)
+#define makedev(maj, min) ((((dev_t)(maj) & 0xffff) << 16) | ((dev_t)(min) & 0xffff))
 
 typedef unsigned char  u_int8_t;
 typedef unsigned short u_int16_t;

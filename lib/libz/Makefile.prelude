@@ -1,0 +1,2 @@
+CPPFLAGS += -DHAVE_UNISTD_H=1 -DHAVE_STDARG_H=1 -I$(TOP)/external/zlib
+TARGETS += $(ROOT)/usr/include/zlib.h $(ROOT)/usr/include/zconf.h

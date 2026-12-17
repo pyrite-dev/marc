@@ -17,32 +17,36 @@ if [ "$1" = "all" ]; then
 
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
-	echo ".PHONY: libc libm libterm libutil libtelnet csu"
+	echo ".PHONY: libc libm libterm libutil libtelnet libz libarchive csu"
 	echo ".PHONY: floppy hdd cdrom"
 	echo ".PHONY: $PROGS include clean"
 	echo ""
 	if [ "$PCCSTAGE" = "1" ]; then
 		echo ".PHONY: pccstage"
 		echo ""
-		echo "world: pccstage kernel libc libm libterm libcurses libutil libtelnet csu $PROGS"
-		echo "kernel libc libm libterm libcurses libutil libtelnet csu $PROGS: pccstage"
+		echo "world: pccstage kernel libc libm libterm libcurses libutil libtelnet libz libarchive csu $PROGS"
+		echo "kernel libc libm libterm libcurses libutil libtelnet libz libarchive csu $PROGS: pccstage"
 		echo ""
 		echo "pccstage:"
 		echo "	\$(MAKE) -f Makefile.pcc"
 		echo ""
 	else
-		echo "world: kernel libc libm libterm libcurses libutil libtelnet csu $PROGS"
+		echo "world: kernel libc libm libterm libcurses libutil libtelnet libz libarchive csu $PROGS"
 		echo ""
 	fi
 	echo "kernel: libc csu include"
 	echo "	\$(MAKE) -f Makefile.kernel"
 	echo ""
-	echo "libc libm libterm libcurses libutil libtelnet csu: include"
+	echo "libc libm libterm libcurses libutil libtelnet libz libarchive csu: include"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	if [ "$SHARED" = "1" ]; then
-		echo "libm libterm libutil libtelnet: libc"
+		echo "libm libterm libutil libtelnet libz: libc"
 		echo "libcurses: libterm libc"
+		echo "libarchive: libz libc"
+		echo ""
+	else
+		echo "libarchive: libz"
 		echo ""
 	fi
 	echo "floppy: world"
@@ -54,7 +58,7 @@ if [ "$1" = "all" ]; then
 	echo "cdrom: world"
 	echo "	\$(MAKE) -f Makefile.cdrom"
 	echo ""
-	echo "$PROGS: libc libm libterm libcurses libutil libtelnet csu include"
+	echo "$PROGS: libc libm libterm libcurses libutil libtelnet libz libarchive csu include"
 	echo "	for i in Makefile.\$@.*; do \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
@@ -70,6 +74,8 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.libcurses clean"
 	echo "	\$(MAKE) -f Makefile.libutil clean"
 	echo "	\$(MAKE) -f Makefile.libtelnet clean"
+	echo "	\$(MAKE) -f Makefile.libz clean"
+	echo "	\$(MAKE) -f Makefile.libarchive clean"
 	echo "	\$(MAKE) -f Makefile.csu clean"
 	echo "	\$(MAKE) -f Makefile.floppy clean"
 	echo "	\$(MAKE) -f Makefile.hdd clean"
@@ -107,20 +113,24 @@ elif [ "$1" = "kernel" ]; then
 		cat sys/mach/$MACH/Makefile.in
 	fi
 	cat sys/Makefile.in
-elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" ]; then
+elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" -o "$1" = "libz" -o "$1" = "libarchive" ]; then
 	mkdir -p compile/usr/obj/lib/$1
 	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
 	SRCS="$(
-		FILES="`ls -d lib/$1/* | grep -v Makefile | grep -v arch`"
+		if [ -f lib/$1/files ]; then
+			cat lib/$1/files
+		else
+			FILES="`ls -d lib/$1/* | grep -v Makefile | grep -v arch`"
 
-		eval find \
-			$FILES \
-			$MATCH
-
-		if [ -d lib/$1/arch/$ARCH ]; then
 			eval find \
-				lib/$1/arch/$ARCH \
+				$FILES \
 				$MATCH
+
+			if [ -d lib/$1/arch/$ARCH ]; then
+				eval find \
+					lib/$1/arch/$ARCH \
+					$MATCH
+			fi
 		fi
 	)"
 	printf '%s\n' "$SRCS" | ./tools/makedep.sh lib/$1
@@ -151,11 +161,14 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		libc)
 			SHLIB_DEPS=""
 			;;
-		libm|libterm|libutil|libtelnet)
+		libm|libterm|libutil|libtelnet|libz)
 			SHLIB_DEPS="\$(ROOT)/lib/libc.so"
 			;;
 		libcurses)
 			SHLIB_DEPS="\$(ROOT)/lib/libterm.so \$(ROOT)/lib/libc.so"
+			;;
+		libarchive)
+			SHLIB_DEPS="\$(ROOT)/lib/libz.so \$(ROOT)/lib/libc.so"
 			;;
 		esac
 

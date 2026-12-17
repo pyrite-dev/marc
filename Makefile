@@ -55,7 +55,7 @@ depend:
 	chmod 1777 $(ROOT)/tmp
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
-	for i in kernel libc libm libterm libcurses libutil libtelnet csu floppy hdd cdrom include pcc; do \
+	for i in kernel libc libm libterm libcurses libutil libtelnet libz libarchive csu floppy hdd cdrom include pcc; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
 	$(INHERIT) ./tools/mkmake.sh bin

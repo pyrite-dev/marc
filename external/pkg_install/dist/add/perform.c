@@ -654,7 +654,7 @@ copy_data_to_disk(struct archive *reader, struct archive *writer,
 	int r;
 	const void *buff;
 	size_t size;
-	off_t offset;
+	int64_t offset;
 
 	for (;;) {
 		r = archive_read_data_block(reader, &buff, &size, &offset);

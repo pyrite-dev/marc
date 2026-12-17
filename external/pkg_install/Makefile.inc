@@ -25,7 +25,6 @@ PKG_DISTLIB_SRCS = \
 	external/pkg_install/dist/lib/xwrapper.c
 
 PKG_COMPAT_SRCS = \
-	external/pkg_install/compat/archive.c \
 	external/pkg_install/compat/compat.c \
 	external/pkg_install/compat/db.c \
 	external/pkg_install/compat/fetch.c \
@@ -36,20 +35,7 @@ PKG_COMPAT_SRCS = \
 	external/pkg_install/compat/sha2.c \
 	external/pkg_install/compat/signature_stub.c
 
-PKG_ZLIB_SRCS = \
-	external/pkg_install/compat/zlib/adler32.c \
-	external/pkg_install/compat/zlib/crc32.c \
-	external/pkg_install/compat/zlib/deflate.c \
-	external/pkg_install/compat/zlib/inffast.c \
-	external/pkg_install/compat/zlib/inflate.c \
-	external/pkg_install/compat/zlib/inftrees.c \
-	external/pkg_install/compat/zlib/trees.c \
-	external/pkg_install/compat/zlib/zutil.c
-
-PKG_LIB_OBJS = $(foreach s,$(PKG_DISTLIB_SRCS) $(PKG_COMPAT_SRCS) $(PKG_ZLIB_SRCS),$(PKG_LIBDIR)/$(basename $(notdir $(s))).o)
-
-$(PKG_LIBDIR):
-	mkdir -p $(PKG_LIBDIR)
+PKG_LIB_OBJS = $(foreach s,$(PKG_DISTLIB_SRCS) $(PKG_COMPAT_SRCS),$(PKG_LIBDIR)/$(basename $(notdir $(s))).o)
 
 $(PKG_LIBDIR)/%.o: $(TOP)/external/pkg_install/dist/lib/%.c
 	@mkdir -p $(PKG_LIBDIR)
@@ -59,17 +45,18 @@ $(PKG_LIBDIR)/%.o: $(TOP)/external/pkg_install/compat/%.c
 	@mkdir -p $(PKG_LIBDIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
-$(PKG_LIBDIR)/%.o: $(TOP)/external/pkg_install/compat/zlib/%.c
-	@mkdir -p $(PKG_LIBDIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
-
 $(PKGLIB): $(PKG_LIB_OBJS)
 	rm -f $@
 	$(AR) $(ARFLAGS) $@ $(PKG_LIB_OBJS)
 
-LIBS += $(PKGLIB)
+ifeq ($(SHARED),1)
+PKG_LIBS = $(ROOT)/lib/libarchive.so $(ROOT)/lib/libz.so
+else
+PKG_LIBS = $(ROOT)/lib/libarchive.a $(ROOT)/lib/libz.a
+endif
+LIBS += $(PKGLIB) $(PKG_LIBS)
 
-$(ROOT)/usr/sbin/$(PKG_PROG): $(PKGLIB)
+$(ROOT)/usr/sbin/$(PKG_PROG): $(PKGLIB) $(PKG_LIBS)
 
 .PHONY: clean-pkg-install-lib
 clean-pkg-install-lib:

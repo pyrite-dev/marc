@@ -7,3 +7,9 @@
 [submodule "external/jove"]
 	path = external/jove
 	url = https://github.com/jonmacs/jove
+[submodule "external/zlib"]
+	path = external/zlib
+	url = https://github.com/madler/zlib
+[submodule "external/libarchive"]
+	path = external/libarchive
+	url = https://github.com/libarchive/libarchive
