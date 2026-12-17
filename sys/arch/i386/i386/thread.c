@@ -10,6 +10,77 @@
 
 extern void _thread_kernel_exit(void);
 
+
+#define FPU_STATE_SIZE 512
+
+static void fpu_fxsave(void* state) {
+	__asm__ __volatile__("fxsave (%0)" ::"r"(state) : "memory");
+}
+
+static void fpu_fxrstor(const void* state) {
+	__asm__ __volatile__("fxrstor (%0)" ::"r"(state) : "memory");
+}
+
+static void fpu_set_default(void* state) {
+	unsigned char* p = state;
+
+	memset(p, 0, FPU_STATE_SIZE);
+	*(unsigned short*)(p + 0) = 0x037f; /* x87 control word */
+	*(unsigned int*)(p + 24)  = 0x1f80; /* MXCSR */
+	*(unsigned int*)(p + 28)  = 0xffff; /* MXCSR mask */
+}
+
+int _thread_fpu_alloc(thread_t* thread) {
+	unsigned char* raw;
+	unsigned int   aligned;
+
+	if(thread == NULL) return -1;
+	if(thread->fpu_state != NULL) return 0;
+
+	raw = malloc(FPU_STATE_SIZE + 16);
+	if(raw == NULL) return -1;
+
+	aligned = ((unsigned int)raw + 15U) & ~15U;
+	thread->fpu_state_raw = raw;
+	thread->fpu_state     = (void*)aligned;
+	fpu_set_default(thread->fpu_state);
+	return 0;
+}
+
+int _thread_fpu_inherit(thread_t* dst, thread_t* src) {
+	if(_thread_fpu_alloc(dst) != 0) return -1;
+
+	if(src == thread_current()) {
+		fpu_fxsave(dst->fpu_state);
+	} else if(src != NULL && src->fpu_state != NULL) {
+		memcpy(dst->fpu_state, src->fpu_state, FPU_STATE_SIZE);
+	} else {
+		fpu_set_default(dst->fpu_state);
+	}
+	return 0;
+}
+
+void _thread_fpu_reset(thread_t* thread) {
+	if(thread == NULL) return;
+	if(_thread_fpu_alloc(thread) != 0) return;
+	fpu_set_default(thread->fpu_state);
+}
+
+void _thread_fpu_free(thread_t* thread) {
+	if(thread == NULL) return;
+	if(thread->fpu_state_raw != NULL) free(thread->fpu_state_raw);
+	thread->fpu_state_raw = NULL;
+	thread->fpu_state     = NULL;
+}
+
+void _thread_fpu_save(thread_t* thread) {
+	if(thread != NULL && thread->fpu_state != NULL) fpu_fxsave(thread->fpu_state);
+}
+
+void _thread_fpu_restore(thread_t* thread) {
+	if(thread != NULL && thread->fpu_state != NULL) fpu_fxrstor(thread->fpu_state);
+}
+
 int _thread_init(thread_t* thread) {
 	unsigned int base;
 	unsigned int top;
@@ -52,6 +123,8 @@ int _thread_init(thread_t* thread) {
 
 	thread->kstack_base = (void*)kstack;
 	thread->kstack_size = KERNEL_STACK_SIZE;
+
+	if(_thread_fpu_alloc(thread) != 0) return -1;
 
 	return 0;
 }
