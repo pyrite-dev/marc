@@ -6,6 +6,8 @@ _exec_jump:
 	movl $0x23, %eax	# I386_SEG_UDATA
 	movl %eax, %ds
 	movl %eax, %es
+	movl $0x33, %eax	# TLS/gs user data selector
+	movl %eax, %gs
 
 	movl 4(%esp), %ecx	# frame
 	movl 8(%esp), %eax	# entry

@@ -12,6 +12,7 @@
 #include <sys/utsname.h>
 #include <sys/uaccess.h>
 #include <sys/vm86.h>
+#include <sys/sched.h>
 #include <machine/syscall.h>
 
 #include <stdio.h>
@@ -94,6 +95,16 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_symlink((const char*)args->arg1, (const char*)args->arg2);
 	case SYS_link:
 		return sys_link((const char*)args->arg1, (const char*)args->arg2);
+	case SYS_clone:
+		return sys_clone(iregs, (unsigned long)args->arg1, (void*)args->arg2,
+				 (int*)args->arg3, (int*)args->arg4, (unsigned long)args->arg5);
+	case SYS_futex:
+		return sys_futex((volatile int*)args->arg1, (int)args->arg2, (int)args->arg3,
+				 (const struct timespec*)args->arg4, (int*)args->arg5, (int)args->arg6);
+	case SYS_exit_group:
+		return sys_exit_group((int)args->arg1);
+	case SYS_set_thread_area:
+		return sys_set_thread_area((unsigned int)args->arg1);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:

@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 /*
  * Mail -- a mail program
  *
@@ -47,41 +46,39 @@
  * the occasional user with enormous string size requests.
  */
 
-char *
-salloc(int size)
-{
-	char *t;
-	int s;
-	struct strings *sp;
-	int index;
+char* salloc(int size) {
+	char*		t;
+	int		s;
+	struct strings* sp;
+	int		index;
 
 	s = size;
 	s += 3;
 	s &= ~03;
 	index = 0;
-	for (sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++) {
-		if (sp->s_topFree == NOSTR && (STRINGSIZE << index) >= s)
+	for(sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++) {
+		if(sp->s_topFree == NOSTR && (STRINGSIZE << index) >= s)
 			break;
-		if (sp->s_nleft >= s)
+		if(sp->s_nleft >= s)
 			break;
 		index++;
 	}
-	if (sp >= &stringdope[NSPACE])
+	if(sp >= &stringdope[NSPACE])
 		panic("String too large");
-	if (sp->s_topFree == NOSTR) {
-		index = sp - &stringdope[0];
+	if(sp->s_topFree == NOSTR) {
+		index	      = sp - &stringdope[0];
 		sp->s_topFree = malloc(STRINGSIZE << index);
-		if (sp->s_topFree == NOSTR) {
+		if(sp->s_topFree == NOSTR) {
 			fprintf(stderr, "No room for space %d\n", index);
 			panic("Internal error");
 		}
 		sp->s_nextFree = sp->s_topFree;
-		sp->s_nleft = STRINGSIZE << index;
+		sp->s_nleft    = STRINGSIZE << index;
 	}
 	sp->s_nleft -= s;
 	t = sp->s_nextFree;
 	sp->s_nextFree += s;
-	return(t);
+	return (t);
 }
 
 /*
@@ -89,20 +86,18 @@ salloc(int size)
  * Called to free all strings allocated
  * since last reset.
  */
-void
-sreset(void)
-{
-	struct strings *sp;
-	int index;
+void sreset(void) {
+	struct strings* sp;
+	int		index;
 
-	if (noreset)
+	if(noreset)
 		return;
 	index = 0;
-	for (sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++) {
-		if (sp->s_topFree == NOSTR)
+	for(sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++) {
+		if(sp->s_topFree == NOSTR)
 			continue;
 		sp->s_nextFree = sp->s_topFree;
-		sp->s_nleft = STRINGSIZE << index;
+		sp->s_nleft    = STRINGSIZE << index;
 		index++;
 	}
 }
@@ -111,11 +106,9 @@ sreset(void)
  * Make the string area permanent.
  * Meant to be called in main, after initialization.
  */
-void
-spreserve(void)
-{
-	struct strings *sp;
+void spreserve(void) {
+	struct strings* sp;
 
-	for (sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++)
+	for(sp = &stringdope[0]; sp < &stringdope[NSPACE]; sp++)
 		sp->s_topFree = NOSTR;
 }

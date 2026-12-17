@@ -43,8 +43,8 @@ static void   usage(void);
 static char** process(char*, char*, char**);
 
 int main(int argc, char** argv) {
-	int	     ch, exitval, n;
-	char *	     cptr, *p, *term, buf[1024], tbuf[1024];
+	int   ch, exitval, n;
+	char *cptr, *p, *term, buf[1024], tbuf[1024];
 
 	term = NULL;
 	while((ch = getopt(argc, argv, "T:")) != EOF)

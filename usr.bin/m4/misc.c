@@ -178,7 +178,7 @@ char* xstrdup(const char* s) {
 }
 
 char* basename(char* s) {
-	char*	     p;
+	char* p;
 
 	if((p = strrchr(s, '/')) == NULL)
 		return s;

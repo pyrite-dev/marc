@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 /*
  * Mail -- a mail program
  *
@@ -49,29 +48,27 @@
  * away on dead.letter.
  */
 
-static	sig_t	saveint;		/* Previous SIGINT value */
-static	sig_t	savehup;		/* Previous SIGHUP value */
-static	sig_t	savetstp;		/* Previous SIGTSTP value */
-static	sig_t	savettou;		/* Previous SIGTTOU value */
-static	sig_t	savettin;		/* Previous SIGTTIN value */
-static	FILE	*collf;			/* File for saving away */
-static	int	hadintr;		/* Have seen one SIGINT so far */
+static sig_t saveint;  /* Previous SIGINT value */
+static sig_t savehup;  /* Previous SIGHUP value */
+static sig_t savetstp; /* Previous SIGTSTP value */
+static sig_t savettou; /* Previous SIGTTOU value */
+static sig_t savettin; /* Previous SIGTTIN value */
+static FILE* collf;    /* File for saving away */
+static int   hadintr;  /* Have seen one SIGINT so far */
 
-static	jmp_buf	colljmp;		/* To get back to work */
-static	int	colljmp_p;		/* whether to long jump */
-static	jmp_buf	collabort;		/* To end collection with error */
+static jmp_buf colljmp;	  /* To get back to work */
+static int     colljmp_p; /* whether to long jump */
+static jmp_buf collabort; /* To end collection with error */
 
-FILE *
-collect(struct header *hp, int printheaders)
-{
-	FILE *fbuf;
-	int lc, cc, escape, eofcount;
-	int c, t;
-	char linebuf[LINESIZE], *cp;
+FILE* collect(struct header* hp, int printheaders) {
+	FILE*	    fbuf;
+	int	    lc, cc, escape, eofcount;
+	int	    c, t;
+	char	    linebuf[LINESIZE], *cp;
 	extern char tempMail[];
-	char getsub;
-	int omask;
-	void collint(), collhup(), collstop();
+	char	    getsub;
+	int	    omask;
+	void	    collint(), collhup(), collstop();
 
 	collf = NULL;
 	/*
@@ -79,21 +76,21 @@ collect(struct header *hp, int printheaders)
 	 * until we're in the main loop.
 	 */
 	omask = sigblock(sigmask(SIGINT) | sigmask(SIGHUP));
-	if ((saveint = signal(SIGINT, SIG_IGN)) != SIG_IGN)
+	if((saveint = signal(SIGINT, SIG_IGN)) != SIG_IGN)
 		signal(SIGINT, collint);
-	if ((savehup = signal(SIGHUP, SIG_IGN)) != SIG_IGN)
+	if((savehup = signal(SIGHUP, SIG_IGN)) != SIG_IGN)
 		signal(SIGHUP, collhup);
 	savetstp = signal(SIGTSTP, collstop);
 	savettou = signal(SIGTTOU, collstop);
 	savettin = signal(SIGTTIN, collstop);
-	if (setjmp(collabort) || setjmp(colljmp)) {
+	if(setjmp(collabort) || setjmp(colljmp)) {
 		rm(tempMail);
 		goto err;
 	}
 	sigsetmask(omask & ~(sigmask(SIGINT) | sigmask(SIGHUP)));
 
 	noreset++;
-	if ((collf = Fopen(tempMail, "w+")) == NULL) {
+	if((collf = Fopen(tempMail, "w+")) == NULL) {
 		perror(tempMail);
 		goto err;
 	}
@@ -104,24 +101,24 @@ collect(struct header *hp, int printheaders)
 	 * refrain from printing a newline after
 	 * the headers (since some people mind).
 	 */
-	t = GTO|GSUBJECT|GCC|GNL;
+	t      = GTO | GSUBJECT | GCC | GNL;
 	getsub = 0;
-	if (hp->h_subject == NOSTR && value("interactive") != NOSTR &&
-	    (value("ask") != NOSTR || value("asksub") != NOSTR))
+	if(hp->h_subject == NOSTR && value("interactive") != NOSTR &&
+	   (value("ask") != NOSTR || value("asksub") != NOSTR))
 		t &= ~GNL, getsub++;
-	if (printheaders) {
+	if(printheaders) {
 		puthead(hp, stdout, t);
 		fflush(stdout);
 	}
-	if ((cp = value("escape")) != NOSTR)
+	if((cp = value("escape")) != NOSTR)
 		escape = *cp;
 	else
 		escape = ESCAPE;
 	eofcount = 0;
-	hadintr = 0;
+	hadintr	 = 0;
 
-	if (!setjmp(colljmp)) {
-		if (getsub)
+	if(!setjmp(colljmp)) {
+		if(getsub)
 			grabh(hp, GSUBJECT);
 	} else {
 		/*
@@ -129,48 +126,48 @@ collect(struct header *hp, int printheaders)
 		 * Duplicate messages won't be printed because
 		 * the write is aborted if we get a SIGTTOU.
 		 */
-cont:
-		if (hadintr) {
+	cont:
+		if(hadintr) {
 			fflush(stdout);
 			fprintf(stderr,
-			"\n(Interrupt -- one more to kill letter)\n");
+				"\n(Interrupt -- one more to kill letter)\n");
 		} else {
 			printf("(continue)\n");
 			fflush(stdout);
 		}
 	}
-	for (;;) {
+	for(;;) {
 		colljmp_p = 1;
-		c = readline(stdin, linebuf, LINESIZE);
+		c	  = readline(stdin, linebuf, LINESIZE);
 		colljmp_p = 0;
-		if (c < 0) {
-			if (value("interactive") != NOSTR &&
-			    value("ignoreeof") != NOSTR && ++eofcount < 25) {
+		if(c < 0) {
+			if(value("interactive") != NOSTR &&
+			   value("ignoreeof") != NOSTR && ++eofcount < 25) {
 				printf("Use \".\" to terminate letter\n");
 				continue;
 			}
 			break;
 		}
 		eofcount = 0;
-		hadintr = 0;
-		if (linebuf[0] == '.' && linebuf[1] == '\0' &&
-		    value("interactive") != NOSTR &&
-		    (value("dot") != NOSTR || value("ignoreeof") != NOSTR))
+		hadintr	 = 0;
+		if(linebuf[0] == '.' && linebuf[1] == '\0' &&
+		   value("interactive") != NOSTR &&
+		   (value("dot") != NOSTR || value("ignoreeof") != NOSTR))
 			break;
-		if (linebuf[0] != escape || value("interactive") == NOSTR) {
-			if (putline(collf, linebuf) < 0)
+		if(linebuf[0] != escape || value("interactive") == NOSTR) {
+			if(putline(collf, linebuf) < 0)
 				goto err;
 			continue;
 		}
 		c = linebuf[1];
-		switch (c) {
+		switch(c) {
 		default:
 			/*
 			 * On double escape, just send the single one.
 			 * Otherwise, it's an error.
 			 */
-			if (c == escape) {
-				if (putline(collf, &linebuf[1]) < 0)
+			if(c == escape) {
+				if(putline(collf, &linebuf[1]) < 0)
 					goto err;
 				else
 					break;
@@ -213,7 +210,7 @@ cont:
 			/*
 			 * Grab a bunch of headers.
 			 */
-			grabh(hp, GTO|GSUBJECT|GCC|GBCC);
+			grabh(hp, GTO | GSUBJECT | GCC | GBCC);
 			goto cont;
 		case 't':
 			/*
@@ -226,7 +223,7 @@ cont:
 			 * Set the Subject list.
 			 */
 			cp = &linebuf[2];
-			while (isspace(*cp))
+			while(isspace(*cp))
 				cp++;
 			hp->h_subject = savestr(cp);
 			break;
@@ -252,20 +249,20 @@ cont:
 			 * then open it and copy the contents to collf.
 			 */
 			cp = &linebuf[2];
-			while (isspace(*cp))
+			while(isspace(*cp))
 				cp++;
-			if (*cp == '\0') {
+			if(*cp == '\0') {
 				printf("Interpolate what file?\n");
 				break;
 			}
 			cp = expand(cp);
-			if (cp == NOSTR)
+			if(cp == NOSTR)
 				break;
-			if (isdir(cp)) {
+			if(isdir(cp)) {
 				printf("%s: Directory\n", cp);
 				break;
 			}
-			if ((fbuf = Fopen(cp, "r")) == NULL) {
+			if((fbuf = Fopen(cp, "r")) == NULL) {
 				perror(cp);
 				break;
 			}
@@ -273,9 +270,9 @@ cont:
 			fflush(stdout);
 			lc = 0;
 			cc = 0;
-			while (readline(fbuf, linebuf, LINESIZE) >= 0) {
+			while(readline(fbuf, linebuf, LINESIZE) >= 0) {
 				lc++;
-				if ((t = putline(collf, linebuf)) < 0) {
+				if((t = putline(collf, linebuf)) < 0) {
 					Fclose(fbuf);
 					goto err;
 				}
@@ -289,13 +286,13 @@ cont:
 			 * Write the message on a file.
 			 */
 			cp = &linebuf[2];
-			while (*cp == ' ' || *cp == '\t')
+			while(*cp == ' ' || *cp == '\t')
 				cp++;
-			if (*cp == '\0') {
+			if(*cp == '\0') {
 				fprintf(stderr, "Write what file!?\n");
 				break;
 			}
-			if ((cp = expand(cp)) == NOSTR)
+			if((cp = expand(cp)) == NOSTR)
 				break;
 			rewind(collf);
 			exwrite(cp, collf, 1);
@@ -310,16 +307,16 @@ cont:
 			 * standard list processing garbage.
 			 * If ~f is given, we don't shift over.
 			 */
-			if (forward(linebuf + 2, collf, c) < 0)
+			if(forward(linebuf + 2, collf, c) < 0)
 				goto err;
 			goto cont;
 		case '?':
-			if ((fbuf = Fopen(_PATH_TILDE, "r")) == NULL) {
+			if((fbuf = Fopen(_PATH_TILDE, "r")) == NULL) {
 				perror(_PATH_TILDE);
 				break;
 			}
-			while ((t = getc(fbuf)) != EOF)
-				(void) putchar(t);
+			while((t = getc(fbuf)) != EOF)
+				(void)putchar(t);
 			Fclose(fbuf);
 			break;
 		case 'p':
@@ -329,9 +326,9 @@ cont:
 			 */
 			rewind(collf);
 			printf("-------\nMessage contains:\n");
-			puthead(hp, stdout, GTO|GSUBJECT|GCC|GBCC|GNL);
-			while ((t = getc(collf)) != EOF)
-				(void) putchar(t);
+			puthead(hp, stdout, GTO | GSUBJECT | GCC | GBCC | GNL);
+			while((t = getc(collf)) != EOF)
+				(void)putchar(t);
 			goto cont;
 		case '|':
 			/*
@@ -355,12 +352,12 @@ cont:
 	}
 	goto out;
 err:
-	if (collf != NULL) {
+	if(collf != NULL) {
 		Fclose(collf);
 		collf = NULL;
 	}
 out:
-	if (collf != NULL)
+	if(collf != NULL)
 		rewind(collf);
 	noreset--;
 	sigblock(sigmask(SIGINT) | sigmask(SIGHUP));
@@ -376,64 +373,60 @@ out:
 /*
  * Write a file, ex-like if f set.
  */
-int
-exwrite(char name[], FILE *fp, int f)
-{
-	FILE *of;
-	int c;
-	long cc;
-	int lc;
+int exwrite(char name[], FILE* fp, int f) {
+	FILE*	    of;
+	int	    c;
+	long	    cc;
+	int	    lc;
 	struct stat junk;
 
-	if (f) {
+	if(f) {
 		printf("\"%s\" ", name);
 		fflush(stdout);
 	}
-	if (stat(name, &junk) >= 0 && (junk.st_mode & S_IFMT) == S_IFREG) {
-		if (!f)
+	if(stat(name, &junk) >= 0 && (junk.st_mode & S_IFMT) == S_IFREG) {
+		if(!f)
 			fprintf(stderr, "%s: ", name);
 		fprintf(stderr, "File exists\n");
-		return(-1);
+		return (-1);
 	}
-	if ((of = Fopen(name, "w")) == NULL) {
+	if((of = Fopen(name, "w")) == NULL) {
 		perror(NOSTR);
-		return(-1);
+		return (-1);
 	}
 	lc = 0;
 	cc = 0;
-	while ((c = getc(fp)) != EOF) {
+	while((c = getc(fp)) != EOF) {
 		cc++;
-		if (c == '\n')
+		if(c == '\n')
 			lc++;
-		(void) putc(c, of);
-		if (ferror(of)) {
+		(void)putc(c, of);
+		if(ferror(of)) {
 			perror(name);
 			Fclose(of);
-			return(-1);
+			return (-1);
 		}
 	}
 	Fclose(of);
 	printf("%d/%ld\n", lc, cc);
 	fflush(stdout);
-	return(0);
+	return (0);
 }
 
 /*
  * Edit the message being collected on fp.
  * On return, make the edit file the new temp file.
  */
-void
-mesedit(FILE *fp, int c)
-{
+void mesedit(FILE* fp, int c) {
 	sig_t sigint = signal(SIGINT, SIG_IGN);
-	FILE *nf = run_editor(fp, (off_t)-1, c, 0);
+	FILE* nf     = run_editor(fp, (off_t)-1, c, 0);
 
-	if (nf != NULL) {
+	if(nf != NULL) {
 		fseek(nf, 0L, 2);
 		collf = nf;
 		Fclose(fp);
 	}
-	(void) signal(SIGINT, sigint);
+	(void)signal(SIGINT, sigint);
 }
 
 /*
@@ -442,43 +435,41 @@ mesedit(FILE *fp, int c)
  * New message collected from stdout.
  * Sh -c must return 0 to accept the new message.
  */
-void
-mespipe(FILE *fp, char cmd[])
-{
-	FILE *nf;
-	sig_t sigint = signal(SIGINT, SIG_IGN);
+void mespipe(FILE* fp, char cmd[]) {
+	FILE*	    nf;
+	sig_t	    sigint = signal(SIGINT, SIG_IGN);
 	extern char tempEdit[];
-	char *shell;
+	char*	    shell;
 
-	if ((nf = Fopen(tempEdit, "w+")) == NULL) {
+	if((nf = Fopen(tempEdit, "w+")) == NULL) {
 		perror(tempEdit);
 		goto out;
 	}
-	(void) unlink(tempEdit);
+	(void)unlink(tempEdit);
 	/*
 	 * stdin = current message.
 	 * stdout = new message.
 	 */
-	if ((shell = value("SHELL")) == NOSTR)
+	if((shell = value("SHELL")) == NOSTR)
 		shell = _PATH_CSHELL;
-	if (run_command(shell,
-	    0, fileno(fp), fileno(nf), "-c", cmd, NOSTR) < 0) {
-		(void) Fclose(nf);
+	if(run_command(shell,
+		       0, fileno(fp), fileno(nf), "-c", cmd, NOSTR) < 0) {
+		(void)Fclose(nf);
 		goto out;
 	}
-	if (fsize(nf) == 0) {
+	if(fsize(nf) == 0) {
 		fprintf(stderr, "No bytes from \"%s\" !?\n", cmd);
-		(void) Fclose(nf);
+		(void)Fclose(nf);
 		goto out;
 	}
 	/*
 	 * Take new files.
 	 */
-	(void) fseek(nf, 0L, 2);
+	(void)fseek(nf, 0L, 2);
 	collf = nf;
-	(void) Fclose(fp);
+	(void)Fclose(fp);
 out:
-	(void) signal(SIGINT, sigint);
+	(void)signal(SIGINT, sigint);
 }
 
 /*
@@ -489,63 +480,59 @@ out:
  * the message temporary.  The flag argument is 'm' if we
  * should shift over and 'f' if not.
  */
-int
-forward(char ms[], FILE *fp, int f)
-{
-	int *msgvec;
-	extern char tempMail[];
-	struct ignoretab *ig;
-	char *tabst;
+int forward(char ms[], FILE* fp, int f) {
+	int*		  msgvec;
+	extern char	  tempMail[];
+	struct ignoretab* ig;
+	char*		  tabst;
 
-	msgvec = (int *) salloc((msgCount+1) * sizeof *msgvec);
-	if (msgvec == (int *) NOSTR)
-		return(0);
-	if (getmsglist(ms, msgvec, 0) < 0)
-		return(0);
-	if (*msgvec == 0) {
+	msgvec = (int*)salloc((msgCount + 1) * sizeof *msgvec);
+	if(msgvec == (int*)NOSTR)
+		return (0);
+	if(getmsglist(ms, msgvec, 0) < 0)
+		return (0);
+	if(*msgvec == 0) {
 		*msgvec = first(0, MMNORM);
-		if (*msgvec == 0) {
+		if(*msgvec == 0) {
 			printf("No appropriate messages\n");
-			return(0);
+			return (0);
 		}
 		msgvec[1] = 0;
 	}
-	if (f == 'f' || f == 'F')
+	if(f == 'f' || f == 'F')
 		tabst = NOSTR;
-	else if ((tabst = value("indentprefix")) == NOSTR)
+	else if((tabst = value("indentprefix")) == NOSTR)
 		tabst = "\t";
 	ig = isupper(f) ? NULL : ignore;
 	printf("Interpolating:");
-	for (; *msgvec != 0; msgvec++) {
-		struct message *mp = message + *msgvec - 1;
+	for(; *msgvec != 0; msgvec++) {
+		struct message* mp = message + *msgvec - 1;
 
 		touch(mp);
 		printf(" %d", *msgvec);
-		if (send(mp, fp, ig, tabst) < 0) {
+		if(send(mp, fp, ig, tabst) < 0) {
 			perror(tempMail);
-			return(-1);
+			return (-1);
 		}
 	}
 	printf("\n");
-	return(0);
+	return (0);
 }
 
 /*
  * Print (continue) when continued after ^Z.
  */
 /*ARGSUSED*/
-void
-collstop(int s)
-{
+void collstop(int s) {
 	sig_t old_action = signal(s, SIG_DFL);
 
 	sigsetmask(sigblock(0) & ~sigmask(s));
 	kill(0, s);
 	sigblock(sigmask(s));
 	signal(s, old_action);
-	if (colljmp_p) {
+	if(colljmp_p) {
 		colljmp_p = 0;
-		hadintr = 0;
+		hadintr	  = 0;
 		longjmp(colljmp, 1);
 	}
 }
@@ -555,14 +542,12 @@ collstop(int s)
  * Then jump out of the collection loop.
  */
 /*ARGSUSED*/
-void
-collint(int s)
-{
+void collint(int s) {
 	/*
 	 * the control flow is subtle, because we can be called from ~q.
 	 */
-	if (!hadintr) {
-		if (value("ignore") != NOSTR) {
+	if(!hadintr) {
+		if(value("ignore") != NOSTR) {
 			puts("@");
 			fflush(stdout);
 			clearerr(stdin);
@@ -572,15 +557,13 @@ collint(int s)
 		longjmp(colljmp, 1);
 	}
 	rewind(collf);
-	if (value("nosave") == NOSTR)
+	if(value("nosave") == NOSTR)
 		savedeadletter(collf);
 	longjmp(collabort, 1);
 }
 
 /*ARGSUSED*/
-void
-collhup(int s)
-{
+void collhup(int s) {
 	rewind(collf);
 	savedeadletter(collf);
 	/*
@@ -590,23 +573,21 @@ collhup(int s)
 	exit(1);
 }
 
-void
-savedeadletter(FILE *fp)
-{
-	FILE *dbuf;
-	int c;
-	char *cp;
+void savedeadletter(FILE* fp) {
+	FILE* dbuf;
+	int   c;
+	char* cp;
 
-	if (fsize(fp) == 0)
+	if(fsize(fp) == 0)
 		return;
-	cp = getdeadletter();
-	c = umask(077);
+	cp   = getdeadletter();
+	c    = umask(077);
 	dbuf = Fopen(cp, "a");
-	(void) umask(c);
-	if (dbuf == NULL)
+	(void)umask(c);
+	if(dbuf == NULL)
 		return;
-	while ((c = getc(fp)) != EOF)
-		(void) putc(c, dbuf);
+	while((c = getc(fp)) != EOF)
+		(void)putc(c, dbuf);
 	Fclose(dbuf);
 	rewind(fp);
 }

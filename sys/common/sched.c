@@ -3,6 +3,7 @@
 #include <sys/interrupt.h>
 #include <sys/proc.h>
 #include <sys/time.h>
+#include <sys/waiter.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -326,6 +327,22 @@ static void timeout_check(void) {
 			link = &thread->tnext;
 		}
 	}
+}
+
+void sched_kill_thread(thread_t* thread) {
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	flags = _intr_save();
+
+	if(thread->state == THREAD_READY) ready_remove(thread);
+	if(thread->waiting != NULL) waiter_unsleep_thread(thread);
+	timeout_remove(thread);
+
+	thread->state = THREAD_DEAD;
+
+	_intr_restore(flags);
 }
 
 void sched_timeout_arm(unsigned long deadline) {

@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 /*
  * Mail -- a mail program
  *
@@ -43,33 +42,31 @@
  * initialize its name field to the passed
  * name and return it.
  */
-struct name *
-nalloc(char str[], int ntype)
-{
-	struct name *np;
+struct name*
+nalloc(char str[], int ntype) {
+	struct name* np;
 
-	np = (struct name *) salloc(sizeof *np);
+	np	    = (struct name*)salloc(sizeof *np);
 	np->n_flink = NIL;
 	np->n_blink = NIL;
-	np->n_type = ntype;
-	np->n_name = savestr(str);
-	return(np);
+	np->n_type  = ntype;
+	np->n_name  = savestr(str);
+	return (np);
 }
 
 /*
  * Find the tail of a list and return it.
  */
-struct name *
-tailof(struct name *name)
-{
-	struct name *np;
+struct name*
+tailof(struct name* name) {
+	struct name* np;
 
 	np = name;
-	if (np == NIL)
-		return(NIL);
-	while (np->n_flink != NIL)
+	if(np == NIL)
+		return (NIL);
+	while(np->n_flink != NIL)
 		np = np->n_flink;
-	return(np);
+	return (np);
 }
 
 /*
@@ -77,26 +74,25 @@ tailof(struct name *name)
  * and make a list of names from it.
  * Return the list or NIL if none found.
  */
-struct name *
-extract(char line[], int ntype)
-{
-	char *cp;
+struct name*
+extract(char line[], int ntype) {
+	char*	     cp;
 	struct name *top, *np, *t;
-	char nbuf[BUFSIZ];
+	char	     nbuf[BUFSIZ];
 
-	if (line == NOSTR || *line == '\0')
+	if(line == NOSTR || *line == '\0')
 		return NIL;
 	top = NIL;
-	np = NIL;
-	cp = line;
-	while ((cp = yankword(cp, nbuf)) != NOSTR) {
+	np  = NIL;
+	cp  = line;
+	while((cp = yankword(cp, nbuf)) != NOSTR) {
 		t = nalloc(nbuf, ntype);
-		if (top == NIL)
+		if(top == NIL)
 			top = t;
 		else
 			np->n_flink = t;
 		t->n_blink = np;
-		np = t;
+		np	   = t;
 	}
 	return top;
 }
@@ -104,65 +100,61 @@ extract(char line[], int ntype)
 /*
  * Turn a list of names into a string of the same names.
  */
-char *
-detract(struct name *np, int ntype)
-{
-	int s;
-	char *cp, *top;
-	struct name *p;
-	int comma;
+char* detract(struct name* np, int ntype) {
+	int	     s;
+	char *	     cp, *top;
+	struct name* p;
+	int	     comma;
 
 	comma = ntype & GCOMMA;
-	if (np == NIL)
-		return(NOSTR);
+	if(np == NIL)
+		return (NOSTR);
 	ntype &= ~GCOMMA;
 	s = 0;
-	if (debug && comma)
+	if(debug && comma)
 		fprintf(stderr, "detract asked to insert commas\n");
-	for (p = np; p != NIL; p = p->n_flink) {
-		if (ntype && (p->n_type & GMASK) != ntype)
+	for(p = np; p != NIL; p = p->n_flink) {
+		if(ntype && (p->n_type & GMASK) != ntype)
 			continue;
 		s += strlen(p->n_name) + 1;
-		if (comma)
+		if(comma)
 			s++;
 	}
-	if (s == 0)
-		return(NOSTR);
+	if(s == 0)
+		return (NOSTR);
 	s += 2;
 	top = salloc(s);
-	cp = top;
-	for (p = np; p != NIL; p = p->n_flink) {
-		if (ntype && (p->n_type & GMASK) != ntype)
+	cp  = top;
+	for(p = np; p != NIL; p = p->n_flink) {
+		if(ntype && (p->n_type & GMASK) != ntype)
 			continue;
 		cp = copy(p->n_name, cp);
-		if (comma && p->n_flink != NIL)
+		if(comma && p->n_flink != NIL)
 			*cp++ = ',';
 		*cp++ = ' ';
 	}
 	*--cp = 0;
-	if (comma && *--cp == ',')
+	if(comma && *--cp == ',')
 		*cp = 0;
-	return(top);
+	return (top);
 }
 
 /*
  * Grab a single word (liberal word)
  * Throw away things between ()'s, and take anything between <>.
  */
-char *
-yankword(char *ap, char wbuf[])
-{
+char* yankword(char* ap, char wbuf[]) {
 	char *cp, *cp2;
 
 	cp = ap;
-	for (;;) {
-		if (*cp == '\0')
+	for(;;) {
+		if(*cp == '\0')
 			return NOSTR;
-		if (*cp == '(') {
+		if(*cp == '(') {
 			int nesting = 0;
 
-			while (*cp != '\0') {
-				switch (*cp++) {
+			while(*cp != '\0') {
+				switch(*cp++) {
 				case '(':
 					nesting++;
 					break;
@@ -170,20 +162,18 @@ yankword(char *ap, char wbuf[])
 					--nesting;
 					break;
 				}
-				if (nesting <= 0)
+				if(nesting <= 0)
 					break;
 			}
-		} else if (*cp == ' ' || *cp == '\t' || *cp == ',')
+		} else if(*cp == ' ' || *cp == '\t' || *cp == ',')
 			cp++;
 		else
 			break;
 	}
-	if (*cp ==  '<')
-		for (cp2 = wbuf; *cp && (*cp2++ = *cp++) != '>';)
-			;
+	if(*cp == '<')
+		for(cp2 = wbuf; *cp && (*cp2++ = *cp++) != '>';);
 	else
-		for (cp2 = wbuf; *cp && !index(" \t,(", *cp); *cp2++ = *cp++)
-			;
+		for(cp2 = wbuf; *cp && !index(" \t,(", *cp); *cp2++ = *cp++);
 	*cp2 = '\0';
 	return cp;
 }
@@ -196,29 +186,28 @@ yankword(char *ap, char wbuf[])
  * Recipients whose name begins with | are piped through the given
  * program and removed.
  */
-struct name *
-outof(struct name *names, FILE *fo, struct header *hp)
-{
-	int c;
+struct name*
+outof(struct name* names, FILE* fo, struct header* hp) {
+	int	     c;
 	struct name *np, *top;
-	time_t now, time();
-	char *date, *fname, *ctime();
-	FILE *fout, *fin;
-	int ispipe;
-	extern char tempEdit[];
+	time_t	     now, time();
+	char *	     date, *fname, *ctime();
+	FILE *	     fout, *fin;
+	int	     ispipe;
+	extern char  tempEdit[];
 
 	top = names;
-	np = names;
-	(void) time(&now);
+	np  = names;
+	(void)time(&now);
 	date = ctime(&now);
-	while (np != NIL) {
-		if (!isfileaddr(np->n_name) && np->n_name[0] != '|') {
+	while(np != NIL) {
+		if(!isfileaddr(np->n_name) && np->n_name[0] != '|') {
 			np = np->n_flink;
 			continue;
 		}
 		ispipe = np->n_name[0] == '|';
-		if (ispipe)
-			fname = np->n_name+1;
+		if(ispipe)
+			fname = np->n_name + 1;
 		else
 			fname = expand(np->n_name);
 
@@ -227,31 +216,31 @@ outof(struct name *names, FILE *fo, struct header *hp)
 		 * If not, do so.
 		 */
 
-		if (image < 0) {
-			if ((fout = Fopen(tempEdit, "a")) == NULL) {
+		if(image < 0) {
+			if((fout = Fopen(tempEdit, "a")) == NULL) {
 				perror(tempEdit);
 				senderr++;
 				goto cant;
 			}
 			image = open(tempEdit, 2);
-			(void) unlink(tempEdit);
-			if (image < 0) {
+			(void)unlink(tempEdit);
+			if(image < 0) {
 				perror(tempEdit);
 				senderr++;
-				(void) Fclose(fout);
+				(void)Fclose(fout);
 				goto cant;
 			}
-			(void) fcntl(image, F_SETFD, 1);
+			(void)fcntl(image, F_SETFD, 1);
 			fprintf(fout, "From %s %s", myname, date);
-			puthead(hp, fout, GTO|GSUBJECT|GCC|GNL);
-			while ((c = getc(fo)) != EOF)
-				(void) putc(c, fout);
+			puthead(hp, fout, GTO | GSUBJECT | GCC | GNL);
+			while((c = getc(fo)) != EOF)
+				(void)putc(c, fout);
 			rewind(fo);
-			(void) putc('\n', fout);
-			(void) fflush(fout);
-			if (ferror(fout))
+			(void)putc('\n', fout);
+			(void)fflush(fout);
+			if(ferror(fout))
 				perror(tempEdit);
-			(void) Fclose(fout);
+			(void)Fclose(fout);
 		}
 
 		/*
@@ -260,9 +249,9 @@ outof(struct name *names, FILE *fo, struct header *hp)
 		 * program as appropriate.
 		 */
 
-		if (ispipe) {
-			int pid;
-			char *shell;
+		if(ispipe) {
+			int   pid;
+			char* shell;
 
 			/*
 			 * XXX
@@ -271,43 +260,42 @@ outof(struct name *names, FILE *fo, struct header *hp)
 			 * share the same lseek location and trample
 			 * on one another.
 			 */
-			if ((shell = value("SHELL")) == NOSTR)
+			if((shell = value("SHELL")) == NOSTR)
 				shell = _PATH_CSHELL;
-			pid = start_command(shell, sigmask(SIGHUP)|
-					sigmask(SIGINT)|sigmask(SIGQUIT),
-				image, -1, "-c", fname, NOSTR);
-			if (pid < 0) {
+			pid = start_command(shell, sigmask(SIGHUP) | sigmask(SIGINT) | sigmask(SIGQUIT),
+					    image, -1, "-c", fname, NOSTR);
+			if(pid < 0) {
 				senderr++;
 				goto cant;
 			}
 			free_child(pid);
 		} else {
 			int f;
-			if ((fout = Fopen(fname, "a")) == NULL) {
+			if((fout = Fopen(fname, "a")) == NULL) {
 				perror(fname);
 				senderr++;
 				goto cant;
 			}
-			if ((f = dup(image)) < 0) {
+			if((f = dup(image)) < 0) {
 				perror("dup");
 				fin = NULL;
 			} else
 				fin = Fdopen(f, "r");
-			if (fin == NULL) {
+			if(fin == NULL) {
 				fprintf(stderr, "Can't reopen image\n");
-				(void) Fclose(fout);
+				(void)Fclose(fout);
 				senderr++;
 				goto cant;
 			}
 			rewind(fin);
-			while ((c = getc(fin)) != EOF)
-				(void) putc(c, fout);
-			if (ferror(fout))
+			while((c = getc(fin)) != EOF)
+				(void)putc(c, fout);
+			if(ferror(fout))
 				senderr++, perror(fname);
-			(void) Fclose(fout);
-			(void) Fclose(fin);
+			(void)Fclose(fout);
+			(void)Fclose(fin);
 		}
-cant:
+	cant:
 		/*
 		 * In days of old we removed the entry from the
 		 * the list; now for sake of header expansion
@@ -316,11 +304,11 @@ cant:
 		np->n_type |= GDEL;
 		np = np->n_flink;
 	}
-	if (image >= 0) {
-		(void) close(image);
+	if(image >= 0) {
+		(void)close(image);
 		image = -1;
 	}
-	return(top);
+	return (top);
 }
 
 /*
@@ -328,17 +316,15 @@ cant:
  * If any of the network metacharacters precedes any slashes, it can't
  * be a filename.  We cheat with .'s to allow path names like ./...
  */
-int
-isfileaddr(char *name)
-{
-	char *cp;
+int isfileaddr(char* name) {
+	char* cp;
 
-	if (*name == '+')
+	if(*name == '+')
 		return 1;
-	for (cp = name; *cp; cp++) {
-		if (*cp == '!' || *cp == '%' || *cp == '@')
+	for(cp = name; *cp; cp++) {
+		if(*cp == '!' || *cp == '%' || *cp == '@')
 			return 0;
-		if (*cp == '/')
+		if(*cp == '/')
 			return 1;
 	}
 	return 0;
@@ -351,32 +337,31 @@ isfileaddr(char *name)
  * expand names (2/14/80).
  */
 
-struct name *
-usermap(struct name *names)
-{
-	struct name *new, *np, *cp;
-	struct grouphead *gh;
-	int metoo;
+struct name*
+usermap(struct name* names) {
+	struct name* new, *np, *cp;
+	struct grouphead* gh;
+	int		  metoo;
 
-	new = NIL;
-	np = names;
+	new   = NIL;
+	np    = names;
 	metoo = (value("metoo") != NOSTR);
-	while (np != NIL) {
-		if (np->n_name[0] == '\\') {
-			cp = np->n_flink;
+	while(np != NIL) {
+		if(np->n_name[0] == '\\') {
+			cp  = np->n_flink;
 			new = put(new, np);
-			np = cp;
+			np  = cp;
 			continue;
 		}
 		gh = findgroup(np->n_name);
 		cp = np->n_flink;
-		if (gh != NOGRP)
+		if(gh != NOGRP)
 			new = gexpand(new, gh, metoo, np->n_type);
 		else
 			new = put(new, np);
 		np = cp;
 	}
-	return(new);
+	return (new);
 }
 
 /*
@@ -385,78 +370,75 @@ usermap(struct name *names)
  * Direct recursion is not expanded for convenience.
  */
 
-struct name *
-gexpand(struct name *nlist, struct grouphead *gh, int metoo, int ntype)
-{
-	struct group *gp;
-	struct grouphead *ngh;
-	struct name *np;
-	static int depth;
-	char *cp;
+struct name*
+gexpand(struct name* nlist, struct grouphead* gh, int metoo, int ntype) {
+	struct group*	  gp;
+	struct grouphead* ngh;
+	struct name*	  np;
+	static int	  depth;
+	char*		  cp;
 
-	if (depth > MAXEXP) {
+	if(depth > MAXEXP) {
 		printf("Expanding alias to depth larger than %d\n", MAXEXP);
-		return(nlist);
+		return (nlist);
 	}
 	depth++;
-	for (gp = gh->g_list; gp != NOGE; gp = gp->ge_link) {
+	for(gp = gh->g_list; gp != NOGE; gp = gp->ge_link) {
 		cp = gp->ge_name;
-		if (*cp == '\\')
+		if(*cp == '\\')
 			goto quote;
-		if (strcmp(cp, gh->g_name) == 0)
+		if(strcmp(cp, gh->g_name) == 0)
 			goto quote;
-		if ((ngh = findgroup(cp)) != NOGRP) {
+		if((ngh = findgroup(cp)) != NOGRP) {
 			nlist = gexpand(nlist, ngh, metoo, ntype);
 			continue;
 		}
-quote:
+	quote:
 		np = nalloc(cp, ntype);
 		/*
 		 * At this point should allow to expand
 		 * to self if only person in group
 		 */
-		if (gp == gh->g_list && gp->ge_link == NOGE)
+		if(gp == gh->g_list && gp->ge_link == NOGE)
 			goto skip;
-		if (!metoo && strcmp(cp, myname) == 0)
+		if(!metoo && strcmp(cp, myname) == 0)
 			np->n_type |= GDEL;
-skip:
+	skip:
 		nlist = put(nlist, np);
 	}
 	depth--;
-	return(nlist);
+	return (nlist);
 }
 
 /*
  * Concatenate the two passed name lists, return the result.
  */
-struct name *
-cat(struct name *n1, struct name *n2)
-{
-	struct name *tail;
+struct name*
+cat(struct name* n1, struct name* n2) {
+	struct name* tail;
 
-	if (n1 == NIL)
-		return(n2);
-	if (n2 == NIL)
-		return(n1);
-	tail = tailof(n1);
+	if(n1 == NIL)
+		return (n2);
+	if(n2 == NIL)
+		return (n1);
+	tail	      = tailof(n1);
 	tail->n_flink = n2;
-	n2->n_blink = tail;
-	return(n1);
+	n2->n_blink   = tail;
+	return (n1);
 }
 
 /*
  * Unpack the name list onto a vector of strings.
  * Return an error if the name list won't fit.
  */
-char **
-unpack(struct name *np)
-{
-	char **ap, **top;
-	struct name *n;
-	int t, extra, metoo, verbose;
+char**
+unpack(struct name* np) {
+	char **	     ap, **top;
+	struct name* n;
+	int	     t, extra, metoo, verbose;
 
 	n = np;
-	if ((t = count(n)) == 0)
+	if((t = count(n)) == 0)
 		panic("No names to unpack");
 	/*
 	 * Compute the number of extra arguments we will need.
@@ -467,24 +449,24 @@ unpack(struct name *np)
 	extra = 2;
 	extra++;
 	metoo = value("metoo") != NOSTR;
-	if (metoo)
+	if(metoo)
 		extra++;
 	verbose = value("verbose") != NOSTR;
-	if (verbose)
+	if(verbose)
 		extra++;
-	top = (char **) salloc((t + extra) * sizeof *top);
-	ap = top;
+	top   = (char**)salloc((t + extra) * sizeof *top);
+	ap    = top;
 	*ap++ = "send-mail";
 	*ap++ = "-i";
-	if (metoo)
+	if(metoo)
 		*ap++ = "-m";
-	if (verbose)
+	if(verbose)
 		*ap++ = "-v";
-	for (; n != NIL; n = n->n_flink)
-		if ((n->n_type & GDEL) == 0)
+	for(; n != NIL; n = n->n_flink)
+		if((n->n_type & GDEL) == 0)
 			*ap++ = n->n_name;
 	*ap = NOSTR;
-	return(top);
+	return (top);
 }
 
 /*
@@ -492,24 +474,23 @@ unpack(struct name *np)
  * insertion sorting them, then checking for dups.
  * Return the head of the new list.
  */
-struct name *
-elide(struct name *names)
-{
+struct name*
+elide(struct name* names) {
 	struct name *np, *t, *new;
-	struct name *x;
+	struct name* x;
 
-	if (names == NIL)
-		return(NIL);
+	if(names == NIL)
+		return (NIL);
 	new = names;
-	np = names;
-	np = np->n_flink;
-	if (np != NIL)
+	np  = names;
+	np  = np->n_flink;
+	if(np != NIL)
 		np->n_blink = NIL;
 	new->n_flink = NIL;
-	while (np != NIL) {
+	while(np != NIL) {
 		t = new;
-		while (strcasecmp(t->n_name, np->n_name) < 0) {
-			if (t->n_flink == NIL)
+		while(strcasecmp(t->n_name, np->n_name) < 0) {
+			if(t->n_flink == NIL)
 				break;
 			t = t->n_flink;
 		}
@@ -519,12 +500,12 @@ elide(struct name *names)
 		 * the current value of t.
 		 */
 
-		if (strcasecmp(t->n_name, np->n_name) < 0) {
-			t->n_flink = np;
+		if(strcasecmp(t->n_name, np->n_name) < 0) {
+			t->n_flink  = np;
 			np->n_blink = t;
-			t = np;
-			np = np->n_flink;
-			t->n_flink = NIL;
+			t	    = np;
+			np	    = np->n_flink;
+			t->n_flink  = NIL;
 			continue;
 		}
 
@@ -534,13 +515,13 @@ elide(struct name *names)
 		 * the new guy becomes the new head of the list.
 		 */
 
-		if (t == new) {
-			t = np;
-			np = np->n_flink;
-			t->n_flink = new;
+		if(t == new) {
+			t	     = np;
+			np	     = np->n_flink;
+			t->n_flink   = new;
 			new->n_blink = t;
-			t->n_blink = NIL;
-			new = t;
+			t->n_blink   = NIL;
+			new	     = t;
 			continue;
 		}
 
@@ -549,12 +530,12 @@ elide(struct name *names)
 		 * middle of the list.
 		 */
 
-		x = np;
-		np = np->n_flink;
-		x->n_flink = t;
-		x->n_blink = t->n_blink;
+		x		    = np;
+		np		    = np->n_flink;
+		x->n_flink	    = t;
+		x->n_blink	    = t->n_blink;
 		t->n_blink->n_flink = x;
-		t->n_blink = x;
+		t->n_blink	    = x;
 	}
 
 	/*
@@ -563,54 +544,51 @@ elide(struct name *names)
 	 */
 
 	np = new;
-	while (np != NIL) {
+	while(np != NIL) {
 		t = np;
-		while (t->n_flink != NIL &&
-		       strcasecmp(np->n_name, t->n_flink->n_name) == 0)
+		while(t->n_flink != NIL &&
+		      strcasecmp(np->n_name, t->n_flink->n_name) == 0)
 			t = t->n_flink;
-		if (t == np || t == NIL) {
+		if(t == np || t == NIL) {
 			np = np->n_flink;
 			continue;
 		}
-		
+
 		/*
 		 * Now t points to the last entry with the same name
 		 * as np.  Make np point beyond t.
 		 */
 
 		np->n_flink = t->n_flink;
-		if (t->n_flink != NIL)
+		if(t->n_flink != NIL)
 			t->n_flink->n_blink = np;
 		np = np->n_flink;
 	}
-	return(new);
+	return (new);
 }
 
 /*
  * Put another node onto a list of names and return
  * the list.
  */
-struct name *
-put(struct name *list, struct name *node)
-{
+struct name*
+put(struct name* list, struct name* node) {
 	node->n_flink = list;
 	node->n_blink = NIL;
-	if (list != NIL)
+	if(list != NIL)
 		list->n_blink = node;
-	return(node);
+	return (node);
 }
 
 /*
  * Determine the number of undelete_d elements in
  * a name list and return it.
  */
-int
-count(struct name *np)
-{
+int count(struct name* np) {
 	int c;
 
-	for (c = 0; np != NIL; np = np->n_flink)
-		if ((np->n_type & GDEL) == 0)
+	for(c = 0; np != NIL; np = np->n_flink)
+		if((np->n_type & GDEL) == 0)
 			c++;
 	return c;
 }
@@ -618,21 +596,20 @@ count(struct name *np)
 /*
  * Delete the given name from a namelist.
  */
-struct name *
-delname(struct name *np, char name[])
-{
-	struct name *p;
+struct name*
+delname(struct name* np, char name[]) {
+	struct name* p;
 
-	for (p = np; p != NIL; p = p->n_flink)
-		if (strcasecmp(p->n_name, name) == 0) {
-			if (p->n_blink == NIL) {
-				if (p->n_flink != NIL)
+	for(p = np; p != NIL; p = p->n_flink)
+		if(strcasecmp(p->n_name, name) == 0) {
+			if(p->n_blink == NIL) {
+				if(p->n_flink != NIL)
 					p->n_flink->n_blink = NIL;
 				np = p->n_flink;
 				continue;
 			}
-			if (p->n_flink == NIL) {
-				if (p->n_blink != NIL)
+			if(p->n_flink == NIL) {
+				if(p->n_blink != NIL)
 					p->n_blink->n_flink = NIL;
 				continue;
 			}

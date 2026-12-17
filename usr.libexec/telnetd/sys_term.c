@@ -1412,7 +1412,7 @@ void startslave(char* host, int autologin, char* autoname) {
 #endif /* NEWINIT */
 }
 
-char*	      envinit[3];
+char* envinit[3];
 
 void init_env(void) {
 	char** envp;

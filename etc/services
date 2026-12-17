@@ -18,6 +18,7 @@ chargen		19/udp		ttytst source
 ftp		21/tcp
 telnet		23/tcp
 smtp		25/tcp		mail
+http		80/tcp		www
 time		37/tcp		timserver
 time		37/udp		timserver
 rlp		39/udp		resource	# resource location

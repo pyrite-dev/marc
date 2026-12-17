@@ -61,7 +61,7 @@ struct i386_tss {
 	unsigned char iomap_bitmap[8192];
 } __packed;
 
-static unsigned long long i386_gdt[6];
+static unsigned long long i386_gdt[7];
 static struct i386_gate	  i386_idt[IDT_VECTORS];
 static struct i386_tss	  i386_tss;
 
@@ -154,6 +154,7 @@ void _intr_init(void) {
 	i386_gdt[3] = i386_seg_desc(0, 0xfffff, 0xfa); /* user code */
 	i386_gdt[4] = i386_seg_desc(0, 0xfffff, 0xf2); /* user data */
 	i386_gdt[5] = i386_tss_desc((unsigned int)&i386_tss, sizeof(i386_tss) - 1);
+	i386_gdt[6] = i386_seg_desc(0, 0xfffff, 0xf2); /* user TLS (%gs) */
 
 	memset(&i386_tss, 0, sizeof(i386_tss));
 	memset(i386_tss.iomap_bitmap, 0xff, sizeof(i386_tss.iomap_bitmap));
@@ -260,4 +261,14 @@ void outsw(unsigned short port, const void* data, unsigned int count) {
 
 void outsl(unsigned short port, const void* data, unsigned int count) {
 	__asm__ __volatile__("rep outsl" : "+d"(port), "+c"(count), "+S"(data) : : "memory");
+}
+
+void i386_tls_activate(unsigned int base) {
+	i386_gdt[6] = i386_seg_desc(base, 0xfffff, 0xf2);
+	__asm__ __volatile__(
+	    "movw $0x33, %%ax\n\t"
+	    "movw %%ax, %%gs"
+	    :
+	    :
+	    : "eax", "memory");
 }
