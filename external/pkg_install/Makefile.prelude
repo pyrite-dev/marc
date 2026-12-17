@@ -1,7 +1,6 @@
 CPPFLAGS += -I$(TOP)/external/pkg_install/dist/lib
 CPPFLAGS += -I$(TOP)/external/pkg_install/lib
 CPPFLAGS += -I$(TOP)/external/pkg_install/compat/include
-CPPFLAGS += -I$(TOP)/external/pkg_install/compat/zlib
 CPPFLAGS += -DHAVE_CONFIG_H -DNETBSD
 CPPFLAGS += -DOPSYS_NAME='"Marc"'
 CPPFLAGS += -DPKGSRC_MACHINE_ARCH='"i386"'
