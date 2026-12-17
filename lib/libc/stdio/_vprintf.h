@@ -184,6 +184,7 @@ static
 				case 'd':
 				case 'u':
 				case 'x':
+				case 'X':
 				case 'p':
 				case 'o':
 				case 'c':
@@ -191,15 +192,13 @@ static
 					long long	   n;
 					unsigned long long mag;
 					int		   s = 0;
-					int		   b = (c == 'x' || c == 'p') ? 16 : (c == 'o' ? 8 : 10);
+					int		   b = (c == 'x' || c == 'X' || c == 'p') ? 16 : (c == 'o' ? 8 : 10);
 
-					if(c == 'u' || c == 'x' || c == 'p' || c == 'o') {
+					if(c == 'u' || c == 'x' || c == 'X' || c == 'p' || c == 'o') {
 						if(strcmp(typespec, "l") == 0) {
 							mag = va_arg(ap, unsigned long);
 						} else if(strcmp(typespec, "ll") == 0) {
 							mag = va_arg(ap, unsigned long long);
-						} else if(strcmp(typespec, "p") == 0) {
-							mag = va_arg(ap, paddr_t);
 						} else {
 							mag = va_arg(ap, unsigned int);
 						}
@@ -217,23 +216,21 @@ static
 						mag = s ? (unsigned long long)(-(n + 1)) + 1 : (unsigned long long)n;
 					}
 
-					if(c == 'p') {
-						HELPER('0');
-						HELPER('x');
-					}
-
 					switch(c) {
 					case 'd':
 					case 'u':
 					case 'x':
+					case 'X':
 					case 'p':
 					case 'o':
 					{
 						unsigned long long div = 1;
 						unsigned long long tmp;
-						int		   len	   = 1;
-						int		   pad	   = 0;
-						int		   zpad	   = 0;
+						const char*	   prefix = "";
+						int		   plen	  = 0;
+						int		   len	  = 1;
+						int		   pad	  = 0;
+						int		   zpad	  = 0;
 						int		   nodigit = 0;
 
 						/* %.0 of zero prints no digits. */
@@ -248,31 +245,54 @@ static
 
 						if(nodigit) len = 0;
 
+						if(s) {
+							prefix = "-";
+							plen   = 1;
+						} else if(c == 'd' && plus) {
+							prefix = "+";
+							plen   = 1;
+						} else if(c == 'd' && space) {
+							prefix = " ";
+							plen   = 1;
+						}
+
+						if(c == 'p') {
+							prefix = "0x";
+							plen   = 2;
+						} else if((c == 'x' || c == 'X') && alt && mag != 0) {
+							prefix = c == 'X' ? "0X" : "0x";
+							plen   = 2;
+						} else if(c == 'o' && alt && (mag != 0 || nodigit)) {
+							prefix = "0";
+							plen   = 1;
+						}
+
 						if(prec >= 0) {
 							zpad = prec - len;
 						} else if(zero && !minus) {
-							zpad = width - len - (c == 'p' ? 0 : s);
+							zpad = width - len - plen;
 						}
 
 						if(zpad < 0) zpad = 0;
 
-						if(!(zero && !minus && prec < 0)) {
-							pad = width - len - zpad - (c == 'p' ? 0 : s);
-						}
-
+						pad = width - len - plen - zpad;
 						if(pad < 0) pad = 0;
 
 						if(!minus) {
 							while(pad-- > 0) HELPER(' ');
 						}
 
-						if(s) HELPER('-');
+						for(j = 0; j < plen; j++) HELPER(prefix[j]);
 
 						while(zpad-- > 0) HELPER('0');
 
 						if(!nodigit) {
 							while(div > 0) {
-								HELPER(num[mag / div]);
+								char d = num[mag / div];
+
+								if(c == 'X' && d >= 'a' && d <= 'f') d -= 32;
+
+								HELPER(d);
 
 								mag %= div;
 								div /= b;

@@ -107,11 +107,15 @@ static void proc_free(proc_t* proc) {
 	if(proc->old_image != NULL) free(proc->old_image);
 	if(proc->stack != NULL) free(proc->stack);
 	if(proc->pmap != NULL && proc->pmap != pmap_kernel()) pmap_destroy(proc->pmap);
-	if(proc->thread != NULL && proc->thread->kstack_base != NULL) free(proc->thread->kstack_base);
+	if(proc->thread != NULL) {
+		if(proc->thread->kstack_base != NULL) free(proc->thread->kstack_base);
+		_thread_fpu_free(proc->thread);
+	}
 	free(proc->thread);
 	for(thread = proc->threads; thread != NULL; thread = next) {
 		next = thread->proc_next;
 		if(thread->kstack_base != NULL) free(thread->kstack_base);
+		_thread_fpu_free(thread);
 		free(thread);
 	}
 	free(proc);
@@ -353,6 +357,12 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 	}
 	thread->kstack_size = KSTACK_SIZE;
 
+	if(_thread_fpu_inherit(thread, current) != 0) {
+		free(thread->kstack_base);
+		free(thread);
+		return -ENOMEM;
+	}
+
 	thread->context = *iregs;
 	thread->context.eip = iregs->eip;
 	thread->context.eax = 0;
@@ -374,6 +384,7 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 	if((flags & CLONE_PARENT_SETTID) && parent_tid != NULL) {
 		error = copyout(parent_tid, &tid, sizeof(tid));
 		if(error != 0) {
+			_thread_fpu_free(thread);
 			free(thread->kstack_base);
 			free(thread);
 			return -error;
@@ -383,6 +394,7 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 	if((flags & CLONE_CHILD_SETTID) && child_tid != NULL) {
 		error = copyout(child_tid, &tid, sizeof(tid));
 		if(error != 0) {
+			_thread_fpu_free(thread);
 			free(thread->kstack_base);
 			free(thread);
 			return -error;
@@ -945,6 +957,12 @@ int sys_vfork(struct iregs* iregs) {
 	}
 	memset(cthread, 0, sizeof(*cthread));
 
+	if(_thread_fpu_inherit(cthread, thread_current()) != 0) {
+		free(cthread);
+		free(child);
+		return -ENOMEM;
+	}
+
 	cthread->state	    = THREAD_WAITING;
 	cthread->stack_base = parent->thread->stack_base;
 	cthread->stack_size = parent->thread->stack_size;
@@ -1038,6 +1056,12 @@ int sys_fork(struct iregs* iregs) {
 		return -ENOMEM;
 	}
 	memset(cthread, 0, sizeof(*cthread));
+
+	if(_thread_fpu_inherit(cthread, thread_current()) != 0) {
+		free(cthread);
+		free(child);
+		return -ENOMEM;
+	}
 
 	forming = parent->group == NULL;
 
