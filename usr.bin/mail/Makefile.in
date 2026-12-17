@@ -1,0 +1,8 @@
+$(ROOT)/usr/share/misc/mail.help: $(TOP)/usr.bin/mail/misc/mail.help
+	cp $(TOP)/usr.bin/mail/misc/mail.help $@
+
+$(ROOT)/usr/share/misc/mail.tildehelp: $(TOP)/usr.bin/mail/misc/mail.tildehelp
+	cp $(TOP)/usr.bin/mail/misc/mail.tildehelp $@
+
+$(ROOT)/etc/mail.rc: $(TOP)/usr.bin/mail/misc/mail.rc
+	cp $(TOP)/usr.bin/mail/misc/mail.rc $@

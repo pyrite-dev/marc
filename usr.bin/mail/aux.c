@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)aux.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -48,8 +41,7 @@ static char sccsid[] = "@(#)aux.c	8.1 (Berkeley) 6/6/93";
  * Return a pointer to a dynamic copy of the argument.
  */
 char *
-savestr(str)
-	char *str;
+savestr(char *str)
 {
 	char *new;
 	int size = strlen(str) + 1;
@@ -63,8 +55,7 @@ savestr(str)
  * Make a copy of new argument incorporating old one.
  */
 char *
-save2str(str, old)
-	char *str, *old;
+save2str(char *str, char *old)
 {
 	char *new;
 	int newsize = strlen(str) + 1;
@@ -83,27 +74,14 @@ save2str(str, old)
 /*
  * Announce a fatal error and die.
  */
-#if __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
 void
-#if __STDC__
 panic(const char *fmt, ...)
-#else
-panic(fmt, va_alist)
-	char *fmt;
-        va_dcl
-#endif
 {
 	va_list ap;
-#if __STDC__
+
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)fprintf(stderr, "panic: ");
 	vfprintf(stderr, fmt, ap);
 	va_end(ap);
@@ -118,8 +96,7 @@ panic(fmt, va_alist)
  * back to the system mailbox on exit.
  */
 void
-touch(mp)
-	register struct message *mp;
+touch(struct message *mp)
 {
 
 	mp->m_flag |= MTOUCH;
@@ -132,8 +109,7 @@ touch(mp)
  * Return true if it is.
  */
 int
-isdir(name)
-	char name[];
+isdir(char name[])
 {
 	struct stat sbuf;
 
@@ -146,10 +122,9 @@ isdir(name)
  * Count the number of arguments in the given string raw list.
  */
 int
-argcount(argv)
-	char **argv;
+argcount(char **argv)
 {
-	register char **ap;
+	char **ap;
 
 	for (ap = argv; *ap++ != NOSTR;)
 		;	
@@ -161,14 +136,12 @@ argcount(argv)
  * pointer (or NOSTR if the desired header field is not available).
  */
 char *
-hfield(field, mp)
-	char field[];
-	struct message *mp;
+hfield(char field[], struct message *mp)
 {
-	register FILE *ibuf;
+	FILE *ibuf;
 	char linebuf[LINESIZE];
-	register int lc;
-	register char *hfield;
+	int lc;
+	char *hfield;
 	char *colon, *oldhfield = NOSTR;
 
 	ibuf = setinput(mp);
@@ -192,15 +165,11 @@ hfield(field, mp)
  * Must deal with \ continuations & other such fraud.
  */
 int
-gethfield(f, linebuf, rem, colon)
-	register FILE *f;
-	char linebuf[];
-	register int rem;
-	char **colon;
+gethfield(FILE *f, char linebuf[], int rem, char **colon)
 {
 	char line2[LINESIZE];
-	register char *cp, *cp2;
-	register int c;
+	char *cp, *cp2;
+	int c;
 
 	for (;;) {
 		if (--rem < 0)
@@ -251,11 +220,9 @@ gethfield(f, linebuf, rem, colon)
  */
 
 char*
-ishfield(linebuf, colon, field)
-	char linebuf[], field[];
-	char *colon;
+ishfield(char linebuf[], char *colon, char field[])
 {
-	register char *cp = colon;
+	char *cp = colon;
 
 	*cp = 0;
 	if (strcasecmp(linebuf, field) != 0) {
@@ -272,8 +239,7 @@ ishfield(linebuf, colon, field)
  * Copy a string, lowercasing it as we go.
  */
 void
-istrcpy(dest, src)
-	register char *dest, *src;
+istrcpy(char *dest, char *src)
 {
 
 	do {
@@ -303,8 +269,7 @@ struct sstack {
  * that they are no longer reading from a tty (in all probability).
  */
 int
-source(arglist)
-	char **arglist;
+source(char **arglist)
 {
 	FILE *fi;
 	char *cp;
@@ -336,7 +301,7 @@ source(arglist)
  * Update the "sourcing" flag as appropriate.
  */
 int
-unstack()
+unstack(void)
 {
 	if (ssp <= 0) {
 		printf("\"Source\" stack over-pop.\n");
@@ -360,8 +325,7 @@ unstack()
  * This is nifty for the shell.
  */
 void
-alter(name)
-	char *name;
+alter(char *name)
 {
 	struct stat sb;
 	struct timeval tv[2];
@@ -380,10 +344,9 @@ alter(name)
  * return true if it is all blanks and tabs.
  */
 int
-blankline(linebuf)
-	char linebuf[];
+blankline(char linebuf[])
 {
-	register char *cp;
+	char *cp;
 
 	for (cp = linebuf; *cp; cp++)
 		if (*cp != ' ' && *cp != '\t')
@@ -397,11 +360,9 @@ blankline(linebuf)
  * before returning it.
  */
 char *
-nameof(mp, reptype)
-	register struct message *mp;
-	int reptype;
+nameof(struct message *mp, int reptype)
 {
-	register char *cp, *cp2;
+	char *cp, *cp2;
 
 	cp = skin(name1(mp, reptype));
 	if (reptype != 0 || charcount(cp, '!') < 2)
@@ -420,10 +381,9 @@ nameof(mp, reptype)
  * Ignore it.
  */
 char *
-skip_comment(cp)
-	register char *cp;
+skip_comment(char *cp)
 {
-	register nesting = 1;
+	int nesting = 1;
 
 	for (; nesting > 0 && *cp; cp++) {
 		switch (*cp) {
@@ -447,11 +407,10 @@ skip_comment(cp)
  * of "host-phrase."
  */
 char *
-skin(name)
-	char *name;
+skin(char *name)
 {
-	register int c;
-	register char *cp, *cp2;
+	int c;
+	char *cp, *cp2;
 	char *bufend;
 	int gotlt, lastsp;
 	char nbuf[BUFSIZ];
@@ -555,14 +514,12 @@ skin(name)
  *	2 -- get sender's name for Reply
  */
 char *
-name1(mp, reptype)
-	register struct message *mp;
-	int reptype;
+name1(struct message *mp, int reptype)
 {
 	char namebuf[LINESIZE];
 	char linebuf[LINESIZE];
-	register char *cp, *cp2;
-	register FILE *ibuf;
+	char *cp, *cp2;
+	FILE *ibuf;
 	int first = 1;
 
 	if ((cp = hfield("from", mp)) != NOSTR)
@@ -614,12 +571,10 @@ newname:
  * Count the occurances of c in str
  */
 int
-charcount(str, c)
-	char *str;
-	int c;
+charcount(char *str, int c)
 {
-	register char *cp;
-	register int i;
+	char *cp;
+	int i;
 
 	for (i = 0, cp = str; *cp; cp++)
 		if (*cp == c)
@@ -631,8 +586,7 @@ charcount(str, c)
  * Are any of the characters in the two strings the same?
  */
 int
-anyof(s1, s2)
-	register char *s1, *s2;
+anyof(char *s1, char *s2)
 {
 
 	while (*s1)
@@ -645,8 +599,7 @@ anyof(s1, s2)
  * Convert c to upper case
  */
 int
-raise(c)
-	register int c;
+raise(int c)
 {
 
 	if (islower(c))
@@ -658,8 +611,7 @@ raise(c)
  * Copy s1 to s2, return pointer to null in s2.
  */
 char *
-copy(s1, s2)
-	register char *s1, *s2;
+copy(char *s1, char *s2)
 {
 
 	while (*s2++ = *s1++)
@@ -671,9 +623,7 @@ copy(s1, s2)
  * See if the given header field is supposed to be ignored.
  */
 int
-isign(field, ignore)
-	char *field;
-	struct ignoretab ignore[2];
+isign(char *field, struct ignoretab ignore[2])
 {
 	char realfld[BUFSIZ];
 
@@ -691,11 +641,9 @@ isign(field, ignore)
 }
 
 int
-member(realfield, table)
-	register char *realfield;
-	struct ignoretab *table;
+member(char *realfield, struct ignoretab *table)
 {
-	register struct ignore *igp;
+	struct ignore *igp;
 
 	for (igp = table->i_head[hash(realfield)]; igp != 0; igp = igp->i_link)
 		if (*igp->i_field == *realfield &&

@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)popen.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 #include "rcv.h"
 #include <sys/wait.h>
@@ -59,12 +52,11 @@ struct child {
 	struct child *link;
 };
 static struct child *child;
-static struct child *findchild __P((int));
-static void delchild __P((struct child *));
+static struct child *findchild(int);
+static void delchild(struct child *);
 
 FILE *
-Fopen(file, mode)
-	char *file, *mode;
+Fopen(char *file, char *mode)
 {
 	FILE *fp;
 
@@ -76,9 +68,7 @@ Fopen(file, mode)
 }
 
 FILE *
-Fdopen(fd, mode)
-	int fd;
-	char *mode;
+Fdopen(int fd, char *mode)
 {
 	FILE *fp;
 
@@ -90,17 +80,14 @@ Fdopen(fd, mode)
 }
 
 int
-Fclose(fp)
-	FILE *fp;
+Fclose(FILE *fp)
 {
 	unregister_file(fp);
 	return fclose(fp);
 }
 
 FILE *
-Popen(cmd, mode)
-	char *cmd;
-	char *mode;
+Popen(char *cmd, char *mode)
 {
 	int p[2];
 	int myside, hisside, fd0, fd1;
@@ -132,8 +119,7 @@ Popen(cmd, mode)
 }
 
 int
-Pclose(ptr)
-	FILE *ptr;
+Pclose(FILE *ptr)
 {
 	int i;
 	int omask;
@@ -148,7 +134,7 @@ Pclose(ptr)
 }
 
 void
-close_all_files()
+close_all_files(void)
 {
 
 	while (fp_head)
@@ -159,9 +145,7 @@ close_all_files()
 }
 
 void
-register_file(fp, pipe, pid)
-	FILE *fp;
-	int pipe, pid;
+register_file(FILE *fp, int pipe, int pid)
 {
 	struct fp *fpp;
 
@@ -175,8 +159,7 @@ register_file(fp, pipe, pid)
 }
 
 void
-unregister_file(fp)
-	FILE *fp;
+unregister_file(FILE *fp)
 {
 	struct fp **pp, *p;
 
@@ -189,8 +172,8 @@ unregister_file(fp)
 	panic("Invalid file pointer");
 }
 
-file_pid(fp)
-	FILE *fp;
+int
+file_pid(FILE *fp)
 {
 	struct fp *p;
 
@@ -210,10 +193,7 @@ file_pid(fp)
  */
 /*VARARGS4*/
 int
-run_command(cmd, mask, infd, outfd, a0, a1, a2)
-	char *cmd;
-	int mask, infd, outfd;
-	char *a0, *a1, *a2;
+run_command(char *cmd, int mask, int infd, int outfd, char *a0, char *a1, char *a2)
 {
 	int pid;
 
@@ -224,10 +204,7 @@ run_command(cmd, mask, infd, outfd, a0, a1, a2)
 
 /*VARARGS4*/
 int
-start_command(cmd, mask, infd, outfd, a0, a1, a2)
-	char *cmd;
-	int mask, infd, outfd;
-	char *a0, *a1, *a2;
+start_command(char *cmd, int mask, int infd, int outfd, char *a0, char *a1, char *a2)
 {
 	int pid;
 
@@ -252,8 +229,7 @@ start_command(cmd, mask, infd, outfd, a0, a1, a2)
 }
 
 void
-prepare_child(mask, infd, outfd)
-	int mask, infd, outfd;
+prepare_child(int mask, int infd, int outfd)
 {
 	int i;
 
@@ -274,8 +250,7 @@ prepare_child(mask, infd, outfd)
 }
 
 int
-wait_command(pid)
-	int pid;
+wait_command(int pid)
 {
 
 	if (wait_child(pid) < 0) {
@@ -286,10 +261,9 @@ wait_command(pid)
 }
 
 static struct child *
-findchild(pid)
-	int pid;
+findchild(int pid)
 {
-	register struct child **cpp;
+	struct child **cpp;
 
 	for (cpp = &child; *cpp != NULL && (*cpp)->pid != pid;
 	     cpp = &(*cpp)->link)
@@ -304,10 +278,9 @@ findchild(pid)
 }
 
 static void
-delchild(cp)
-	register struct child *cp;
+delchild(struct child *cp)
 {
-	register struct child **cpp;
+	struct child **cpp;
 
 	for (cpp = &child; *cpp != cp; cpp = &(*cpp)->link)
 		;
@@ -316,12 +289,11 @@ delchild(cp)
 }
 
 void
-sigchild(signo)
-	int signo;
+sigchild(int signo)
 {
 	int pid;
 	union wait status;
-	register struct child *cp;
+	struct child *cp;
 
 	while ((pid =
 	    wait3((int *)&status, WNOHANG, (struct rusage *)0)) > 0) {
@@ -341,11 +313,10 @@ union wait wait_status;
  * Wait for a specific child to die.
  */
 int
-wait_child(pid)
-	int pid;
+wait_child(int pid)
 {
 	int mask = sigblock(sigmask(SIGCHLD));
-	register struct child *cp = findchild(pid);
+	struct child *cp = findchild(pid);
 
 	while (!cp->done)
 		sigpause(mask);
@@ -359,11 +330,10 @@ wait_child(pid)
  * Mark a child as don't care.
  */
 void
-free_child(pid)
-	int pid;
+free_child(int pid)
 {
 	int mask = sigblock(sigmask(SIGCHLD));
-	register struct child *cp = findchild(pid);
+	struct child *cp = findchild(pid);
 
 	if (cp->done)
 		delchild(cp);

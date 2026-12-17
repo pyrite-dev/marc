@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)cmd2.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 #include "rcv.h"
 #include <sys/wait.h>
@@ -51,14 +44,13 @@ static char sccsid[] = "@(#)cmd2.c	8.1 (Berkeley) 6/6/93";
  * If given as first command with no arguments, print first message.
  */
 int
-next(msgvec)
-	int *msgvec;
+next(int *msgvec)
 {
-	register struct message *mp;
-	register int *ip, *ip2;
+	struct message *mp;
+	int *ip, *ip2;
 	int list[2], mdot;
 
-	if (*msgvec != NULL) {
+	if (*msgvec != 0) {
 
 		/*
 		 * If some messages were supplied, find the 
@@ -73,10 +65,10 @@ next(msgvec)
 		 * message list which follows dot.
 		 */
 
-		for (ip = msgvec; *ip != NULL; ip++)
+		for (ip = msgvec; *ip != 0; ip++)
 			if (*ip > mdot)
 				break;
-		if (*ip == NULL)
+		if (*ip == 0)
 			ip = msgvec;
 		ip2 = ip;
 		do {
@@ -85,9 +77,9 @@ next(msgvec)
 				dot = mp;
 				goto hitit;
 			}
-			if (*ip2 != NULL)
+			if (*ip2 != 0)
 				ip2++;
-			if (*ip2 == NULL)
+			if (*ip2 == 0)
 				ip2 = msgvec;
 		} while (ip2 != ip);
 		printf("No messages applicable\n");
@@ -121,7 +113,7 @@ hitit:
 	 */
 
 	list[0] = dot - &message[0] + 1;
-	list[1] = NULL;
+	list[1] = 0;
 	return(type(list));
 }
 
@@ -130,8 +122,7 @@ hitit:
  * so we can discard when the user quits.
  */
 int
-save(str)
-	char str[];
+save(char str[])
 {
 
 	return save1(str, 1, "save", saveignore);
@@ -141,8 +132,7 @@ save(str)
  * Copy a message to a file without affected its saved-ness
  */
 int
-copycmd(str)
-	char str[];
+copycmd(char str[])
 {
 
 	return save1(str, 0, "copy", saveignore);
@@ -153,14 +143,10 @@ copycmd(str)
  * If mark is true, mark the message "saved."
  */
 int
-save1(str, mark, cmd, ignore)
-	char str[];
-	int mark;
-	char *cmd;
-	struct ignoretab *ignore;
+save1(char str[], int mark, char *cmd, struct ignoretab *ignore)
 {
-	register int *ip;
-	register struct message *mp;
+	int *ip;
+	struct message *mp;
 	char *file, *disp;
 	int f, *msgvec;
 	FILE *obuf;
@@ -170,11 +156,11 @@ save1(str, mark, cmd, ignore)
 		return(1);
 	if (!f) {
 		*msgvec = first(0, MMNORM);
-		if (*msgvec == NULL) {
+		if (*msgvec == 0) {
 			printf("No messages to %s.\n", cmd);
 			return(1);
 		}
-		msgvec[1] = NULL;
+		msgvec[1] = 0;
 	}
 	if (f && getmsglist(str, msgvec, 0) < 0)
 		return(1);
@@ -214,8 +200,7 @@ save1(str, mark, cmd, ignore)
  * file name, minus header and trailing blank line.
  */
 int
-swrite(str)
-	char str[];
+swrite(char str[])
 {
 
 	return save1(str, 1, "write", ignoreall);
@@ -231,11 +216,9 @@ swrite(str)
  */
 
 char *
-snarf(linebuf, flag)
-	char linebuf[];
-	int *flag;
+snarf(char linebuf[], int *flag)
 {
-	register char *cp;
+	char *cp;
 
 	*flag = 1;
 	cp = strlen(linebuf) + linebuf - 1;
@@ -269,8 +252,7 @@ snarf(linebuf, flag)
  * Delete messages.
  */
 int
-delete(msgvec)
-	int msgvec[];
+delete(int msgvec[])
 {
 	delm(msgvec);
 	return 0;
@@ -280,8 +262,7 @@ delete(msgvec)
  * Delete messages, then type the new dot.
  */
 int
-deltype(msgvec)
-	int msgvec[];
+deltype(int msgvec[])
 {
 	int list[2];
 	int lastdot;
@@ -291,7 +272,7 @@ deltype(msgvec)
 		list[0] = dot - &message[0] + 1;
 		if (list[0] > lastdot) {
 			touch(dot);
-			list[1] = NULL;
+			list[1] = 0;
 			return(type(list));
 		}
 		printf("At EOF\n");
@@ -306,25 +287,24 @@ deltype(msgvec)
  * Internal interface.
  */
 int
-delm(msgvec)
-	int *msgvec;
+delm(int *msgvec)
 {
-	register struct message *mp;
-	register *ip;
+	struct message *mp;
+	int *ip;
 	int last;
 
-	last = NULL;
-	for (ip = msgvec; *ip != NULL; ip++) {
+	last = 0;
+	for (ip = msgvec; *ip != 0; ip++) {
 		mp = &message[*ip - 1];
 		touch(mp);
 		mp->m_flag |= MDELETED|MTOUCH;
 		mp->m_flag &= ~(MPRESERVE|MSAVED|MBOX);
 		last = *ip;
 	}
-	if (last != NULL) {
+	if (last != 0) {
 		dot = &message[last-1];
 		last = first(0, MDELETED);
-		if (last != NULL) {
+		if (last != 0) {
 			dot = &message[last-1];
 			return(0);
 		}
@@ -345,11 +325,10 @@ delm(msgvec)
  * Undelete the indicated messages.
  */
 int
-undelete_(msgvec)
-	int *msgvec;
+undelete_(int *msgvec)
 {
-	register struct message *mp;
-	register *ip;
+	struct message *mp;
+	int *ip;
 
 	for (ip = msgvec; *ip && ip-msgvec < msgCount; ip++) {
 		mp = &message[*ip - 1];
@@ -364,7 +343,7 @@ undelete_(msgvec)
  * Interactively dump core on "core"
  */
 int
-core()
+core(void)
 {
 	int pid;
 	extern union wait wait_status;
@@ -391,10 +370,9 @@ core()
  * Clobber as many bytes of stack as the user requests.
  */
 int
-clobber(argv)
-	char **argv;
+clobber(char **argv)
 {
-	register int times;
+	int times;
 
 	if (argv[0] == 0)
 		times = 1;
@@ -408,11 +386,10 @@ clobber(argv)
  * Clobber the stack.
  */
 void
-clob1(n)
-	int n;
+clob1(int n)
 {
 	char buf[512];
-	register char *cp;
+	char *cp;
 
 	if (n <= 0)
 		return;
@@ -426,8 +403,7 @@ clob1(n)
  * If no arguments, print the current list of retained fields.
  */
 int
-retfield(list)
-	char *list[];
+retfield(char *list[])
 {
 
 	return ignore1(list, ignore + 1, "retained");
@@ -438,38 +414,32 @@ retfield(list)
  * If no arguments, print the current list of ignored fields.
  */
 int
-igfield(list)
-	char *list[];
+igfield(char *list[])
 {
 
 	return ignore1(list, ignore, "ignored");
 }
 
 int
-saveretfield(list)
-	char *list[];
+saveretfield(char *list[])
 {
 
 	return ignore1(list, saveignore + 1, "retained");
 }
 
 int
-saveigfield(list)
-	char *list[];
+saveigfield(char *list[])
 {
 
 	return ignore1(list, saveignore, "ignored");
 }
 
 int
-ignore1(list, tab, which)
-	char *list[];
-	struct ignoretab *tab;
-	char *which;
+ignore1(char *list[], struct ignoretab *tab, char *which)
 {
 	char field[BUFSIZ];
-	register int h;
-	register struct ignore *igp;
+	int h;
+	struct ignore *igp;
 	char **ap;
 
 	if (*list == NOSTR)
@@ -494,11 +464,9 @@ ignore1(list, tab, which)
  * Print out all currently retained fields.
  */
 int
-igshow(tab, which)
-	struct ignoretab *tab;
-	char *which;
+igshow(struct ignoretab *tab, char *which)
 {
-	register int h;
+	int h;
 	struct ignore *igp;
 	char **ap, **ring;
 	int igcomp();
@@ -523,8 +491,7 @@ igshow(tab, which)
  * Compare two names for sorting ignored field list.
  */
 int
-igcomp(l, r)
-	const void *l, *r;
+igcomp(const void *l, const void *r)
 {
 	return (strcmp(*(char **)l, *(char **)r));
 }

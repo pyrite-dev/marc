@@ -20,6 +20,15 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	total = size * nmemb;
 	done  = 0;
 
+	/* drain pushback and read-ahead before touching the fd */
+	if(stream->ungot != EOF) {
+		((char*)ptr)[done++] = (char)stream->ungot;
+		stream->ungot = EOF;
+	}
+	while(done < total && stream->buf_pos < stream->buf_len)
+		((char*)ptr)[done++] = stream->buf[stream->buf_pos++];
+	if(done == total) return done / size;
+
 	if(stream->flags & _IO_COOKIE) {
 		if(stream->readfn == NULL) return 0;
 

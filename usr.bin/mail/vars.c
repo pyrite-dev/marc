@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)vars.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -48,11 +41,10 @@ static char sccsid[] = "@(#)vars.c	8.1 (Berkeley) 6/6/93";
  * Assign a value to a variable.
  */
 void
-assign(name, value)
-	char name[], value[];
+assign(char name[], char value[])
 {
-	register struct var *vp;
-	register int h;
+	struct var *vp;
+	int h;
 
 	h = hash(name);
 	vp = lookup(name);
@@ -73,8 +65,7 @@ assign(name, value)
  * Thus, we cannot free same!
  */
 void
-vfree(cp)
-	char *cp;
+vfree(char *cp)
 {
 	if (*cp)
 		free(cp);
@@ -86,8 +77,7 @@ vfree(cp)
  */
 
 char *
-vcopy(str)
-	char str[];
+vcopy(char str[])
 {
 	char *new;
 	unsigned len;
@@ -107,10 +97,9 @@ vcopy(str)
  */
 
 char *
-value(name)
-	char name[];
+value(char name[])
 {
-	register struct var *vp;
+	struct var *vp;
 
 	if ((vp = lookup(name)) == NOVAR)
 		return(getenv(name));
@@ -123,10 +112,9 @@ value(name)
  */
 
 struct var *
-lookup(name)
-	register char name[];
+lookup(char name[])
 {
-	register struct var *vp;
+	struct var *vp;
 
 	for (vp = variables[hash(name)]; vp != NOVAR; vp = vp->v_link)
 		if (*vp->v_name == *name && equal(vp->v_name, name))
@@ -139,10 +127,9 @@ lookup(name)
  */
 
 struct grouphead *
-findgroup(name)
-	register char name[];
+findgroup(char name[])
 {
-	register struct grouphead *gh;
+	struct grouphead *gh;
 
 	for (gh = groups[hash(name)]; gh != NOGRP; gh = gh->g_link)
 		if (*gh->g_name == *name && equal(gh->g_name, name))
@@ -154,11 +141,10 @@ findgroup(name)
  * Print a group out on stdout
  */
 void
-printgroup(name)
-	char name[];
+printgroup(char name[])
 {
-	register struct grouphead *gh;
-	register struct group *gp;
+	struct grouphead *gh;
+	struct group *gp;
 
 	if ((gh = findgroup(name)) == NOGRP) {
 		printf("\"%s\": not a group\n", name);
@@ -175,10 +161,9 @@ printgroup(name)
  * the variable or group hash table.
  */
 int
-hash(name)
-	register char *name;
+hash(char *name)
 {
-	register h = 0;
+	int h = 0;
 
 	while (*name) {
 		h <<= 2;

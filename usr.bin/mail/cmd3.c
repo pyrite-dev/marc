@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)cmd3.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -49,8 +42,7 @@ static char sccsid[] = "@(#)cmd3.c	8.2 (Berkeley) 4/20/95";
  * and forking a sh -c
  */
 int
-shell(str)
-	char *str;
+shell(char *str)
 {
 	sig_t sigint = signal(SIGINT, SIG_IGN);
 	char *shell;
@@ -72,8 +64,7 @@ shell(str)
  */
 /*ARGSUSED*/
 int
-dosh(str)
-	char *str;
+dosh(char *str)
 {
 	sig_t sigint = signal(SIGINT, SIG_IGN);
 	char *shell;
@@ -94,12 +85,11 @@ dosh(str)
 char	lastbang[128];
 
 int
-bangexp(str)
-	char *str;
+bangexp(char *str)
 {
 	char bangbuf[BUFSIZ];
-	register char *cp, *cp2;
-	register int n;
+	char *cp, *cp2;
+	int n;
 	int changed = 0;
 
 	cp = str;
@@ -146,10 +136,10 @@ overf:
  */
 
 int
-help()
+help(void)
 {
-	register c;
-	register FILE *f;
+	int c;
+	FILE *f;
 
 	if ((f = Fopen(_PATH_HELP, "r")) == NULL) {
 		perror(_PATH_HELP);
@@ -165,8 +155,7 @@ help()
  * Change user's working directory.
  */
 int
-schdir(arglist)
-	char **arglist;
+schdir(char **arglist)
 {
 	char *cp;
 
@@ -183,8 +172,7 @@ schdir(arglist)
 }
 
 int
-respond(msgvec)
-	int *msgvec;
+respond(int *msgvec)
 {
 	if (value("Replyall") == NOSTR)
 		return (_respond(msgvec));
@@ -197,8 +185,7 @@ respond(msgvec)
  * message header and send them off to mail1()
  */
 int
-_respond(msgvec)
-	int *msgvec;
+_respond(int *msgvec)
 {
 	struct message *mp;
 	char *cp, *rcv, *replyto;
@@ -261,8 +248,7 @@ _respond(msgvec)
  * it does not already.
  */
 char *
-reedit(subj)
-	register char *subj;
+reedit(char *subj)
 {
 	char *newsubj;
 
@@ -283,17 +269,16 @@ reedit(subj)
  * back to the system mailbox.
  */
 int
-preserve(msgvec)
-	int *msgvec;
+preserve(int *msgvec)
 {
-	register struct message *mp;
-	register int *ip, mesg;
+	struct message *mp;
+	int *ip, mesg;
 
 	if (edit) {
 		printf("Cannot \"preserve\" in edit mode\n");
 		return(1);
 	}
-	for (ip = msgvec; *ip != NULL; ip++) {
+	for (ip = msgvec; *ip != 0; ip++) {
 		mesg = *ip;
 		mp = &message[mesg-1];
 		mp->m_flag |= MPRESERVE;
@@ -307,12 +292,11 @@ preserve(msgvec)
  * Mark all given messages as unread.
  */
 int
-unread(msgvec)
-	int	msgvec[];
+unread(int msgvec[])
 {
-	register int *ip;
+	int *ip;
 
-	for (ip = msgvec; *ip != NULL; ip++) {
+	for (ip = msgvec; *ip != 0; ip++) {
 		dot = &message[*ip-1];
 		dot->m_flag &= ~(MREAD|MTOUCH);
 		dot->m_flag |= MSTATUS;
@@ -324,13 +308,12 @@ unread(msgvec)
  * Print the size of each message.
  */
 int
-messize(msgvec)
-	int *msgvec;
+messize(int *msgvec)
 {
-	register struct message *mp;
-	register int *ip, mesg;
+	struct message *mp;
+	int *ip, mesg;
 
-	for (ip = msgvec; *ip != NULL; ip++) {
+	for (ip = msgvec; *ip != 0; ip++) {
 		mesg = *ip;
 		mp = &message[mesg-1];
 		printf("%d: %d/%ld\n", mesg, mp->m_lines, mp->m_size);
@@ -343,8 +326,7 @@ messize(msgvec)
  * by returning an error.
  */
 int
-rexit(e)
-	int e;
+rexit(int e)
 {
 	if (sourcing)
 		return(1);
@@ -357,11 +339,10 @@ rexit(e)
  * of csh.
  */
 int
-set(arglist)
-	char **arglist;
+set(char **arglist)
 {
-	register struct var *vp;
-	register char *cp, *cp2;
+	struct var *vp;
+	char *cp, *cp2;
 	char varbuf[BUFSIZ], **ap, **p;
 	int errs, h, s;
 
@@ -404,10 +385,9 @@ set(arglist)
  * Unset a bunch of variable values.
  */
 int
-unset(arglist)
-	char **arglist;
+unset(char **arglist)
 {
-	register struct var *vp, *vp2;
+	struct var *vp, *vp2;
 	int errs, h;
 	char **ap;
 
@@ -442,12 +422,11 @@ unset(arglist)
  * Put add users to a group.
  */
 int
-group(argv)
-	char **argv;
+group(char **argv)
 {
-	register struct grouphead *gh;
-	register struct group *gp;
-	register int h;
+	struct grouphead *gh;
+	struct group *gp;
+	int h;
 	int s;
 	char **ap, *gname, **p;
 
@@ -499,10 +478,9 @@ group(argv)
  * order.
  */
 void
-sort(list)
-	char **list;
+sort(char **list)
 {
-	register char **ap;
+	char **ap;
 	int diction();
 
 	for (ap = list; *ap != NOSTR; ap++)
@@ -517,8 +495,7 @@ sort(list)
  * qsort.
  */
 int
-diction(a, b)
-	const void *a, *b;
+diction(const void *a, const void *b)
 {
 	return(strcmp(*(char **)a, *(char **)b));
 }
@@ -529,8 +506,7 @@ diction(a, b)
 
 /*ARGSUSED*/
 int
-null(e)
-	int e;
+null(int e)
 {
 	return 0;
 }
@@ -540,8 +516,7 @@ null(e)
  * the current file.
  */
 int
-file(argv)
-	register char **argv;
+file(char **argv)
 {
 
 	if (argv[0] == NOSTR) {
@@ -558,11 +533,10 @@ file(argv)
  * Expand file names like echo
  */
 int
-echo(argv)
-	char **argv;
+echo(char **argv)
 {
-	register char **ap;
-	register char *cp;
+	char **ap;
+	char *cp;
 
 	for (ap = argv; *ap != NOSTR; ap++) {
 		cp = *ap;
@@ -577,8 +551,7 @@ echo(argv)
 }
 
 int
-Respond(msgvec)
-	int *msgvec;
+Respond(int *msgvec)
 {
 	if (value("Replyall") == NOSTR)
 		return (_Respond(msgvec));
@@ -592,13 +565,12 @@ Respond(msgvec)
  * reply.
  */
 int
-_Respond(msgvec)
-	int msgvec[];
+_Respond(int msgvec[])
 {
 	struct header head;
 	struct message *mp;
-	register int *ap;
-	register char *cp;
+	int *ap;
+	char *cp;
 
 	head.h_to = NIL;
 	for (ap = msgvec; *ap != 0; ap++) {
@@ -627,10 +599,9 @@ _Respond(msgvec)
  * .mailrc and do some things if sending, others if receiving.
  */
 int
-ifcmd(argv)
-	char **argv;
+ifcmd(char **argv)
 {
-	register char *cp;
+	char *cp;
 
 	if (cond != CANY) {
 		printf("Illegal nested \"if\"\n");
@@ -659,7 +630,7 @@ ifcmd(argv)
  * flip over the conditional flag.
  */
 int
-elsecmd()
+elsecmd(void)
 {
 
 	switch (cond) {
@@ -687,7 +658,7 @@ elsecmd()
  * End of if statement.  Just set cond back to anything.
  */
 int
-endifcmd()
+endifcmd(void)
 {
 
 	if (cond == CANY) {
@@ -702,11 +673,10 @@ endifcmd()
  * Set the list of alternate names.
  */
 int
-alternates(namelist)
-	char **namelist;
+alternates(char **namelist)
 {
-	register int c;
-	register char **ap, **ap2, *cp;
+	int c;
+	char **ap, **ap2, *cp;
 
 	c = argcount(namelist) + 1;
 	if (c == 1) {

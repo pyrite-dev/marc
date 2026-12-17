@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)fio.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include <sys/file.h>
@@ -54,13 +47,11 @@ static char sccsid[] = "@(#)fio.c	8.2 (Berkeley) 4/20/95";
  * Set up the input pointers while copying the mail file into /tmp.
  */
 void
-setptr(ibuf, offset)
-	register FILE *ibuf;
-	off_t offset;
+setptr(FILE *ibuf, off_t offset)
 {
 	extern char *tmpdir;
-	register int c, count;
-	register char *cp, *cp2;
+	int c, count;
+	char *cp, *cp2;
 	struct message this;
 	FILE *mestmp;
 	int maybe, inhead;
@@ -124,7 +115,7 @@ setptr(ibuf, offset)
 			this.m_size = 0;
 			this.m_lines = 0;
 			this.m_block = blockof(offset);
-			this.m_offset = offsetof(offset);
+			this.m_offset = offsetin(offset);
 			inhead = 1;
 		} else if (linebuf[0] == 0) {
 			inhead = 0;
@@ -160,11 +151,9 @@ setptr(ibuf, offset)
  * characters written, including the newline.
  */
 int
-putline(obuf, linebuf)
-	FILE *obuf;
-	char *linebuf;
+putline(FILE *obuf, char *linebuf)
 {
-	register int c;
+	int c;
 
 	c = strlen(linebuf);
 	(void) fwrite(linebuf, sizeof *linebuf, c, obuf);
@@ -180,12 +169,9 @@ putline(obuf, linebuf)
  * include the newline at the end.
  */
 int
-readline(ibuf, linebuf, linesize)
-	FILE *ibuf;
-	char *linebuf;
-	int linesize;
+readline(FILE *ibuf, char *linebuf, int linesize)
 {
-	register int n;
+	int n;
 
 	clearerr(ibuf);
 	if (fgets(linebuf, linesize, ibuf) == NULL)
@@ -201,8 +187,7 @@ readline(ibuf, linebuf, linesize)
  * passed message pointer.
  */
 FILE *
-setinput(mp)
-	register struct message *mp;
+setinput(struct message *mp)
 {
 
 	fflush(otf);
@@ -218,11 +203,9 @@ setinput(mp)
  * a dynamically allocated message structure.
  */
 void
-makemessage(f, omsgCount)
-	FILE *f;
-	int omsgCount;
+makemessage(FILE *f, int omsgCount)
 {
-	register size = (msgCount + 1) * sizeof (struct message);
+	int size = (msgCount + 1) * sizeof (struct message);
 
 	if (omsgCount) {
 		message = (struct message *)realloc(message, (unsigned) size);
@@ -250,9 +233,7 @@ makemessage(f, omsgCount)
  * If the write fails, return 1, else 0
  */
 int
-append(mp, f)
-	struct message *mp;
-	FILE *f;
+append(struct message *mp, FILE *f)
 {
 	return fwrite((char *) mp, sizeof *mp, 1, f) != 1;
 }
@@ -261,8 +242,7 @@ append(mp, f)
  * Delete a file, but only if the file is a plain file.
  */
 int
-rm(name)
-	char *name;
+rm(char *name)
 {
 	struct stat sb;
 
@@ -281,7 +261,7 @@ static int omask;
  * Hold signals SIGHUP, SIGINT, and SIGQUIT.
  */
 void
-holdsigs()
+holdsigs(void)
 {
 
 	if (sigdepth++ == 0)
@@ -292,7 +272,7 @@ holdsigs()
  * Release signals SIGHUP, SIGINT, and SIGQUIT.
  */
 void
-relsesigs()
+relsesigs(void)
 {
 
 	if (--sigdepth == 0)
@@ -304,8 +284,7 @@ relsesigs()
  * the passed buffer.
  */
 off_t
-fsize(iob)
-	FILE *iob;
+fsize(FILE *iob)
 {
 	struct stat sbuf;
 
@@ -326,13 +305,12 @@ fsize(iob)
  * Return the file name as a dynamic string.
  */
 char *
-expand(name)
-	register char *name;
+expand(char *name)
 {
 	char xname[PATHSIZE];
 	char cmdbuf[PATHSIZE];		/* also used for file names */
-	register int pid, l;
-	register char *cp, *shell;
+	int pid, l;
+	char *cp, *shell;
 	int pivec[2];
 	struct stat sbuf;
 	extern union wait wait_status;
@@ -418,8 +396,7 @@ expand(name)
  * Determine the current folder directory name.
  */
 int
-getfold(name)
-	char *name;
+getfold(char *name)
 {
 	char *folder;
 
@@ -436,9 +413,9 @@ getfold(name)
  * Return the name of the dead.letter file.
  */
 char *
-getdeadletter()
+getdeadletter(void)
 {
-	register char *cp;
+	char *cp;
 
 	if ((cp = value("DEAD")) == NOSTR || (cp = expand(cp)) == NOSTR)
 		cp = expand("~/dead.letter");
