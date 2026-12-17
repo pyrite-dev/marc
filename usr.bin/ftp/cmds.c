@@ -738,9 +738,9 @@ char* remglob(char* argv[], int doswitch) {
 	return (buf);
 }
 
-char* onoff(int bool) {
+char* onoff(int val) {
 
-	return (bool ? "on" : "off");
+	return (val ? "on" : "off");
 }
 
 /*
