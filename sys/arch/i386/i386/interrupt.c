@@ -189,6 +189,27 @@ void _intr_init(void) {
 
 	i386_pic_init();
 
+	/* Enable x87 FPU */
+	{
+		unsigned int eax, ebx, ecx, edx;
+		unsigned int cr0, cr4;
+
+		__asm__ __volatile__("cpuid"
+				     : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx)
+				     : "a"(1));
+
+		if(edx & (1U << 25)) {
+			__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
+			cr0 &= ~((1U << 2) | (1U << 3));
+			cr0 |= (1U << 1) | (1U << 5);
+			__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
+
+			__asm__ __volatile__("mov %%cr4, %0" : "=r"(cr4));
+			cr4 |= (1U << 9) | (1U << 10);
+			__asm__ __volatile__("mov %0, %%cr4" ::"r"(cr4) : "memory");
+		}
+	}
+
 	__asm__ __volatile__("sti");
 }
 

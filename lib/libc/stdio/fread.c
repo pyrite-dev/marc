@@ -9,11 +9,11 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	size_t done;
 	int    n;
 
-	if(stream == NULL) return EOF;
+	if(stream == NULL) return 0;
 
 	_stdio_init();
 
-	if(!(stream->flags & _IO_READ)) return EOF;
+	if(!(stream->flags & _IO_READ)) return 0;
 
 	if(size == 0 || nmemb == 0) return 0;
 
@@ -32,6 +32,11 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 	if(stream->flags & _IO_COOKIE) {
 		if(stream->readfn == NULL) return 0;
 
+		if(stream->ungot != EOF && done < total) {
+			((unsigned char*)ptr)[done++] = (unsigned char)stream->ungot;
+			stream->ungot = EOF;
+		}
+
 		while(done < total) {
 			n = stream->readfn(stream->cookie, (char*)ptr + done, total - done);
 
@@ -46,6 +51,20 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 		}
 
 		return done / size;
+	}
+
+	if(stream->ungot != EOF && done < total) {
+		((unsigned char*)ptr)[done++] = (unsigned char)stream->ungot;
+		stream->ungot = EOF;
+	}
+
+	while(done < total && stream->buf_pos < stream->buf_len) {
+		((unsigned char*)ptr)[done++] = stream->buf[stream->buf_pos++];
+	}
+
+	if(stream->buf_pos >= stream->buf_len) {
+		stream->buf_pos = 0;
+		stream->buf_len = 0;
 	}
 
 	while(done < total) {

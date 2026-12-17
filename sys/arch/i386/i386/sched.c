@@ -6,6 +6,10 @@
 #include <machine/interrupt.h>
 
 void _sched_save(thread_context_t* dest, thread_context_t* src) {
+	thread_t* thread = thread_current();
+
+	if(thread != NULL) _thread_fpu_save(thread);
+
 	*dest = *src;
 }
 
@@ -22,6 +26,8 @@ void _sched_restore(thread_context_t* dest, thread_context_t* src) {
 		i386_tls_activate(thread->tls_base);
 	else
 		i386_tls_activate(0);
+
+	if(thread != NULL) _thread_fpu_restore(thread);
 
 	*dest = *src;
 }
