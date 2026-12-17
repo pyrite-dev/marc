@@ -11,9 +11,6 @@
 #include <sys/wait.h>
 #include <sys/resource.h>
 #include <sys/clone.h>
-#ifdef __i386__
-#include <machine/interrupt.h>
-#endif
 
 #include <stddef.h>
 #include <string.h>
@@ -363,16 +360,13 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 		return -ENOMEM;
 	}
 
-	thread->context = *iregs;
-	thread->context.eip = iregs->eip;
-	thread->context.eax = 0;
-	thread->context.esp = (reg_t)stack;
-	thread->context.usp = (reg_t)stack;
-	thread->context.ktop = 0;
-	if(thread->context.cs == 0) thread->context.cs = I386_SEG_UCODE;
-	if(thread->context.ss == 0) thread->context.ss = I386_SEG_UDATA;
-	if(thread->context.ds == 0) thread->context.ds = I386_SEG_UDATA;
-	if(thread->context.es == 0) thread->context.es = I386_SEG_UDATA;
+	error = _clone_context(thread, iregs, stack);
+	if(error != 0) {
+		_thread_fpu_free(thread);
+		free(thread->kstack_base);
+		free(thread);
+		return error;
+	}
 
 	if(flags & CLONE_CHILD_CLEARTID) thread->clear_child_tid = (void*)child_tid;
 
@@ -418,9 +412,7 @@ int sys_set_thread_area(unsigned int base) {
 	if(base != 0 && base >= VM_USER_TOP) return -EINVAL;
 
 	thread->tls_base = base;
-#ifdef __i386__
-	i386_tls_activate(base);
-#endif
+	_tls_activate(base);
 	return 0;
 }
 

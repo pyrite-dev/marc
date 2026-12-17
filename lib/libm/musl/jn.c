@@ -194,7 +194,7 @@ double jn(int n, double x)
 					b = b*(2.0*i)/x - a;
 					a = temp;
 					/* scale b to avoid spurious overflow */
-					if (b > 0x1p500) {
+					if (b > 3.273390607896142e+150) {
 						a /= b;
 						t /= b;
 						b  = 1.0;

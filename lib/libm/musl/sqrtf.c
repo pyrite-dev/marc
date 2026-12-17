@@ -14,7 +14,9 @@ static inline uint32_t mul32(uint32_t a, uint32_t b)
 
 float sqrtf(float x)
 {
-	uint32_t ix, m, m1, m0, even, ey;
+	static const uint32_t three = 0xc0000000;
+	uint32_t ix, m, m1, m0, even, ey, r, s, d, u, i, d0, d1, d2;
+	float y, t;
 
 	ix = asuint(x);
 	if (predict_false(ix - 0x00800000 >= 0x7f800000 - 0x00800000)) {
@@ -26,7 +28,7 @@ float sqrtf(float x)
 		if (ix > 0x7f800000)
 			return __math_invalidf(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint(x * 0x1p23f);
+		ix = asuint(x * 8.38860800e+6f);
 		ix -= 23 << 23;
 	}
 
@@ -42,8 +44,6 @@ float sqrtf(float x)
 	ey &= 0x7f800000;
 
 	/* compute r ~ 1/sqrt(m), s ~ sqrt(m) with 2 goldschmidt iterations.  */
-	static const uint32_t three = 0xc0000000;
-	uint32_t r, s, d, u, i;
 	i = (ix >> 17) % 128;
 	r = (uint32_t)__rsqrt_tab[i] << 16;
 	/* |r*sqrt(m) - 1| < 0x1p-8 */
@@ -63,8 +63,6 @@ float sqrtf(float x)
 	/* s < sqrt(m) < s + 0x1.08p-23 */
 
 	/* compute nearest rounded result.  */
-	uint32_t d0, d1, d2;
-	float y, t;
 	d0 = (m << 16) - s*s;
 	d1 = s - d0;
 	d2 = d1 + s + 1;

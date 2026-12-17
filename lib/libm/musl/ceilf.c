@@ -12,12 +12,12 @@ float ceilf(float x)
 		m = 0x007fffff >> e;
 		if ((u.i & m) == 0)
 			return x;
-		FORCE_EVAL(x + 0x1p120f);
+		FORCE_EVAL(x + 1.32922800e+36f);
 		if (u.i >> 31 == 0)
 			u.i += m;
 		u.i &= ~m;
 	} else {
-		FORCE_EVAL(x + 0x1p120f);
+		FORCE_EVAL(x + 1.32922800e+36f);
 		if (u.i >> 31)
 			u.f = -0.0;
 		else if (u.i << 1)

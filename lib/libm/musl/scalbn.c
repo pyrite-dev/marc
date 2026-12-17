@@ -7,10 +7,10 @@ double scalbn(double x, int n)
 	double_t y = x;
 
 	if (n > 1023) {
-		y *= 0x1p1023;
+		y *= 8.98846567431158e+307;
 		n -= 1023;
 		if (n > 1023) {
-			y *= 0x1p1023;
+			y *= 8.98846567431158e+307;
 			n -= 1023;
 			if (n > 1023)
 				n = 1023;
@@ -18,10 +18,10 @@ double scalbn(double x, int n)
 	} else if (n < -1022) {
 		/* make sure final n < -53 to avoid double
 		   rounding in the subnormal range */
-		y *= 0x1p-1022 * 0x1p53;
+		y *= 2.2250738585072014e-308 * 9007199254740992.0;
 		n += 1022 - 53;
 		if (n < -1022) {
-			y *= 0x1p-1022 * 0x1p53;
+			y *= 2.2250738585072014e-308 * 9007199254740992.0;
 			n += 1022 - 53;
 			if (n < -1022)
 				n = -1022;

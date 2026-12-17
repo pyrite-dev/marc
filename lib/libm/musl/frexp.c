@@ -8,7 +8,7 @@ double frexp(double x, int *e)
 
 	if (!ee) {
 		if (x) {
-			x = frexp(x*0x1p64, e);
+			x = frexp(x*1.8446744073709552e+19, e);
 			*e -= 64;
 		} else *e = 0;
 		return x;

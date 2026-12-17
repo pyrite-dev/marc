@@ -23,7 +23,7 @@ long double tanhl(long double x)
 		/* |x| > log(3)/2 ~= 0.5493 or nan */
 		if (ex >= 0x3fff+5) {
 			/* |x| >= 32 */
-			t = 1 + 0/(x + 0x1p-120f);
+			t = 1 + 0/(x + 7.52316385e-37f);
 		} else {
 			t = expm1l(2*x);
 			t = 1 - 2/(t+2);

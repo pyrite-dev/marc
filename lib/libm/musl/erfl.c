@@ -308,7 +308,7 @@ long double erfl(long double x)
 	if (ix < 0x4001d555)  /* |x| < 6.6666259765625 */
 		y = 1 - erfc2(ix,x);
 	else
-		y = 1 - 0x1p-16382L;
+		y = 1 - 3.362103143112093506263e-4932l;
 	return sign ? -y : y;
 }
 
@@ -337,7 +337,7 @@ long double erfcl(long double x)
 	}
 	if (ix < 0x4005d600)  /* |x| < 107 */
 		return sign ? 2 - erfc2(ix,x) : erfc2(ix,x);
-	y = 0x1p-16382L;
+	y = 3.362103143112093506263e-4932l;
 	return sign ? 2 - y : y*y;
 }
 #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384

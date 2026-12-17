@@ -27,15 +27,15 @@ static inline uint32_t top16(double x)
 
 double log(double x)
 {
-	double_t w, z, r, r2, r3, y, invc, logc, kd, hi, lo;
+	double_t w, z, r, r2, r3, y, invc, logc, kd, hi, lo, rhi, rlo;
 	uint64_t ix, iz, tmp;
 	uint32_t top;
 	int k, i;
 
 	ix = asuint64(x);
 	top = top16(x);
-#define LO asuint64(1.0 - 0x1p-4)
-#define HI asuint64(1.0 + 0x1.09p-4)
+#define LO asuint64(1.0 - 0.0625)
+#define HI asuint64(1.0 + 0.064697265625)
 	if (predict_false(ix - LO < HI - LO)) {
 		/* Handle close to 1.0 inputs separately.  */
 		/* Fix sign of zero with downward rounding when x==1.  */
@@ -49,9 +49,9 @@ double log(double x)
 		     r3 * (B[4] + r * B[5] + r2 * B[6] +
 			   r3 * (B[7] + r * B[8] + r2 * B[9] + r3 * B[10])));
 		/* Worst-case error is around 0.507 ULP.  */
-		w = r * 0x1p27;
-		double_t rhi = r + w - w;
-		double_t rlo = r - rhi;
+		w = r * 134217728.0;
+		rhi = r + w - w;
+		rlo = r - rhi;
 		w = rhi * rhi * B[0]; /* B[0] == -0.5.  */
 		hi = r + w;
 		lo = r - hi + w;
@@ -69,7 +69,7 @@ double log(double x)
 		if ((top & 0x8000) || (top & 0x7ff0) == 0x7ff0)
 			return __math_invalid(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint64(x * 0x1p52);
+		ix = asuint64(x * 4503599627370496.0);
 		ix -= 52ULL << 52;
 	}
 

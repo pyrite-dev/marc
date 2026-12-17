@@ -43,7 +43,7 @@ float logf(float x)
 		if ((ix & 0x80000000) || ix * 2 >= 0xff000000)
 			return __math_invalidf(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint(x * 0x1p23f);
+		ix = asuint(x * 8.38860800e+6f);
 		ix -= 23 << 23;
 	}
 

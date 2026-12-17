@@ -27,15 +27,15 @@ static inline uint32_t top16(double x)
 
 double log2(double x)
 {
-	double_t z, r, r2, r4, y, invc, logc, kd, hi, lo, t1, t2, t3, p;
+	double_t z, r, r2, r4, y, invc, logc, kd, hi, lo, t1, t2, t3, p, rhi, rlo;
 	uint64_t ix, iz, tmp;
 	uint32_t top;
 	int k, i;
 
 	ix = asuint64(x);
 	top = top16(x);
-#define LO asuint64(1.0 - 0x1.5b51p-5)
-#define HI asuint64(1.0 + 0x1.6ab2p-5)
+#define LO asuint64(1.0 - 0.04239702224731445)
+#define HI asuint64(1.0 + 0.044274330139160156)
 	if (predict_false(ix - LO < HI - LO)) {
 		/* Handle close to 1.0 inputs separately.  */
 		/* Fix sign of zero with downward rounding when x==1.  */
@@ -46,7 +46,6 @@ double log2(double x)
 		hi = r * InvLn2hi;
 		lo = r * InvLn2lo + __builtin_fma(r, InvLn2hi, -hi);
 #else
-		double_t rhi, rlo;
 		rhi = asdouble(asuint64(r) & -1ULL << 32);
 		rlo = r - rhi;
 		hi = rhi * InvLn2hi;
@@ -72,7 +71,7 @@ double log2(double x)
 		if ((top & 0x8000) || (top & 0x7ff0) == 0x7ff0)
 			return __math_invalid(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint64(x * 0x1p52);
+		ix = asuint64(x * 4503599627370496.0);
 		ix -= 52ULL << 52;
 	}
 
@@ -96,7 +95,6 @@ double log2(double x)
 	t1 = r * InvLn2hi;
 	t2 = r * InvLn2lo + __builtin_fma(r, InvLn2hi, -t1);
 #else
-	double_t rhi, rlo;
 	/* rounding error: 0x1p-55/N + 0x1p-65.  */
 	r = (z - T2[i].chi - T2[i].clo) * invc;
 	rhi = asdouble(asuint64(r) & -1ULL << 32);

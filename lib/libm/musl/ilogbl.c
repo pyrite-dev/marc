@@ -42,7 +42,7 @@ int ilogbl(long double x)
 			return FP_ILOGB0;
 		}
 		/* subnormal x */
-		x *= 0x1p120;
+		x *= 1.329227995784916e+36;
 		return ilogbl(x) - 120;
 	}
 	if (e == 0x7fff) {

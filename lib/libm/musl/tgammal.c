@@ -230,7 +230,7 @@ long double tgammal(long double x)
 			if (0.5 * p == floorl(q * 0.5))
 				z = -z;
 		} else if (x > MAXGAML) {
-			z = x * 0x1p16383L;
+			z = x * 5.948657476786158825429e+4931l;
 		} else {
 			z = stirf(x);
 		}

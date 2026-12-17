@@ -147,7 +147,7 @@ float erff(float x)
 	if (ix < 0x40c00000)  /* |x| < 6 */
 		y = 1 - erfc2(ix,x);
 	else
-		y = 1 - 0x1p-120f;
+		y = 1 - 7.52316385e-37f;
 	return sign ? -y : y;
 }
 
@@ -179,5 +179,5 @@ float erfcf(float x)
 	if (ix < 0x41e00000) {  /* |x| < 28 */
 		return sign ? 2 - erfc2(ix,x) : erfc2(ix,x);
 	}
-	return sign ? 2 - 0x1p-120f : 0x1p-120f*0x1p-120f;
+	return sign ? 2 - 7.52316385e-37f : 7.52316385e-37f*7.52316385e-37f;
 }

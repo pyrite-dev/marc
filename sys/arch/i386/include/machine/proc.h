@@ -10,7 +10,7 @@ struct proc_context {
 	unsigned int sigsave_pfp;
 };
 
-#define VFORK_SAVE_WORDS 16
+#define VFORK_SAVE_WORDS 64
 
 struct vfork_context {
 	unsigned int sp[VFORK_SAVE_WORDS];

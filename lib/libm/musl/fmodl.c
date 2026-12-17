@@ -12,6 +12,9 @@ long double fmodl(long double x, long double y)
 	int ex = ux.i.se & 0x7fff;
 	int ey = uy.i.se & 0x7fff;
 	int sx = ux.i.se & 0x8000;
+#if LDBL_MANT_DIG == 64
+	uint64_t i, mx, my;
+#endif
 
 	if (y == 0 || isnan(y) || ex == 0x7fff)
 		return (x*y)/(x*y);
@@ -25,17 +28,16 @@ long double fmodl(long double x, long double y)
 
 	/* normalize x and y */
 	if (!ex) {
-		ux.f *= 0x1p120f;
+		ux.f *= 1.32922800e+36f;
 		ex = ux.i.se - 120;
 	}
 	if (!ey) {
-		uy.f *= 0x1p120f;
+		uy.f *= 1.32922800e+36f;
 		ey = uy.i.se - 120;
 	}
 
 	/* x mod y */
 #if LDBL_MANT_DIG == 64
-	uint64_t i, mx, my;
 	mx = ux.i.m;
 	my = uy.i.m;
 	for (; ex > ey; ex--) {
@@ -97,7 +99,7 @@ long double fmodl(long double x, long double y)
 	/* scale result */
 	if (ex <= 0) {
 		ux.i.se = (ex+120)|sx;
-		ux.f *= 0x1p-120f;
+		ux.f *= 7.52316385e-37f;
 	} else
 		ux.i.se = ex|sx;
 	return ux.f;

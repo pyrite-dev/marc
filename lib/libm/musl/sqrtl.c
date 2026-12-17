@@ -178,8 +178,12 @@ static inline u128 mul128_tail(u128 a, u128 b)
 
 long double sqrtl(long double x)
 {
-	u128 ix, ml;
-	uint64_t top;
+		const uint64_t three = 0xc0000000;
+	u128 ix, ml, rl, sl, dl, ul, threel;
+	uint64_t top, r, s, d, u, i;
+	int even;
+	long double y;
+	u128 d2, d1, d0;
 
 	ix = asu128(x);
 	top = ix.hi >> 48;
@@ -192,21 +196,19 @@ long double sqrtl(long double x)
 		if (top >= 0x7fff)
 			return __math_invalidl(x);
 		/* x is subnormal, normalize it.  */
-		ix = asu128(x * 0x1p112);
+		ix = asu128(x * 5.192296858534828e+33);
 		top = ix.hi >> 48;
 		top -= 112;
 	}
 
 	/* x = 4^e m; with int e and m in [1, 4) */
-	int even = top & 1;
+	even = top & 1;
 	ml = lsh(ix, 15);
 	ml.hi |= 0x8000000000000000;
 	if (even) ml = rsh(ml, 1);
 	top = (top + 0x3fff) >> 1;
 
 	/* r ~ 1/sqrt(m) */
-	const uint64_t three = 0xc0000000;
-	uint64_t r, s, d, u, i;
 	i = (ix.hi >> 42) % 128;
 	r = (uint32_t)__rsqrt_tab[i] << 16;
 	/* |r sqrt(m) - 1| < 0x1p-8 */
@@ -227,8 +229,8 @@ long double sqrtl(long double x)
 	r = mul64(u, r) << 1;
 	/* |r sqrt(m) - 1| < 0x1.c001p-59, switch to 128bit */
 
-	const u128 threel = {.hi=three<<32, .lo=0};
-	u128 rl, sl, dl, ul;
+	threel.hi = three<<32;
+	threel.lo = 0;
 	rl.hi = r;
 	rl.lo = 0;
 	sl = mul128(ml, rl);
@@ -239,8 +241,6 @@ long double sqrtl(long double x)
 	sl = rsh(sub64(sl, 4), 125-(LDBL_MANT_DIG-1));
 	/* s < sqrt(m) < s + 1 ULP + tiny */
 
-	long double y;
-	u128 d2, d1, d0;
 	d0 = sub128(lsh(ml, 2*(LDBL_MANT_DIG-1)-126), mul128_tail(sl,sl));
 	d1 = sub128(sl, d0);
 	d2 = add128(add64(sl, 1), d1);

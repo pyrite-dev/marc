@@ -43,7 +43,7 @@ long double cbrtl(long double x)
 		return x + x;
 	if (e == 0) {
 		/* Adjust subnormal numbers. */
-		u.f *= 0x1p120;
+		u.f *= 1.329227995784916e+36;
 		e = u.i.se & 0x7fff;
 		/* If x = +-0, then cbrt(x) = +-0. */
 		if (e == 0)
@@ -95,7 +95,7 @@ long double cbrtl(long double x)
 	 * Round it away from zero to 32 bits (32 so that t*t is exact, and
 	 * away from zero for technical reasons).
 	 */
-	t = dt + (0x1.0p32L + 0x1.0p-31L) - 0x1.0p32;
+	t = dt + (4.294967296000000000000e+9l + 4.656612873077392578125e-10l) - 4294967296.0;
 #elif LDBL_MANT_DIG == 113
 	/*
 	 * Round dt away from zero to 47 bits.  Since we don't trust the 47,
@@ -105,7 +105,7 @@ long double cbrtl(long double x)
 	 * for rounding up might not apply to either case in cbrtl() since
 	 * dt is much more accurate than needed.
 	 */
-	t = dt + 0x2.0p-46 + 0x1.0p60L - 0x1.0p60;
+	t = dt + 2.842170943040401e-14 + 1.152921504606846976000e+18l - 1.152921504606847e+18;
 #endif
 
 	/*

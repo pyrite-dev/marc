@@ -19,10 +19,12 @@ typedef int wchar_t;
 #endif
 #endif
 
+#ifndef NULL
 #ifdef __cplusplus
 #define NULL __null
 #else
 #define NULL ((void*)0)
+#endif
 #endif
 
 #define offsetof(type, member) ((size_t)&((type*)0)->member)

@@ -23,13 +23,13 @@ const struct exp2f_data __exp2f_data = {
 0x3feee89f995ad3ad, 0x3feeff76f2fb5e47, 0x3fef199bdd85529c, 0x3fef3720dcef9069,
 0x3fef5818dcfba487, 0x3fef7c97337b9b5f, 0x3fefa4afa2a490da, 0x3fefd0765b6e4540,
   },
-  .shift_scaled = 0x1.8p+52 / N,
+  .shift_scaled = 6755399441055744.0 / N,
   .poly = {
-  0x1.c6af84b912394p-5, 0x1.ebfce50fac4f3p-3, 0x1.62e42ff0c52d6p-1,
+  0.05550361559341535, 0.2402284522445722, 0.6931471806916203,
   },
-  .shift = 0x1.8p+52,
-  .invln2_scaled = 0x1.71547652b82fep+0 * N,
+  .shift = 6755399441055744.0,
+  .invln2_scaled = 1.4426950408889634 * N,
   .poly_scaled = {
-  0x1.c6af84b912394p-5/N/N/N, 0x1.ebfce50fac4f3p-3/N/N, 0x1.62e42ff0c52d6p-1/N,
+  0.05550361559341535/N/N/N, 0.2402284522445722/N/N, 0.6931471806916203/N,
   },
 };

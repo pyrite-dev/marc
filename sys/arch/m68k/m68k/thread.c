@@ -70,3 +70,42 @@ void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 	thread_ctx->usp += VFORK_STACK_WORDS * sizeof(ctx->sp[0]);
 	thread_ctx->pc = ctx->sp[VFORK_STACK_WORDS - 1];
 }
+
+int _thread_fpu_alloc(thread_t* thread) {
+	(void)thread;
+	return 0;
+}
+
+int _thread_fpu_inherit(thread_t* dst, thread_t* src) {
+	(void)dst;
+	(void)src;
+	return 0;
+}
+
+void _thread_fpu_reset(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_free(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_save(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_restore(thread_t* thread) {
+	(void)thread;
+}
+
+int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {
+	thread->context	     = *iregs;
+	thread->context.d[0] = 0;
+	thread->context.usp  = (unsigned int)stack;
+	thread->context.sp   = ((unsigned int)thread->kstack_base + thread->kstack_size) & ~3U;
+	return 0;
+}
+
+void _tls_activate(unsigned int base) {
+	(void)base;
+}

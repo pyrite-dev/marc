@@ -4,9 +4,9 @@
 #pragma STDC FENV_ACCESS ON
 
 #if FLT_EVAL_METHOD > 1U && LDBL_MANT_DIG == 64
-#define SPLIT (0x1p32 + 1)
+#define SPLIT (4294967296.0 + 1)
 #else
-#define SPLIT (0x1p27 + 1)
+#define SPLIT (134217728.0 + 1)
 #endif
 
 static void sq(double_t *hi, double_t *lo, double x)
@@ -54,13 +54,13 @@ double hypot(double x, double y)
 	/* xh*xh must not overflow and xl*xl must not underflow in sq */
 	z = 1;
 	if (ex > 0x3ff+510) {
-		z = 0x1p700;
-		x *= 0x1p-700;
-		y *= 0x1p-700;
+		z = 5.260135901548374e+210;
+		x *= 1.90109156629516e-211;
+		y *= 1.90109156629516e-211;
 	} else if (ey < 0x3ff-450) {
-		z = 0x1p-700;
-		x *= 0x1p700;
-		y *= 0x1p700;
+		z = 1.90109156629516e-211;
+		x *= 5.260135901548374e+210;
+		y *= 5.260135901548374e+210;
 	}
 	sq(&hx, &lx, x);
 	sq(&hy, &ly, y);

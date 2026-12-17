@@ -133,7 +133,7 @@ double expm1(double x)
 		if (sign)
 			return -1;
 		if (x > o_threshold) {
-			x *= 0x1p1023;
+			x *= 8.98846567431158e+307;
 			return x;
 		}
 	}
@@ -188,7 +188,7 @@ double expm1(double x)
 	if (k < 0 || k > 56) {  /* suffice to return exp(x)-1 */
 		y = x - e + 1.0;
 		if (k == 1024)
-			y = y*2.0*0x1p1023;
+			y = y*2.0*8.98846567431158e+307;
 		else
 			y = y*twopk;
 		return y - 1.0;

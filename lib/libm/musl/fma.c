@@ -15,7 +15,7 @@ static struct num normalize(double x)
 	int sign = e & 0x800;
 	e &= 0x7ff;
 	if (!e) {
-		ix = ASUINT64(x*0x1p63);
+		ix = ASUINT64(x*9.223372036854776e+18);
 		e = ix>>52 & 0x7ff;
 		e = e ? e-63 : 0x800;
 	}
@@ -45,6 +45,10 @@ double fma(double x, double y, double z)
 
 	/* normalize so top 10bits and last bit are 0 */
 	struct num nx, ny, nz;
+	uint64_t rhi, rlo, zhi, zlo;
+	int e, d, sign, samesign, nonzero;
+	int64_t i;
+	double r;
 	nx = normalize(x);
 	ny = normalize(y);
 	nz = normalize(z);
@@ -58,13 +62,12 @@ double fma(double x, double y, double z)
 	}
 
 	/* mul: r = x*y */
-	uint64_t rhi, rlo, zhi, zlo;
 	mul(&rhi, &rlo, nx.m, ny.m);
 	/* either top 20 or 21 bits of rhi and last 2 bits of rlo are 0 */
 
 	/* align exponents */
-	int e = nx.e + ny.e;
-	int d = nz.e - e;
+	e = nx.e + ny.e;
+	d = nz.e - e;
 	/* shift bits z<<=kz, r>>=kr, so kz+kr == d, set e = e+kr (== ez-kz) */
 	if (d > 0) {
 		if (d < 64) {
@@ -97,16 +100,17 @@ double fma(double x, double y, double z)
 	}
 
 	/* add */
-	int sign = nx.sign^ny.sign;
-	int samesign = !(sign^nz.sign);
-	int nonzero = 1;
+	sign = nx.sign^ny.sign;
+	samesign = !(sign^nz.sign);
+	nonzero = 1;
 	if (samesign) {
 		/* r += z */
 		rlo += zlo;
 		rhi += zhi + (rlo < zlo);
 	} else {
 		/* r -= z */
-		uint64_t t = rlo;
+		uint64_t t;
+		t = rlo;
 		rlo -= zlo;
 		rhi = rhi - zhi - (t < rlo);
 		if (rhi>>63) {
@@ -136,22 +140,24 @@ double fma(double x, double y, double z)
 	e -= d;
 
 	/* convert to double */
-	int64_t i = rhi; /* i is in [1<<62,(1<<63)-1] */
+	i = rhi; /* i is in [1<<62,(1<<63)-1] */
 	if (sign)
 		i = -i;
-	double r = i; /* |r| is in [0x1p62,0x1p63] */
+	r = i; /* |r| is in [0x1p62,0x1p63] */
 
 	if (e < -1022-62) {
 		/* result is subnormal before rounding */
 		if (e == -1022-63) {
-			double c = 0x1p63;
+			double c;
+			c = 9.223372036854776e+18;
 			if (sign)
 				c = -c;
 			if (r == c) {
 				/* min normal after rounding, underflow depends
 				   on arch behaviour which can be imitated by
 				   a double to float conversion */
-				float fltmin = 0x0.ffffff8p-63*FLT_MIN * r;
+				float fltmin;
+				fltmin = 1.0842021401737618e-19*FLT_MIN * r;
 				return DBL_MIN/FLT_MIN * fltmin;
 			}
 			/* one bit is lost when scaled, add another top bit to

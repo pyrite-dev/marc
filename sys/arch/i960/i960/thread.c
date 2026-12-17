@@ -1,5 +1,6 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
+#include <sys/uaccess.h>
 
 #include <machine/regs.h>
 
@@ -98,4 +99,53 @@ void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 		*(unsigned int*)(ctx->frame[i] + 4) = ctx->hdr[i][1];
 		*(unsigned int*)(ctx->frame[i] + 8) = ctx->hdr[i][2];
 	}
+}
+
+int _thread_fpu_alloc(thread_t* thread) {
+	(void)thread;
+	return 0;
+}
+
+int _thread_fpu_inherit(thread_t* dst, thread_t* src) {
+	(void)dst;
+	(void)src;
+	return 0;
+}
+
+void _thread_fpu_reset(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_free(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_save(thread_t* thread) {
+	(void)thread;
+}
+
+void _thread_fpu_restore(thread_t* thread) {
+	(void)thread;
+}
+
+int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {
+	unsigned int frame[16];
+	unsigned int fp;
+	int	     error;
+
+	fp = ((unsigned int)stack - sizeof(frame)) & ~15U;
+	memset(frame, 0, sizeof(frame));
+	frame[0] = fp;
+	frame[1] = (unsigned int)stack;
+	frame[2] = iregs->rip;
+	error	 = copyout((void*)fp, frame, sizeof(frame));
+	if(error != 0) return -error;
+
+	_vfork_context(&thread->context, iregs, 0);
+	thread->context.pfp = fp;
+	return 0;
+}
+
+void _tls_activate(unsigned int base) {
+	(void)base;
 }

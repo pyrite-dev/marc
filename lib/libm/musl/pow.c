@@ -37,6 +37,7 @@ static inline double_t log_inline(uint64_t ix, double_t *tail)
 {
 	/* double_t for better performance on targets with FLT_EVAL_METHOD==2.  */
 	double_t z, r, y, invc, logc, logctail, kd, hi, t1, t2, lo, lo1, lo2, p;
+	double_t zhi, zlo, rhi, rlo, ar, ar2, ar3, lo3, lo4, arhi, arhi2;
 	uint64_t iz, tmp;
 	int k, i;
 
@@ -61,10 +62,10 @@ static inline double_t log_inline(uint64_t ix, double_t *tail)
 	r = __builtin_fma(z, invc, -1.0);
 #else
 	/* Split z such that rhi, rlo and rhi*rhi are exact and |rlo| <= |r|.  */
-	double_t zhi = asdouble((iz + (1ULL << 31)) & (-1ULL << 32));
-	double_t zlo = z - zhi;
-	double_t rhi = zhi * invc - 1.0;
-	double_t rlo = zlo * invc;
+	zhi = asdouble((iz + (1ULL << 31)) & (-1ULL << 32));
+	zlo = z - zhi;
+	rhi = zhi * invc - 1.0;
+	rlo = zlo * invc;
 	r = rhi + rlo;
 #endif
 
@@ -75,7 +76,6 @@ static inline double_t log_inline(uint64_t ix, double_t *tail)
 	lo2 = t1 - t2 + r;
 
 	/* Evaluation is optimized assuming superscalar pipelined execution.  */
-	double_t ar, ar2, ar3, lo3, lo4;
 	ar = A[0] * r; /* A[0] = -0.5.  */
 	ar2 = r * ar;
 	ar3 = r * ar2;
@@ -85,8 +85,8 @@ static inline double_t log_inline(uint64_t ix, double_t *tail)
 	lo3 = __builtin_fma(ar, r, -ar2);
 	lo4 = t2 - hi + ar2;
 #else
-	double_t arhi = A[0] * rhi;
-	double_t arhi2 = rhi * arhi;
+	arhi = A[0] * rhi;
+	arhi2 = rhi * arhi;
 	hi = t2 + arhi2;
 	lo3 = rlo * (ar + arhi);
 	lo4 = t2 - hi + arhi2;
@@ -129,7 +129,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
 		/* k > 0, the exponent of scale might have overflowed by <= 460.  */
 		sbits -= 1009ull << 52;
 		scale = asdouble(sbits);
-		y = 0x1p1009 * (scale + scale * tmp);
+		y = 5.486124068793689e+303 * (scale + scale * tmp);
 		return eval_as_double(y);
 	}
 	/* k < 0, need special care in the subnormal range.  */
@@ -153,9 +153,9 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
 		if (y == 0.0)
 			y = asdouble(sbits & 0x8000000000000000);
 		/* The underflow exception needs to be signaled explicitly.  */
-		fp_force_eval(fp_barrier(0x1p-1022) * 0x1p-1022);
+		fp_force_eval(fp_barrier(2.2250738585072014e-308) * 2.2250738585072014e-308);
 	}
-	y = 0x1p-1022 * y;
+	y = 2.2250738585072014e-308 * y;
 	return eval_as_double(y);
 }
 
@@ -171,9 +171,9 @@ static inline double exp_inline(double_t x, double_t xtail, uint32_t sign_bias)
 	double_t kd, z, r, r2, scale, tail, tmp;
 
 	abstop = top12(x) & 0x7ff;
-	if (predict_false(abstop - top12(0x1p-54) >=
-			  top12(512.0) - top12(0x1p-54))) {
-		if (abstop - top12(0x1p-54) >= 0x80000000) {
+	if (predict_false(abstop - top12(5.551115123125783e-17) >=
+			  top12(512.0) - top12(5.551115123125783e-17))) {
+		if (abstop - top12(5.551115123125783e-17) >= 0x80000000) {
 			/* Avoid spurious underflow for tiny x.  */
 			/* Note: 0 is common input.  */
 			double_t one = WANT_ROUNDING ? 1.0 + x : 1.0;
@@ -257,6 +257,7 @@ double pow(double x, double y)
 	uint32_t sign_bias = 0;
 	uint64_t ix, iy;
 	uint32_t topx, topy;
+	double_t lo, hi, ehi, elo, yhi, ylo, lhi, llo;
 
 	ix = asuint64(x);
 	iy = asuint64(y);
@@ -319,23 +320,21 @@ double pow(double x, double y)
 		}
 		if (topx == 0) {
 			/* Normalize subnormal x so exponent becomes negative.  */
-			ix = asuint64(x * 0x1p52);
+			ix = asuint64(x * 4503599627370496.0);
 			ix &= 0x7fffffffffffffff;
 			ix -= 52ULL << 52;
 		}
 	}
 
-	double_t lo;
-	double_t hi = log_inline(ix, &lo);
-	double_t ehi, elo;
+	hi = log_inline(ix, &lo);
 #if __FP_FAST_FMA
 	ehi = y * hi;
 	elo = y * lo + __builtin_fma(y, hi, -ehi);
 #else
-	double_t yhi = asdouble(iy & -1ULL << 27);
-	double_t ylo = y - yhi;
-	double_t lhi = asdouble(asuint64(hi) & -1ULL << 27);
-	double_t llo = hi - lhi + lo;
+	yhi = asdouble(iy & -1ULL << 27);
+	ylo = y - yhi;
+	lhi = asdouble(asuint64(hi) & -1ULL << 27);
+	llo = hi - lhi + lo;
 	ehi = yhi * lhi;
 	elo = ylo * lhi + y * llo; /* |elo| < |ehi| * 2^-25.  */
 #endif
