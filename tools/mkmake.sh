@@ -134,7 +134,7 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 	if [ "$SHARED" = "1" ]; then
 		mkdir -p compile/usr/obj/lib/$1-pic
 		PICFLAGS="-fPIC"
-		if [ "$PCCSTAGE" = "1" ]; then
+		if grep -q '^CC *=.*pcc' compile/usr/obj/Makefile.config 2>/dev/null; then
 			# PIC in PCC i386 is currently broken and kernel
 			# panics the system. Link with 32-bit text
 			# relocations instead.
