@@ -469,7 +469,6 @@ igshow(struct ignoretab *tab, char *which)
 	int h;
 	struct ignore *igp;
 	char **ap, **ring;
-	int igcomp();
 
 	if (tab->i_count == 0) {
 		printf("No fields currently being %s.\n", which);

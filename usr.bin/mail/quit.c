@@ -382,7 +382,6 @@ edstop(void)
 	FILE *obuf, *ibuf, *readstat;
 	struct stat statb;
 	char tempname[30];
-	char *mktemp();
 
 	if (readonly)
 		return;

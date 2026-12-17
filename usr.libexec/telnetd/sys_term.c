@@ -29,6 +29,7 @@
 
 #include "telnetd.h"
 #include "pathnames.h"
+#include <time.h>
 
 #if defined(AUTHENTICATION)
 #include <libtelnet/auth.h>
@@ -1288,7 +1289,6 @@ char* gen_id = "fe";
 /* ARGSUSED */
 void startslave(char* host, int autologin, char* autoname) {
 	int  i;
-	long time();
 	char name[256];
 #ifdef NEWINIT
 	extern char*	    ptyip;
@@ -1413,7 +1413,6 @@ void startslave(char* host, int autologin, char* autoname) {
 }
 
 char*	      envinit[3];
-extern char** environ;
 
 void init_env(void) {
 	char** envp;

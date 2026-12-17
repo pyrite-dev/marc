@@ -34,6 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <errno.h>
 
 #define DEFLINEWIDTH 80
 
@@ -86,8 +87,6 @@ int fold(int width) {
 }
 
 int main(int argc, char** argv) {
-	extern int   errno, optind;
-	extern char* optarg;
 	int	     ch;
 	int	     width;
 	char*	     p;

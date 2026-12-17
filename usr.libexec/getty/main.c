@@ -174,7 +174,6 @@ static void putpad(char*);
 static void xputs(char*);
 
 int main(int argc, char* argv[]) {
-	extern char** environ;
 	char*	      tname;
 	int	      repcnt = 0;
 	struct rlimit limit;

@@ -49,7 +49,6 @@ char* mktemp(char* path) {
 }
 
 static int _gettemp(char* path, int* doopen) {
-	extern int  errno;
 	char *	    start, *trv;
 	struct stat sbuf;
 	u_int	    pid;

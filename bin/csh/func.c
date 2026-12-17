@@ -43,7 +43,6 @@
 #include "extern.h"
 #include "pathnames.h"
 
-extern char** environ;
 
 static int  zlast = -1;
 static void islogin(void);

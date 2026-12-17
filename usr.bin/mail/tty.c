@@ -63,7 +63,6 @@ grabh(struct header *hp, int gflags)
 	sig_t savettou;
 	sig_t savettin;
 	int errs;
-	void ttyint();
 
 	savetstp = signal(SIGTSTP, SIG_DFL);
 	savettou = signal(SIGTTOU, SIG_DFL);
@@ -165,7 +164,6 @@ readtty(char pr[], char src[])
 	char ch, canonb[BUFSIZ];
 	int c;
 	char *cp, *cp2;
-	void ttystop();
 
 	fputs(pr, stdout);
 	fflush(stdout);

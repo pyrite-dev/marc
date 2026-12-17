@@ -54,9 +54,7 @@ main(int argc, char *argv[])
 	char *subject;
 	char *ef;
 	char nosrc = 0;
-	void hdrstop();
 	sig_t prevint;
-	void sigchild();
 	char *rc;
 
 	/*

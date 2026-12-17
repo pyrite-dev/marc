@@ -30,6 +30,7 @@
  */
 
 #include <sys/ioctl.h>
+#include <util.h>
 
 #ifndef TIOCFLUSH
 #define TIOCFLUSH _IOW('t', 11, int) /* kernel side: patch 146 */
@@ -50,5 +51,3 @@ void  setchars(void);
 void  setdefaults(void);
 void  setflags(int);
 int   speed(int);
-
-int login_tty(int); /* From libutil. */
