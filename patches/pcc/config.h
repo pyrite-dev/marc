@@ -3,7 +3,7 @@
 #define INCLUDEDIR "/usr/include"
 #define LIBEXECDIR "/usr/libexec"
 
-#define sig_atomic_t int
+/* sig_atomic_t is provided by <sys/signal.h>.  */
 
 /* Define if building universal (internal helper macro) */
 #undef AC_APPLE_UNIVERSAL_BUILD

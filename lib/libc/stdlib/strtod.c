@@ -4,16 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef HUGE_VAL
-static double __strtod_huge(void) {
-	double inf = 0.0;
-
-	__HI(inf) = 0x7ff00000;
-	return inf;
-}
-#define HUGE_VAL (__strtod_huge())
-#endif
-
 double strtod(const char* nptr, char** endptr) {
 	const char* s	    = nptr;
 	double	    sign    = 1.0;
@@ -40,11 +30,14 @@ double strtod(const char* nptr, char** endptr) {
 		return sign * HUGE_VAL;
 	}
 	if(strncasecmp(s, "nan", 3) == 0) {
-		double nan = 0.0;
+		union {
+			unsigned long long u;
+			double		   d;
+		} nanu;
 
 		if(endptr != NULL) *endptr = (char*)(s + 3);
-		__HI(nan) = 0x7ff80000; /* quiet NaN */
-		return sign * nan;
+		nanu.u = 0x7ff8000000000000ULL; /* quiet NaN */
+		return sign * nanu.d;
 	}
 
 	while(isdigit(*s)) {

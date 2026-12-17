@@ -78,17 +78,25 @@ struct stat {
 
 #define DEFFILEMODE 0666
 
+#define UTIME_NOW  ((1L << 30) - 1L)
+#define UTIME_OMIT ((1L << 30) - 2L)
+
 __BEGIN_EXTERN_C__
 
 mode_t umask(mode_t mask);
 int    stat(const char* path, struct stat* buf);
 int    lstat(const char* path, struct stat* buf);
 int    fstat(int fd, struct stat* buf);
+int    fstatat(int dirfd, const char* path, struct stat* buf, int flags);
 int    mkdir(const char* path, mode_t mode);
+int    mkdirat(int dirfd, const char* path, mode_t mode);
 int    mkfifo(const char* path, mode_t mode);
 int    mknod(const char* path, mode_t mode, dev_t dev);
 int    chmod(const char* path, mode_t mode);
 int    fchmod(int fd, mode_t mode);
+int    fchmodat(int dirfd, const char* path, mode_t mode, int flags);
+int    fchownat(int dirfd, const char* path, uid_t uid, gid_t gid, int flags);
+int    utimensat(int dirfd, const char* path, const struct timespec times[2], int flags);
 
 __END_EXTERN_C__
 

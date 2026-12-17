@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include <fcntl.h>
 #include "extern.h"
@@ -41,14 +40,12 @@
 /*
  * The "quit" command.
  */
-int
-quitcmd(void)
-{
+int quitcmd(void) {
 	/*
 	 * If we are sourcing, then return 1 so execute() can handle it.
 	 * Otherwise, return -1 to abort command loop.
 	 */
-	if (sourcing)
+	if(sourcing)
 		return 1;
 	return -1;
 }
@@ -58,28 +55,26 @@ quitcmd(void)
  * Save all untouched messages back in the system mailbox.
  * Remove the system mailbox, if none saved there.
  */
-void
-quit(void)
-{
-	int mcount, p, modify, autohold, anystat, holdbit, nohold;
-	FILE *ibuf, *obuf, *fbuf, *rbuf, *readstat, *abuf;
-	struct message *mp;
-	int c;
-	extern char tempQuit[], tempResid[];
-	struct stat minfo;
-	char *mbox;
+void quit(void) {
+	int		mcount, p, modify, autohold, anystat, holdbit, nohold;
+	FILE *		ibuf, *obuf, *fbuf, *rbuf, *readstat, *abuf;
+	struct message* mp;
+	int		c;
+	extern char	tempQuit[], tempResid[];
+	struct stat	minfo;
+	char*		mbox;
 
 	/*
 	 * If we are read only, we can't do anything,
 	 * so just return quickly.
 	 */
-	if (readonly)
+	if(readonly)
 		return;
 	/*
 	 * If editing (not reading system mail box), then do the work
 	 * in edstop()
 	 */
-	if (edit) {
+	if(edit) {
 		edstop();
 		return;
 	}
@@ -95,30 +90,30 @@ quit(void)
 	 */
 
 	fbuf = Fopen(mailname, "r");
-	if (fbuf == NULL)
+	if(fbuf == NULL)
 		goto newmail;
 	flock(fileno(fbuf), LOCK_EX);
 	rbuf = NULL;
-	if (fstat(fileno(fbuf), &minfo) >= 0 && minfo.st_size > mailsize) {
+	if(fstat(fileno(fbuf), &minfo) >= 0 && minfo.st_size > mailsize) {
 		printf("New mail has arrived.\n");
 		rbuf = Fopen(tempResid, "w");
-		if (rbuf == NULL || fbuf == NULL)
+		if(rbuf == NULL || fbuf == NULL)
 			goto newmail;
 #ifdef APPEND
 		fseek(fbuf, (long)mailsize, 0);
-		while ((c = getc(fbuf)) != EOF)
-			(void) putc(c, rbuf);
+		while((c = getc(fbuf)) != EOF)
+			(void)putc(c, rbuf);
 #else
 		p = minfo.st_size - mailsize;
-		while (p-- > 0) {
+		while(p-- > 0) {
 			c = getc(fbuf);
-			if (c == EOF)
+			if(c == EOF)
 				goto newmail;
-			(void) putc(c, rbuf);
+			(void)putc(c, rbuf);
 		}
 #endif
 		Fclose(rbuf);
-		if ((rbuf = Fopen(tempResid, "r")) == NULL)
+		if((rbuf = Fopen(tempResid, "r")) == NULL)
 			goto newmail;
 		rm(tempResid);
 	}
@@ -127,53 +122,53 @@ quit(void)
 	 * Adjust the message flags in each message.
 	 */
 
-	anystat = 0;
+	anystat	 = 0;
 	autohold = value("hold") != NOSTR;
-	holdbit = autohold ? MPRESERVE : MBOX;
-	nohold = MBOX|MSAVED|MDELETED|MPRESERVE;
-	if (value("keepsave") != NOSTR)
+	holdbit	 = autohold ? MPRESERVE : MBOX;
+	nohold	 = MBOX | MSAVED | MDELETED | MPRESERVE;
+	if(value("keepsave") != NOSTR)
 		nohold &= ~MSAVED;
-	for (mp = &message[0]; mp < &message[msgCount]; mp++) {
-		if (mp->m_flag & MNEW) {
+	for(mp = &message[0]; mp < &message[msgCount]; mp++) {
+		if(mp->m_flag & MNEW) {
 			mp->m_flag &= ~MNEW;
 			mp->m_flag |= MSTATUS;
 		}
-		if (mp->m_flag & MSTATUS)
+		if(mp->m_flag & MSTATUS)
 			anystat++;
-		if ((mp->m_flag & MTOUCH) == 0)
+		if((mp->m_flag & MTOUCH) == 0)
 			mp->m_flag |= MPRESERVE;
-		if ((mp->m_flag & nohold) == 0)
+		if((mp->m_flag & nohold) == 0)
 			mp->m_flag |= holdbit;
 	}
 	modify = 0;
-	if (Tflag != NOSTR) {
-		if ((readstat = Fopen(Tflag, "w")) == NULL)
+	if(Tflag != NOSTR) {
+		if((readstat = Fopen(Tflag, "w")) == NULL)
 			Tflag = NOSTR;
 	}
-	for (c = 0, p = 0, mp = &message[0]; mp < &message[msgCount]; mp++) {
-		if (mp->m_flag & MBOX)
+	for(c = 0, p = 0, mp = &message[0]; mp < &message[msgCount]; mp++) {
+		if(mp->m_flag & MBOX)
 			c++;
-		if (mp->m_flag & MPRESERVE)
+		if(mp->m_flag & MPRESERVE)
 			p++;
-		if (mp->m_flag & MODIFY)
+		if(mp->m_flag & MODIFY)
 			modify++;
-		if (Tflag != NOSTR && (mp->m_flag & (MREAD|MDELETED)) != 0) {
-			char *id;
+		if(Tflag != NOSTR && (mp->m_flag & (MREAD | MDELETED)) != 0) {
+			char* id;
 
-			if ((id = hfield("article-id", mp)) != NOSTR)
+			if((id = hfield("article-id", mp)) != NOSTR)
 				fprintf(readstat, "%s\n", id);
 		}
 	}
-	if (Tflag != NOSTR)
+	if(Tflag != NOSTR)
 		Fclose(readstat);
-	if (p == msgCount && !modify && !anystat) {
+	if(p == msgCount && !modify && !anystat) {
 		printf("Held %d message%s in %s\n",
-			p, p == 1 ? "" : "s", mailname);
+		       p, p == 1 ? "" : "s", mailname);
 		Fclose(fbuf);
 		return;
 	}
-	if (c == 0) {
-		if (p != 0) {
+	if(c == 0) {
+		if(p != 0) {
 			writeback(rbuf);
 			Fclose(fbuf);
 			return;
@@ -188,15 +183,15 @@ quit(void)
 	 * just copy saveable entries at the end.
 	 */
 
-	mbox = expand("&");
+	mbox   = expand("&");
 	mcount = c;
-	if (value("append") == NOSTR) {
-		if ((obuf = Fopen(tempQuit, "w")) == NULL) {
+	if(value("append") == NOSTR) {
+		if((obuf = Fopen(tempQuit, "w")) == NULL) {
 			perror(tempQuit);
 			Fclose(fbuf);
 			return;
 		}
-		if ((ibuf = Fopen(tempQuit, "r")) == NULL) {
+		if((ibuf = Fopen(tempQuit, "r")) == NULL) {
 			perror(tempQuit);
 			rm(tempQuit);
 			Fclose(obuf);
@@ -204,12 +199,12 @@ quit(void)
 			return;
 		}
 		rm(tempQuit);
-		if ((abuf = Fopen(mbox, "r")) != NULL) {
-			while ((c = getc(abuf)) != EOF)
-				(void) putc(c, obuf);
+		if((abuf = Fopen(mbox, "r")) != NULL) {
+			while((c = getc(abuf)) != EOF)
+				(void)putc(c, obuf);
 			Fclose(abuf);
 		}
-		if (ferror(obuf)) {
+		if(ferror(obuf)) {
 			perror(tempQuit);
 			Fclose(ibuf);
 			Fclose(obuf);
@@ -218,24 +213,24 @@ quit(void)
 		}
 		Fclose(obuf);
 		close(creat(mbox, 0600));
-		if ((obuf = Fopen(mbox, "r+")) == NULL) {
+		if((obuf = Fopen(mbox, "r+")) == NULL) {
 			perror(mbox);
 			Fclose(ibuf);
 			Fclose(fbuf);
 			return;
 		}
 	}
-	if (value("append") != NOSTR) {
-		if ((obuf = Fopen(mbox, "a")) == NULL) {
+	if(value("append") != NOSTR) {
+		if((obuf = Fopen(mbox, "a")) == NULL) {
 			perror(mbox);
 			Fclose(fbuf);
 			return;
 		}
 		fchmod(fileno(obuf), 0600);
 	}
-	for (mp = &message[0]; mp < &message[msgCount]; mp++)
-		if (mp->m_flag & MBOX)
-			if (send(mp, obuf, saveignore, NOSTR) < 0) {
+	for(mp = &message[0]; mp < &message[msgCount]; mp++)
+		if(mp->m_flag & MBOX)
+			if(send(mp, obuf, saveignore, NOSTR) < 0) {
 				perror(mbox);
 				Fclose(ibuf);
 				Fclose(obuf);
@@ -249,12 +244,12 @@ quit(void)
 	 * If we are appending, this is unnecessary.
 	 */
 
-	if (value("append") == NOSTR) {
+	if(value("append") == NOSTR) {
 		rewind(ibuf);
 		c = getc(ibuf);
-		while (c != EOF) {
-			(void) putc(c, obuf);
-			if (ferror(obuf))
+		while(c != EOF) {
+			(void)putc(c, obuf);
+			if(ferror(obuf))
 				break;
 			c = getc(ibuf);
 		}
@@ -262,14 +257,14 @@ quit(void)
 	}
 	fflush(obuf);
 	trunc(obuf);
-	if (ferror(obuf)) {
+	if(ferror(obuf)) {
 		perror(mbox);
 		Fclose(obuf);
 		Fclose(fbuf);
 		return;
 	}
 	Fclose(obuf);
-	if (mcount == 1)
+	if(mcount == 1)
 		printf("Saved 1 message in mbox\n");
 	else
 		printf("Saved %d messages in mbox\n", mcount);
@@ -279,7 +274,7 @@ quit(void)
 	 * the system mailbox, if any were requested.
 	 */
 
-	if (p != 0) {
+	if(p != 0) {
 		writeback(rbuf);
 		Fclose(fbuf);
 		return;
@@ -291,12 +286,12 @@ quit(void)
 	 */
 
 cream:
-	if (rbuf != NULL) {
+	if(rbuf != NULL) {
 		abuf = Fopen(mailname, "r+");
-		if (abuf == NULL)
+		if(abuf == NULL)
 			goto newmail;
-		while ((c = getc(rbuf)) != EOF)
-			(void) putc(c, abuf);
+		while((c = getc(rbuf)) != EOF)
+			(void)putc(c, abuf);
 		Fclose(rbuf);
 		trunc(abuf);
 		Fclose(abuf);
@@ -310,7 +305,7 @@ cream:
 
 newmail:
 	printf("Thou hast new mail.\n");
-	if (fbuf != NULL)
+	if(fbuf != NULL)
 		Fclose(fbuf);
 }
 
@@ -320,105 +315,101 @@ newmail:
  * saved.  On any error, just return -1.  Else return 0.
  * Incorporate the any new mail that we found.
  */
-int
-writeback(FILE *res)
-{
-	struct message *mp;
-	int p, c;
-	FILE *obuf;
+int writeback(FILE* res) {
+	struct message* mp;
+	int		p, c;
+	FILE*		obuf;
 
 	p = 0;
-	if ((obuf = Fopen(mailname, "r+")) == NULL) {
+	if((obuf = Fopen(mailname, "r+")) == NULL) {
 		perror(mailname);
-		return(-1);
+		return (-1);
 	}
 #ifndef APPEND
-	if (res != NULL)
-		while ((c = getc(res)) != EOF)
-			(void) putc(c, obuf);
+	if(res != NULL)
+		while((c = getc(res)) != EOF)
+			(void)putc(c, obuf);
 #endif
-	for (mp = &message[0]; mp < &message[msgCount]; mp++)
-		if ((mp->m_flag&MPRESERVE)||(mp->m_flag&MTOUCH)==0) {
+	for(mp = &message[0]; mp < &message[msgCount]; mp++)
+		if((mp->m_flag & MPRESERVE) || (mp->m_flag & MTOUCH) == 0) {
 			p++;
-			if (send(mp, obuf, (struct ignoretab *)0, NOSTR) < 0) {
+			if(send(mp, obuf, (struct ignoretab*)0, NOSTR) < 0) {
 				perror(mailname);
 				Fclose(obuf);
-				return(-1);
+				return (-1);
 			}
 		}
 #ifdef APPEND
-	if (res != NULL)
-		while ((c = getc(res)) != EOF)
-			(void) putc(c, obuf);
+	if(res != NULL)
+		while((c = getc(res)) != EOF)
+			(void)putc(c, obuf);
 #endif
 	fflush(obuf);
 	trunc(obuf);
-	if (ferror(obuf)) {
+	if(ferror(obuf)) {
 		perror(mailname);
 		Fclose(obuf);
-		return(-1);
+		return (-1);
 	}
-	if (res != NULL)
+	if(res != NULL)
 		Fclose(res);
 	Fclose(obuf);
 	alter(mailname);
-	if (p == 1)
+	if(p == 1)
 		printf("Held 1 message in %s\n", mailname);
 	else
 		printf("Held %d messages in %s\n", p, mailname);
-	return(0);
+	return (0);
 }
 
 /*
  * Terminate an editing session by attempting to write out the user's
  * file from the temporary.  Save any new stuff appended to the file.
  */
-void
-edstop(void)
-{
-	extern char *tmpdir;
-	int gotcha, c;
-	struct message *mp;
-	FILE *obuf, *ibuf, *readstat;
-	struct stat statb;
-	char tempname[30];
+void edstop(void) {
+	extern char*	tmpdir;
+	int		gotcha, c;
+	struct message* mp;
+	FILE *		obuf, *ibuf, *readstat;
+	struct stat	statb;
+	char		tempname[30];
 
-	if (readonly)
+	if(readonly)
 		return;
 	holdsigs();
-	if (Tflag != NOSTR) {
-		if ((readstat = Fopen(Tflag, "w")) == NULL)
+	if(Tflag != NOSTR) {
+		if((readstat = Fopen(Tflag, "w")) == NULL)
 			Tflag = NOSTR;
 	}
-	for (mp = &message[0], gotcha = 0; mp < &message[msgCount]; mp++) {
-		if (mp->m_flag & MNEW) {
+	for(mp = &message[0], gotcha = 0; mp < &message[msgCount]; mp++) {
+		if(mp->m_flag & MNEW) {
 			mp->m_flag &= ~MNEW;
 			mp->m_flag |= MSTATUS;
 		}
-		if (mp->m_flag & (MODIFY|MDELETED|MSTATUS))
+		if(mp->m_flag & (MODIFY | MDELETED | MSTATUS))
 			gotcha++;
-		if (Tflag != NOSTR && (mp->m_flag & (MREAD|MDELETED)) != 0) {
-			char *id;
+		if(Tflag != NOSTR && (mp->m_flag & (MREAD | MDELETED)) != 0) {
+			char* id;
 
-			if ((id = hfield("article-id", mp)) != NOSTR)
+			if((id = hfield("article-id", mp)) != NOSTR)
 				fprintf(readstat, "%s\n", id);
 		}
 	}
-	if (Tflag != NOSTR)
+	if(Tflag != NOSTR)
 		Fclose(readstat);
-	if (!gotcha || Tflag != NOSTR)
+	if(!gotcha || Tflag != NOSTR)
 		goto done;
 	ibuf = NULL;
-	if (stat(mailname, &statb) >= 0 && statb.st_size > mailsize) {
+	if(stat(mailname, &statb) >= 0 && statb.st_size > mailsize) {
 		strcpy(tempname, tmpdir);
 		strcat(tempname, "mboxXXXXXX");
 		mktemp(tempname);
-		if ((obuf = Fopen(tempname, "w")) == NULL) {
+		if((obuf = Fopen(tempname, "w")) == NULL) {
 			perror(tempname);
 			relsesigs();
 			reset(0);
 		}
-		if ((ibuf = Fopen(mailname, "r")) == NULL) {
+		if((ibuf = Fopen(mailname, "r")) == NULL) {
 			perror(mailname);
 			Fclose(obuf);
 			rm(tempname);
@@ -426,11 +417,11 @@ edstop(void)
 			reset(0);
 		}
 		fseek(ibuf, (long)mailsize, 0);
-		while ((c = getc(ibuf)) != EOF)
-			(void) putc(c, obuf);
+		while((c = getc(ibuf)) != EOF)
+			(void)putc(c, obuf);
 		Fclose(ibuf);
 		Fclose(obuf);
-		if ((ibuf = Fopen(tempname, "r")) == NULL) {
+		if((ibuf = Fopen(tempname, "r")) == NULL) {
 			perror(tempname);
 			rm(tempname);
 			relsesigs();
@@ -440,37 +431,37 @@ edstop(void)
 	}
 	printf("\"%s\" ", mailname);
 	fflush(stdout);
-	if ((obuf = Fopen(mailname, "r+")) == NULL) {
+	if((obuf = Fopen(mailname, "r+")) == NULL) {
 		perror(mailname);
 		relsesigs();
 		reset(0);
 	}
 	trunc(obuf);
 	c = 0;
-	for (mp = &message[0]; mp < &message[msgCount]; mp++) {
-		if ((mp->m_flag & MDELETED) != 0)
+	for(mp = &message[0]; mp < &message[msgCount]; mp++) {
+		if((mp->m_flag & MDELETED) != 0)
 			continue;
 		c++;
-		if (send(mp, obuf, (struct ignoretab *) NULL, NOSTR) < 0) {
+		if(send(mp, obuf, (struct ignoretab*)NULL, NOSTR) < 0) {
 			perror(mailname);
 			relsesigs();
 			reset(0);
 		}
 	}
 	gotcha = (c == 0 && ibuf == NULL);
-	if (ibuf != NULL) {
-		while ((c = getc(ibuf)) != EOF)
-			(void) putc(c, obuf);
+	if(ibuf != NULL) {
+		while((c = getc(ibuf)) != EOF)
+			(void)putc(c, obuf);
 		Fclose(ibuf);
 	}
 	fflush(obuf);
-	if (ferror(obuf)) {
+	if(ferror(obuf)) {
 		perror(mailname);
 		relsesigs();
 		reset(0);
 	}
 	Fclose(obuf);
-	if (gotcha) {
+	if(gotcha) {
 		rm(mailname);
 		printf("removed\n");
 	} else

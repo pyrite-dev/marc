@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-static void waiter_insert(waiter_t* waiter, thread_t* thread) {
+void waiter_enqueue_locked(waiter_t* waiter, thread_t* thread) {
 	thread->waiting	  = waiter;
 	thread->wait_prev = waiter->tail;
 	thread->wait_next = NULL;
@@ -20,7 +20,7 @@ static void waiter_insert(waiter_t* waiter, thread_t* thread) {
 	waiter->tail = thread;
 }
 
-static void waiter_remove(waiter_t* waiter, thread_t* thread) {
+void waiter_dequeue_locked(waiter_t* waiter, thread_t* thread) {
 	if(thread->wait_prev == NULL) {
 		waiter->head = thread->wait_next;
 	} else {
@@ -49,7 +49,7 @@ void waiter_sleep(waiter_t* waiter, spinlock_t* lock, intr_flags_t flags) {
 	thread_t* thread = thread_current();
 
 	spinlock_lock(&waiter->lock);
-	waiter_insert(waiter, thread);
+	waiter_enqueue_locked(waiter, thread);
 	thread->state = THREAD_WAITING;
 	spinlock_unlock(&waiter->lock);
 
@@ -69,8 +69,22 @@ void waiter_unsleep(waiter_t* waiter) {
 
 	flags = spinlock_lock_irqsave(&waiter->lock);
 
-	if(thread->waiting == waiter) waiter_remove(waiter, thread);
+	if(thread->waiting == waiter) waiter_dequeue_locked(waiter, thread);
 
+	spinlock_unlock_irqrestore(&waiter->lock, flags);
+}
+
+void waiter_unsleep_thread(thread_t* thread) {
+	waiter_t*    waiter;
+	intr_flags_t flags;
+
+	if(thread == NULL) return;
+
+	waiter = thread->waiting;
+	if(waiter == NULL) return;
+
+	flags = spinlock_lock_irqsave(&waiter->lock);
+	if(thread->waiting == waiter) waiter_dequeue_locked(waiter, thread);
 	spinlock_unlock_irqrestore(&waiter->lock, flags);
 }
 
@@ -79,7 +93,7 @@ void waiter_wakeup(waiter_t* waiter) {
 	intr_flags_t flags = spinlock_lock_irqsave(&waiter->lock);
 
 	while((thread = waiter->head) != NULL) {
-		waiter_remove(waiter, thread);
+		waiter_dequeue_locked(waiter, thread);
 
 		if(thread->state == THREAD_WAITING) sched_wakeup(thread);
 	}
@@ -94,7 +108,7 @@ void waiter_wakeup_one(waiter_t* waiter) {
 	thread = waiter->head;
 
 	if(thread != NULL) {
-		waiter_remove(waiter, thread);
+		waiter_dequeue_locked(waiter, thread);
 
 		if(thread->state == THREAD_WAITING) sched_wakeup(thread);
 	}

@@ -21,6 +21,7 @@ void _stdio_init(void) {
 	for(i = 0; i < _IOB_MAX; i++) {
 		_iob[i].fd    = -1;
 		_iob[i].ungot = EOF;
+		_iob[i].wide  = 0;
 	}
 
 	_iob[0].fd    = 0;
@@ -42,6 +43,7 @@ FILE* _stdio_alloc(void) {
 			_iob[i].ungot	= EOF;
 			_iob[i].buf_pos = 0;
 			_iob[i].buf_len = 0;
+			_iob[i].wide	= 0;
 
 			return &_iob[i];
 		}

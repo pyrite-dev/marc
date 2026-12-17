@@ -29,10 +29,9 @@
 
 #ifndef lint
 static char copyright[] =
-"@(#) Copyright (c) 1980, 1993\n\
+    "@(#) Copyright (c) 1980, 1993\n\
 	The Regents of the University of California.  All rights reserved.\n";
 #endif /* not lint */
-
 
 #include "rcv.h"
 #include <fcntl.h>
@@ -44,26 +43,24 @@ static char copyright[] =
  * Startup -- interface with user.
  */
 
-jmp_buf	hdrjmp;
+jmp_buf hdrjmp;
 
-int
-main(int argc, char *argv[])
-{
-	int i;
+int main(int argc, char* argv[]) {
+	int	     i;
 	struct name *to, *cc, *bcc, *smopts;
-	char *subject;
-	char *ef;
-	char nosrc = 0;
-	sig_t prevint;
-	char *rc;
+	char*	     subject;
+	char*	     ef;
+	char	     nosrc = 0;
+	sig_t	     prevint;
+	char*	     rc;
 
 	/*
 	 * Set up a reasonable environment.
 	 * Figure out whether we are being run interactively,
 	 * start the SIGCHLD catcher, and so forth.
 	 */
-	(void) signal(SIGCHLD, sigchild);
-	if (isatty(0))
+	(void)signal(SIGCHLD, sigchild);
+	if(isatty(0))
 		assign("interactive", "");
 	image = -1;
 	/*
@@ -73,21 +70,21 @@ main(int argc, char *argv[])
 	 * of users to mail to.  Argp will be set to point to the
 	 * first of these users.
 	 */
-	ef = NOSTR;
-	to = NIL;
-	cc = NIL;
-	bcc = NIL;
-	smopts = NIL;
+	ef	= NOSTR;
+	to	= NIL;
+	cc	= NIL;
+	bcc	= NIL;
+	smopts	= NIL;
 	subject = NOSTR;
-	while ((i = getopt(argc, argv, "INT:b:c:dfins:u:v")) != EOF) {
-		switch (i) {
+	while((i = getopt(argc, argv, "INT:b:c:dfins:u:v")) != EOF) {
+		switch(i) {
 		case 'T':
 			/*
 			 * Next argument is temp file to write which
 			 * articles have been read/deleted for netnews.
 			 */
 			Tflag = optarg;
-			if ((i = creat(Tflag, 0600)) < 0) {
+			if((i = creat(Tflag, 0600)) < 0) {
 				perror(Tflag);
 				exit(1);
 			}
@@ -126,7 +123,7 @@ main(int argc, char *argv[])
 			 * getopt() can't handle optional arguments, so here
 			 * is an ugly hack to get around it.
 			 */
-			if ((argv[optind]) && (argv[optind][0] != '-'))
+			if((argv[optind]) && (argv[optind][0] != '-'))
 				ef = argv[optind++];
 			else
 				ef = "&";
@@ -173,40 +170,40 @@ Usage: mail [-iInv] [-s subject] [-c cc-addr] [-b bcc-addr] to-addr ...\n\
             [- sendmail-options ...]\n\
        mail [-iInNv] -f [name]\n\
        mail [-iInNv] [-u user]\n",
-				stderr);
+			      stderr);
 			exit(1);
 		}
 	}
-	for (i = optind; (argv[i]) && (*argv[i] != '-'); i++)
+	for(i = optind; (argv[i]) && (*argv[i] != '-'); i++)
 		to = cat(to, nalloc(argv[i], GTO));
-	for (; argv[i]; i++)
+	for(; argv[i]; i++)
 		smopts = cat(smopts, nalloc(argv[i], 0));
 	/*
 	 * Check for inconsistent arguments.
 	 */
-	if (to == NIL && (subject != NOSTR || cc != NIL || bcc != NIL)) {
+	if(to == NIL && (subject != NOSTR || cc != NIL || bcc != NIL)) {
 		fputs("You must specify direct recipients with -s, -c, or -b.\n", stderr);
 		exit(1);
 	}
-	if (ef != NOSTR && to != NIL) {
+	if(ef != NOSTR && to != NIL) {
 		fprintf(stderr, "Cannot give -f and people to send to.\n");
 		exit(1);
 	}
 	tinit();
 	setscreensize();
-	input = stdin;
+	input	= stdin;
 	rcvmode = !to;
 	spreserve();
-	if (!nosrc)
+	if(!nosrc)
 		load(_PATH_MASTER_RC);
 	/*
 	 * Expand returns a savestr, but load only uses the file name
 	 * for fopen, so it's safe to do this.
 	 */
-	if ((rc = getenv("MAILRC")) == 0)
+	if((rc = getenv("MAILRC")) == 0)
 		rc = "~/.mailrc";
 	load(expand(rc));
-	if (!rcvmode) {
+	if(!rcvmode) {
 		mail(to, cc, bcc, smopts, subject);
 		/*
 		 * why wait?
@@ -218,18 +215,18 @@ Usage: mail [-iInv] [-s subject] [-c cc-addr] [-b bcc-addr] to-addr ...\n\
 	 * Decide whether we are editing a mailbox or reading
 	 * the system mailbox, and open up the right stuff.
 	 */
-	if (ef == NOSTR)
+	if(ef == NOSTR)
 		ef = "%";
-	if (setfile(ef) < 0)
-		exit(1);		/* error already reported */
-	if (setjmp(hdrjmp) == 0) {
-		extern char *version;
+	if(setfile(ef) < 0)
+		exit(1); /* error already reported */
+	if(setjmp(hdrjmp) == 0) {
+		extern char* version;
 
-		if ((prevint = signal(SIGINT, SIG_IGN)) != SIG_IGN)
+		if((prevint = signal(SIGINT, SIG_IGN)) != SIG_IGN)
 			signal(SIGINT, hdrstop);
-		if (value("quiet") == NOSTR)
+		if(value("quiet") == NOSTR)
 			printf("Mail version %s.  Type ? for help.\n",
-				version);
+			       version);
 		announce();
 		fflush(stdout);
 		signal(SIGINT, prevint);
@@ -245,9 +242,7 @@ Usage: mail [-iInv] [-s subject] [-c cc-addr] [-b bcc-addr] to-addr ...\n\
 /*
  * Interrupt printing of the headers.
  */
-void
-hdrstop(int signo)
-{
+void hdrstop(int signo) {
 
 	fflush(stdout);
 	fprintf(stderr, "\nInterrupt\n");
@@ -262,29 +257,27 @@ hdrstop(int signo)
  *	If baud rate > 1200, use 24 or ws_row
  * Width is either 80 or ws_col;
  */
-void
-setscreensize(void)
-{
+void setscreensize(void) {
 	struct termios tbuf;
 	struct winsize ws;
-	int ospeed;
+	int	       ospeed;
 
-	if (ioctl(1, TIOCGWINSZ, (char *) &ws) < 0)
+	if(ioctl(1, TIOCGWINSZ, (char*)&ws) < 0)
 		ws.ws_col = ws.ws_row = 0;
-	if (ioctl(1, TIOCGETA, &tbuf) < 0)
+	if(ioctl(1, TIOCGETA, &tbuf) < 0)
 		ospeed = B9600;
 	else
 		ospeed = cfgetospeed(&tbuf);
-	if (ospeed < B1200)
+	if(ospeed < B1200)
 		screenheight = 9;
-	else if (ospeed == B1200)
+	else if(ospeed == B1200)
 		screenheight = 14;
-	else if (ws.ws_row != 0)
+	else if(ws.ws_row != 0)
 		screenheight = ws.ws_row;
 	else
 		screenheight = 24;
-	if ((realscreenheight = ws.ws_row) == 0)
+	if((realscreenheight = ws.ws_row) == 0)
 		realscreenheight = 24;
-	if ((screenwidth = ws.ws_col) == 0)
+	if((screenwidth = ws.ws_col) == 0)
 		screenwidth = 80;
 }

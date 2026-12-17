@@ -42,6 +42,26 @@
 
 #include <runetype.h>
 
+#ifdef __cplusplus
+__BEGIN_EXTERN_C__
+int isalnum(int c);
+int isalpha(int c);
+int isascii(int c);
+int isblank(int c);
+int iscntrl(int c);
+int isdigit(int c);
+int isgraph(int c);
+int islower(int c);
+int isprint(int c);
+int ispunct(int c);
+int isspace(int c);
+int isupper(int c);
+int isxdigit(int c);
+int toascii(int c);
+int tolower(int c);
+int toupper(int c);
+__END_EXTERN_C__
+#else
 #define _A 0x00000100L /* Alpha */
 #define _C 0x00000200L /* Control */
 #define _D 0x00000400L /* Digit */
@@ -81,6 +101,7 @@
 #define isnumber(c)    __istype((c), _D)
 #define ishexnumber(c) __istype((c), _X)
 #endif
+#endif /* __cplusplus */
 
 __BEGIN_EXTERN_C__
 unsigned long ___runetype(rune_t);
@@ -109,7 +130,7 @@ __isctype(rune_t c, unsigned long f) {
 }
 
 /* _ANSI_LIBRARY is defined by lib/libc/gen/isctype.c. */
-#if !defined(_ANSI_LIBRARY)
+#if !defined(_ANSI_LIBRARY) && !defined(__cplusplus)
 static __inline rune_t
 toupper(rune_t c) {
 	return ((c & _CRMASK) ? ___toupper(c) : _CurrentRuneLocale->mapupper[c]);
@@ -119,7 +140,7 @@ static __inline rune_t
 tolower(rune_t c) {
 	return ((c & _CRMASK) ? ___tolower(c) : _CurrentRuneLocale->maplower[c]);
 }
-#endif /* !_ANSI_LIBRARY */
+#endif /* !_ANSI_LIBRARY && !__cplusplus */
 
 #else  /* !_USE_CTYPE_INLINE_ */
 

@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 /*
  * Mail -- a mail program
  *
@@ -44,32 +43,26 @@
  * Locate the user's mailbox file (ie, the place where new, unread
  * mail is queued).
  */
-void
-findmail(char *user, char *buf)
-{
+void findmail(char* user, char* buf) {
 	(void)sprintf(buf, "%s/%s", _PATH_MAILDIR, user);
 }
 
 /*
  * Get rid of the queued mail.
  */
-void
-demail(void)
-{
+void demail(void) {
 
-	if (value("keep") != NOSTR || rm(mailname) < 0)
+	if(value("keep") != NOSTR || rm(mailname) < 0)
 		close(creat(mailname, 0600));
 }
 
 /*
  * Discover user login name.
  */
-char *
-username(void)
-{
-	char *np;
+char* username(void) {
+	char* np;
 
-	if ((np = getenv("USER")) != NOSTR)
+	if((np = getenv("USER")) != NOSTR)
 		return np;
 	return getname(getuid());
 }

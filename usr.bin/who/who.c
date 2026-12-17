@@ -104,7 +104,7 @@ int output(struct utmp* up) {
 }
 
 FILE* file(char* name) {
-	FILE*	   ufp;
+	FILE* ufp;
 
 	if(!(ufp = fopen(name, "r"))) {
 		(void)fprintf(stderr, "who: %s: %s.\n", name, strerror(errno));

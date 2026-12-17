@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include <ctype.h>
 #include "extern.h"
@@ -44,24 +43,22 @@
  *
  * Returns the count of messages picked up or -1 on error.
  */
-int
-getmsglist(char *buf, int *vector, int flags)
-{
-	int *ip;
-	struct message *mp;
+int getmsglist(char* buf, int* vector, int flags) {
+	int*		ip;
+	struct message* mp;
 
-	if (msgCount == 0) {
+	if(msgCount == 0) {
 		*vector = 0;
 		return 0;
 	}
-	if (markall(buf, flags) < 0)
-		return(-1);
+	if(markall(buf, flags) < 0)
+		return (-1);
 	ip = vector;
-	for (mp = &message[0]; mp < &message[msgCount]; mp++)
-		if (mp->m_flag & MMARK)
+	for(mp = &message[0]; mp < &message[msgCount]; mp++)
+		if(mp->m_flag & MMARK)
 			*ip++ = mp - &message[0] + 1;
 	*ip = 0;
-	return(ip - vector);
+	return (ip - vector);
 }
 
 /*
@@ -74,11 +71,11 @@ getmsglist(char *buf, int *vector, int flags)
  * Bit values for colon modifiers.
  */
 
-#define	CMNEW		01		/* New messages */
-#define	CMOLD		02		/* Old messages */
-#define	CMUNREAD	04		/* Unread messages */
-#define	CMDELETED	010		/* Deleted messages */
-#define	CMREAD		020		/* Read messages */
+#define CMNEW	  01  /* New messages */
+#define CMOLD	  02  /* Old messages */
+#define CMUNREAD  04  /* Unread messages */
+#define CMDELETED 010 /* Deleted messages */
+#define CMREAD	  020 /* Read messages */
 
 /*
  * The following table describes the letters which can follow
@@ -86,118 +83,114 @@ getmsglist(char *buf, int *vector, int flags)
  */
 
 struct coltab {
-	char	co_char;		/* What to find past : */
-	int	co_bit;			/* Associated modifier bit */
-	int	co_mask;		/* m_status bits to mask */
-	int	co_equal;		/* ... must equal this */
+	char co_char;  /* What to find past : */
+	int  co_bit;   /* Associated modifier bit */
+	int  co_mask;  /* m_status bits to mask */
+	int  co_equal; /* ... must equal this */
 } coltab[] = {
-	'n',		CMNEW,		MNEW,		MNEW,
-	'o',		CMOLD,		MNEW,		0,
-	'u',		CMUNREAD,	MREAD,		0,
-	'd',		CMDELETED,	MDELETED,	MDELETED,
-	'r',		CMREAD,		MREAD,		MREAD,
-	0,		0,		0,		0
-};
+    'n', CMNEW, MNEW, MNEW,
+    'o', CMOLD, MNEW, 0,
+    'u', CMUNREAD, MREAD, 0,
+    'd', CMDELETED, MDELETED, MDELETED,
+    'r', CMREAD, MREAD, MREAD,
+    0, 0, 0, 0};
 
-static	int	lastcolmod;
+static int lastcolmod;
 
-int
-markall(char buf[], int f)
-{
-	char **np;
-	int i;
-	struct message *mp;
-	char *namelist[NMLSIZE], *bufp;
-	int tok, beg, mc, star, other, valdot, colmod, colresult;
+int markall(char buf[], int f) {
+	char**		np;
+	int		i;
+	struct message* mp;
+	char *		namelist[NMLSIZE], *bufp;
+	int		tok, beg, mc, star, other, valdot, colmod, colresult;
 
 	valdot = dot - &message[0] + 1;
 	colmod = 0;
-	for (i = 1; i <= msgCount; i++)
+	for(i = 1; i <= msgCount; i++)
 		unmark(i);
 	bufp = buf;
-	mc = 0;
-	np = &namelist[0];
+	mc   = 0;
+	np   = &namelist[0];
 	scaninit();
-	tok = scan(&bufp);
-	star = 0;
+	tok   = scan(&bufp);
+	star  = 0;
 	other = 0;
-	beg = 0;
-	while (tok != TEOL) {
-		switch (tok) {
+	beg   = 0;
+	while(tok != TEOL) {
+		switch(tok) {
 		case TNUMBER:
-number:
-			if (star) {
+		number:
+			if(star) {
 				printf("No numbers mixed with *\n");
-				return(-1);
+				return (-1);
 			}
 			mc++;
 			other++;
-			if (beg != 0) {
-				if (check(lexnumber, f))
-					return(-1);
-				for (i = beg; i <= lexnumber; i++)
-					if (f == MDELETED || (message[i - 1].m_flag & MDELETED) == 0)
+			if(beg != 0) {
+				if(check(lexnumber, f))
+					return (-1);
+				for(i = beg; i <= lexnumber; i++)
+					if(f == MDELETED || (message[i - 1].m_flag & MDELETED) == 0)
 						mark(i);
 				beg = 0;
 				break;
 			}
 			beg = lexnumber;
-			if (check(beg, f))
-				return(-1);
+			if(check(beg, f))
+				return (-1);
 			tok = scan(&bufp);
 			regret(tok);
-			if (tok != TDASH) {
+			if(tok != TDASH) {
 				mark(beg);
 				beg = 0;
 			}
 			break;
 
 		case TPLUS:
-			if (beg != 0) {
+			if(beg != 0) {
 				printf("Non-numeric second argument\n");
-				return(-1);
+				return (-1);
 			}
 			i = valdot;
 			do {
 				i++;
-				if (i > msgCount) {
+				if(i > msgCount) {
 					printf("Referencing beyond EOF\n");
-					return(-1);
+					return (-1);
 				}
-			} while ((message[i - 1].m_flag & MDELETED) != f);
+			} while((message[i - 1].m_flag & MDELETED) != f);
 			mark(i);
 			break;
 
 		case TDASH:
-			if (beg == 0) {
+			if(beg == 0) {
 				i = valdot;
 				do {
 					i--;
-					if (i <= 0) {
+					if(i <= 0) {
 						printf("Referencing before 1\n");
-						return(-1);
+						return (-1);
 					}
-				} while ((message[i - 1].m_flag & MDELETED) != f);
+				} while((message[i - 1].m_flag & MDELETED) != f);
 				mark(i);
 			}
 			break;
 
 		case TSTRING:
-			if (beg != 0) {
+			if(beg != 0) {
 				printf("Non-numeric second argument\n");
-				return(-1);
+				return (-1);
 			}
 			other++;
-			if (lexstring[0] == ':') {
+			if(lexstring[0] == ':') {
 				colresult = evalcol(lexstring[1]);
-				if (colresult == 0) {
+				if(colresult == 0) {
 					printf("Unknown colon modifier \"%s\"\n",
-					    lexstring);
-					return(-1);
+					       lexstring);
+					return (-1);
 				}
 				colmod |= colresult;
-			}
-			else
+			} else
 				*np++ = savestr(lexstring);
 			break;
 
@@ -205,14 +198,14 @@ number:
 		case TUP:
 		case TDOT:
 			lexnumber = metamess(lexstring[0], f);
-			if (lexnumber == -1)
-				return(-1);
+			if(lexnumber == -1)
+				return (-1);
 			goto number;
 
 		case TSTAR:
-			if (other) {
+			if(other) {
 				printf("Can't mix \"*\" with anything\n");
-				return(-1);
+				return (-1);
 			}
 			star++;
 			break;
@@ -223,19 +216,19 @@ number:
 		tok = scan(&bufp);
 	}
 	lastcolmod = colmod;
-	*np = NOSTR;
-	mc = 0;
-	if (star) {
-		for (i = 0; i < msgCount; i++)
-			if ((message[i].m_flag & MDELETED) == f) {
-				mark(i+1);
+	*np	   = NOSTR;
+	mc	   = 0;
+	if(star) {
+		for(i = 0; i < msgCount; i++)
+			if((message[i].m_flag & MDELETED) == f) {
+				mark(i + 1);
 				mc++;
 			}
-		if (mc == 0) {
+		if(mc == 0) {
 			printf("No applicable messages.\n");
-			return(-1);
+			return (-1);
 		}
-		return(0);
+		return (0);
 	}
 
 	/*
@@ -244,9 +237,9 @@ number:
 	 * if any user names were given.
 	 */
 
-	if ((np > namelist || colmod != 0) && mc == 0)
-		for (i = 1; i <= msgCount; i++)
-			if ((message[i-1].m_flag & MDELETED) == f)
+	if((np > namelist || colmod != 0) && mc == 0)
+		for(i = 1; i <= msgCount; i++)
+			if((message[i - 1].m_flag & MDELETED) == f)
 				mark(i);
 
 	/*
@@ -254,22 +247,21 @@ number:
 	 * messages whose senders were not requested.
 	 */
 
-	if (np > namelist) {
-		for (i = 1; i <= msgCount; i++) {
-			for (mc = 0, np = &namelist[0]; *np != NOSTR; np++)
-				if (**np == '/') {
-					if (matchsubj(*np, i)) {
+	if(np > namelist) {
+		for(i = 1; i <= msgCount; i++) {
+			for(mc = 0, np = &namelist[0]; *np != NOSTR; np++)
+				if(**np == '/') {
+					if(matchsubj(*np, i)) {
+						mc++;
+						break;
+					}
+				} else {
+					if(matchsender(*np, i)) {
 						mc++;
 						break;
 					}
 				}
-				else {
-					if (matchsender(*np, i)) {
-						mc++;
-						break;
-					}
-				}
-			if (mc == 0)
+			if(mc == 0)
 				unmark(i);
 		}
 
@@ -278,18 +270,18 @@ number:
 		 */
 
 		mc = 0;
-		for (i = 1; i <= msgCount; i++)
-			if (message[i-1].m_flag & MMARK) {
+		for(i = 1; i <= msgCount; i++)
+			if(message[i - 1].m_flag & MMARK) {
 				mc++;
 				break;
 			}
-		if (mc == 0) {
+		if(mc == 0) {
 			printf("No applicable messages from {%s",
-				namelist[0]);
-			for (np = &namelist[1]; *np != NOSTR; np++)
+			       namelist[0]);
+			for(np = &namelist[1]; *np != NOSTR; np++)
 				printf(", %s", *np);
 			printf("}\n");
-			return(-1);
+			return (-1);
 		}
 	}
 
@@ -298,50 +290,46 @@ number:
 	 * unmark any messages which do not satisfy the modifiers.
 	 */
 
-	if (colmod != 0) {
-		for (i = 1; i <= msgCount; i++) {
-			struct coltab *colp;
+	if(colmod != 0) {
+		for(i = 1; i <= msgCount; i++) {
+			struct coltab* colp;
 
 			mp = &message[i - 1];
-			for (colp = &coltab[0]; colp->co_char; colp++)
-				if (colp->co_bit & colmod)
-					if ((mp->m_flag & colp->co_mask)
-					    != colp->co_equal)
+			for(colp = &coltab[0]; colp->co_char; colp++)
+				if(colp->co_bit & colmod)
+					if((mp->m_flag & colp->co_mask) != colp->co_equal)
 						unmark(i);
-			
 		}
-		for (mp = &message[0]; mp < &message[msgCount]; mp++)
-			if (mp->m_flag & MMARK)
+		for(mp = &message[0]; mp < &message[msgCount]; mp++)
+			if(mp->m_flag & MMARK)
 				break;
-		if (mp >= &message[msgCount]) {
-			struct coltab *colp;
+		if(mp >= &message[msgCount]) {
+			struct coltab* colp;
 
 			printf("No messages satisfy");
-			for (colp = &coltab[0]; colp->co_char; colp++)
-				if (colp->co_bit & colmod)
+			for(colp = &coltab[0]; colp->co_char; colp++)
+				if(colp->co_bit & colmod)
 					printf(" :%c", colp->co_char);
 			printf("\n");
-			return(-1);
+			return (-1);
 		}
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Turn the character after a colon modifier into a bit
  * value.
  */
-int
-evalcol(int col)
-{
-	struct coltab *colp;
+int evalcol(int col) {
+	struct coltab* colp;
 
-	if (col == 0)
-		return(lastcolmod);
-	for (colp = &coltab[0]; colp->co_char; colp++)
-		if (colp->co_char == col)
-			return(colp->co_bit);
-	return(0);
+	if(col == 0)
+		return (lastcolmod);
+	for(colp = &coltab[0]; colp->co_char; colp++)
+		if(colp->co_char == col)
+			return (colp->co_bit);
+	return (0);
 }
 
 /*
@@ -349,65 +337,66 @@ evalcol(int col)
  * If f is MDELETED, then either kind will do.  Otherwise, the message
  * has to be undelete_d.
  */
-int
-check(int mesg, int f)
-{
-	struct message *mp;
+int check(int mesg, int f) {
+	struct message* mp;
 
-	if (mesg < 1 || mesg > msgCount) {
+	if(mesg < 1 || mesg > msgCount) {
 		printf("%d: Invalid message number\n", mesg);
-		return(-1);
+		return (-1);
 	}
-	mp = &message[mesg-1];
-	if (f != MDELETED && (mp->m_flag & MDELETED) != 0) {
+	mp = &message[mesg - 1];
+	if(f != MDELETED && (mp->m_flag & MDELETED) != 0) {
 		printf("%d: Inappropriate message\n", mesg);
-		return(-1);
+		return (-1);
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Scan out the list of string arguments, shell style
  * for a RAWLIST.
  */
-int
-getrawlist(char line[], char **argv, int argc)
-{
+int getrawlist(char line[], char** argv, int argc) {
 	char c, *cp, *cp2, quotec;
-	int argn;
+	int  argn;
 	char linebuf[BUFSIZ];
 
 	argn = 0;
-	cp = line;
-	for (;;) {
-		for (; *cp == ' ' || *cp == '\t'; cp++)
-			;
-		if (*cp == '\0')
+	cp   = line;
+	for(;;) {
+		for(; *cp == ' ' || *cp == '\t'; cp++);
+		if(*cp == '\0')
 			break;
-		if (argn >= argc - 1) {
+		if(argn >= argc - 1) {
 			printf(
-			"Too many elements in the list; excess discarded.\n");
+			    "Too many elements in the list; excess discarded.\n");
 			break;
 		}
-		cp2 = linebuf;
+		cp2    = linebuf;
 		quotec = '\0';
-		while ((c = *cp) != '\0') {
+		while((c = *cp) != '\0') {
 			cp++;
-			if (quotec != '\0') {
-				if (c == quotec)
+			if(quotec != '\0') {
+				if(c == quotec)
 					quotec = '\0';
-				else if (c == '\\')
-					switch (c = *cp++) {
+				else if(c == '\\')
+					switch(c = *cp++) {
 					case '\0':
 						*cp2++ = '\\';
 						cp--;
 						break;
-					case '0': case '1': case '2': case '3':
-					case '4': case '5': case '6': case '7':
+					case '0':
+					case '1':
+					case '2':
+					case '3':
+					case '4':
+					case '5':
+					case '6':
+					case '7':
 						c -= '0';
-						if (*cp >= '0' && *cp <= '7')
+						if(*cp >= '0' && *cp <= '7')
 							c = c * 8 + *cp++ - '0';
-						if (*cp >= '0' && *cp <= '7')
+						if(*cp >= '0' && *cp <= '7')
 							c = c * 8 + *cp++ - '0';
 						*cp2++ = c;
 						break;
@@ -432,13 +421,13 @@ getrawlist(char line[], char **argv, int argc)
 					default:
 						*cp2++ = c;
 					}
-				else if (c == '^') {
+				else if(c == '^') {
 					c = *cp++;
-					if (c == '?')
+					if(c == '?')
 						*cp2++ = '\177';
 					/* null doesn't show up anyway */
-					else if (c >= 'A' && c <= '_' ||
-						 c >= 'a' && c <= 'z')
+					else if(c >= 'A' && c <= '_' ||
+						c >= 'a' && c <= 'z')
 						*cp2++ = c & 037;
 					else {
 						*cp2++ = '^';
@@ -446,14 +435,14 @@ getrawlist(char line[], char **argv, int argc)
 					}
 				} else
 					*cp2++ = c;
-			} else if (c == '"' || c == '\'')
+			} else if(c == '"' || c == '\'')
 				quotec = c;
-			else if (c == ' ' || c == '\t')
+			else if(c == ' ' || c == '\t')
 				break;
 			else
 				*cp2++ = c;
 		}
-		*cp2 = '\0';
+		*cp2	     = '\0';
 		argv[argn++] = savestr(linebuf);
 	}
 	argv[argn] = NOSTR;
@@ -468,42 +457,39 @@ getrawlist(char line[], char **argv, int argc)
  */
 
 struct lex {
-	char	l_char;
-	char	l_token;
+	char l_char;
+	char l_token;
 } singles[] = {
-	'$',	TDOLLAR,
-	'.',	TDOT,
-	'^',	TUP,
-	'*',	TSTAR,
-	'-',	TDASH,
-	'+',	TPLUS,
-	'(',	TOPEN,
-	')',	TCLOSE,
-	0,	0
-};
+    '$', TDOLLAR,
+    '.', TDOT,
+    '^', TUP,
+    '*', TSTAR,
+    '-', TDASH,
+    '+', TPLUS,
+    '(', TOPEN,
+    ')', TCLOSE,
+    0, 0};
 
-int
-scan(char **sp)
-{
-	char *cp, *cp2;
-	int c;
-	struct lex *lp;
-	int quotec;
+int scan(char** sp) {
+	char *	    cp, *cp2;
+	int	    c;
+	struct lex* lp;
+	int	    quotec;
 
-	if (regretp >= 0) {
+	if(regretp >= 0) {
 		strcpy(lexstring, string_stack[regretp]);
 		lexnumber = numberstack[regretp];
-		return(regretstack[regretp--]);
+		return (regretstack[regretp--]);
 	}
-	cp = *sp;
+	cp  = *sp;
 	cp2 = lexstring;
-	c = *cp++;
+	c   = *cp++;
 
 	/*
 	 * strip away leading white space.
 	 */
 
-	while (c == ' ' || c == '\t')
+	while(c == ' ' || c == '\t')
 		c = *cp++;
 
 	/*
@@ -511,9 +497,9 @@ scan(char **sp)
 	 * so report that.
 	 */
 
-	if (c == '\0') {
+	if(c == '\0') {
 		*sp = --cp;
-		return(TEOL);
+		return (TEOL);
 	}
 
 	/*
@@ -522,16 +508,16 @@ scan(char **sp)
 	 * Return TNUMBER when done.
 	 */
 
-	if (isdigit(c)) {
+	if(isdigit(c)) {
 		lexnumber = 0;
-		while (isdigit(c)) {
-			lexnumber = lexnumber*10 + c - '0';
-			*cp2++ = c;
-			c = *cp++;
+		while(isdigit(c)) {
+			lexnumber = lexnumber * 10 + c - '0';
+			*cp2++	  = c;
+			c	  = *cp++;
 		}
 		*cp2 = '\0';
-		*sp = --cp;
-		return(TNUMBER);
+		*sp  = --cp;
+		return (TNUMBER);
 	}
 
 	/*
@@ -539,12 +525,12 @@ scan(char **sp)
 	 * if found.
 	 */
 
-	for (lp = &singles[0]; lp->l_char != 0; lp++)
-		if (c == lp->l_char) {
+	for(lp = &singles[0]; lp->l_char != 0; lp++)
+		if(c == lp->l_char) {
 			lexstring[0] = c;
 			lexstring[1] = '\0';
-			*sp = cp;
-			return(lp->l_token);
+			*sp	     = cp;
+			return (lp->l_token);
 		}
 
 	/*
@@ -556,50 +542,46 @@ scan(char **sp)
 	 */
 
 	quotec = 0;
-	if (c == '\'' || c == '"') {
+	if(c == '\'' || c == '"') {
 		quotec = c;
-		c = *cp++;
+		c      = *cp++;
 	}
-	while (c != '\0') {
-		if (c == quotec) {
+	while(c != '\0') {
+		if(c == quotec) {
 			cp++;
 			break;
 		}
-		if (quotec == 0 && (c == ' ' || c == '\t'))
+		if(quotec == 0 && (c == ' ' || c == '\t'))
 			break;
-		if (cp2 - lexstring < STRINGLEN-1)
+		if(cp2 - lexstring < STRINGLEN - 1)
 			*cp2++ = c;
 		c = *cp++;
 	}
-	if (quotec && c == 0) {
+	if(quotec && c == 0) {
 		fprintf(stderr, "Missing %c\n", quotec);
 		return TERROR;
 	}
-	*sp = --cp;
+	*sp  = --cp;
 	*cp2 = '\0';
-	return(TSTRING);
+	return (TSTRING);
 }
 
 /*
  * Unscan the named token by pushing it onto the regret stack.
  */
-void
-regret(int token)
-{
-	if (++regretp >= REGDEP)
+void regret(int token) {
+	if(++regretp >= REGDEP)
 		panic("Too many regrets");
-	regretstack[regretp] = token;
-	lexstring[STRINGLEN-1] = '\0';
-	string_stack[regretp] = savestr(lexstring);
-	numberstack[regretp] = lexnumber;
+	regretstack[regretp]	 = token;
+	lexstring[STRINGLEN - 1] = '\0';
+	string_stack[regretp]	 = savestr(lexstring);
+	numberstack[regretp]	 = lexnumber;
 }
 
 /*
  * Reset all the scanner global variables.
  */
-void
-scaninit(void)
-{
+void scaninit(void) {
 	regretp = -1;
 }
 
@@ -607,20 +589,18 @@ scaninit(void)
  * Find the first message whose flags & m == f  and return
  * its message number.
  */
-int
-first(int f, int m)
-{
-	struct message *mp;
+int first(int f, int m) {
+	struct message* mp;
 
-	if (msgCount == 0)
+	if(msgCount == 0)
 		return 0;
 	f &= MDELETED;
 	m &= MDELETED;
-	for (mp = dot; mp < &message[msgCount]; mp++)
-		if ((mp->m_flag & m) == f)
+	for(mp = dot; mp < &message[msgCount]; mp++)
+		if((mp->m_flag & m) == f)
 			return mp - message + 1;
-	for (mp = dot-1; mp >= &message[0]; mp--)
-		if ((mp->m_flag & m) == f)
+	for(mp = dot - 1; mp >= &message[0]; mp--)
+		if((mp->m_flag & m) == f)
 			return mp - message + 1;
 	return 0;
 }
@@ -629,24 +609,22 @@ first(int f, int m)
  * See if the passed name sent the passed message number.  Return true
  * if so.
  */
-int
-matchsender(char *str, int mesg)
-{
+int matchsender(char* str, int mesg) {
 	char *cp, *cp2, *backup;
 
-	if (!*str)	/* null string matches nothing instead of everything */
+	if(!*str) /* null string matches nothing instead of everything */
 		return 0;
 	backup = cp2 = nameof(&message[mesg - 1], 0);
-	cp = str;
-	while (*cp2) {
-		if (*cp == 0)
-			return(1);
-		if (raise(*cp++) != raise(*cp2++)) {
+	cp	     = str;
+	while(*cp2) {
+		if(*cp == 0)
+			return (1);
+		if(raise(*cp++) != raise(*cp2++)) {
 			cp2 = ++backup;
-			cp = str;
+			cp  = str;
 		}
 	}
-	return(*cp == 0);
+	return (*cp == 0);
 }
 
 /*
@@ -654,39 +632,37 @@ matchsender(char *str, int mesg)
  * if so.
  */
 
-static char *to_fields[] = { "to", "cc", "bcc", 0 };
+static char* to_fields[] = {"to", "cc", "bcc", 0};
 
-int
-matchto(char *str, int mesg)
-{
-	struct message *mp;
-	char *cp, *cp2, *backup, **to;
+int matchto(char* str, int mesg) {
+	struct message* mp;
+	char *		cp, *cp2, *backup, **to;
 
 	str++;
 
-	if (*str == 0)	/* null string matches nothing instead of everything */
-		return(0);
+	if(*str == 0) /* null string matches nothing instead of everything */
+		return (0);
 
-	mp = &message[mesg-1];
+	mp = &message[mesg - 1];
 
-	for (to = to_fields; *to; to++) {
-		cp = str;
+	for(to = to_fields; *to; to++) {
+		cp  = str;
 		cp2 = hfield(*to, mp);
-		if (cp2 != NOSTR) {
+		if(cp2 != NOSTR) {
 			backup = cp2;
-			while (*cp2) {
-				if (*cp == 0)
-					return(1);
-				if (raise(*cp++) != raise(*cp2++)) {
+			while(*cp2) {
+				if(*cp == 0)
+					return (1);
+				if(raise(*cp++) != raise(*cp2++)) {
 					cp2 = ++backup;
-					cp = str;
+					cp  = str;
 				}
 			}
-			if (*cp == 0)
-				return(1);
+			if(*cp == 0)
+				return (1);
 		}
 	}
-	return(0);
+	return (0);
 }
 
 /*
@@ -698,122 +674,114 @@ matchto(char *str, int mesg)
  */
 
 char lastscan[128];
-int
-matchsubj(char *str, int mesg)
-{
-	struct message *mp;
-	char *cp, *cp2, *backup;
+int  matchsubj(char* str, int mesg) {
+	 struct message* mp;
+	 char *		 cp, *cp2, *backup;
 
-	str++;
-	if (strlen(str) == 0)
-		str = lastscan;
-	else
-		strcpy(lastscan, str);
-	mp = &message[mesg-1];
-	
-	/*
-	 * Now look, ignoring case, for the word in the string.
-	 */
+	 str++;
+	 if(strlen(str) == 0)
+		 str = lastscan;
+	 else
+		 strcpy(lastscan, str);
+	 mp = &message[mesg - 1];
 
-	if (value("searchheaders") && (cp = index(str, ':'))) {
-		/* Check for special case "/To:" */
-		if (raise(str[0]) == 'T' && raise(str[1]) == 'O' &&
+	 /*
+	  * Now look, ignoring case, for the word in the string.
+	  */
+
+	 if(value("searchheaders") && (cp = index(str, ':'))) {
+		 /* Check for special case "/To:" */
+		 if(raise(str[0]) == 'T' && raise(str[1]) == 'O' &&
 		    str[2] == ':')
-			return(matchto(cp, mesg));
-		*cp++ = '\0';
-		cp2 = hfield(*str ? str : "subject", mp);
-		cp[-1] = ':';
-		str = cp;
-	} else {
-		cp = str;
-		cp2 = hfield("subject", mp);
-	}
-	if (cp2 == NOSTR)
-		return(0);
-	backup = cp2;
-	while (*cp2) {
-		if (*cp == 0)
-			return(1);
-		if (raise(*cp++) != raise(*cp2++)) {
-			cp2 = ++backup;
-			cp = str;
-		}
-	}
-	return(*cp == 0);
+			 return (matchto(cp, mesg));
+		 *cp++	= '\0';
+		 cp2	= hfield(*str ? str : "subject", mp);
+		 cp[-1] = ':';
+		 str	= cp;
+	 } else {
+		 cp  = str;
+		 cp2 = hfield("subject", mp);
+	 }
+	 if(cp2 == NOSTR)
+		 return (0);
+	 backup = cp2;
+	 while(*cp2) {
+		 if(*cp == 0)
+			 return (1);
+		 if(raise(*cp++) != raise(*cp2++)) {
+			 cp2 = ++backup;
+			 cp  = str;
+		 }
+	 }
+	 return (*cp == 0);
 }
 
 /*
  * Mark the named message by setting its mark bit.
  */
-void
-mark(int mesg)
-{
+void mark(int mesg) {
 	int i;
 
 	i = mesg;
-	if (i < 1 || i > msgCount)
+	if(i < 1 || i > msgCount)
 		panic("Bad message number to mark");
-	message[i-1].m_flag |= MMARK;
+	message[i - 1].m_flag |= MMARK;
 }
 
 /*
  * Unmark the named message.
  */
-void
-unmark(int mesg)
-{
+void unmark(int mesg) {
 	int i;
 
 	i = mesg;
-	if (i < 1 || i > msgCount)
+	if(i < 1 || i > msgCount)
 		panic("Bad message number to unmark");
-	message[i-1].m_flag &= ~MMARK;
+	message[i - 1].m_flag &= ~MMARK;
 }
 
 /*
  * Return the message number corresponding to the passed meta character.
  */
-int
-metamess(int meta, int f)
-{
-	int c, m;
-	struct message *mp;
+int metamess(int meta, int f) {
+	int		c, m;
+	struct message* mp;
 
 	c = meta;
-	switch (c) {
+	switch(c) {
 	case '^':
 		/*
 		 * First 'good' message left.
 		 */
-		for (mp = &message[0]; mp < &message[msgCount]; mp++)
-			if ((mp->m_flag & MDELETED) == f)
-				return(mp - &message[0] + 1);
+		for(mp = &message[0]; mp < &message[msgCount]; mp++)
+			if((mp->m_flag & MDELETED) == f)
+				return (mp - &message[0] + 1);
 		printf("No applicable messages\n");
-		return(-1);
+		return (-1);
 
 	case '$':
 		/*
 		 * Last 'good message left.
 		 */
-		for (mp = &message[msgCount-1]; mp >= &message[0]; mp--)
-			if ((mp->m_flag & MDELETED) == f)
-				return(mp - &message[0] + 1);
+		for(mp = &message[msgCount - 1]; mp >= &message[0]; mp--)
+			if((mp->m_flag & MDELETED) == f)
+				return (mp - &message[0] + 1);
 		printf("No applicable messages\n");
-		return(-1);
+		return (-1);
 
 	case '.':
-		/* 
+		/*
 		 * Current message.
 		 */
 		m = dot - &message[0] + 1;
-		if ((dot->m_flag & MDELETED) != f) {
+		if((dot->m_flag & MDELETED) != f) {
 			printf("%d: Inappropriate message\n", m);
-			return(-1);
+			return (-1);
 		}
-		return(m);
+		return (m);
 
 	default:
 		printf("Unknown metachar (%c)\n", c);
-		return(-1);
+		return (-1);
 	}
 }

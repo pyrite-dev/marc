@@ -84,5 +84,11 @@
 #define EIDRM	  69
 #define ENOMSG	  70
 #define EOVERFLOW 71
+#define EHOSTUNREACH 72
+#define EILSEQ 73
+#define ENOTSUP EOPNOTSUPP
+#define ECANCELED 74
+#define EOWNERDEAD 75
+#define ENOTRECOVERABLE 76
 
 #endif

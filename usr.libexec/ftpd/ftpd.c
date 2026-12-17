@@ -1236,7 +1236,7 @@ myoob(int signo) {
 	if(!transflag)
 		return;
 	cp = tmpline;
-	if(getline(cp, 7, stdin) == NULL) {
+	if(ftpd_getline(cp, 7, stdin) == NULL) {
 		reply(221, "You could at least say goodbye.");
 		dologout(0);
 	}

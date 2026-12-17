@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include <sys/syscall.h>
+#include <sys/futex.h>
 
 /* K&R 8.7, Page 149 - 153. except it uses _halloc instead of sbrk */
 
@@ -30,7 +31,8 @@ static Header* freep = NULL;
 
 #define MINCORE 4096
 
-static void ufree(void* ptr);
+static void* umalloc_raw(size_t size);
+static void  ufree_raw(void* ptr);
 
 static Header* morecore(unsigned nu) {
 	char*	cp;
@@ -47,12 +49,12 @@ static Header* morecore(unsigned nu) {
 	up = (Header*)cp;
 
 	up->s.size = (unsigned)((bytes + HALLOC_UNIT - 1) / HALLOC_UNIT) * (HALLOC_UNIT / sizeof(Header));
-	ufree((void*)(up + 1));
+	ufree_raw((void*)(up + 1));
 
 	return freep;
 }
 
-static void* umalloc(size_t size) {
+static void* umalloc_raw(size_t size) {
 	Header*	     p;
 	Header*	     prevp;
 	unsigned int nunits;
@@ -86,7 +88,7 @@ static void* umalloc(size_t size) {
 	}
 }
 
-static void ufree(void* ptr) {
+static void ufree_raw(void* ptr) {
 	Header* bp;
 	Header* p;
 
@@ -115,16 +117,16 @@ static void ufree(void* ptr) {
 	freep = p;
 }
 
-static void* urealloc(void* ptr, size_t size) {
+static void* urealloc_raw(void* ptr, size_t size) {
 	Header*	     hp;
 	unsigned int nunits;
 	size_t	     oldbytes;
 	void*	     newp;
 
-	if(ptr == NULL) return umalloc(size);
+	if(ptr == NULL) return umalloc_raw(size);
 
 	if(size == 0) {
-		ufree(ptr);
+		ufree_raw(ptr);
 		return NULL;
 	}
 
@@ -133,14 +135,61 @@ static void* urealloc(void* ptr, size_t size) {
 
 	if(nunits <= hp->s.size) return ptr;
 
-	newp = umalloc(size);
+	newp = umalloc_raw(size);
 	if(newp == NULL) return NULL;
 
 	oldbytes = (hp->s.size - 1) * sizeof(Header);
 	memcpy(newp, ptr, oldbytes < size ? oldbytes : size);
-	ufree(ptr);
+	ufree_raw(ptr);
 
 	return newp;
+}
+
+extern int  __libc_atomic_xchg(volatile int* ptr, int value);
+extern int  __libc_atomic_cas(volatile int* ptr, int oldv, int value);
+
+static volatile int heap_lock_word;
+
+static void heap_lock(void) {
+	if(__libc_atomic_cas(&heap_lock_word, 0, 1)) return;
+
+	for(;;) {
+		if(__libc_atomic_xchg(&heap_lock_word, 2) == 0) return;
+		(void)__futex_wait(&heap_lock_word, 2, NULL);
+	}
+}
+
+static void heap_unlock(void) {
+	if(__libc_atomic_xchg(&heap_lock_word, 0) == 2)
+		(void)__futex_wake(&heap_lock_word, 1);
+}
+
+static void* umalloc(size_t size) {
+	void* p;
+
+	heap_lock();
+	p = umalloc_raw(size);
+	heap_unlock();
+
+	return p;
+}
+
+static void ufree(void* ptr) {
+	if(ptr == NULL) return;
+
+	heap_lock();
+	ufree_raw(ptr);
+	heap_unlock();
+}
+
+static void* urealloc(void* ptr, size_t size) {
+	void* p;
+
+	heap_lock();
+	p = urealloc_raw(ptr, size);
+	heap_unlock();
+
+	return p;
 }
 
 void _heap_init(void) {

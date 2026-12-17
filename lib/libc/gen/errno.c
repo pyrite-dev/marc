@@ -87,5 +87,10 @@ const char* sys_errlist[] = {
     /* SysV IPC */
     "Identifier removed",
     "No message of desired type",
-    "Value too large to be stored in data type"};
+    "Value too large to be stored in data type",
+    "Host is unreachable",
+    "Illegal byte sequence",
+    "Operation canceled",
+    "Owner died",
+    "State not recoverable"};
 int sys_nerr = sizeof(sys_errlist) / sizeof(sys_errlist[0]);

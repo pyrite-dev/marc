@@ -185,7 +185,6 @@ bool prompt    = 1;
 bool enterhist = 0;
 bool tellwhat  = 0;
 
-
 static int    readf(void*, char*, int);
 static fpos_t seekf(void*, fpos_t, int);
 static int    writef(void*, const char*, int);

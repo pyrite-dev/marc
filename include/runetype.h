@@ -38,6 +38,11 @@
 #include <sys/cdefs.h>
 #include <stddef.h>
 
+#ifndef __RUNE_T_DEFINED
+#define __RUNE_T_DEFINED
+typedef int rune_t;
+#endif
+
 #define _CACHED_RUNES (1 << 8) /* Must be a power of 2 */
 #define _CRMASK	      (~(_CACHED_RUNES - 1))
 

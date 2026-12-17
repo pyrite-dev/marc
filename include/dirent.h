@@ -9,6 +9,7 @@ typedef struct __dir DIR;
 __BEGIN_EXTERN_C__
 
 DIR*	       opendir(const char* path);
+DIR*	       fdopendir(int fd);
 struct dirent* readdir(DIR* dir);
 void	       rewinddir(DIR* dir);
 int	       closedir(DIR* dir);

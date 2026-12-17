@@ -46,12 +46,14 @@ static char* categories[_LC_LAST] = {
     "LC_MONETARY",
     "LC_NUMERIC",
     "LC_TIME",
+    "LC_MESSAGES",
 };
 
 /*
  * Current locales for each category
  */
 static char current_categories[_LC_LAST][32] = {
+    "C",
     "C",
     "C",
     "C",
@@ -164,10 +166,11 @@ currentlocale(void) {
 	for(i = 2; i < _LC_LAST; ++i)
 		if(strcmp(current_categories[1], current_categories[i])) {
 			(void)snprintf(current_locale_string,
-				       sizeof(current_locale_string), "%s/%s/%s/%s/%s",
+				       sizeof(current_locale_string),
+				       "%s/%s/%s/%s/%s/%s",
 				       current_categories[1], current_categories[2],
 				       current_categories[3], current_categories[4],
-				       current_categories[5]);
+				       current_categories[5], current_categories[6]);
 			break;
 		}
 	return (current_locale_string);

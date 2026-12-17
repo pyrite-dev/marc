@@ -1,7 +1,10 @@
 #ifndef __SYS_TIMES_H__
 #define __SYS_TIMES_H__
 
+#ifndef __CLOCK_T_DEFINED
+#define __CLOCK_T_DEFINED
 typedef long clock_t;
+#endif
 
 #include <sys/cdefs.h>
 #include <sys/types.h>

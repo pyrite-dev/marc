@@ -47,9 +47,9 @@ char*	   firstsearch;
 extern int sc_height;
 
 int option(int argc, char** argv) {
-	static int   sc_window_set = 0;
-	int	     ch;
-	char*	     p;
+	static int sc_window_set = 0;
+	int	   ch;
+	char*	   p;
 
 	/* backward compatible processing for "+/search" */
 	char** a;

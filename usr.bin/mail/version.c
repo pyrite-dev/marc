@@ -27,9 +27,8 @@
  * SUCH DAMAGE.
  */
 
-
 /*
  * Just keep track of the date/sid of this version of Mail.
  * Load this file first to get a "total" Mail version.
  */
-char	*version = "8.1 6/6/93";
+char* version = "8.1 6/6/93";
