@@ -105,6 +105,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_exit_group((int)args->arg1);
 	case SYS_set_thread_area:
 		return sys_set_thread_area((unsigned int)args->arg1);
+	case SYS_get_thread_area:
+		return sys_get_thread_area();
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:

@@ -416,6 +416,13 @@ int sys_set_thread_area(unsigned int base) {
 	return 0;
 }
 
+int sys_get_thread_area(void) {
+	thread_t* thread = thread_current();
+
+	if(thread == NULL) return -ESRCH;
+	return (int)thread->tls_base;
+}
+
 int sys_exit_group(int status) {
 	if(proc_current() != NULL) proc_exit(status);
 

@@ -4,7 +4,6 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/clone.h>
 #include <sys/futex.h>
 #include <sys/time.h>
 #include <sys/syscall.h>
@@ -15,7 +14,7 @@ extern int  __libc_atomic_cas(volatile int* ptr, int oldv, int value);
 extern int  __libc_atomic_add(volatile int* ptr, int value);
 extern int  __libc_atomic_load(volatile int* ptr);
 extern void __libc_atomic_store(volatile int* ptr, int value);
-extern unsigned int __pthread_get_tp(void);
+#include "pthread_arch.h"
 
 void* __tls_template;
 unsigned int __tls_size;
@@ -23,19 +22,6 @@ unsigned int __tls_align;
 
 #define PTHREAD_TCB_SIZE 128
 
-/* The thread control block lives at the thread pointer (%gs:0 points to
-   itself).  Thread-local variables occupy negative offsets below it. */
-struct pthread {
-	pthread_t self;
-	int tid;
-	void* result;
-	volatile int done;
-	volatile int detached;
-	volatile int joined;
-	void* stack;
-	size_t stack_size;
-	void** keys;
-};
 
 static pthread_key_t   pthread_next_key;
 static unsigned char   pthread_key_used[PTHREAD_KEYS_MAX];
@@ -55,12 +41,18 @@ static void unlock_word(volatile int* word) {
 	if(__libc_atomic_xchg(word, 0) == 2) (void)__futex_wake(word, 1);
 }
 
+static struct pthread pthread_main_tcb;
+
 static struct pthread* self_ptr(void) {
-	return (struct pthread*)(unsigned int)__pthread_get_tp();
+	struct pthread* p = __pthread_get_tp();
+
+	/* No TCB set up (static binary, main thread): fallback. */
+	if(p == NULL) p = &pthread_main_tcb;
+	return p;
 }
 
 pthread_t pthread_self(void) {
-	return (pthread_t)__pthread_get_tp();
+	return (pthread_t)self_ptr();
 }
 
 int pthread_equal(pthread_t t1, pthread_t t2) {
@@ -173,13 +165,11 @@ int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
 	struct pthread* p;
 	unsigned char* raw;
 	unsigned char* stack;
-	unsigned int	 tls_tp;
+	size_t		 stack_size;
+	unsigned char* tls_tp;
 	unsigned int	 tls_size;
 	unsigned int	 tls_align;
 	unsigned int	 total;
-	unsigned long	 top;
-	unsigned long	 sp;
-	unsigned int*	 frame;
 	int		 detachstate = PTHREAD_CREATE_JOINABLE;
 	int		 pid = 0;
 	int		 r;
@@ -196,67 +186,41 @@ int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
 	raw   = malloc(total);
 	if(raw == NULL) return ENOMEM;
 
+	stack_size = 256 * 1024;
 	if(attr != NULL && attr->stacksize != 0) {
-		size_t stack_size = attr->stacksize;
+		stack_size = attr->stacksize;
 		if(stack_size < PTHREAD_STACK_MIN) stack_size = PTHREAD_STACK_MIN;
-		stack = malloc(stack_size);
-		if(stack == NULL) {
-			free(raw);
-			return ENOMEM;
-		}
-		top = ((unsigned long)stack + stack_size) & ~15UL;
-	} else {
-		size_t stack_size = 256 * 1024;
-		stack = malloc(stack_size);
-		if(stack == NULL) {
-			free(raw);
-			return ENOMEM;
-		}
-		top = ((unsigned long)stack + stack_size) & ~15UL;
+	}
+	stack = malloc(stack_size);
+	if(stack == NULL) {
+		free(raw);
+		return ENOMEM;
 	}
 
-	tls_tp = ((unsigned int)raw + tls_size + tls_align - 1) & ~(tls_align - 1);
+	tls_tp = (unsigned char*)(((unsigned int)raw + tls_size + tls_align - 1) & ~(tls_align - 1));
 	if(tls_size != 0) {
-		memset((void*)(tls_tp - tls_size), 0, tls_size);
-		if(__tls_template != NULL) memcpy((void*)(tls_tp - tls_size), __tls_template, tls_size);
+		memset(tls_tp - tls_size, 0, tls_size);
+		if(__tls_template != NULL) memcpy(tls_tp - tls_size, __tls_template, tls_size);
 	}
-	memset((void*)tls_tp, 0, PTHREAD_TCB_SIZE);
+	memset(tls_tp, 0, PTHREAD_TCB_SIZE);
 
 	p = (struct pthread*)tls_tp;
 	p->self	      = (pthread_t)tls_tp;
 	p->detached   = detachstate == PTHREAD_CREATE_DETACHED;
 	p->stack      = stack;
-	p->stack_size = top - (unsigned long)stack;
+	p->stack_size = stack_size;
 	p->keys	      = NULL;
+	p->start      = start_routine;
+	p->arg	      = arg;
 
-	sp    = ((top - 32) & ~15UL) - 8;
-	frame = (unsigned int*)sp;
-
-	/* Fake _syscall return frame: pop ebp/edi/esi/ebx, then return
-	   directly into __pthread_entry(start_routine, arg). */
-	frame[0] = 0;
-	frame[1] = 0;
-	frame[2] = 0;
-	frame[3] = 0;
-	frame[4] = (unsigned int)__pthread_entry;
-	frame[5] = 0;
-	frame[6] = (unsigned int)start_routine;
-	frame[7] = (unsigned int)arg;
-
-	r = (int)_syscall(SYS_clone,
-			  (reg_t)(CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD | CLONE_SETTLS | CLONE_PARENT_SETTID),
-			  (reg_t)sp,
-			  (reg_t)&pid,
-			  0,
-			  (reg_t)tls_tp);
-
-	if(r < 0) {
+	r = __pthread_spawn(stack, stack_size, p, &pid);
+	if(r != 0) {
 		free(stack);
 		free(raw);
-		return -r;
+		return r;
 	}
 
-	p->tid = pid != 0 ? pid : r;
+	p->tid = pid;
 	*thread = (pthread_t)tls_tp;
 	return 0;
 }
@@ -265,9 +229,9 @@ int pthread_join(pthread_t thread, void** retval) {
 	struct pthread* p;
 
 	if(thread == 0) return EINVAL;
-	if((struct pthread*)(unsigned int)thread == self_ptr()) return EDEADLK;
+	if((struct pthread*)thread == self_ptr()) return EDEADLK;
 
-	p = (struct pthread*)(unsigned int)thread;
+	p = (struct pthread*)thread;
 	if(__libc_atomic_load(&p->detached)) return EINVAL;
 	if(__libc_atomic_xchg(&p->joined, 1)) return EINVAL;
 
@@ -285,7 +249,7 @@ int pthread_detach(pthread_t thread) {
 	struct pthread* p;
 
 	if(thread == 0) return EINVAL;
-	p = (struct pthread*)(unsigned int)thread;
+	p = (struct pthread*)thread;
 	__libc_atomic_store(&p->detached, 1);
 	return 0;
 }
@@ -397,7 +361,7 @@ static int mutex_lock_common(pthread_mutex_t* mutex, const struct timespec* abst
 
 	if(mutex == NULL) return EINVAL;
 
-	self = (int)(unsigned int)pthread_self();
+	self = (int)pthread_self();
 	if(mutex->type == PTHREAD_MUTEX_RECURSIVE) {
 		if(__libc_atomic_load(&mutex->owner) == self) {
 			__libc_atomic_add(&mutex->depth, 1);
