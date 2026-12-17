@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)cmd1.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -52,11 +45,10 @@ static char sccsid[] = "@(#)cmd1.c	8.2 (Berkeley) 4/20/95";
 static int screen;
 
 int
-headers(msgvec)
-	int *msgvec;
+headers(int *msgvec)
 {
-	register int n, mesg, flag;
-	register struct message *mp;
+	int n, mesg, flag;
+	struct message *mp;
 	int size;
 
 	size = screensize();
@@ -93,10 +85,9 @@ headers(msgvec)
  * Scroll to the next/previous screen
  */
 int
-scroll(arg)
-	char arg[];
+scroll(char arg[])
 {
-	register int s, size;
+	int s, size;
 	int cur[1];
 
 	cur[0] = 0;
@@ -132,7 +123,7 @@ scroll(arg)
  * Compute screen size.
  */
 int
-screensize()
+screensize(void)
 {
 	int s;
 	char *cp;
@@ -147,12 +138,11 @@ screensize()
  * in the passed message list.
  */
 int
-from(msgvec)
-	int *msgvec;
+from(int *msgvec)
 {
-	register int *ip;
+	int *ip;
 
-	for (ip = msgvec; *ip != NULL; ip++)
+	for (ip = msgvec; *ip != 0; ip++)
 		printhead(*ip);
 	if (--ip >= msgvec)
 		dot = &message[*ip - 1];
@@ -164,8 +154,7 @@ from(msgvec)
  * This is a slight improvement to the standard one.
  */
 void
-printhead(mesg)
-	int mesg;
+printhead(int mesg)
 {
 	struct message *mp;
 	char headline[LINESIZE], wcount[LINESIZE], *subjline, dispc, curind;
@@ -211,7 +200,7 @@ printhead(mesg)
  * Print out the value of dot.
  */
 int
-pdot()
+pdot(void)
 {
 	printf("%d\n", dot - &message[0] + 1);
 	return(0);
@@ -221,10 +210,10 @@ pdot()
  * Print out all the possible commands.
  */
 int
-pcmdlist()
+pcmdlist(void)
 {
-	register struct cmd *cp;
-	register int cc;
+	struct cmd *cp;
+	int cc;
 	extern struct cmd cmdtab[];
 
 	printf("Commands are:\n");
@@ -246,8 +235,7 @@ pcmdlist()
  * Paginate messages, honor ignored fields.
  */
 int
-more(msgvec)
-	int *msgvec;
+more(int *msgvec)
 {
 	return (type1(msgvec, 1, 1));
 }
@@ -256,8 +244,7 @@ more(msgvec)
  * Paginate messages, even printing ignored fields.
  */
 int
-More(msgvec)
-	int *msgvec;
+More(int *msgvec)
 {
 
 	return (type1(msgvec, 0, 1));
@@ -267,8 +254,7 @@ More(msgvec)
  * Type out messages, honor ignored fields.
  */
 int
-type(msgvec)
-	int *msgvec;
+type(int *msgvec)
 {
 
 	return(type1(msgvec, 1, 0));
@@ -278,8 +264,7 @@ type(msgvec)
  * Type out messages, even printing ignored fields.
  */
 int
-Type(msgvec)
-	int *msgvec;
+Type(int *msgvec)
 {
 
 	return(type1(msgvec, 0, 0));
@@ -290,13 +275,11 @@ Type(msgvec)
  */
 jmp_buf	pipestop;
 int
-type1(msgvec, doign, page)
-	int *msgvec;
-	int doign, page;
+type1(int *msgvec, int doign, int page)
 {
-	register *ip;
-	register struct message *mp;
-	register char *cp;
+	int *ip;
+	struct message *mp;
+	char *cp;
 	int nlines;
 	FILE *obuf;
 
@@ -347,8 +330,7 @@ close_pipe:
  * probably caused by quitting more.
  */
 void
-brokpipe(signo)
-	int signo;
+brokpipe(int signo)
 {
 	longjmp(pipestop, 1);
 }
@@ -359,11 +341,10 @@ brokpipe(signo)
  * and defaults to 5.
  */
 int
-top(msgvec)
-	int *msgvec;
+top(int *msgvec)
 {
-	register int *ip;
-	register struct message *mp;
+	int *ip;
+	struct message *mp;
 	int c, topl, lines, lineb;
 	char *valtop, linebuf[LINESIZE];
 	FILE *ibuf;
@@ -401,10 +382,9 @@ top(msgvec)
  * get mboxed.
  */
 int
-stouch(msgvec)
-	int msgvec[];
+stouch(int msgvec[])
 {
-	register int *ip;
+	int *ip;
 
 	for (ip = msgvec; *ip != 0; ip++) {
 		dot = &message[*ip-1];
@@ -418,10 +398,9 @@ stouch(msgvec)
  * Make sure all passed messages get mboxed.
  */
 int
-mboxit(msgvec)
-	int msgvec[];
+mboxit(int msgvec[])
 {
-	register int *ip;
+	int *ip;
 
 	for (ip = msgvec; *ip != 0; ip++) {
 		dot = &message[*ip-1];
@@ -435,7 +414,7 @@ mboxit(msgvec)
  * List the folders the user currently has.
  */
 int
-folders()
+folders(void)
 {
 	char dirname[BUFSIZ];
 	char *cmd;
@@ -454,7 +433,8 @@ folders()
  * Update the mail file with any new messages that have
  * come in since we started reading mail.
  */
-inc()
+int
+inc(void)
 {
 	int nmsg, mdot;
 

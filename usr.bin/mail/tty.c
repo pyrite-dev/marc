@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)tty.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 /*
  * Mail -- a mail program
@@ -57,9 +50,7 @@ static	int	ttyset;			/* We must now do erase/kill */
  */
 
 int
-grabh(hp, gflags)
-	struct header *hp;
-	int gflags;
+grabh(struct header *hp, int gflags)
 {
 	struct termios ttybuf;
 	sig_t saveint;
@@ -169,12 +160,11 @@ out:
  */
 
 char *
-readtty(pr, src)
-	char pr[], src[];
+readtty(char pr[], char src[])
 {
 	char ch, canonb[BUFSIZ];
 	int c;
-	register char *cp, *cp2;
+	char *cp, *cp2;
 	void ttystop();
 
 	fputs(pr, stdout);
@@ -270,8 +260,7 @@ redo:
  * Receipt continuation.
  */
 void
-ttystop(s)
-	int s;
+ttystop(int s)
 {
 	sig_t old_action = signal(s, SIG_DFL);
 
@@ -284,8 +273,7 @@ ttystop(s)
 
 /*ARGSUSED*/
 void
-ttyint(s)
-	int s;
+ttyint(int s)
 {
 	longjmp(intjmp, 1);
 }

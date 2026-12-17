@@ -1,0 +1,3 @@
+TARGETS += $(ROOT)/usr/share/misc/mail.help
+TARGETS += $(ROOT)/usr/share/misc/mail.tildehelp
+TARGETS += $(ROOT)/etc/mail.rc

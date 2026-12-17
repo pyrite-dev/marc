@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)lex.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include <errno.h>
@@ -55,8 +48,7 @@ char	*prompt = "& ";
  * signficance for mbox and so forth.
  */
 int
-setfile(name)
-	char *name;
+setfile(char *name)
 {
 	FILE *ibuf;
 	int i;
@@ -166,7 +158,7 @@ nomail:
  * started reading mail.
  */
 int
-incfile()
+incfile(void)
 {
 	int newsize;
 	int omsgCount = msgCount;
@@ -199,10 +191,10 @@ int	reset_on_stop;			/* do a reset() if stopped */
  * print no prompt.
  */
 void
-commands()
+commands(void)
 {
 	int eofloop = 0;
-	register int n;
+	int n;
 	char linebuf[LINESIZE];
 	void intr(), stop(), hangup();
 
@@ -278,15 +270,13 @@ commands()
  * Contxt is non-zero if called while composing mail.
  */
 int
-execute(linebuf, contxt)
-	char linebuf[];
-	int contxt;
+execute(char linebuf[], int contxt)
 {
 	char word[LINESIZE];
 	char *arglist[MAXARGC];
 	struct cmd *com;
-	register char *cp, *cp2;
-	register int c;
+	char *cp, *cp2;
+	int c;
 	int muvec[2];
 	int e = 1;
 
@@ -380,9 +370,9 @@ execute(linebuf, contxt)
 		if (c  == 0) {
 			*msgvec = first(com->c_msgflag,
 				com->c_msgmask);
-			msgvec[1] = NULL;
+			msgvec[1] = 0;
 		}
-		if (*msgvec == NULL) {
+		if (*msgvec == 0) {
 			printf("No applicable messages\n");
 			break;
 		}
@@ -475,8 +465,7 @@ out:
  * lists to message list functions.
  */
 void
-setmsize(sz)
-	int sz;
+setmsize(int sz)
 {
 
 	if (msgvec != 0)
@@ -490,10 +479,9 @@ setmsize(sz)
  */
 
 struct cmd *
-lex(word)
-	char word[];
+lex(char word[])
 {
-	register struct cmd *cp;
+	struct cmd *cp;
 	extern struct cmd cmdtab[];
 
 	for (cp = &cmdtab[0]; cp->c_name != NOSTR; cp++)
@@ -507,10 +495,9 @@ lex(word)
  * Return true if yep.
  */
 int
-isprefix(as1, as2)
-	char *as1, *as2;
+isprefix(char *as1, char *as2)
 {
-	register char *s1, *s2;
+	char *s1, *s2;
 
 	s1 = as1;
 	s2 = as2;
@@ -532,8 +519,7 @@ int	inithdr;			/* am printing startup headers */
 
 /*ARGSUSED*/
 void
-intr(s)
-	int s;
+intr(int s)
 {
 
 	noreset = 0;
@@ -557,8 +543,7 @@ intr(s)
  * When we wake up after ^Z, reprint the prompt.
  */
 void
-stop(s)
-	int s;
+stop(int s)
 {
 	sig_t old_action = signal(s, SIG_DFL);
 
@@ -577,8 +562,7 @@ stop(s)
  */
 /*ARGSUSED*/
 void
-hangup(s)
-	int s;
+hangup(int s)
 {
 
 	/* nothing to do? */
@@ -590,7 +574,7 @@ hangup(s)
  * give the message count, and print a header listing.
  */
 void
-announce()
+announce(void)
 {
 	int vec[2], mdot;
 
@@ -610,11 +594,10 @@ announce()
  * Return a likely place to set dot.
  */
 int
-newfileinfo(omsgCount)
-	int omsgCount;
+newfileinfo(int omsgCount)
 {
-	register struct message *mp;
-	register int u, n, mdot, d, s;
+	struct message *mp;
+	int u, n, mdot, d, s;
 	char fname[BUFSIZ], zname[BUFSIZ], *ename;
 
 	for (mp = &message[omsgCount]; mp < &message[msgCount]; mp++)
@@ -672,8 +655,7 @@ newfileinfo(omsgCount)
 
 /*ARGSUSED*/
 int
-pversion(e)
-	int e;
+pversion(int e)
 {
 	extern char *version;
 
@@ -685,10 +667,9 @@ pversion(e)
  * Load a file of user definitions.
  */
 void
-load(name)
-	char *name;
+load(char *name)
 {
-	register FILE *in, *oldin;
+	FILE *in, *oldin;
 
 	if ((in = Fopen(name, "r")) == NULL)
 		return;

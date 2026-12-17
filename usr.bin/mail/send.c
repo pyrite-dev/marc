@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)send.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -52,18 +45,14 @@ static char sccsid[] = "@(#)send.c	8.1 (Berkeley) 6/6/93";
  * prefix is a string to prepend to each output line.
  */
 int
-send(mp, obuf, doign, prefix)
-	register struct message *mp;
-	FILE *obuf;
-	struct ignoretab *doign;
-	char *prefix;
+send(struct message *mp, FILE *obuf, struct ignoretab *doign, char *prefix)
 {
 	long count;
-	register FILE *ibuf;
+	FILE *ibuf;
 	char line[LINESIZE];
 	int ishead, infld, ignoring, dostat, firstline;
-	register char *cp, *cp2;
-	register int c;
+	char *cp, *cp2;
+	int c;
 	int length;
 	int prefixlen;
 
@@ -228,13 +217,10 @@ send(mp, obuf, doign, prefix)
  * Output a reasonable looking status field.
  */
 void
-statusput(mp, obuf, prefix)
-	register struct message *mp;
-	FILE *obuf;
-	char *prefix;
+statusput(struct message *mp, FILE *obuf, char *prefix)
 {
 	char statout[3];
-	register char *cp = statout;
+	char *cp = statout;
 
 	if (mp->m_flag & MREAD)
 		*cp++ = 'R';
@@ -251,9 +237,7 @@ statusput(mp, obuf, prefix)
  * which does all the dirty work.
  */
 int
-mail(to, cc, bcc, smopts, subject)
-	struct name *to, *cc, *bcc, *smopts;
-	char *subject;
+mail(struct name *to, struct name *cc, struct name *bcc, struct name *smopts, char *subject)
 {
 	struct header head;
 
@@ -272,8 +256,7 @@ mail(to, cc, bcc, smopts, subject)
  * the mail routine below.
  */
 int
-sendmail(str)
-	char *str;
+sendmail(char *str)
 {
 	struct header head;
 
@@ -291,9 +274,7 @@ sendmail(str)
  * in the passed header.  (Internal interface).
  */
 void
-mail1(hp, printheaders)
-	struct header *hp;
-	int printheaders;
+mail1(struct header *hp, int printheaders)
 {
 	char *cp;
 	int pid;
@@ -393,11 +374,9 @@ out:
  * the distribution list into the appropriate fields.
  */
 void
-fixhead(hp, tolist)
-	struct header *hp;
-	struct name *tolist;
+fixhead(struct header *hp, struct name *tolist)
 {
-	register struct name *np;
+	struct name *np;
 
 	hp->h_to = NIL;
 	hp->h_cc = NIL;
@@ -419,13 +398,11 @@ fixhead(hp, tolist)
  * and return the new file.
  */
 FILE *
-infix(hp, fi)
-	struct header *hp;
-	FILE *fi;
+infix(struct header *hp, FILE *fi)
 {
 	extern char tempMail[];
-	register FILE *nfo, *nfi;
-	register int c;
+	FILE *nfo, *nfi;
+	int c;
 
 	if ((nfo = Fopen(tempMail, "w")) == NULL) {
 		perror(tempMail);
@@ -467,12 +444,9 @@ infix(hp, fi)
  * passed file buffer.
  */
 int
-puthead(hp, fo, w)
-	struct header *hp;
-	FILE *fo;
-	int w;
+puthead(struct header *hp, FILE *fo, int w)
 {
-	register int gotcha;
+	int gotcha;
 
 	gotcha = 0;
 	if (hp->h_to != NIL && w & GTO)
@@ -492,13 +466,9 @@ puthead(hp, fo, w)
  * Format the given header line to not exceed 72 characters.
  */
 void
-fmt(str, np, fo, comma)
-	char *str;
-	register struct name *np;
-	FILE *fo;
-	int comma;
+fmt(char *str, struct name *np, FILE *fo, int comma)
 {
-	register col, len;
+	int col, len;
 
 	comma = comma ? 1 : 0;
 	col = strlen(str);
@@ -528,13 +498,11 @@ fmt(str, np, fo, comma)
 
 /*ARGSUSED*/
 int
-savemail(name, fi)
-	char name[];
-	register FILE *fi;
+savemail(char name[], FILE *fi)
 {
-	register FILE *fo;
+	FILE *fo;
 	char buf[BUFSIZ];
-	register i;
+	int i;
 	time_t now, time();
 	char *ctime();
 
