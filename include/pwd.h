@@ -68,6 +68,7 @@ int	       setpassent(int stayopen);
 void	       setpwent(void);
 void	       endpwent(void);
 char*	       user_from_uid(uid_t uid, int nouser);
+int	       uid_from_user(const char* name, uid_t* uid);
 
 __END_EXTERN_C__
 

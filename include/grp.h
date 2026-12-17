@@ -53,6 +53,7 @@ int	      setgrent(void);
 void	      endgrent(void);
 int	      setgroupent(int stayopen);
 char*	      group_from_gid(gid_t gid, int nogroup);
+int	      gid_from_group(const char* name, gid_t* gid);
 
 __END_EXTERN_C__
 

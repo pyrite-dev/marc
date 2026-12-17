@@ -1,0 +1,1 @@
+include $(TOP)/external/pkg_install/Makefile.prelude

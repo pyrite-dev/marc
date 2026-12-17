@@ -60,6 +60,9 @@ void  free(void* ptr);
 void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
 char* getenv(const char* name);
+const char* getprogname(void);
+void  setprogname(const char* progname);
+size_t shquote(const char* arg, char* buf, size_t bufsize);
 int   putenv(char* string);
 int   setenv(const char* name, const char* value, int overwrite);
 int   unsetenv(const char* name);

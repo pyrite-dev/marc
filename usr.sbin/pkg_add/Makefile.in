@@ -1,0 +1,2 @@
+PKG_PROG = pkg_add
+include $(TOP)/external/pkg_install/Makefile.inc
