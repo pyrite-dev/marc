@@ -41,13 +41,13 @@ long double asinl(long double x)
 	if (e >= 0x3fff) {   /* |x| >= 1 or nan */
 		/* asin(+-1)=+-pi/2 with inexact */
 		if (x == 1 || x == -1)
-			return x*pio2_hi + 0x1p-120f;
+			return x*pio2_hi + 7.52316385e-37f;
 		return 0/(x-x);
 	}
 	if (e < 0x3fff - 1) {  /* |x| < 0.5 */
 		if (e < 0x3fff - (LDBL_MANT_DIG+1)/2) {
 			/* return x with inexact if x!=0 */
-			FORCE_EVAL(x + 0x1p120f);
+			FORCE_EVAL(x + 1.32922800e+36f);
 			return x;
 		}
 		return x + x*__invtrigl_R(x*x);

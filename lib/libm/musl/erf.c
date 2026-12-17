@@ -237,7 +237,7 @@ double erf(double x)
 	if (ix < 0x40180000)  /* 0.84375 <= |x| < 6 */
 		y = 1 - erfc2(ix,x);
 	else
-		y = 1 - 0x1p-1022;
+		y = 1 - 2.2250738585072014e-308;
 	return sign ? -y : y;
 }
 
@@ -269,5 +269,5 @@ double erfc(double x)
 	if (ix < 0x403c0000) {  /* 0.84375 <= |x| < 28 */
 		return sign ? 2 - erfc2(ix,x) : erfc2(ix,x);
 	}
-	return sign ? 2 - 0x1p-1022 : 0x1p-1022*0x1p-1022;
+	return sign ? 2 - 2.2250738585072014e-308 : 2.2250738585072014e-308*2.2250738585072014e-308;
 }

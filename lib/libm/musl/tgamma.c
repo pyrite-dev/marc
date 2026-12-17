@@ -134,12 +134,12 @@ double tgamma(double x)
 	/* x =< -184: tgamma(x)=+-0 with underflow */
 	if (ix >= 0x40670000) { /* |x| >= 184 */
 		if (sign) {
-			FORCE_EVAL((float)(0x1p-126/x));
+			FORCE_EVAL((float)(1.1754943508222875e-38/x));
 			if (floor(x) * 0.5 == floor(x * 0.5))
 				return 0;
 			return -0.0;
 		}
-		x *= 0x1p1023;
+		x *= 8.98846567431158e+307;
 		return x;
 	}
 
@@ -194,7 +194,7 @@ double __lgamma_r(double x, int *sign)
 	absx = fabs(x);
 
 	/* lgamma(x) ~ -log(|x|) for tiny |x| */
-	if (absx < 0x1p-54) {
+	if (absx < 5.551115123125783e-17) {
 		*sign = 1 - 2*!!signbit(x);
 		return -log(absx);
 	}

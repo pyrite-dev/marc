@@ -7,9 +7,9 @@ long double hypotl(long double x, long double y)
 }
 #elif (LDBL_MANT_DIG == 64 || LDBL_MANT_DIG == 113) && LDBL_MAX_EXP == 16384
 #if LDBL_MANT_DIG == 64
-#define SPLIT (0x1p32L+1)
+#define SPLIT (4.294967296000000000000e+9l+1)
 #elif LDBL_MANT_DIG == 113
-#define SPLIT (0x1p57L+1)
+#define SPLIT (1.441151880758558720000e+17l+1)
 #endif
 
 static void sq(long double *hi, long double *lo, long double x)
@@ -51,13 +51,13 @@ long double hypotl(long double x, long double y)
 
 	z = 1;
 	if (ex > 0x3fff+8000) {
-		z = 0x1p10000L;
-		x *= 0x1p-10000L;
-		y *= 0x1p-10000L;
+		z = 1.995063116880758384884e+3010l;
+		x *= 5.012372749206452009298e-3011l;
+		y *= 5.012372749206452009298e-3011l;
 	} else if (ey < 0x3fff-8000) {
-		z = 0x1p-10000L;
-		x *= 0x1p10000L;
-		y *= 0x1p10000L;
+		z = 5.012372749206452009298e-3011l;
+		x *= 1.995063116880758384884e+3010l;
+		y *= 1.995063116880758384884e+3010l;
 	}
 	sq(&hx, &lx, x);
 	sq(&hy, &ly, y);

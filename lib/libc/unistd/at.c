@@ -10,6 +10,8 @@
 #include <unistd.h>
 
 static int at_enter(int dirfd, const char* path, int* saved) {
+	int fd;
+
 	*saved = -1;
 
 	if(path == NULL) {
@@ -24,7 +26,7 @@ static int at_enter(int dirfd, const char* path, int* saved) {
 		return -1;
 	}
 
-	int fd = open(".", O_RDONLY);
+	fd = open(".", O_RDONLY);
 	if(fd < 0) return -1;
 
 	if(fchdir(dirfd) != 0) {
@@ -143,12 +145,15 @@ static int make_abs(int dirfd, const char* path, char* buf) {
 	if(dirfd == AT_FDCWD) {
 		if(getcwd(cwd, sizeof(cwd)) == NULL) return -1;
 	} else {
+		int saved;
+		int r, e;
+
 		if(dirfd < 0) {
 			errno = EBADF;
 			return -1;
 		}
 
-		int saved = open(".", O_RDONLY);
+		saved = open(".", O_RDONLY);
 		if(saved < 0) return -1;
 
 		if(fchdir(dirfd) != 0) {
@@ -158,8 +163,8 @@ static int make_abs(int dirfd, const char* path, char* buf) {
 			return -1;
 		}
 
-		int r = getcwd(cwd, sizeof(cwd)) != NULL ? 0 : -1;
-		int e = errno;
+		r = getcwd(cwd, sizeof(cwd)) != NULL ? 0 : -1;
+		e = errno;
 
 		fchdir(saved);
 		close(saved);
@@ -185,6 +190,7 @@ static int make_abs(int dirfd, const char* path, char* buf) {
 int renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath) {
 	char oldabs[PATH_MAX];
 	int  saved;
+	int r, e;
 
 	if(oldpath == NULL || newpath == NULL) {
 		errno = EINVAL;
@@ -207,8 +213,8 @@ int renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpat
 		return -1;
 	}
 
-	int r = rename(oldabs, newpath);
-	int e = errno;
+	r = rename(oldabs, newpath);
+	e = errno;
 
 	fchdir(saved);
 	close(saved);
@@ -220,6 +226,7 @@ int renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpat
 int linkat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath, int flags) {
 	char oldabs[PATH_MAX];
 	int  saved;
+	int r, e;
 
 	if(flags & ~AT_SYMLINK_FOLLOW) {
 		errno = EINVAL;
@@ -247,8 +254,8 @@ int linkat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath,
 		return -1;
 	}
 
-	int r = link(oldabs, newpath);
-	int e = errno;
+	r = link(oldabs, newpath);
+	e = errno;
 
 	fchdir(saved);
 	close(saved);

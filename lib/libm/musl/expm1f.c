@@ -42,7 +42,7 @@ float expm1f(float x)
 		if (sign)
 			return -1;
 		if (hx > 0x42b17217) { /* x > log(FLT_MAX) */
-			x *= 0x1p127f;
+			x *= 1.70141183e+38f;
 			return x;
 		}
 	}
@@ -97,7 +97,7 @@ float expm1f(float x)
 	if (k < 0 || k > 56) {   /* suffice to return exp(x)-1 */
 		y = x - e + 1.0f;
 		if (k == 128)
-			y = y*2.0f*0x1p127f;
+			y = y*2.0f*1.70141183e+38f;
 		else
 			y = y*twopk;
 		return y - 1.0f;

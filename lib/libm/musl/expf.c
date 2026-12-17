@@ -44,9 +44,9 @@ float expf(float x)
 			return 0.0f;
 		if (abstop >= top12(INFINITY))
 			return x + x;
-		if (x > 0x1.62e42ep6f) /* x > log(0x1p128) ~= 88.72 */
+		if (x > 8.87228317e+1f) /* x > log(0x1p128) ~= 88.72 */
 			return __math_oflowf(0);
-		if (x < -0x1.9fe368p6f) /* x < log(0x1p-150) ~= -103.97 */
+		if (x < -1.03972076e+2f) /* x < log(0x1p-150) ~= -103.97 */
 			return __math_uflowf(0);
 	}
 

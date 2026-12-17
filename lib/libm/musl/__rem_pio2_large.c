@@ -300,8 +300,8 @@ int __rem_pio2_large(double *x, double *y, int e0, int nx, int prec)
 recompute:
 	/* distill q[] into iq[] reversingly */
 	for (i=0,j=jz,z=q[jz]; j>0; i++,j--) {
-		fw    = (double)(int32_t)(0x1p-24*z);
-		iq[i] = (int32_t)(z - 0x1p24*fw);
+		fw    = (double)(int32_t)(5.960464477539063e-08*z);
+		iq[i] = (int32_t)(z - 16777216.0*fw);
 		z     = q[j-1]+fw;
 	}
 
@@ -374,9 +374,9 @@ recompute:
 		}
 	} else { /* break z into 24-bit if necessary */
 		z = scalbn(z,-q0);
-		if (z >= 0x1p24) {
-			fw = (double)(int32_t)(0x1p-24*z);
-			iq[jz] = (int32_t)(z - 0x1p24*fw);
+		if (z >= 16777216.0) {
+			fw = (double)(int32_t)(5.960464477539063e-08*z);
+			iq[jz] = (int32_t)(z - 16777216.0*fw);
 			jz += 1;
 			q0 += 24;
 			iq[jz] = (int32_t)fw;
@@ -388,7 +388,7 @@ recompute:
 	fw = scalbn(1.0,q0);
 	for (i=jz; i>=0; i--) {
 		q[i] = fw*(double)iq[i];
-		fw *= 0x1p-24;
+		fw *= 5.960464477539063e-08;
 	}
 
 	/* compute PIo2[0,...,jp]*q[jz,...,0] */

@@ -141,7 +141,7 @@ float jnf(int n, float x)
 					b = 2.0f*i*b/x - a;
 					a = temp;
 					/* scale b to avoid spurious overflow */
-					if (b > 0x1p60f) {
+					if (b > 1.15292150e+18f) {
 						a /= b;
 						t /= b;
 						b = 1.0f;

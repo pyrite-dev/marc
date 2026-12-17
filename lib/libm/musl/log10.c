@@ -49,7 +49,7 @@ double log10(double x)
 			return (x-x)/0.0; /* log(-#) = NaN */
 		/* subnormal number, scale x up */
 		k -= 54;
-		x *= 0x1p54;
+		x *= 1.8014398509481984e+16;
 		u.f = x;
 		hx = u.i>>32;
 	} else if (hx >= 0x7ff00000) {

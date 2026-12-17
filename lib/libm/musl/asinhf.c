@@ -22,7 +22,7 @@ float asinhf(float x)
 		x = log1pf(x + x*x/(sqrtf(x*x+1)+1));
 	} else {
 		/* |x| < 0x1p-12, raise inexact if x!=0 */
-		FORCE_EVAL(x + 0x1p120f);
+		FORCE_EVAL(x + 1.32922800e+36f);
 	}
 	return s ? -x : x;
 }

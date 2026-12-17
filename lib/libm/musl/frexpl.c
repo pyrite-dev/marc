@@ -13,7 +13,7 @@ long double frexpl(long double x, int *e)
 
 	if (!ee) {
 		if (x) {
-			x = frexpl(x*0x1p120, e);
+			x = frexpl(x*1.329227995784916e+36, e);
 			*e -= 120;
 		} else *e = 0;
 		return x;
