@@ -39,6 +39,8 @@ char*  strstr(const char* haystack, const char* needle);
 char*  strtok(char* s, const char* delim);
 char*  strpbrk(const char* s1, const char* s2);
 char*  strrchr(const char* s1, int c);
+size_t strlcpy(char* dst, const char* src, size_t siz);
+size_t strlcat(char* dst, const char* src, size_t siz);
 
 char* index(const char* s, int c);
 char* rindex(const char* s, int c);
