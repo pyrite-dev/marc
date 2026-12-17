@@ -1,10 +1,13 @@
 #!/bin/sh
-/bin/chmod 1777 /tmp
 /bin/hostname -s marc
 #TERM=vt100 /bin/sh
 
 echo -n starting system logger
 /usr/sbin/syslogd
+echo .
+
+echo -n starting local MTA
+/usr/libexec/dma -q
 echo .
 
 echo -n configuring network

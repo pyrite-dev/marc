@@ -1,0 +1,206 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Copyright (c) 2008-2014, Simon Schubert <2@0x2c.org>.
+ * Copyright (c) 2008 The DragonFly Project.  All rights reserved.
+ *
+ * This code is derived from software contributed to The DragonFly Project
+ * by Simon Schubert <2@0x2c.org>.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in
+ *    the documentation and/or other materials provided with the
+ *    distribution.
+ * 3. Neither the name of The DragonFly Project nor the names of its
+ *    contributors may be used to endorse or promote products derived
+ *    from this software without specific, prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+ * ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE
+ * COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+ * INCIDENTAL, SPECIAL, EXEMPLARY OR CONSEQUENTIAL DAMAGES (INCLUDING,
+ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ * SUCH DAMAGE.
+ */
+
+#include <sys/types.h>
+#include <sys/wait.h>
+
+#include <err.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <paths.h>
+#include <pwd.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <strings.h>
+#include <string.h>
+#include <syslog.h>
+#include <unistd.h>
+
+#include "dma.h"
+
+static int
+create_mbox(const char *name)
+{
+	char fn[PATH_MAX+1];
+	struct passwd *pw;
+	int fd;
+
+	if (snprintf(fn, sizeof(fn), "%s/%s", _PATH_MAILDIR, name) < 0)
+		return (-1);
+	fd = open(fn, O_WRONLY|O_CREAT|O_APPEND, 0600);
+	if (fd < 0)
+		return (-1);
+	pw = getpwnam(name);
+	if (pw != NULL)
+		fchown(fd, pw->pw_uid, pw->pw_gid);
+	fchmod(fd, 0600);
+	close(fd);
+	return (0);
+}
+
+int
+deliver_local(struct qitem *it)
+{
+	char fn[PATH_MAX+1];
+	char line[1000];
+	const char *sender;
+	size_t linelen;
+	int tries = 0;
+	int mbox;
+	int error;
+	int hadnl = 0;
+	off_t mboxlen;
+	time_t now = time(NULL);
+
+	error = snprintf(fn, sizeof(fn), "%s/%s", _PATH_MAILDIR, it->addr);
+	if (error < 0 || (size_t)error >= sizeof(fn)) {
+		syslog(LOG_NOTICE, "local delivery deferred: %m");
+		return (1);
+	}
+
+retry:
+	/* wait for a maximum of 100s to get the lock to the file */
+	do_timeout(100, 0);
+
+	/* don't use O_CREAT here, because we might be running as the wrong user. */
+	mbox = open_locked(fn, O_WRONLY|O_APPEND);
+	if (mbox < 0) {
+		int e = errno;
+
+		do_timeout(0, 0);
+
+		switch (e) {
+		case EACCES:
+		case ENOENT:
+			/*
+			 * The file does not exist or we can't access it.
+			 * Call dma-mbox-create to create it and fix permissions.
+			 */
+			if (tries > 0 || create_mbox(it->addr) != 0) {
+				syslog(LOG_ERR, "local delivery deferred: can not create `%s'", fn);
+				return (1);
+			}
+			++tries;
+			goto retry;
+
+		case EINTR:
+			syslog(LOG_NOTICE, "local delivery deferred: can not lock `%s'", fn);
+			break;
+
+		default:
+			syslog(LOG_NOTICE, "local delivery deferred: can not open `%s': %m", fn);
+			break;
+		}
+		return (1);
+	}
+	do_timeout(0, 0);
+
+	mboxlen = lseek(mbox, 0, SEEK_END);
+
+	/* If we're bouncing a message, claim it comes from MAILER-DAEMON */
+	sender = it->sender;
+	if (strcmp(sender, "") == 0)
+		sender = "MAILER-DAEMON";
+
+	if (fseek(it->mailf, 0, SEEK_SET) != 0) {
+		syslog(LOG_NOTICE, "local delivery deferred: can not seek: %m");
+		goto out;
+	}
+
+	error = snprintf(line, sizeof(line), "From %s %s", sender, ctime(&now));
+	if (error < 0 || (size_t)error >= sizeof(line)) {
+		syslog(LOG_NOTICE, "local delivery deferred: can not write header: %m");
+		goto out;
+	}
+	if (write(mbox, line, error) != error)
+		goto wrerror;
+
+	while (!feof(it->mailf)) {
+		if (fgets(line, sizeof(line), it->mailf) == NULL)
+			break;
+		linelen = strlen(line);
+		if (linelen == 0 || line[linelen - 1] != '\n') {
+			syslog(LOG_CRIT, "local delivery failed: corrupted queue file");
+			snprintf(errmsg, sizeof(errmsg), "corrupted queue file");
+			error = -1;
+			goto chop;
+		}
+
+		/*
+		 * mboxro processing:
+		 * - escape lines that start with "From " with a > sign.
+		 * - be reversible by escaping lines that contain an arbitrary
+		 *   number of > signs, followed by "From ", i.e. />*From / in regexp.
+		 * - strict mbox processing only requires escaping after empty lines,
+		 *   yet most MUAs seem to relax this requirement and will treat any
+		 *   line starting with "From " as the beginning of a new mail.
+		 */
+		if ((!MBOX_STRICT || hadnl) &&
+		    strncmp(&line[strspn(line, ">")], "From ", 5) == 0) {
+			const char *gt = ">";
+
+			if (write(mbox, gt, 1) != 1)
+				goto wrerror;
+			hadnl = 0;
+		} else if (strcmp(line, "\n") == 0) {
+			hadnl = 1;
+		} else {
+			hadnl = 0;
+		}
+		if ((size_t)write(mbox, line, linelen) != linelen)
+			goto wrerror;
+	}
+
+	/* Each message in the mbox must be terminated by an empty line. */
+	if (write(mbox, "\n", 1) != 1)
+		goto wrerror;
+
+	close(mbox);
+	return (0);
+
+wrerror:
+	syslog(LOG_ERR, "local delivery failed: write error: %m");
+	error = 1;
+chop:
+	if (ftruncate(mbox, mboxlen) != 0)
+		syslog(LOG_WARNING, "error recovering mbox `%s': %m", fn);
+out:
+	close(mbox);
+	return (error);
+}
