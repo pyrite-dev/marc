@@ -14,7 +14,7 @@ float coshf(float x)
 	/* |x| < log(2) */
 	if (w < 0x3f317217) {
 		if (w < 0x3f800000 - (12<<23)) {
-			FORCE_EVAL(x + 0x1p120f);
+			FORCE_EVAL(x + 1.32922800e+36f);
 			return 1;
 		}
 		t = expm1f(x);

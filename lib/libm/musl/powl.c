@@ -176,9 +176,9 @@ static const long double R[] = {
 static const long double MAXLOGL = 1.1356523406294143949492E4L;
 static const long double MINLOGL = -1.13994985314888605586758E4L;
 static const long double LOGE2L = 6.9314718055994530941723E-1L;
-static const long double huge = 0x1p10000L;
+static const long double huge = 1.995063116880758384884e+3010l;
 /* XXX Prevent gcc from erroneously constant folding this. */
-static const volatile long double twom10000 = 0x1p-10000L;
+static const volatile long double twom10000 = 5.012372749206452009298e-3011l;
 
 static long double reducl(long double);
 static long double powil(long double, int);

@@ -149,3 +149,22 @@ void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 
 	for(i = 0; i < VFORK_SAVE_WORDS; i++) sp[i] = ctx->sp[i];
 }
+
+int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {
+	thread->context	     = *iregs;
+	thread->context.eip  = iregs->eip;
+	thread->context.eax  = 0;
+	thread->context.esp  = (reg_t)stack;
+	thread->context.usp  = (reg_t)stack;
+	thread->context.ktop = 0;
+	if(thread->context.cs == 0) thread->context.cs = I386_SEG_UCODE;
+	if(thread->context.ss == 0) thread->context.ss = I386_SEG_UDATA;
+	if(thread->context.ds == 0) thread->context.ds = I386_SEG_UDATA;
+	if(thread->context.es == 0) thread->context.es = I386_SEG_UDATA;
+	return 0;
+}
+
+void _tls_activate(unsigned int base) {
+	extern void i386_tls_activate(unsigned int base);
+	i386_tls_activate(base);
+}

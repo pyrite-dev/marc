@@ -166,20 +166,22 @@ float powf(float x, float y)
 		}
 		if (ix < 0x00800000) {
 			/* Normalize subnormal x so exponent becomes negative.  */
-			ix = asuint(x * 0x1p23f);
+			ix = asuint(x * 8.38860800e+6f);
 			ix &= 0x7fffffff;
 			ix -= 23 << 23;
 		}
 	}
+	{
 	double_t logx = log2_inline(ix);
 	double_t ylogx = y * logx; /* cannot overflow, y is single prec.  */
 	if (predict_false((asuint64(ylogx) >> 47 & 0xffff) >=
 			  asuint64(126.0 * POWF_SCALE) >> 47)) {
 		/* |y*log(x)| >= 126.  */
-		if (ylogx > 0x1.fffffffd1d571p+6 * POWF_SCALE)
+		if (ylogx > 127.99999995700433 * POWF_SCALE)
 			return __math_oflowf(sign_bias);
 		if (ylogx <= -150.0 * POWF_SCALE)
 			return __math_uflowf(sign_bias);
 	}
 	return exp2_inline(ylogx, sign_bias);
+	}
 }

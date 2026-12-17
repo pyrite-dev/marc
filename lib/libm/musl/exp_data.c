@@ -11,15 +11,15 @@
 
 const struct exp_data __exp_data = {
 // N/ln2
-.invln2N = 0x1.71547652b82fep0 * N,
+.invln2N = 1.4426950408889634 * N,
 // -ln2/N
-.negln2hiN = -0x1.62e42fefa0000p-8,
-.negln2loN = -0x1.cf79abc9e3b3ap-47,
+.negln2hiN = -0.005415212348111709,
+.negln2loN = -1.2864023111638346e-14,
 // Used for rounding when !TOINT_INTRINSICS
 #if EXP_USE_TOINT_NARROW
-.shift = 0x1800000000.8p0,
+.shift = 103079215104.5,
 #else
-.shift = 0x1.8p52,
+.shift = 6755399441055744.0,
 #endif
 // exp polynomial coefficients.
 .poly = {
@@ -28,23 +28,23 @@ const struct exp_data __exp_data = {
 // if |x| < ln2/256+eps
 // abs error if |x| < ln2/256+0x1p-15: 1.09*2^-65
 // abs error if |x| < ln2/128: 1.7145*2^-56
-0x1.ffffffffffdbdp-2,
-0x1.555555555543cp-3,
-0x1.55555cf172b91p-5,
-0x1.1111167a4d017p-7,
+0.49999999999996786,
+0.16666666666665886,
+0.0416666808410674,
+0.008333335853059549,
 },
-.exp2_shift = 0x1.8p52 / N,
+.exp2_shift = 6755399441055744.0 / N,
 // exp2 polynomial coefficients.
 .exp2_poly = {
 // abs error: 1.2195*2^-65
 // ulp error: 0.507 (0.511 without fma)
 // if |x| < 1/256
 // abs error if |x| < 1/128: 1.9941*2^-56
-0x1.62e42fefa39efp-1,
-0x1.ebfbdff82c424p-3,
-0x1.c6b08d70cf4b5p-5,
-0x1.3b2abd24650ccp-7,
-0x1.5d7e09b4e3a84p-10,
+0.6931471805599453,
+0.24022650695909065,
+0.0555041086686087,
+0.009618131975721055,
+0.0013332074570119598,
 },
 // 2^(k/N) ~= H[k]*(1 + T[k]) for int k in [0,N)
 // tab[2*k] = asuint64(T[k])

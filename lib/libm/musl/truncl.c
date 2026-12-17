@@ -19,7 +19,7 @@ long double truncl(long double x)
 	if (e >= 0x3fff+LDBL_MANT_DIG-1)
 		return x;
 	if (e <= 0x3fff-1) {
-		FORCE_EVAL(x + 0x1p120f);
+		FORCE_EVAL(x + 1.32922800e+36f);
 		return x*0;
 	}
 	/* y = int(|x|) - |x|, where int(|x|) is an integer neighbor of |x| */

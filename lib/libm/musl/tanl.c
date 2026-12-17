@@ -18,7 +18,7 @@ long double tanl(long double x)
 	if (u.f < M_PI_4) {
 		if (u.i.se < 0x3fff - LDBL_MANT_DIG/2) {
 			/* raise inexact if x!=0 and underflow if subnormal */
-			FORCE_EVAL(u.i.se == 0 ? x*0x1p-120f : x+0x1p120f);
+			FORCE_EVAL(u.i.se == 0 ? x*7.52316385e-37f : x+1.32922800e+36f);
 			return x;
 		}
 		return __tanl(x, 0, 0);

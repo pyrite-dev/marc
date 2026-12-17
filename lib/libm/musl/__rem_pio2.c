@@ -36,7 +36,7 @@
  */
 static const double
 toint   = 1.5/EPS,
-pio4    = 0x1.921fb54442d18p-1,
+pio4    = 0.7853981633974483,
 invpio2 = 6.36619772367581382433e-01, /* 0x3FE45F30, 0x6DC9C883 */
 pio2_1  = 1.57079632673412561417e+00, /* 0x3FF921FB, 0x54400000 */
 pio2_1t = 6.07710050650619224932e-11, /* 0x3DD0B461, 0x1A626331 */
@@ -172,7 +172,7 @@ medium:
 	z = u.f;
 	for (i=0; i < 2; i++) {
 		tx[i] = (double)(int32_t)z;
-		z     = (z-tx[i])*0x1p24;
+		z     = (z-tx[i])*16777216.0;
 	}
 	tx[i] = z;
 	/* skip zero terms, first term is non-zero */

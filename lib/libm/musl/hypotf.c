@@ -24,13 +24,13 @@ float hypotf(float x, float y)
 
 	z = 1;
 	if (ux.i >= (0x7f+60)<<23) {
-		z = 0x1p90f;
-		x *= 0x1p-90f;
-		y *= 0x1p-90f;
+		z = 1.23794004e+27f;
+		x *= 8.07793567e-28f;
+		y *= 8.07793567e-28f;
 	} else if (uy.i < (0x7f-60)<<23) {
-		z = 0x1p-90f;
-		x *= 0x1p90f;
-		y *= 0x1p90f;
+		z = 8.07793567e-28f;
+		x *= 1.23794004e+27f;
+		y *= 1.23794004e+27f;
 	}
 	return z*sqrtf((double)x*x + (double)y*y);
 }

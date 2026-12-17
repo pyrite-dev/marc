@@ -36,10 +36,10 @@ long double fmal(long double x, long double y, long double z)
 #include <fenv.h>
 #if LDBL_MANT_DIG == 64
 #define LASTBIT(u) (u.i.m & 1)
-#define SPLIT (0x1p32L + 1)
+#define SPLIT (4.294967296000000000000e+9l + 1)
 #elif LDBL_MANT_DIG == 113
 #define LASTBIT(u) (u.i.lo & 1)
-#define SPLIT (0x1p57L + 1)
+#define SPLIT (1.441151880758558720000e+17l + 1)
 #endif
 
 /*
@@ -255,8 +255,9 @@ long double fmal(long double x, long double y, long double z)
 		 * When the addends cancel to 0, ensure that the result has
 		 * the correct sign.
 		 */
+		volatile long double vzs;
 		fesetround(oround);
-		volatile long double vzs = zs; /* XXX gcc CSE bug workaround */
+		vzs = zs; /* XXX gcc CSE bug workaround */
 		return xy.hi + vzs + scalbnl(xy.lo, spread);
 	}
 

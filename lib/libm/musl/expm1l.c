@@ -87,7 +87,7 @@ long double expm1l(long double x)
 	if (isnan(x))
 		return x;
 	if (x > maxarg)
-		return x*0x1p16383L; /* overflow, unless x==inf */
+		return x*5.948657476786158825429e+4931l; /* overflow, unless x==inf */
 	if (x == 0.0)
 		return x;
 	if (x < minarg)

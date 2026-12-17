@@ -10,3 +10,7 @@ void panic(const char* str) {
 
 	while(1);
 }
+
+void abort(void) {
+	panic("abort");
+}

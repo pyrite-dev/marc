@@ -36,7 +36,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
 		/* k > 0, the exponent of scale might have overflowed by <= 460.  */
 		sbits -= 1009ull << 52;
 		scale = asdouble(sbits);
-		y = 0x1p1009 * (scale + scale * tmp);
+		y = 5.486124068793689e+303 * (scale + scale * tmp);
 		return eval_as_double(y);
 	}
 	/* k < 0, need special care in the subnormal range.  */
@@ -57,9 +57,9 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
 		if (WANT_ROUNDING && y == 0.0)
 			y = 0.0;
 		/* The underflow exception needs to be signaled explicitly.  */
-		fp_force_eval(fp_barrier(0x1p-1022) * 0x1p-1022);
+		fp_force_eval(fp_barrier(2.2250738585072014e-308) * 2.2250738585072014e-308);
 	}
-	y = 0x1p-1022 * y;
+	y = 2.2250738585072014e-308 * y;
 	return eval_as_double(y);
 }
 
@@ -76,8 +76,8 @@ double exp(double x)
 	double_t kd, z, r, r2, scale, tail, tmp;
 
 	abstop = top12(x) & 0x7ff;
-	if (predict_false(abstop - top12(0x1p-54) >= top12(512.0) - top12(0x1p-54))) {
-		if (abstop - top12(0x1p-54) >= 0x80000000)
+	if (predict_false(abstop - top12(5.551115123125783e-17) >= top12(512.0) - top12(5.551115123125783e-17))) {
+		if (abstop - top12(5.551115123125783e-17) >= 0x80000000)
 			/* Avoid spurious underflow for tiny x.  */
 			/* Note: 0 is common input.  */
 			return WANT_ROUNDING ? 1.0 + x : 1.0;

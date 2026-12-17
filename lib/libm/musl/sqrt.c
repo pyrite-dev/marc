@@ -23,7 +23,10 @@ static inline uint64_t mul64(uint64_t a, uint64_t b)
 
 double sqrt(double x)
 {
-	uint64_t ix, top, m;
+	static const uint64_t three = 0xc0000000;
+	uint64_t ix, top, m, r, s, d, u, i, d0, d1, d2;
+	int even;
+	double y, t;
 
 	/* special case handling.  */
 	ix = asuint64(x);
@@ -37,7 +40,7 @@ double sqrt(double x)
 		if (ix > 0x7ff0000000000000)
 			return __math_invalid(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint64(x * 0x1p52);
+		ix = asuint64(x * 4503599627370496.0);
 		top = ix >> 52;
 		top -= 52;
 	}
@@ -46,7 +49,7 @@ double sqrt(double x)
 	   x = 4^e m; with integer e, and m in [1, 4)
 	   m: fixed point representation [2.62]
 	   2^e is the exponent part of the result.  */
-	int even = top & 1;
+	even = top & 1;
 	m = (ix << 11) | 0x8000000000000000;
 	if (even) m >>= 1;
 	top = (top + 0x3ff) >> 1;
@@ -105,9 +108,6 @@ double sqrt(double x)
 	   and after switching to 64 bit
 	     m: 2.62 r: 0.64, s: 2.62, d: 2.62, u: 2.62, three: 2.62  */
 
-	static const uint64_t three = 0xc0000000;
-	uint64_t r, s, d, u, i;
-
 	i = (ix >> 46) % 128;
 	r = (uint32_t)__rsqrt_tab[i] << 16;
 	/* |r sqrt(m) - 1| < 0x1.fdp-9 */
@@ -136,8 +136,6 @@ double sqrt(double x)
 	   compute nearest rounded result:
 	   the nearest result to 52 bits is either s or s+0x1p-52,
 	   we can decide by comparing (2^52 s + 0.5)^2 to 2^104 m.  */
-	uint64_t d0, d1, d2;
-	double y, t;
 	d0 = (m << 42) - s*s;
 	d1 = s - d0;
 	d2 = d1 + s + 1;

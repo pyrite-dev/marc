@@ -37,7 +37,7 @@ float cbrtf(float x)
 	if (hx < 0x00800000) {  /* zero or subnormal? */
 		if (hx == 0)
 			return x;  /* cbrt(+-0) is itself */
-		u.f = x*0x1p24f;
+		u.f = x*1.67772160e+7f;
 		hx = u.i & 0x7fffffff;
 		hx = hx/3 + B2;
 	} else
