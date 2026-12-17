@@ -1,0 +1,3 @@
+# /etc/aliases - see dma(8)
+postmaster: root
+MAILER-DAEMON: root

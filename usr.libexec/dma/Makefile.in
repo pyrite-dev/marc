@@ -1,0 +1,9 @@
+$(ROOT)/usr/libexec/sendmail: $(ROOT)/usr/libexec/dma
+	cp $(ROOT)/usr/libexec/dma $@ && chmod 4755 $@
+
+$(ROOT)/usr/bin/mailq: $(ROOT)/usr/libexec/dma
+	cp $(ROOT)/usr/libexec/dma $@ && chmod 4755 $@
+
+$(ROOT)/usr/bin/newaliases: $(ROOT)/usr/libexec/dma
+	cp $(ROOT)/usr/libexec/dma $@ && chmod 4755 $@
+

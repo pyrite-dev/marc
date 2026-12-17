@@ -1,0 +1,3 @@
+CPPFLAGS += -I$(TOP)/usr.libexec/dma -DDMA_VERSION='"v0.14"' -DCONF_PATH='"/etc/dma"' -DLIBEXEC_PATH='"/usr/libexec"'
+CLINK_ADD = && chmod 4755 $@
+TARGETS += $(ROOT)/usr/libexec/sendmail $(ROOT)/usr/bin/mailq $(ROOT)/usr/bin/newaliases
