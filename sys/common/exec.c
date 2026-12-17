@@ -456,6 +456,9 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	proc_vfork_done(proc);
 
+	_thread_fpu_reset(thread);
+	_thread_fpu_restore(thread);
+
 	pmap_activate(proc->pmap);
 	if(old_pmap != NULL && old_pmap != pmap_kernel()) pmap_destroy(old_pmap);
 

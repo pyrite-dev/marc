@@ -92,6 +92,7 @@ int   rmdir(const char* path);
 int   rename(const char* oldpath, const char* newpath);
 int   renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath);
 int   ftruncate(int fd, off_t length);
+int   truncate(const char* path, off_t length);
 int   chdir(const char* path);
 int   chroot(const char* path);
 int   revoke(const char* path);

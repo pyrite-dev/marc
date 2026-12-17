@@ -84,6 +84,64 @@ int setenv(const char* name, const char* value, int overwrite) {
 	return 0;
 }
 
+int putenv(char* string) {
+	char*  eq;
+	size_t namelen;
+	size_t i;
+	size_t n;
+	char** newenv;
+
+	if(string == NULL) {
+		errno = EINVAL;
+		return -1;
+	}
+
+	eq = strchr(string, '=');
+	if(eq == NULL || eq == string) {
+		errno = EINVAL;
+		return -1;
+	}
+	namelen = (size_t)(eq - string);
+
+	if(environ != NULL) {
+		for(i = 0; environ[i] != NULL; i++) {
+			if(strncmp(environ[i], string, namelen) == 0 && environ[i][namelen] == '=') {
+				environ[i] = string;
+				return 0;
+			}
+		}
+	}
+
+	n = 0;
+	if(environ != NULL) {
+		while(environ[n] != NULL) n++;
+	}
+
+	if(environ == NULL || !environ_malloced) {
+		newenv = malloc((n + 2) * sizeof(char*));
+		if(newenv == NULL) {
+			errno = ENOMEM;
+			return -1;
+		}
+		for(i = 0; i < n; i++) newenv[i] = environ[i];
+		newenv[n]	 = string;
+		newenv[n + 1]	 = NULL;
+		environ		 = newenv;
+		environ_malloced = 1;
+	} else {
+		newenv = realloc(environ, (n + 2) * sizeof(char*));
+		if(newenv == NULL) {
+			errno = ENOMEM;
+			return -1;
+		}
+		environ	       = newenv;
+		environ[n]     = string;
+		environ[n + 1] = NULL;
+	}
+
+	return 0;
+}
+
 int unsetenv(const char* name) {
 	size_t namelen;
 	size_t i;

@@ -60,6 +60,7 @@ void  free(void* ptr);
 void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
 char* getenv(const char* name);
+int   putenv(char* string);
 int   setenv(const char* name, const char* value, int overwrite);
 int   unsetenv(const char* name);
 char* getbsize(int* headerlenp, long* blocksizep);
