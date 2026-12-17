@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include <sys/file.h>
 #include <sys/wait.h>
@@ -46,52 +45,50 @@
 /*
  * Set up the input pointers while copying the mail file into /tmp.
  */
-void
-setptr(FILE *ibuf, off_t offset)
-{
-	extern char *tmpdir;
-	int c, count;
-	char *cp, *cp2;
+void setptr(FILE* ibuf, off_t offset) {
+	extern char* tmpdir;
+	int	     c, count;
+	char *	     cp, *cp2;
 	struct message this;
-	FILE *mestmp;
-	int maybe, inhead;
-	char linebuf[LINESIZE];
-	int omsgCount;
+	FILE* mestmp;
+	int   maybe, inhead;
+	char  linebuf[LINESIZE];
+	int   omsgCount;
 
 	/* Get temporary file. */
 	(void)sprintf(linebuf, "%s/mail.XXXXXX", tmpdir);
-	if ((c = mkstemp(linebuf)) == -1 ||
-	    (mestmp = Fdopen(c, "r+")) == NULL) {
+	if((c = mkstemp(linebuf)) == -1 ||
+	   (mestmp = Fdopen(c, "r+")) == NULL) {
 		(void)fprintf(stderr, "mail: can't open %s\n", linebuf);
 		exit(1);
 	}
 	(void)unlink(linebuf);
 
-	if (offset == 0) {
-		 msgCount = 0;
+	if(offset == 0) {
+		msgCount = 0;
 	} else {
 		/* Seek into the file to get to the new messages */
-		(void) fseek(ibuf, offset, 0);
+		(void)fseek(ibuf, offset, 0);
 		/*
 		 * We need to make "offset" a pointer to the end of
 		 * the temp file that has the copy of the mail file.
 		 * If any messages have been edited, this will be
 		 * different from the offset into the mail file.
 		 */
-		(void) fseek(otf, 0L, 2);
+		(void)fseek(otf, 0L, 2);
 		offset = ftell(otf);
 	}
-	omsgCount = msgCount;
-	maybe = 1;
-	inhead = 0;
-	this.m_flag = MUSED|MNEW;
-	this.m_size = 0;
-	this.m_lines = 0;
-	this.m_block = 0;
+	omsgCount     = msgCount;
+	maybe	      = 1;
+	inhead	      = 0;
+	this.m_flag   = MUSED | MNEW;
+	this.m_size   = 0;
+	this.m_lines  = 0;
+	this.m_block  = 0;
 	this.m_offset = 0;
-	for (;;) {
-		if (fgets(linebuf, LINESIZE, ibuf) == NULL) {
-			if (append(&this, mestmp)) {
+	for(;;) {
+		if(fgets(linebuf, LINESIZE, ibuf) == NULL) {
+			if(append(&this, mestmp)) {
 				perror("temporary file");
 				exit(1);
 			}
@@ -99,42 +96,41 @@ setptr(FILE *ibuf, off_t offset)
 			return;
 		}
 		count = strlen(linebuf);
-		(void) fwrite(linebuf, sizeof *linebuf, count, otf);
-		if (ferror(otf)) {
+		(void)fwrite(linebuf, sizeof *linebuf, count, otf);
+		if(ferror(otf)) {
 			perror("/tmp");
 			exit(1);
 		}
 		linebuf[count - 1] = 0;
-		if (maybe && linebuf[0] == 'F' && ishead(linebuf)) {
+		if(maybe && linebuf[0] == 'F' && ishead(linebuf)) {
 			msgCount++;
-			if (append(&this, mestmp)) {
+			if(append(&this, mestmp)) {
 				perror("temporary file");
 				exit(1);
 			}
-			this.m_flag = MUSED|MNEW;
-			this.m_size = 0;
-			this.m_lines = 0;
-			this.m_block = blockof(offset);
+			this.m_flag   = MUSED | MNEW;
+			this.m_size   = 0;
+			this.m_lines  = 0;
+			this.m_block  = blockof(offset);
 			this.m_offset = offsetin(offset);
-			inhead = 1;
-		} else if (linebuf[0] == 0) {
+			inhead	      = 1;
+		} else if(linebuf[0] == 0) {
 			inhead = 0;
-		} else if (inhead) {
-			for (cp = linebuf, cp2 = "status";; cp++) {
-				if ((c = *cp2++) == 0) {
-					while (isspace(*cp++))
-						;
-					if (cp[-1] != ':')
+		} else if(inhead) {
+			for(cp = linebuf, cp2 = "status";; cp++) {
+				if((c = *cp2++) == 0) {
+					while(isspace(*cp++));
+					if(cp[-1] != ':')
 						break;
-					while (c = *cp++)
-						if (c == 'R')
+					while(c = *cp++)
+						if(c == 'R')
 							this.m_flag |= MREAD;
-						else if (c == 'O')
+						else if(c == 'O')
 							this.m_flag &= ~MNEW;
 					inhead = 0;
 					break;
 				}
-				if (*cp != c && *cp != toupper(c))
+				if(*cp != c && *cp != toupper(c))
 					break;
 			}
 		}
@@ -150,15 +146,13 @@ setptr(FILE *ibuf, off_t offset)
  * If a write error occurs, return -1, else the count of
  * characters written, including the newline.
  */
-int
-putline(FILE *obuf, char *linebuf)
-{
+int putline(FILE* obuf, char* linebuf) {
 	int c;
 
 	c = strlen(linebuf);
-	(void) fwrite(linebuf, sizeof *linebuf, c, obuf);
-	(void) putc('\n', obuf);
-	if (ferror(obuf))
+	(void)fwrite(linebuf, sizeof *linebuf, c, obuf);
+	(void)putc('\n', obuf);
+	if(ferror(obuf))
 		return (-1);
 	return (c + 1);
 }
@@ -168,16 +162,14 @@ putline(FILE *obuf, char *linebuf)
  * buffer.  Return the number of characters read.  Do not
  * include the newline at the end.
  */
-int
-readline(FILE *ibuf, char *linebuf, int linesize)
-{
+int readline(FILE* ibuf, char* linebuf, int linesize) {
 	int n;
 
 	clearerr(ibuf);
-	if (fgets(linebuf, linesize, ibuf) == NULL)
+	if(fgets(linebuf, linesize, ibuf) == NULL)
 		return -1;
 	n = strlen(linebuf);
-	if (n > 0 && linebuf[n - 1] == '\n')
+	if(n > 0 && linebuf[n - 1] == '\n')
 		linebuf[--n] = '\0';
 	return n;
 }
@@ -186,12 +178,10 @@ readline(FILE *ibuf, char *linebuf, int linesize)
  * Return a file buffer all ready to read up the
  * passed message pointer.
  */
-FILE *
-setinput(struct message *mp)
-{
+FILE* setinput(struct message* mp) {
 
 	fflush(otf);
-	if (fseek(itf, (long)positionof(mp->m_block, mp->m_offset), 0) < 0) {
+	if(fseek(itf, (long)positionof(mp->m_block, mp->m_offset), 0) < 0) {
 		perror("fseek");
 		panic("temporary file seek");
 	}
@@ -202,28 +192,26 @@ setinput(struct message *mp)
  * Take the data out of the passed ghost file and toss it into
  * a dynamically allocated message structure.
  */
-void
-makemessage(FILE *f, int omsgCount)
-{
-	int size = (msgCount + 1) * sizeof (struct message);
+void makemessage(FILE* f, int omsgCount) {
+	int size = (msgCount + 1) * sizeof(struct message);
 
-	if (omsgCount) {
-		message = (struct message *)realloc(message, (unsigned) size);
-		if (message == 0)
+	if(omsgCount) {
+		message = (struct message*)realloc(message, (unsigned)size);
+		if(message == 0)
 			panic("Insufficient memory for %d messages\n", msgCount);
 	} else {
-		if (message != 0)
-			free((char *) message);
-		if ((message = (struct message *) malloc((unsigned) size)) == 0)
+		if(message != 0)
+			free((char*)message);
+		if((message = (struct message*)malloc((unsigned)size)) == 0)
 			panic("Insufficient memory for %d messages", msgCount);
 		dot = message;
 	}
-	size -= (omsgCount + 1) * sizeof (struct message);
+	size -= (omsgCount + 1) * sizeof(struct message);
 	fflush(f);
-	(void) lseek(fileno(f), (off_t)sizeof *message, 0);
-	if (read(fileno(f), (char *) &message[omsgCount], size) != size)
+	(void)lseek(fileno(f), (off_t)sizeof *message, 0);
+	if(read(fileno(f), (char*)&message[omsgCount], size) != size)
 		panic("Message temporary file corrupted");
-	message[msgCount].m_size = 0;
+	message[msgCount].m_size  = 0;
 	message[msgCount].m_lines = 0;
 	Fclose(f);
 }
@@ -232,50 +220,42 @@ makemessage(FILE *f, int omsgCount)
  * Append the passed message descriptor onto the temp file.
  * If the write fails, return 1, else 0
  */
-int
-append(struct message *mp, FILE *f)
-{
-	return fwrite((char *) mp, sizeof *mp, 1, f) != 1;
+int append(struct message* mp, FILE* f) {
+	return fwrite((char*)mp, sizeof *mp, 1, f) != 1;
 }
 
 /*
  * Delete a file, but only if the file is a plain file.
  */
-int
-rm(char *name)
-{
+int rm(char* name) {
 	struct stat sb;
 
-	if (stat(name, &sb) < 0)
-		return(-1);
-	if (!S_ISREG(sb.st_mode)) {
+	if(stat(name, &sb) < 0)
+		return (-1);
+	if(!S_ISREG(sb.st_mode)) {
 		errno = EISDIR;
-		return(-1);
+		return (-1);
 	}
-	return(unlink(name));
+	return (unlink(name));
 }
 
-static int sigdepth;		/* depth of holdsigs() */
+static int sigdepth; /* depth of holdsigs() */
 static int omask;
 /*
  * Hold signals SIGHUP, SIGINT, and SIGQUIT.
  */
-void
-holdsigs(void)
-{
+void holdsigs(void) {
 
-	if (sigdepth++ == 0)
-		omask = sigblock(sigmask(SIGHUP)|sigmask(SIGINT)|sigmask(SIGQUIT));
+	if(sigdepth++ == 0)
+		omask = sigblock(sigmask(SIGHUP) | sigmask(SIGINT) | sigmask(SIGQUIT));
 }
 
 /*
  * Release signals SIGHUP, SIGINT, and SIGQUIT.
  */
-void
-relsesigs(void)
-{
+void relsesigs(void) {
 
-	if (--sigdepth == 0)
+	if(--sigdepth == 0)
 		sigsetmask(omask);
 }
 
@@ -283,12 +263,10 @@ relsesigs(void)
  * Determine the size of the file possessed by
  * the passed buffer.
  */
-off_t
-fsize(FILE *iob)
-{
+off_t fsize(FILE* iob) {
 	struct stat sbuf;
 
-	if (fstat(fileno(iob), &sbuf) < 0)
+	if(fstat(fileno(iob), &sbuf) < 0)
 		return 0;
 	return sbuf.st_size;
 }
@@ -304,15 +282,13 @@ fsize(FILE *iob)
  *	any shell meta character
  * Return the file name as a dynamic string.
  */
-char *
-expand(char *name)
-{
-	char xname[PATHSIZE];
-	char cmdbuf[PATHSIZE];		/* also used for file names */
-	int pid, l;
-	char *cp, *shell;
-	int pivec[2];
-	struct stat sbuf;
+char* expand(char* name) {
+	char		  xname[PATHSIZE];
+	char		  cmdbuf[PATHSIZE]; /* also used for file names */
+	int		  pid, l;
+	char *		  cp, *shell;
+	int		  pivec[2];
+	struct stat	  sbuf;
 	extern union wait wait_status;
 
 	/*
@@ -321,43 +297,43 @@ expand(char *name)
 	 * Shell meta characters expand into constants.
 	 * This way, we make no recursive expansion.
 	 */
-	switch (*name) {
+	switch(*name) {
 	case '%':
 		findmail(name[1] ? name + 1 : myname, xname);
 		return savestr(xname);
 	case '#':
-		if (name[1] != 0)
+		if(name[1] != 0)
 			break;
-		if (prevfile[0] == 0) {
+		if(prevfile[0] == 0) {
 			printf("No previous file\n");
 			return NOSTR;
 		}
 		return savestr(prevfile);
 	case '&':
-		if (name[1] == 0 && (name = value("MBOX")) == NOSTR)
+		if(name[1] == 0 && (name = value("MBOX")) == NOSTR)
 			name = "~/mbox";
 		/* fall through */
 	}
-	if (name[0] == '+' && getfold(cmdbuf) >= 0) {
+	if(name[0] == '+' && getfold(cmdbuf) >= 0) {
 		sprintf(xname, "%s/%s", cmdbuf, name + 1);
 		name = savestr(xname);
 	}
 	/* catch the most common shell meta character */
-	if (name[0] == '~' && (name[1] == '/' || name[1] == '\0')) {
+	if(name[0] == '~' && (name[1] == '/' || name[1] == '\0')) {
 		sprintf(xname, "%s%s", homedir, name + 1);
 		name = savestr(xname);
 	}
-	if (!anyof(name, "~{[*?$`'\"\\"))
+	if(!anyof(name, "~{[*?$`'\"\\"))
 		return name;
-	if (pipe(pivec) < 0) {
+	if(pipe(pivec) < 0) {
 		perror("pipe");
 		return name;
 	}
 	sprintf(cmdbuf, "echo %s", name);
-	if ((shell = value("SHELL")) == NOSTR)
+	if((shell = value("SHELL")) == NOSTR)
 		shell = _PATH_CSHELL;
 	pid = start_command(shell, 0, -1, pivec[1], "-c", cmdbuf, NOSTR);
-	if (pid < 0) {
+	if(pid < 0) {
 		close(pivec[0]);
 		close(pivec[1]);
 		return NOSTR;
@@ -365,27 +341,26 @@ expand(char *name)
 	close(pivec[1]);
 	l = read(pivec[0], xname, BUFSIZ);
 	close(pivec[0]);
-	if (wait_child(pid) < 0 && wait_status.w_termsig != SIGPIPE) {
+	if(wait_child(pid) < 0 && wait_status.w_termsig != SIGPIPE) {
 		fprintf(stderr, "\"%s\": Expansion failed.\n", name);
 		return NOSTR;
 	}
-	if (l < 0) {
+	if(l < 0) {
 		perror("read");
 		return NOSTR;
 	}
-	if (l == 0) {
+	if(l == 0) {
 		fprintf(stderr, "\"%s\": No match.\n", name);
 		return NOSTR;
 	}
-	if (l == BUFSIZ) {
+	if(l == BUFSIZ) {
 		fprintf(stderr, "\"%s\": Expansion buffer overflow.\n", name);
 		return NOSTR;
 	}
 	xname[l] = 0;
-	for (cp = &xname[l-1]; *cp == '\n' && cp > xname; cp--)
-		;
+	for(cp = &xname[l - 1]; *cp == '\n' && cp > xname; cp--);
 	cp[1] = '\0';
-	if (index(xname, ' ') && stat(xname, &sbuf) < 0) {
+	if(index(xname, ' ') && stat(xname, &sbuf) < 0) {
 		fprintf(stderr, "\"%s\": Ambiguous.\n", name);
 		return NOSTR;
 	}
@@ -395,14 +370,12 @@ expand(char *name)
 /*
  * Determine the current folder directory name.
  */
-int
-getfold(char *name)
-{
-	char *folder;
+int getfold(char* name) {
+	char* folder;
 
-	if ((folder = value("folder")) == NOSTR)
+	if((folder = value("folder")) == NOSTR)
 		return (-1);
-	if (*folder == '/')
+	if(*folder == '/')
 		strcpy(name, folder);
 	else
 		sprintf(name, "%s/%s", homedir, folder);
@@ -412,17 +385,15 @@ getfold(char *name)
 /*
  * Return the name of the dead.letter file.
  */
-char *
-getdeadletter(void)
-{
-	char *cp;
+char* getdeadletter(void) {
+	char* cp;
 
-	if ((cp = value("DEAD")) == NOSTR || (cp = expand(cp)) == NOSTR)
+	if((cp = value("DEAD")) == NOSTR || (cp = expand(cp)) == NOSTR)
 		cp = expand("~/dead.letter");
-	else if (*cp != '/') {
+	else if(*cp != '/') {
 		char buf[PATHSIZE];
 
-		(void) sprintf(buf, "~/%s", cp);
+		(void)sprintf(buf, "~/%s", cp);
 		cp = expand(buf);
 	}
 	return cp;

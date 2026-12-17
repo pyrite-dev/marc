@@ -3,6 +3,11 @@
 
 #include <machine/types.h>
 
+#ifndef __SIZE_T_DEFINED
+#define __SIZE_T_DEFINED
+typedef unsigned long size_t;
+#endif
+
 typedef unsigned int dev_t;
 typedef unsigned int ino_t;
 typedef unsigned int nlink_t;

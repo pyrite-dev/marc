@@ -10,6 +10,14 @@
 #define LDSO_MAX_MAPS	16
 #define LDSO_MAX_NEEDED 16
 #define LDSO_MAX_NAME	128
+#define LDSO_TCB_SIZE	128
+
+#define LDSO_PT_TLS	7
+
+#define LDSO_TLS_TPOFF	    14
+#define LDSO_TLS_DTPMOD32   35
+#define LDSO_TLS_DTPOFF32   36
+#define LDSO_TLS_TPOFF32    37
 
 struct link_map {
 	struct link_map* next;
@@ -18,6 +26,12 @@ struct link_map {
 	unsigned int span;
 	char	     name[LDSO_MAX_NAME];
 	int	     is_main;
+
+	char*	     tls_image;
+	unsigned int tls_filesz;
+	unsigned int tls_memsz;
+	unsigned int tls_align;
+	unsigned int tls_offset;
 
 	struct elf32_dyn* dyn;
 	struct elf32_sym* syms;
@@ -53,6 +67,10 @@ struct link_map {
 static struct link_map	ldso_maps[LDSO_MAX_MAPS];
 static struct link_map* ldso_head;
 static unsigned int	ldso_nmaps;
+static unsigned int	ldso_tls_size;
+static unsigned int	ldso_tls_align;
+static struct link_map* ldso_tls_maps[LDSO_MAX_MAPS];
+static unsigned int	ldso_tls_nmaps;
 static char		ldso_error[LDSO_MAX_NAME];
 static int		ldso_error_set;
 
@@ -116,6 +134,39 @@ static void ldso_strlcat(char* dst, const char* src, unsigned int size) {
 	while(len + 1 < size && src[i] != '\0') dst[len++] = src[i++];
 
 	dst[len] = '\0';
+}
+
+static void ldso_tls_parse(struct link_map* map, struct elf32_phdr* phdrs, unsigned int phnum, void* base) {
+	unsigned int i;
+
+	for(i = 0; i < phnum; i++) {
+		if(phdrs[i].type != LDSO_PT_TLS) continue;
+
+		map->tls_image  = (char*)base + phdrs[i].vaddr;
+		map->tls_filesz = phdrs[i].filesz;
+		map->tls_memsz  = phdrs[i].memsz;
+		map->tls_align  = phdrs[i].align ? phdrs[i].align : 1;
+		return;
+	}
+}
+
+static void ldso_tls_assign(struct link_map* map) {
+	unsigned int align;
+	unsigned int bottom;
+
+	if(map->tls_memsz == 0) {
+		map->tls_offset = 0;
+		return;
+	}
+
+	align = map->tls_align ? map->tls_align : 1;
+	if(align > ldso_tls_align) ldso_tls_align = align;
+
+	bottom = (ldso_tls_size + map->tls_memsz + align - 1) & ~(align - 1);
+	map->tls_offset = bottom;
+	ldso_tls_size = bottom;
+
+	if(ldso_tls_nmaps < LDSO_MAX_MAPS) ldso_tls_maps[ldso_tls_nmaps++] = map;
 }
 
 void ldso_put32(void* ptr, unsigned int value) {
@@ -183,6 +234,7 @@ static int ldso_hfree(void* ptr) {
 static void ldso_write(const char* s) {
 	_syscall(SYS_write, 1, (reg_t)s, (reg_t)ldso_strlen(s), 0, 0);
 }
+
 
 static void ldso_set_error(const char* s) {
 	ldso_strlcpy(ldso_error, s, sizeof(ldso_error));
@@ -430,6 +482,28 @@ static int ldso_find_global(const char* name, unsigned int* addr) {
 	return -1;
 }
 
+static int ldso_find_global_tls(const char* name, struct link_map** out_map, unsigned int* out_val) {
+	struct link_map* map;
+	unsigned int	 i;
+
+	for(map = ldso_head; map != NULL; map = map->next) {
+		for(i = 0; i < map->nsyms; i++) {
+			struct elf32_sym* sym = &map->syms[i];
+
+			if(sym->shndx == ELF_SHN_UNDEF) continue;
+			if(ELF32_ST_BIND(sym->info) == STB_LOCAL) continue;
+			if(!ldso_name_ok(map, sym->name)) continue;
+			if(ldso_strcmp(map->strtab + sym->name, name) != 0) continue;
+
+			*out_map = map;
+			*out_val = sym->value;
+			return 0;
+		}
+	}
+
+	return -1;
+}
+
 static int ldso_find_global_except(struct link_map* except, const char* name, unsigned int* addr) {
 	struct link_map* map;
 
@@ -439,6 +513,59 @@ static int ldso_find_global_except(struct link_map* except, const char* name, un
 	}
 
 	return -1;
+}
+
+static int ldso_setup_tls(void) {
+	unsigned int	 i;
+	unsigned int	 align;
+	unsigned int	 total;
+	unsigned char*	 tmpl;
+	unsigned char*	 raw;
+	unsigned int	 tp;
+	unsigned int	 addr;
+
+	align = ldso_tls_align;
+	if(align < 16) align = 16;
+
+	tmpl = 0;
+	if(ldso_tls_size != 0) {
+		tmpl = ldso_halloc(ldso_tls_size);
+		if(tmpl == 0) return -1;
+		ldso_memset(tmpl, 0, ldso_tls_size);
+
+		for(i = 0; i < ldso_tls_nmaps; i++) {
+			struct link_map* map = ldso_tls_maps[i];
+			unsigned int	 start;
+			unsigned int	 filesz;
+
+			if(map == 0 || map->tls_memsz == 0) continue;
+
+			start = ldso_tls_size - map->tls_offset;
+			filesz = map->tls_filesz;
+			if(filesz > map->tls_memsz) filesz = map->tls_memsz;
+
+			if(filesz != 0) ldso_memcpy(tmpl + start, map->tls_image, filesz);
+		}
+	}
+
+	total = ldso_tls_size + align * 2 + LDSO_TCB_SIZE;
+	raw = ldso_halloc(total);
+	if(raw == 0) return -1;
+	ldso_memset(raw, 0, total);
+
+	tp = ((unsigned int)raw + ldso_tls_size + align - 1) & ~(align - 1);
+	if(ldso_tls_size != 0 && tmpl != 0)
+		ldso_memcpy((void*)(tp - ldso_tls_size), tmpl, ldso_tls_size);
+	ldso_memset((void*)tp, 0, LDSO_TCB_SIZE);
+	ldso_put32((void*)tp, tp);
+
+	if(ldso_find_global("__tls_template", &addr) == 0) *(void**)addr = tmpl;
+	if(ldso_find_global("__tls_size", &addr) == 0) *(unsigned int*)addr = ldso_tls_size;
+	if(ldso_find_global("__tls_align", &addr) == 0) *(unsigned int*)addr = align;
+
+	_syscall(SYS_set_thread_area, (reg_t)tp, 0, 0, 0, 0);
+
+	return 0;
 }
 
 static int ldso_apply_one(struct link_map* map, unsigned int offset, unsigned int info, int addend, int rela) {
@@ -478,6 +605,38 @@ static int ldso_apply_one(struct link_map* map, unsigned int offset, unsigned in
 					return -1;
 			}
 		}
+	}
+
+	if(type == LDSO_TLS_TPOFF || type == LDSO_TLS_DTPMOD32 ||
+	   type == LDSO_TLS_DTPOFF32 || type == LDSO_TLS_TPOFF32) {
+		struct link_map* defmap = 0;
+		unsigned int	 symval = 0;
+		unsigned int	 value;
+
+		if(sym == 0) return -1;
+
+		if(ELF32_ST_BIND(sym->info) == STB_LOCAL || sym->shndx != ELF_SHN_UNDEF) {
+			defmap = map;
+			symval = sym->value;
+		} else {
+			if(!ldso_name_ok(map, sym->name)) return -1;
+			if(ldso_find_global_tls(map->strtab + sym->name, &defmap, &symval) != 0) return -1;
+		}
+
+		if(map->span - offset < 4) return -1;
+
+		if(type == LDSO_TLS_DTPOFF32)
+			value = symval;
+		else if(type == LDSO_TLS_DTPMOD32)
+			value = defmap->tls_offset;
+		else
+			value = symval - defmap->tls_offset;
+
+		if(rela) value += (unsigned int)addend;
+		else value += ldso_get32(where);
+
+		ldso_put32(where, value);
+		return 0;
 	}
 
 	if(type == LDSO_R_COPY) {
@@ -851,6 +1010,8 @@ static struct link_map* ldso_load(const char* path) {
 	ldso_strlcpy(map->name, path, sizeof(map->name));
 
 	if(ldso_parse_dynamic(map, dyn, nsyms_hint) != 0) goto out;
+	ldso_tls_parse(map, phdrs, eh.phnum, image);
+	ldso_tls_assign(map);
 
 	{
 		struct link_map* tail = ldso_head;
@@ -910,9 +1071,6 @@ void* ldso_main(int argc, char** argv, char** envp, unsigned int* auxv) {
 	void*		   main_base = 0;
 	void*		   entry;
 
-	(void)argc;
-	(void)argv;
-
 	if(auxv == 0) return ldso_fail("no auxv");
 
 	phdr	  = (void*)ldso_auxv(auxv, ELF_AT_PHDR);
@@ -957,6 +1115,8 @@ void* ldso_main(int argc, char** argv, char** envp, unsigned int* auxv) {
 	ldso_strlcpy(main_map->name, "<main>", sizeof(main_map->name));
 
 	if(ldso_parse_dynamic(main_map, dyn, 0) != 0) return ldso_fail("bad dynamic section");
+	ldso_tls_parse(main_map, phdrs, phnum, main_base);
+	ldso_tls_assign(main_map);
 
 	main_map->refs = 1;
 	ldso_head      = main_map;
@@ -964,6 +1124,16 @@ void* ldso_main(int argc, char** argv, char** envp, unsigned int* auxv) {
 
 	if(ldso_load_needed(main_map) != 0) return ldso_fail("cannot load dependencies");
 	if(ldso_reloc_map(main_map) != 0) return ldso_fail("relocation failed");
+
+	{
+		unsigned int addr;
+		if(ldso_find_global("environ", &addr) == 0)
+			*(char***)addr = envp;
+		if(ldso_find_global("__progname", &addr) == 0)
+			*(char**)addr = (argv != 0 && argv[0] != 0) ? argv[0] : "";
+	}
+
+	if(ldso_setup_tls() != 0) return ldso_fail("cannot set up TLS");
 
 	ldso_init_tree(main_map);
 	ldso_register_fini(main_map);

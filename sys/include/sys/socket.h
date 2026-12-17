@@ -12,7 +12,8 @@
 #define AF_LOCAL  AF_UNIX
 #define AF_INET	  2
 #define AF_LINK	  18
-#define AF_MAX	  19
+#define AF_INET6  28
+#define AF_MAX	  29
 
 #define SOCK_STREAM 1
 #define SOCK_DGRAM  2

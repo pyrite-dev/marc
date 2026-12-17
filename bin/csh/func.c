@@ -43,7 +43,6 @@
 #include "extern.h"
 #include "pathnames.h"
 
-
 static int  zlast = -1;
 static void islogin(void);
 static void reexecute(struct command*);

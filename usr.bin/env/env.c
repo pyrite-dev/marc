@@ -33,7 +33,6 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-
 int main(int argc, char** argv) {
 	char **ep, *p;
 	char*  cleanenv[1];

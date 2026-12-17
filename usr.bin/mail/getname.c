@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include <pwd.h>
 #include "extern.h"
@@ -38,12 +37,10 @@
  * Search the passwd file for a uid.  Return name through ref parameter
  * if found, indicating success with 0 return.  Return -1 on error.
  */
-char *
-getname(int uid)
-{
-	struct passwd *pw;
+char* getname(int uid) {
+	struct passwd* pw;
 
-	if ((pw = getpwuid(uid)) == NULL)
+	if((pw = getpwuid(uid)) == NULL)
 		return NOSTR;
 	return pw->pw_name;
 }
@@ -52,12 +49,10 @@ getname(int uid)
  * Convert the passed name to a user id and return it.  Return -1
  * on error.
  */
-int
-getuserid(char name[])
-{
-	struct passwd *pw;
+int getuserid(char name[]) {
+	struct passwd* pw;
 
-	if ((pw = getpwnam(name)) == NULL)
+	if((pw = getpwnam(name)) == NULL)
 		return -1;
 	return pw->pw_uid;
 }

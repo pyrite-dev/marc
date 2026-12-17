@@ -52,7 +52,7 @@ void raw_args(char* argv[]);
 void raw_cat(int);
 
 int main(int argc, char* argv[]) {
-	int	   ch;
+	int ch;
 
 	while((ch = getopt(argc, argv, "benstuv")) != -1)
 		switch(ch) {

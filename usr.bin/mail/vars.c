@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include "extern.h"
 
@@ -40,21 +39,18 @@
 /*
  * Assign a value to a variable.
  */
-void
-assign(char name[], char value[])
-{
-	struct var *vp;
-	int h;
+void assign(char name[], char value[]) {
+	struct var* vp;
+	int	    h;
 
-	h = hash(name);
+	h  = hash(name);
 	vp = lookup(name);
-	if (vp == NOVAR) {
-		vp = (struct var *) calloc(sizeof *vp, 1);
-		vp->v_name = vcopy(name);
-		vp->v_link = variables[h];
+	if(vp == NOVAR) {
+		vp	     = (struct var*)calloc(sizeof *vp, 1);
+		vp->v_name   = vcopy(name);
+		vp->v_link   = variables[h];
 		variables[h] = vp;
-	}
-	else
+	} else
 		vfree(vp->v_value);
 	vp->v_value = vcopy(value);
 }
@@ -64,10 +60,8 @@ assign(char name[], char value[])
  * strings whose value is "" since they are expected to be frequent.
  * Thus, we cannot free same!
  */
-void
-vfree(char *cp)
-{
-	if (*cp)
+void vfree(char* cp) {
+	if(*cp)
 		free(cp);
 }
 
@@ -76,18 +70,16 @@ vfree(char *cp)
  * command) space.  Do not bother to alloc space for ""
  */
 
-char *
-vcopy(char str[])
-{
-	char *new;
+char* vcopy(char str[]) {
+	char* new;
 	unsigned len;
 
-	if (*str == '\0')
+	if(*str == '\0')
 		return "";
 	len = strlen(str) + 1;
-	if ((new = malloc(len)) == NULL)
+	if((new = malloc(len)) == NULL)
 		panic("Out of memory");
-	bcopy(str, new, (int) len);
+	bcopy(str, new, (int)len);
 	return new;
 }
 
@@ -96,14 +88,12 @@ vcopy(char str[])
  * Look in the environment if its not available locally.
  */
 
-char *
-value(char name[])
-{
-	struct var *vp;
+char* value(char name[]) {
+	struct var* vp;
 
-	if ((vp = lookup(name)) == NOVAR)
-		return(getenv(name));
-	return(vp->v_value);
+	if((vp = lookup(name)) == NOVAR)
+		return (getenv(name));
+	return (vp->v_value);
 }
 
 /*
@@ -111,47 +101,43 @@ value(char name[])
  * node.
  */
 
-struct var *
-lookup(char name[])
-{
-	struct var *vp;
+struct var*
+lookup(char name[]) {
+	struct var* vp;
 
-	for (vp = variables[hash(name)]; vp != NOVAR; vp = vp->v_link)
-		if (*vp->v_name == *name && equal(vp->v_name, name))
-			return(vp);
-	return(NOVAR);
+	for(vp = variables[hash(name)]; vp != NOVAR; vp = vp->v_link)
+		if(*vp->v_name == *name && equal(vp->v_name, name))
+			return (vp);
+	return (NOVAR);
 }
 
 /*
  * Locate a group name and return it.
  */
 
-struct grouphead *
-findgroup(char name[])
-{
-	struct grouphead *gh;
+struct grouphead*
+findgroup(char name[]) {
+	struct grouphead* gh;
 
-	for (gh = groups[hash(name)]; gh != NOGRP; gh = gh->g_link)
-		if (*gh->g_name == *name && equal(gh->g_name, name))
-			return(gh);
-	return(NOGRP);
+	for(gh = groups[hash(name)]; gh != NOGRP; gh = gh->g_link)
+		if(*gh->g_name == *name && equal(gh->g_name, name))
+			return (gh);
+	return (NOGRP);
 }
 
 /*
  * Print a group out on stdout
  */
-void
-printgroup(char name[])
-{
-	struct grouphead *gh;
-	struct group *gp;
+void printgroup(char name[]) {
+	struct grouphead* gh;
+	struct group*	  gp;
 
-	if ((gh = findgroup(name)) == NOGRP) {
+	if((gh = findgroup(name)) == NOGRP) {
 		printf("\"%s\": not a group\n", name);
 		return;
 	}
 	printf("%s\t", gh->g_name);
-	for (gp = gh->g_list; gp != NOGE; gp = gp->ge_link)
+	for(gp = gh->g_list; gp != NOGE; gp = gp->ge_link)
 		printf(" %s", gp->ge_name);
 	putchar('\n');
 }
@@ -160,16 +146,14 @@ printgroup(char name[])
  * Hash the passed string and return an index into
  * the variable or group hash table.
  */
-int
-hash(char *name)
-{
+int hash(char* name) {
 	int h = 0;
 
-	while (*name) {
+	while(*name) {
 		h <<= 2;
 		h += *name++;
 	}
-	if (h < 0 && (h = -h) < 0)
+	if(h < 0 && (h = -h) < 0)
 		h = 0;
 	return (h % HSHSIZE);
 }

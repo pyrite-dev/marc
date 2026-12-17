@@ -34,6 +34,7 @@
 
 #define NSIG 32
 
+typedef int sig_atomic_t;
 typedef void (*sig_t)(int);
 
 #define SIG_DFL (sig_t)0

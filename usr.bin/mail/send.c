@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include "extern.h"
 
@@ -44,62 +43,60 @@
  * If doign is given, suppress ignored header fields.
  * prefix is a string to prepend to each output line.
  */
-int
-send(struct message *mp, FILE *obuf, struct ignoretab *doign, char *prefix)
-{
-	long count;
-	FILE *ibuf;
-	char line[LINESIZE];
-	int ishead, infld, ignoring, dostat, firstline;
+int send(struct message* mp, FILE* obuf, struct ignoretab* doign, char* prefix) {
+	long  count;
+	FILE* ibuf;
+	char  line[LINESIZE];
+	int   ishead, infld, ignoring, dostat, firstline;
 	char *cp, *cp2;
-	int c;
-	int length;
-	int prefixlen;
+	int   c;
+	int   length;
+	int   prefixlen;
 
 	/*
 	 * Compute the prefix string, without trailing whitespace
 	 */
-	if (prefix != NOSTR) {
+	if(prefix != NOSTR) {
 		cp2 = 0;
-		for (cp = prefix; *cp; cp++)
-			if (*cp != ' ' && *cp != '\t')
+		for(cp = prefix; *cp; cp++)
+			if(*cp != ' ' && *cp != '\t')
 				cp2 = cp;
 		prefixlen = cp2 == 0 ? 0 : cp2 - prefix + 1;
 	}
-	ibuf = setinput(mp);
-	count = mp->m_size;
-	ishead = 1;
-	dostat = doign == 0 || !isign("status", doign);
-	infld = 0;
+	ibuf	  = setinput(mp);
+	count	  = mp->m_size;
+	ishead	  = 1;
+	dostat	  = doign == 0 || !isign("status", doign);
+	infld	  = 0;
 	firstline = 1;
 	/*
 	 * Process headers first
 	 */
-	while (count > 0 && ishead) {
-		if (fgets(line, LINESIZE, ibuf) == NULL)
+	while(count > 0 && ishead) {
+		if(fgets(line, LINESIZE, ibuf) == NULL)
 			break;
 		count -= length = strlen(line);
-		if (firstline) {
-			/* 
+		if(firstline) {
+			/*
 			 * First line is the From line, so no headers
 			 * there to worry about
 			 */
 			firstline = 0;
-			ignoring = doign == ignoreall;
-		} else if (line[0] == '\n') {
+			ignoring  = doign == ignoreall;
+		} else if(line[0] == '\n') {
 			/*
 			 * If line is blank, we've reached end of
 			 * headers, so force out status: field
 			 * and note that we are no longer in header
 			 * fields
 			 */
-			if (dostat) {
+			if(dostat) {
 				statusput(mp, obuf, prefix);
 				dostat = 0;
 			}
-			ishead = 0;
+			ishead	 = 0;
 			ignoring = doign == ignoreall;
-		} else if (infld && (line[0] == ' ' || line[0] == '\t')) {
+		} else if(infld && (line[0] == ' ' || line[0] == '\t')) {
 			/*
 			 * If this line is a continuation (via space or tab)
 			 * of a previous header field, just echo it
@@ -110,76 +107,74 @@ send(struct message *mp, FILE *obuf, struct ignoretab *doign, char *prefix)
 			/*
 			 * Pick up the header field if we have one.
 			 */
-			for (cp = line; (c = *cp++) && c != ':' && !isspace(c);)
-				;
+			for(cp = line; (c = *cp++) && c != ':' && !isspace(c););
 			cp2 = --cp;
-			while (isspace(*cp++))
-				;
-			if (cp[-1] != ':') {
+			while(isspace(*cp++));
+			if(cp[-1] != ':') {
 				/*
 				 * Not a header line, force out status:
 				 * This happens in uucp style mail where
 				 * there are no headers at all.
 				 */
-				if (dostat) {
+				if(dostat) {
 					statusput(mp, obuf, prefix);
 					dostat = 0;
 				}
-				if (doign != ignoreall)
+				if(doign != ignoreall)
 					/* add blank line */
-					(void) putc('\n', obuf);
-				ishead = 0;
+					(void)putc('\n', obuf);
+				ishead	 = 0;
 				ignoring = 0;
 			} else {
 				/*
 				 * If it is an ignored field and
 				 * we care about such things, skip it.
 				 */
-				*cp2 = 0;	/* temporarily null terminate */
-				if (doign && isign(line, doign))
+				*cp2 = 0; /* temporarily null terminate */
+				if(doign && isign(line, doign))
 					ignoring = 1;
-				else if ((line[0] == 's' || line[0] == 'S') &&
-					 strcasecmp(line, "status") == 0) {
+				else if((line[0] == 's' || line[0] == 'S') &&
+					strcasecmp(line, "status") == 0) {
 					/*
 					 * If the field is "status," go compute
 					 * and print the real Status: field
 					 */
-					if (dostat) {
+					if(dostat) {
 						statusput(mp, obuf, prefix);
 						dostat = 0;
 					}
 					ignoring = 1;
 				} else {
 					ignoring = 0;
-					*cp2 = c;	/* restore */
+					*cp2	 = c; /* restore */
 				}
 				infld = 1;
 			}
 		}
-		if (!ignoring) {
+		if(!ignoring) {
 			/*
 			 * Strip trailing whitespace from prefix
 			 * if line is blank.
 			 */
-			if (prefix != NOSTR)
-				if (length > 1)
+			if(prefix != NOSTR)
+				if(length > 1)
 					fputs(prefix, obuf);
 				else
-					(void) fwrite(prefix, sizeof *prefix,
-							prefixlen, obuf);
-			(void) fwrite(line, sizeof *line, length, obuf);
-			if (ferror(obuf))
+					(void)fwrite(prefix, sizeof *prefix,
+						     prefixlen, obuf);
+			(void)fwrite(line, sizeof *line, length, obuf);
+			if(ferror(obuf))
 				return -1;
 		}
 	}
 	/*
 	 * Copy out message body
 	 */
-	if (doign == ignoreall)
-		count--;		/* skip final blank line */
-	if (prefix != NOSTR)
-		while (count > 0) {
-			if (fgets(line, LINESIZE, ibuf) == NULL) {
+	if(doign == ignoreall)
+		count--; /* skip final blank line */
+	if(prefix != NOSTR)
+		while(count > 0) {
+			if(fgets(line, LINESIZE, ibuf) == NULL) {
 				c = 0;
 				break;
 			}
@@ -188,27 +183,27 @@ send(struct message *mp, FILE *obuf, struct ignoretab *doign, char *prefix)
 			 * Strip trailing whitespace from prefix
 			 * if line is blank.
 			 */
-			if (c > 1)
+			if(c > 1)
 				fputs(prefix, obuf);
 			else
-				(void) fwrite(prefix, sizeof *prefix,
-						prefixlen, obuf);
-			(void) fwrite(line, sizeof *line, c, obuf);
-			if (ferror(obuf))
+				(void)fwrite(prefix, sizeof *prefix,
+					     prefixlen, obuf);
+			(void)fwrite(line, sizeof *line, c, obuf);
+			if(ferror(obuf))
 				return -1;
 		}
 	else
-		while (count > 0) {
+		while(count > 0) {
 			c = count < LINESIZE ? count : LINESIZE;
-			if ((c = fread(line, sizeof *line, c, ibuf)) <= 0)
+			if((c = fread(line, sizeof *line, c, ibuf)) <= 0)
 				break;
 			count -= c;
-			if (fwrite(line, sizeof *line, c, obuf) != c)
+			if(fwrite(line, sizeof *line, c, obuf) != c)
 				return -1;
 		}
-	if (doign == ignoreall && c > 0 && line[c - 1] != '\n')
+	if(doign == ignoreall && c > 0 && line[c - 1] != '\n')
 		/* no final blank line */
-		if ((c = getc(ibuf)) != EOF && putc(c, obuf) == EOF)
+		if((c = getc(ibuf)) != EOF && putc(c, obuf) == EOF)
 			return -1;
 	return 0;
 }
@@ -216,18 +211,16 @@ send(struct message *mp, FILE *obuf, struct ignoretab *doign, char *prefix)
 /*
  * Output a reasonable looking status field.
  */
-void
-statusput(struct message *mp, FILE *obuf, char *prefix)
-{
-	char statout[3];
-	char *cp = statout;
+void statusput(struct message* mp, FILE* obuf, char* prefix) {
+	char  statout[3];
+	char* cp = statout;
 
-	if (mp->m_flag & MREAD)
+	if(mp->m_flag & MREAD)
 		*cp++ = 'R';
-	if ((mp->m_flag & MNEW) == 0)
+	if((mp->m_flag & MNEW) == 0)
 		*cp++ = 'O';
 	*cp = 0;
-	if (statout[0])
+	if(statout[0])
 		fprintf(obuf, "%sStatus: %s\n",
 			prefix == NOSTR ? "" : prefix, statout);
 }
@@ -236,67 +229,60 @@ statusput(struct message *mp, FILE *obuf, char *prefix)
  * Interface between the argument list and the mail1 routine
  * which does all the dirty work.
  */
-int
-mail(struct name *to, struct name *cc, struct name *bcc, struct name *smopts, char *subject)
-{
+int mail(struct name* to, struct name* cc, struct name* bcc, struct name* smopts, char* subject) {
 	struct header head;
 
-	head.h_to = to;
+	head.h_to      = to;
 	head.h_subject = subject;
-	head.h_cc = cc;
-	head.h_bcc = bcc;
-	head.h_smopts = smopts;
+	head.h_cc      = cc;
+	head.h_bcc     = bcc;
+	head.h_smopts  = smopts;
 	mail1(&head, 0);
-	return(0);
+	return (0);
 }
-
 
 /*
  * Send mail to a bunch of user names.  The interface is through
  * the mail routine below.
  */
-int
-sendmail(char *str)
-{
+int sendmail(char* str) {
 	struct header head;
 
-	head.h_to = extract(str, GTO);
+	head.h_to      = extract(str, GTO);
 	head.h_subject = NOSTR;
-	head.h_cc = NIL;
-	head.h_bcc = NIL;
-	head.h_smopts = NIL;
+	head.h_cc      = NIL;
+	head.h_bcc     = NIL;
+	head.h_smopts  = NIL;
 	mail1(&head, 0);
-	return(0);
+	return (0);
 }
 
 /*
  * Mail a message on standard input to the people indicated
  * in the passed header.  (Internal interface).
  */
-void
-mail1(struct header *hp, int printheaders)
-{
-	char *cp;
-	int pid;
-	char **namelist;
-	struct name *to;
-	FILE *mtf;
+void mail1(struct header* hp, int printheaders) {
+	char*	     cp;
+	int	     pid;
+	char**	     namelist;
+	struct name* to;
+	FILE*	     mtf;
 
 	/*
 	 * Collect user's mail from standard input.
 	 * Get the result as mtf.
 	 */
-	if ((mtf = collect(hp, printheaders)) == NULL)
+	if((mtf = collect(hp, printheaders)) == NULL)
 		return;
-	if (value("interactive") != NOSTR)
-		if (value("askcc") != NOSTR)
+	if(value("interactive") != NOSTR)
+		if(value("askcc") != NOSTR)
 			grabh(hp, GCC);
 		else {
 			printf("EOT\n");
-			(void) fflush(stdout);
+			(void)fflush(stdout);
 		}
-	if (fsize(mtf) == 0)
-		if (hp->h_subject == NOSTR)
+	if(fsize(mtf) == 0)
+		if(hp->h_subject == NOSTR)
 			printf("No message, no subject; hope that's ok\n");
 		else
 			printf("Null message body; hope that's ok\n");
@@ -306,8 +292,8 @@ mail1(struct header *hp, int printheaders)
 	 * processing.
 	 */
 	senderr = 0;
-	to = usermap(cat(hp->h_bcc, cat(hp->h_to, hp->h_cc)));
-	if (to == NIL) {
+	to	= usermap(cat(hp->h_bcc, cat(hp->h_to, hp->h_cc)));
+	if(to == NIL) {
 		printf("No recipients specified\n");
 		senderr++;
 	}
@@ -316,44 +302,44 @@ mail1(struct header *hp, int printheaders)
 	 * in them which we write to as files directly.
 	 */
 	to = outof(to, mtf, hp);
-	if (senderr)
+	if(senderr)
 		savedeadletter(mtf);
 	to = elide(to);
-	if (count(to) == 0)
+	if(count(to) == 0)
 		goto out;
 	fixhead(hp, to);
-	if ((mtf = infix(hp, mtf)) == NULL) {
+	if((mtf = infix(hp, mtf)) == NULL) {
 		fprintf(stderr, ". . . message lost, sorry.\n");
 		return;
 	}
 	namelist = unpack(cat(hp->h_smopts, to));
-	if (debug) {
-		char **t;
+	if(debug) {
+		char** t;
 
 		printf("Sendmail arguments:");
-		for (t = namelist; *t != NOSTR; t++)
+		for(t = namelist; *t != NOSTR; t++)
 			printf(" \"%s\"", *t);
 		printf("\n");
 		goto out;
 	}
-	if ((cp = value("record")) != NOSTR)
-		(void) savemail(expand(cp), mtf);
+	if((cp = value("record")) != NOSTR)
+		(void)savemail(expand(cp), mtf);
 	/*
 	 * Fork, set up the temporary mail file as standard
 	 * input for "mail", and exec with the user list we generated
 	 * far above.
 	 */
 	pid = fork();
-	if (pid == -1) {
+	if(pid == -1) {
 		perror("fork");
 		savedeadletter(mtf);
 		goto out;
 	}
-	if (pid == 0) {
-		prepare_child(sigmask(SIGHUP)|sigmask(SIGINT)|sigmask(SIGQUIT)|
-			sigmask(SIGTSTP)|sigmask(SIGTTIN)|sigmask(SIGTTOU),
-			fileno(mtf), -1);
-		if ((cp = value("sendmail")) != NOSTR)
+	if(pid == 0) {
+		prepare_child(sigmask(SIGHUP) | sigmask(SIGINT) | sigmask(SIGQUIT) |
+				  sigmask(SIGTSTP) | sigmask(SIGTTIN) | sigmask(SIGTTOU),
+			      fileno(mtf), -1);
+		if((cp = value("sendmail")) != NOSTR)
 			cp = expand(cp);
 		else
 			cp = _PATH_SENDMAIL;
@@ -361,131 +347,123 @@ mail1(struct header *hp, int printheaders)
 		perror(cp);
 		_exit(1);
 	}
-	if (value("verbose") != NOSTR)
-		(void) wait_child(pid);
+	if(value("verbose") != NOSTR)
+		(void)wait_child(pid);
 	else
 		free_child(pid);
 out:
-	(void) Fclose(mtf);
+	(void)Fclose(mtf);
 }
 
 /*
  * Fix the header by glopping all of the expanded names from
  * the distribution list into the appropriate fields.
  */
-void
-fixhead(struct header *hp, struct name *tolist)
-{
-	struct name *np;
+void fixhead(struct header* hp, struct name* tolist) {
+	struct name* np;
 
-	hp->h_to = NIL;
-	hp->h_cc = NIL;
+	hp->h_to  = NIL;
+	hp->h_cc  = NIL;
 	hp->h_bcc = NIL;
-	for (np = tolist; np != NIL; np = np->n_flink)
-		if ((np->n_type & GMASK) == GTO)
+	for(np = tolist; np != NIL; np = np->n_flink)
+		if((np->n_type & GMASK) == GTO)
 			hp->h_to =
-				cat(hp->h_to, nalloc(np->n_name, np->n_type));
-		else if ((np->n_type & GMASK) == GCC)
+			    cat(hp->h_to, nalloc(np->n_name, np->n_type));
+		else if((np->n_type & GMASK) == GCC)
 			hp->h_cc =
-				cat(hp->h_cc, nalloc(np->n_name, np->n_type));
-		else if ((np->n_type & GMASK) == GBCC)
+			    cat(hp->h_cc, nalloc(np->n_name, np->n_type));
+		else if((np->n_type & GMASK) == GBCC)
 			hp->h_bcc =
-				cat(hp->h_bcc, nalloc(np->n_name, np->n_type));
+			    cat(hp->h_bcc, nalloc(np->n_name, np->n_type));
 }
 
 /*
  * Prepend a header in front of the collected stuff
  * and return the new file.
  */
-FILE *
-infix(struct header *hp, FILE *fi)
-{
+FILE* infix(struct header* hp, FILE* fi) {
 	extern char tempMail[];
-	FILE *nfo, *nfi;
-	int c;
+	FILE *	    nfo, *nfi;
+	int	    c;
 
-	if ((nfo = Fopen(tempMail, "w")) == NULL) {
+	if((nfo = Fopen(tempMail, "w")) == NULL) {
 		perror(tempMail);
-		return(fi);
+		return (fi);
 	}
-	if ((nfi = Fopen(tempMail, "r")) == NULL) {
+	if((nfi = Fopen(tempMail, "r")) == NULL) {
 		perror(tempMail);
-		(void) Fclose(nfo);
-		return(fi);
+		(void)Fclose(nfo);
+		return (fi);
 	}
-	(void) rm(tempMail);
-	(void) puthead(hp, nfo, GTO|GSUBJECT|GCC|GBCC|GNL|GCOMMA);
+	(void)rm(tempMail);
+	(void)puthead(hp, nfo, GTO | GSUBJECT | GCC | GBCC | GNL | GCOMMA);
 	c = getc(fi);
-	while (c != EOF) {
-		(void) putc(c, nfo);
+	while(c != EOF) {
+		(void)putc(c, nfo);
 		c = getc(fi);
 	}
-	if (ferror(fi)) {
+	if(ferror(fi)) {
 		perror("read");
 		rewind(fi);
-		return(fi);
+		return (fi);
 	}
-	(void) fflush(nfo);
-	if (ferror(nfo)) {
+	(void)fflush(nfo);
+	if(ferror(nfo)) {
 		perror(tempMail);
-		(void) Fclose(nfo);
-		(void) Fclose(nfi);
+		(void)Fclose(nfo);
+		(void)Fclose(nfi);
 		rewind(fi);
-		return(fi);
+		return (fi);
 	}
-	(void) Fclose(nfo);
-	(void) Fclose(fi);
+	(void)Fclose(nfo);
+	(void)Fclose(fi);
 	rewind(nfi);
-	return(nfi);
+	return (nfi);
 }
 
 /*
  * Dump the to, subject, cc header on the
  * passed file buffer.
  */
-int
-puthead(struct header *hp, FILE *fo, int w)
-{
+int puthead(struct header* hp, FILE* fo, int w) {
 	int gotcha;
 
 	gotcha = 0;
-	if (hp->h_to != NIL && w & GTO)
-		fmt("To:", hp->h_to, fo, w&GCOMMA), gotcha++;
-	if (hp->h_subject != NOSTR && w & GSUBJECT)
+	if(hp->h_to != NIL && w & GTO)
+		fmt("To:", hp->h_to, fo, w & GCOMMA), gotcha++;
+	if(hp->h_subject != NOSTR && w & GSUBJECT)
 		fprintf(fo, "Subject: %s\n", hp->h_subject), gotcha++;
-	if (hp->h_cc != NIL && w & GCC)
-		fmt("Cc:", hp->h_cc, fo, w&GCOMMA), gotcha++;
-	if (hp->h_bcc != NIL && w & GBCC)
-		fmt("Bcc:", hp->h_bcc, fo, w&GCOMMA), gotcha++;
-	if (gotcha && w & GNL)
-		(void) putc('\n', fo);
-	return(0);
+	if(hp->h_cc != NIL && w & GCC)
+		fmt("Cc:", hp->h_cc, fo, w & GCOMMA), gotcha++;
+	if(hp->h_bcc != NIL && w & GBCC)
+		fmt("Bcc:", hp->h_bcc, fo, w & GCOMMA), gotcha++;
+	if(gotcha && w & GNL)
+		(void)putc('\n', fo);
+	return (0);
 }
 
 /*
  * Format the given header line to not exceed 72 characters.
  */
-void
-fmt(char *str, struct name *np, FILE *fo, int comma)
-{
+void fmt(char* str, struct name* np, FILE* fo, int comma) {
 	int col, len;
 
 	comma = comma ? 1 : 0;
-	col = strlen(str);
-	if (col)
+	col   = strlen(str);
+	if(col)
 		fputs(str, fo);
-	for (; np != NIL; np = np->n_flink) {
-		if (np->n_flink == NIL)
+	for(; np != NIL; np = np->n_flink) {
+		if(np->n_flink == NIL)
 			comma = 0;
 		len = strlen(np->n_name);
-		col++;		/* for the space */
-		if (col + len + comma > 72 && col > 4) {
+		col++; /* for the space */
+		if(col + len + comma > 72 && col > 4) {
 			fputs("\n    ", fo);
 			col = 4;
 		} else
 			putc(' ', fo);
 		fputs(np->n_name, fo);
-		if (comma)
+		if(comma)
 			putc(',', fo);
 		col += len + comma;
 	}
@@ -497,27 +475,25 @@ fmt(char *str, struct name *np, FILE *fo, int comma)
  */
 
 /*ARGSUSED*/
-int
-savemail(char name[], FILE *fi)
-{
-	FILE *fo;
-	char buf[BUFSIZ];
-	int i;
+int savemail(char name[], FILE* fi) {
+	FILE*  fo;
+	char   buf[BUFSIZ];
+	int    i;
 	time_t now;
 
-	if ((fo = Fopen(name, "a")) == NULL) {
+	if((fo = Fopen(name, "a")) == NULL) {
 		perror(name);
 		return (-1);
 	}
-	(void) time(&now);
+	(void)time(&now);
 	fprintf(fo, "From %s %s", myname, ctime(&now));
-	while ((i = fread(buf, 1, sizeof buf, fi)) > 0)
-		(void) fwrite(buf, 1, i, fo);
-	(void) putc('\n', fo);
-	(void) fflush(fo);
-	if (ferror(fo))
+	while((i = fread(buf, 1, sizeof buf, fi)) > 0)
+		(void)fwrite(buf, 1, i, fo);
+	(void)putc('\n', fo);
+	(void)fflush(fo);
+	if(ferror(fo))
 		perror(name);
-	(void) Fclose(fo);
+	(void)Fclose(fo);
 	rewind(fi);
 	return (0);
 }

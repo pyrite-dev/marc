@@ -45,6 +45,7 @@ struct proc {
 	int	stop_reported;
 
 	thread_t* thread;
+	thread_t* threads;
 
 	proc_t* next;
 
@@ -165,6 +166,11 @@ int	      sys_wait(int* status);
 int	      sys_waitpid(pid_t pid, int* status, int options);
 int	      sys_wait3(int* status, int options, struct rusage* rusage);
 int	      sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage);
+int	      sys_exit_group(int status);
+int	      sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent_tid, int* child_tid, unsigned long tls);
+int	      sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeout, int* uaddr2, int val3);
+int	      sys_set_thread_area(unsigned int base);
+void	      futex_wake_user(unsigned int addr, int count);
 int	      sys_getpid(void);
 int	      sys_getuid(void);
 int	      sys_geteuid(void);

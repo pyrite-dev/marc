@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include "extern.h"
 
@@ -41,20 +40,18 @@
  * Process a shell escape by saving signals, ignoring signals,
  * and forking a sh -c
  */
-int
-shell(char *str)
-{
+int shell(char* str) {
 	sig_t sigint = signal(SIGINT, SIG_IGN);
-	char *shell;
-	char cmd[BUFSIZ];
+	char* shell;
+	char  cmd[BUFSIZ];
 
-	(void) strcpy(cmd, str);
-	if (bangexp(cmd) < 0)
+	(void)strcpy(cmd, str);
+	if(bangexp(cmd) < 0)
 		return 1;
-	if ((shell = value("SHELL")) == NOSTR)
+	if((shell = value("SHELL")) == NOSTR)
 		shell = _PATH_CSHELL;
-	(void) run_command(shell, 0, -1, -1, "-c", cmd, NOSTR);
-	(void) signal(SIGINT, sigint);
+	(void)run_command(shell, 0, -1, -1, "-c", cmd, NOSTR);
+	(void)signal(SIGINT, sigint);
 	printf("!\n");
 	return 0;
 }
@@ -63,16 +60,14 @@ shell(char *str)
  * Fork an interactive shell.
  */
 /*ARGSUSED*/
-int
-dosh(char *str)
-{
+int dosh(char* str) {
 	sig_t sigint = signal(SIGINT, SIG_IGN);
-	char *shell;
+	char* shell;
 
-	if ((shell = value("SHELL")) == NOSTR)
+	if((shell = value("SHELL")) == NOSTR)
 		shell = _PATH_CSHELL;
-	(void) run_command(shell, 0, -1, -1, NOSTR, NOSTR, NOSTR);
-	(void) signal(SIGINT, sigint);
+	(void)run_command(shell, 0, -1, -1, NOSTR, NOSTR, NOSTR);
+	(void)signal(SIGINT, sigint);
 	putchar('\n');
 	return 0;
 }
@@ -82,25 +77,23 @@ dosh(char *str)
  * last issued command where possible.
  */
 
-char	lastbang[128];
+char lastbang[128];
 
-int
-bangexp(char *str)
-{
-	char bangbuf[BUFSIZ];
+int bangexp(char* str) {
+	char  bangbuf[BUFSIZ];
 	char *cp, *cp2;
-	int n;
-	int changed = 0;
+	int   n;
+	int   changed = 0;
 
-	cp = str;
+	cp  = str;
 	cp2 = bangbuf;
-	n = BUFSIZ;
-	while (*cp) {
-		if (*cp == '!') {
-			if (n < strlen(lastbang)) {
-overf:
+	n   = BUFSIZ;
+	while(*cp) {
+		if(*cp == '!') {
+			if(n < strlen(lastbang)) {
+			overf:
 				printf("Command buffer overflow\n");
-				return(-1);
+				return (-1);
 			}
 			changed++;
 			strcpy(cp2, lastbang);
@@ -109,72 +102,65 @@ overf:
 			cp++;
 			continue;
 		}
-		if (*cp == '\\' && cp[1] == '!') {
-			if (--n <= 1)
+		if(*cp == '\\' && cp[1] == '!') {
+			if(--n <= 1)
 				goto overf;
 			*cp2++ = '!';
 			cp += 2;
 			changed++;
 		}
-		if (--n <= 1)
+		if(--n <= 1)
 			goto overf;
 		*cp2++ = *cp++;
 	}
 	*cp2 = 0;
-	if (changed) {
+	if(changed) {
 		printf("!%s\n", bangbuf);
 		fflush(stdout);
 	}
 	strcpy(str, bangbuf);
 	strncpy(lastbang, bangbuf, 128);
 	lastbang[127] = 0;
-	return(0);
+	return (0);
 }
 
 /*
  * Print out a nice help message from some file or another.
  */
 
-int
-help(void)
-{
-	int c;
-	FILE *f;
+int help(void) {
+	int   c;
+	FILE* f;
 
-	if ((f = Fopen(_PATH_HELP, "r")) == NULL) {
+	if((f = Fopen(_PATH_HELP, "r")) == NULL) {
 		perror(_PATH_HELP);
-		return(1);
+		return (1);
 	}
-	while ((c = getc(f)) != EOF)
+	while((c = getc(f)) != EOF)
 		putchar(c);
 	Fclose(f);
-	return(0);
+	return (0);
 }
 
 /*
  * Change user's working directory.
  */
-int
-schdir(char **arglist)
-{
-	char *cp;
+int schdir(char** arglist) {
+	char* cp;
 
-	if (*arglist == NOSTR)
+	if(*arglist == NOSTR)
 		cp = homedir;
-	else
-		if ((cp = expand(*arglist)) == NOSTR)
-			return(1);
-	if (chdir(cp) < 0) {
+	else if((cp = expand(*arglist)) == NOSTR)
+		return (1);
+	if(chdir(cp) < 0) {
 		perror(cp);
-		return(1);
+		return (1);
 	}
 	return 0;
 }
 
-int
-respond(int *msgvec)
-{
-	if (value("Replyall") == NOSTR)
+int respond(int* msgvec) {
+	if(value("Replyall") == NOSTR)
 		return (_respond(msgvec));
 	else
 		return (_Respond(msgvec));
@@ -184,27 +170,25 @@ respond(int *msgvec)
  * Reply to a list of messages.  Extract each name from the
  * message header and send them off to mail1()
  */
-int
-_respond(int *msgvec)
-{
-	struct message *mp;
-	char *cp, *rcv, *replyto;
-	char **ap;
-	struct name *np;
-	struct header head;
+int _respond(int* msgvec) {
+	struct message* mp;
+	char *		cp, *rcv, *replyto;
+	char**		ap;
+	struct name*	np;
+	struct header	head;
 
-	if (msgvec[1] != 0) {
+	if(msgvec[1] != 0) {
 		printf("Sorry, can't reply to multiple messages at once\n");
-		return(1);
+		return (1);
 	}
 	mp = &message[msgvec[0] - 1];
 	touch(mp);
 	dot = mp;
-	if ((rcv = skin(hfield("from", mp))) == NOSTR)
+	if((rcv = skin(hfield("from", mp))) == NOSTR)
 		rcv = skin(nameof(mp, 1));
-	if ((replyto = skin(hfield("reply-to", mp))) != NOSTR)
+	if((replyto = skin(hfield("reply-to", mp))) != NOSTR)
 		np = extract(replyto, GTO);
-	else if ((cp = skin(hfield("to", mp))) != NOSTR)
+	else if((cp = skin(hfield("to", mp))) != NOSTR)
 		np = extract(cp, GTO);
 	else
 		np = NIL;
@@ -214,49 +198,47 @@ _respond(int *msgvec)
 	 * and with it, all my alternate names.
 	 */
 	np = delname(np, myname);
-	if (altnames)
-		for (ap = altnames; *ap; ap++)
+	if(altnames)
+		for(ap = altnames; *ap; ap++)
 			np = delname(np, *ap);
-	if (np != NIL && replyto == NOSTR)
+	if(np != NIL && replyto == NOSTR)
 		np = cat(np, extract(rcv, GTO));
-	else if (np == NIL) {
-		if (replyto != NOSTR)
+	else if(np == NIL) {
+		if(replyto != NOSTR)
 			printf("Empty reply-to field -- replying to author\n");
 		np = extract(rcv, GTO);
 	}
 	head.h_to = np;
-	if ((head.h_subject = hfield("subject", mp)) == NOSTR)
+	if((head.h_subject = hfield("subject", mp)) == NOSTR)
 		head.h_subject = hfield("subj", mp);
 	head.h_subject = reedit(head.h_subject);
-	if (replyto == NOSTR && (cp = skin(hfield("cc", mp))) != NOSTR) {
+	if(replyto == NOSTR && (cp = skin(hfield("cc", mp))) != NOSTR) {
 		np = elide(extract(cp, GCC));
 		np = delname(np, myname);
-		if (altnames != 0)
-			for (ap = altnames; *ap; ap++)
+		if(altnames != 0)
+			for(ap = altnames; *ap; ap++)
 				np = delname(np, *ap);
 		head.h_cc = np;
 	} else
 		head.h_cc = NIL;
-	head.h_bcc = NIL;
+	head.h_bcc    = NIL;
 	head.h_smopts = NIL;
 	mail1(&head, 1);
-	return(0);
+	return (0);
 }
 
 /*
  * Modify the subject we are replying to to begin with Re: if
  * it does not already.
  */
-char *
-reedit(char *subj)
-{
-	char *newsubj;
+char* reedit(char* subj) {
+	char* newsubj;
 
-	if (subj == NOSTR)
+	if(subj == NOSTR)
 		return NOSTR;
-	if ((subj[0] == 'r' || subj[0] == 'R') &&
-	    (subj[1] == 'e' || subj[1] == 'E') &&
-	    subj[2] == ':')
+	if((subj[0] == 'r' || subj[0] == 'R') &&
+	   (subj[1] == 'e' || subj[1] == 'E') &&
+	   subj[2] == ':')
 		return subj;
 	newsubj = salloc(strlen(subj) + 5);
 	strcpy(newsubj, "Re: ");
@@ -268,68 +250,60 @@ reedit(char *subj)
  * Preserve the named messages, so that they will be sent
  * back to the system mailbox.
  */
-int
-preserve(int *msgvec)
-{
-	struct message *mp;
-	int *ip, mesg;
+int preserve(int* msgvec) {
+	struct message* mp;
+	int *		ip, mesg;
 
-	if (edit) {
+	if(edit) {
 		printf("Cannot \"preserve\" in edit mode\n");
-		return(1);
+		return (1);
 	}
-	for (ip = msgvec; *ip != 0; ip++) {
+	for(ip = msgvec; *ip != 0; ip++) {
 		mesg = *ip;
-		mp = &message[mesg-1];
+		mp   = &message[mesg - 1];
 		mp->m_flag |= MPRESERVE;
 		mp->m_flag &= ~MBOX;
 		dot = mp;
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Mark all given messages as unread.
  */
-int
-unread(int msgvec[])
-{
-	int *ip;
+int unread(int msgvec[]) {
+	int* ip;
 
-	for (ip = msgvec; *ip != 0; ip++) {
-		dot = &message[*ip-1];
-		dot->m_flag &= ~(MREAD|MTOUCH);
+	for(ip = msgvec; *ip != 0; ip++) {
+		dot = &message[*ip - 1];
+		dot->m_flag &= ~(MREAD | MTOUCH);
 		dot->m_flag |= MSTATUS;
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Print the size of each message.
  */
-int
-messize(int *msgvec)
-{
-	struct message *mp;
-	int *ip, mesg;
+int messize(int* msgvec) {
+	struct message* mp;
+	int *		ip, mesg;
 
-	for (ip = msgvec; *ip != 0; ip++) {
+	for(ip = msgvec; *ip != 0; ip++) {
 		mesg = *ip;
-		mp = &message[mesg-1];
+		mp   = &message[mesg - 1];
 		printf("%d: %d/%ld\n", mesg, mp->m_lines, mp->m_size);
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Quit quickly.  If we are sourcing, just pop the input level
  * by returning an error.
  */
-int
-rexit(int e)
-{
-	if (sourcing)
-		return(1);
+int rexit(int e) {
+	if(sourcing)
+		return (1);
 	exit(e);
 	/*NOTREACHED*/
 }
@@ -338,124 +312,117 @@ rexit(int e)
  * Set or display a variable value.  Syntax is similar to that
  * of csh.
  */
-int
-set(char **arglist)
-{
-	struct var *vp;
-	char *cp, *cp2;
-	char varbuf[BUFSIZ], **ap, **p;
-	int errs, h, s;
+int set(char** arglist) {
+	struct var* vp;
+	char *	    cp, *cp2;
+	char	    varbuf[BUFSIZ], **ap, **p;
+	int	    errs, h, s;
 
-	if (*arglist == NOSTR) {
-		for (h = 0, s = 1; h < HSHSIZE; h++)
-			for (vp = variables[h]; vp != NOVAR; vp = vp->v_link)
+	if(*arglist == NOSTR) {
+		for(h = 0, s = 1; h < HSHSIZE; h++)
+			for(vp = variables[h]; vp != NOVAR; vp = vp->v_link)
 				s++;
-		ap = (char **) salloc(s * sizeof *ap);
-		for (h = 0, p = ap; h < HSHSIZE; h++)
-			for (vp = variables[h]; vp != NOVAR; vp = vp->v_link)
+		ap = (char**)salloc(s * sizeof *ap);
+		for(h = 0, p = ap; h < HSHSIZE; h++)
+			for(vp = variables[h]; vp != NOVAR; vp = vp->v_link)
 				*p++ = vp->v_name;
 		*p = NOSTR;
 		sort(ap);
-		for (p = ap; *p != NOSTR; p++)
+		for(p = ap; *p != NOSTR; p++)
 			printf("%s\t%s\n", *p, value(*p));
-		return(0);
+		return (0);
 	}
 	errs = 0;
-	for (ap = arglist; *ap != NOSTR; ap++) {
-		cp = *ap;
+	for(ap = arglist; *ap != NOSTR; ap++) {
+		cp  = *ap;
 		cp2 = varbuf;
-		while (*cp != '=' && *cp != '\0')
+		while(*cp != '=' && *cp != '\0')
 			*cp2++ = *cp++;
 		*cp2 = '\0';
-		if (*cp == '\0')
+		if(*cp == '\0')
 			cp = "";
 		else
 			cp++;
-		if (equal(varbuf, "")) {
+		if(equal(varbuf, "")) {
 			printf("Non-null variable name required\n");
 			errs++;
 			continue;
 		}
 		assign(varbuf, cp);
 	}
-	return(errs);
+	return (errs);
 }
 
 /*
  * Unset a bunch of variable values.
  */
-int
-unset(char **arglist)
-{
+int unset(char** arglist) {
 	struct var *vp, *vp2;
-	int errs, h;
-	char **ap;
+	int	    errs, h;
+	char**	    ap;
 
 	errs = 0;
-	for (ap = arglist; *ap != NOSTR; ap++) {
-		if ((vp2 = lookup(*ap)) == NOVAR) {
-			if (!sourcing) {
+	for(ap = arglist; *ap != NOSTR; ap++) {
+		if((vp2 = lookup(*ap)) == NOVAR) {
+			if(!sourcing) {
 				printf("\"%s\": undefined variable\n", *ap);
 				errs++;
 			}
 			continue;
 		}
 		h = hash(*ap);
-		if (vp2 == variables[h]) {
+		if(vp2 == variables[h]) {
 			variables[h] = variables[h]->v_link;
 			vfree(vp2->v_name);
 			vfree(vp2->v_value);
-			free((char *)vp2);
+			free((char*)vp2);
 			continue;
 		}
-		for (vp = variables[h]; vp->v_link != vp2; vp = vp->v_link)
-			;
+		for(vp = variables[h]; vp->v_link != vp2; vp = vp->v_link);
 		vp->v_link = vp2->v_link;
 		vfree(vp2->v_name);
 		vfree(vp2->v_value);
-		free((char *) vp2);
+		free((char*)vp2);
 	}
-	return(errs);
+	return (errs);
 }
 
 /*
  * Put add users to a group.
  */
-int
-group(char **argv)
-{
-	struct grouphead *gh;
-	struct group *gp;
-	int h;
-	int s;
-	char **ap, *gname, **p;
+int group(char** argv) {
+	struct grouphead* gh;
+	struct group*	  gp;
+	int		  h;
+	int		  s;
+	char **		  ap, *gname, **p;
 
-	if (*argv == NOSTR) {
-		for (h = 0, s = 1; h < HSHSIZE; h++)
-			for (gh = groups[h]; gh != NOGRP; gh = gh->g_link)
+	if(*argv == NOSTR) {
+		for(h = 0, s = 1; h < HSHSIZE; h++)
+			for(gh = groups[h]; gh != NOGRP; gh = gh->g_link)
 				s++;
-		ap = (char **) salloc(s * sizeof *ap);
-		for (h = 0, p = ap; h < HSHSIZE; h++)
-			for (gh = groups[h]; gh != NOGRP; gh = gh->g_link)
+		ap = (char**)salloc(s * sizeof *ap);
+		for(h = 0, p = ap; h < HSHSIZE; h++)
+			for(gh = groups[h]; gh != NOGRP; gh = gh->g_link)
 				*p++ = gh->g_name;
 		*p = NOSTR;
 		sort(ap);
-		for (p = ap; *p != NOSTR; p++)
+		for(p = ap; *p != NOSTR; p++)
 			printgroup(*p);
-		return(0);
+		return (0);
 	}
-	if (argv[1] == NOSTR) {
+	if(argv[1] == NOSTR) {
 		printgroup(*argv);
-		return(0);
+		return (0);
 	}
 	gname = *argv;
-	h = hash(gname);
-	if ((gh = findgroup(gname)) == NOGRP) {
-		gh = (struct grouphead *) calloc(sizeof *gh, 1);
+	h     = hash(gname);
+	if((gh = findgroup(gname)) == NOGRP) {
+		gh	   = (struct grouphead*)calloc(sizeof *gh, 1);
 		gh->g_name = vcopy(gname);
 		gh->g_list = NOGE;
 		gh->g_link = groups[h];
-		groups[h] = gh;
+		groups[h]  = gh;
 	}
 
 	/*
@@ -464,39 +431,34 @@ group(char **argv)
 	 * later anyway.
 	 */
 
-	for (ap = argv+1; *ap != NOSTR; ap++) {
-		gp = (struct group *) calloc(sizeof *gp, 1);
+	for(ap = argv + 1; *ap != NOSTR; ap++) {
+		gp	    = (struct group*)calloc(sizeof *gp, 1);
 		gp->ge_name = vcopy(*ap);
 		gp->ge_link = gh->g_list;
-		gh->g_list = gp;
+		gh->g_list  = gp;
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Sort the passed string vecotor into ascending dictionary
  * order.
  */
-void
-sort(char **list)
-{
-	char **ap;
+void sort(char** list) {
+	char** ap;
 
-	for (ap = list; *ap != NOSTR; ap++)
-		;
-	if (ap-list < 2)
+	for(ap = list; *ap != NOSTR; ap++);
+	if(ap - list < 2)
 		return;
-	qsort(list, ap-list, sizeof(*list), diction);
+	qsort(list, ap - list, sizeof(*list), diction);
 }
 
 /*
  * Do a dictionary order comparison of the arguments from
  * qsort.
  */
-int
-diction(const void *a, const void *b)
-{
-	return(strcmp(*(char **)a, *(char **)b));
+int diction(const void* a, const void* b) {
+	return (strcmp(*(char**)a, *(char**)b));
 }
 
 /*
@@ -504,9 +466,7 @@ diction(const void *a, const void *b)
  */
 
 /*ARGSUSED*/
-int
-null(int e)
-{
+int null(int e) {
 	return 0;
 }
 
@@ -514,15 +474,13 @@ null(int e)
  * Change to another file.  With no argument, print information about
  * the current file.
  */
-int
-file(char **argv)
-{
+int file(char** argv) {
 
-	if (argv[0] == NOSTR) {
+	if(argv[0] == NOSTR) {
 		newfileinfo(0);
 		return 0;
 	}
-	if (setfile(*argv) < 0)
+	if(setfile(*argv) < 0)
 		return 1;
 	announce();
 	return 0;
@@ -531,16 +489,14 @@ file(char **argv)
 /*
  * Expand file names like echo
  */
-int
-echo(char **argv)
-{
-	char **ap;
-	char *cp;
+int echo(char** argv) {
+	char** ap;
+	char*  cp;
 
-	for (ap = argv; *ap != NOSTR; ap++) {
+	for(ap = argv; *ap != NOSTR; ap++) {
 		cp = *ap;
-		if ((cp = expand(cp)) != NOSTR) {
-			if (ap != argv)
+		if((cp = expand(cp)) != NOSTR) {
+			if(ap != argv)
 				putchar(' ');
 			printf("%s", cp);
 		}
@@ -549,10 +505,8 @@ echo(char **argv)
 	return 0;
 }
 
-int
-Respond(int *msgvec)
-{
-	if (value("Replyall") == NOSTR)
+int Respond(int* msgvec) {
+	if(value("Replyall") == NOSTR)
 		return (_Respond(msgvec));
 	else
 		return (_respond(msgvec));
@@ -563,32 +517,30 @@ Respond(int *msgvec)
  * and not messing around with the To: and Cc: lists as in normal
  * reply.
  */
-int
-_Respond(int msgvec[])
-{
-	struct header head;
-	struct message *mp;
-	int *ap;
-	char *cp;
+int _Respond(int msgvec[]) {
+	struct header	head;
+	struct message* mp;
+	int*		ap;
+	char*		cp;
 
 	head.h_to = NIL;
-	for (ap = msgvec; *ap != 0; ap++) {
+	for(ap = msgvec; *ap != 0; ap++) {
 		mp = &message[*ap - 1];
 		touch(mp);
 		dot = mp;
-		if ((cp = skin(hfield("from", mp))) == NOSTR)
+		if((cp = skin(hfield("from", mp))) == NOSTR)
 			cp = skin(nameof(mp, 2));
 		head.h_to = cat(head.h_to, extract(cp, GTO));
 	}
-	if (head.h_to == NIL)
+	if(head.h_to == NIL)
 		return 0;
 	mp = &message[msgvec[0] - 1];
-	if ((head.h_subject = hfield("subject", mp)) == NOSTR)
+	if((head.h_subject = hfield("subject", mp)) == NOSTR)
 		head.h_subject = hfield("subj", mp);
 	head.h_subject = reedit(head.h_subject);
-	head.h_cc = NIL;
-	head.h_bcc = NIL;
-	head.h_smopts = NIL;
+	head.h_cc      = NIL;
+	head.h_bcc     = NIL;
+	head.h_smopts  = NIL;
 	mail1(&head, 1);
 	return 0;
 }
@@ -597,45 +549,43 @@ _Respond(int msgvec[])
  * Conditional commands.  These allow one to parameterize one's
  * .mailrc and do some things if sending, others if receiving.
  */
-int
-ifcmd(char **argv)
-{
-	char *cp;
+int ifcmd(char** argv) {
+	char* cp;
 
-	if (cond != CANY) {
+	if(cond != CANY) {
 		printf("Illegal nested \"if\"\n");
-		return(1);
+		return (1);
 	}
 	cond = CANY;
-	cp = argv[0];
-	switch (*cp) {
-	case 'r': case 'R':
+	cp   = argv[0];
+	switch(*cp) {
+	case 'r':
+	case 'R':
 		cond = CRCV;
 		break;
 
-	case 's': case 'S':
+	case 's':
+	case 'S':
 		cond = CSEND;
 		break;
 
 	default:
 		printf("Unrecognized if-keyword: \"%s\"\n", cp);
-		return(1);
+		return (1);
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * Implement 'else'.  This is pretty simple -- we just
  * flip over the conditional flag.
  */
-int
-elsecmd(void)
-{
+int elsecmd(void) {
 
-	switch (cond) {
+	switch(cond) {
 	case CANY:
 		printf("\"Else\" without matching \"if\"\n");
-		return(1);
+		return (1);
 
 	case CSEND:
 		cond = CRCV;
@@ -650,50 +600,46 @@ elsecmd(void)
 		cond = CANY;
 		break;
 	}
-	return(0);
+	return (0);
 }
 
 /*
  * End of if statement.  Just set cond back to anything.
  */
-int
-endifcmd(void)
-{
+int endifcmd(void) {
 
-	if (cond == CANY) {
+	if(cond == CANY) {
 		printf("\"Endif\" without matching \"if\"\n");
-		return(1);
+		return (1);
 	}
 	cond = CANY;
-	return(0);
+	return (0);
 }
 
 /*
  * Set the list of alternate names.
  */
-int
-alternates(char **namelist)
-{
-	int c;
+int alternates(char** namelist) {
+	int    c;
 	char **ap, **ap2, *cp;
 
 	c = argcount(namelist) + 1;
-	if (c == 1) {
-		if (altnames == 0)
-			return(0);
-		for (ap = altnames; *ap; ap++)
+	if(c == 1) {
+		if(altnames == 0)
+			return (0);
+		for(ap = altnames; *ap; ap++)
 			printf("%s ", *ap);
 		printf("\n");
-		return(0);
+		return (0);
 	}
-	if (altnames != 0)
-		free((char *) altnames);
-	altnames = (char **) calloc((unsigned) c, sizeof (char *));
-	for (ap = namelist, ap2 = altnames; *ap; ap++, ap2++) {
-		cp = (char *) calloc((unsigned) strlen(*ap) + 1, sizeof (char));
+	if(altnames != 0)
+		free((char*)altnames);
+	altnames = (char**)calloc((unsigned)c, sizeof(char*));
+	for(ap = namelist, ap2 = altnames; *ap; ap++, ap2++) {
+		cp = (char*)calloc((unsigned)strlen(*ap) + 1, sizeof(char));
 		strcpy(cp, *ap);
 		*ap2 = cp;
 	}
 	*ap2 = 0;
-	return(0);
+	return (0);
 }

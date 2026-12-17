@@ -27,7 +27,6 @@
  * SUCH DAMAGE.
  */
 
-
 #include "rcv.h"
 #include "extern.h"
 
@@ -42,23 +41,21 @@
  * Return true if yes.  Note the extreme pains to
  * accomodate all funny formats.
  */
-int
-ishead(char linebuf[])
-{
-	char *cp;
+int ishead(char linebuf[]) {
+	char*		cp;
 	struct headline hl;
-	char parbuf[BUFSIZ];
+	char		parbuf[BUFSIZ];
 
 	cp = linebuf;
-	if (*cp++ != 'F' || *cp++ != 'r' || *cp++ != 'o' || *cp++ != 'm' ||
-	    *cp++ != ' ')
+	if(*cp++ != 'F' || *cp++ != 'r' || *cp++ != 'o' || *cp++ != 'm' ||
+	   *cp++ != ' ')
 		return (0);
 	parse(linebuf, &hl, parbuf);
-	if (hl.l_from == NOSTR || hl.l_date == NOSTR) {
+	if(hl.l_from == NOSTR || hl.l_date == NOSTR) {
 		fail(linebuf, "No from or date field");
 		return (0);
 	}
-	if (!isdate(hl.l_date)) {
+	if(!isdate(hl.l_date)) {
 		fail(linebuf, "Date field not legal date");
 		return (0);
 	}
@@ -69,9 +66,7 @@ ishead(char linebuf[])
 }
 
 /*ARGSUSED*/
-void
-fail(char linebuf[], char reason[])
-{
+void fail(char linebuf[], char reason[]) {
 
 	/*
 	if (value("debug") == NOSTR)
@@ -86,30 +81,28 @@ fail(char linebuf[], char reason[])
  * pointers into the copied line in the passed headline
  * structure.  Actually, it scans.
  */
-void
-parse(char line[], struct headline *hl, char pbuf[])
-{
-	char *cp;
-	char *sp;
-	char word[LINESIZE];
+void parse(char line[], struct headline* hl, char pbuf[]) {
+	char* cp;
+	char* sp;
+	char  word[LINESIZE];
 
 	hl->l_from = NOSTR;
-	hl->l_tty = NOSTR;
+	hl->l_tty  = NOSTR;
 	hl->l_date = NOSTR;
-	cp = line;
-	sp = pbuf;
+	cp	   = line;
+	sp	   = pbuf;
 	/*
 	 * Skip over "From" first.
 	 */
 	cp = nextword(cp, word);
 	cp = nextword(cp, word);
-	if (*word)
+	if(*word)
 		hl->l_from = copyin(word, &sp);
-	if (cp != NOSTR && cp[0] == 't' && cp[1] == 't' && cp[2] == 'y') {
-		cp = nextword(cp, word);
+	if(cp != NOSTR && cp[0] == 't' && cp[1] == 't' && cp[2] == 'y') {
+		cp	  = nextword(cp, word);
 		hl->l_tty = copyin(word, &sp);
 	}
-	if (cp != NOSTR)
+	if(cp != NOSTR)
 		hl->l_date = copyin(cp, &sp);
 }
 
@@ -119,15 +112,12 @@ parse(char line[], struct headline *hl, char pbuf[])
  * Thus, dynamically allocate space in the right string, copying
  * the left string into it.
  */
-char *
-copyin(char *src, char **space)
-{
-	char *cp;
-	char *top;
+char* copyin(char* src, char** space) {
+	char* cp;
+	char* top;
 
 	top = cp = *space;
-	while (*cp++ = *src++)
-		;
+	while(*cp++ = *src++);
 	*space = cp;
 	return (top);
 }
@@ -149,64 +139,59 @@ copyin(char *src, char **space)
  * ':'	A colon
  * 'N'	A new line
  */
-char ctype[] = "Aaa Aaa O0 00:00:00 0000";
+char ctype[]   = "Aaa Aaa O0 00:00:00 0000";
 char tmztype[] = "Aaa Aaa O0 00:00:00 AAA 0000";
 /*
  * Yuck.  If the mail file is created by Sys V (Solaris),
  * there are no seconds in the time...
  */
-char SysV_ctype[] = "Aaa Aaa O0 00:00 0000";
+char SysV_ctype[]   = "Aaa Aaa O0 00:00 0000";
 char SysV_tmztype[] = "Aaa Aaa O0 00:00 AAA 0000";
 
-int
-isdate(char date[])
-{
+int isdate(char date[]) {
 
-	return cmatch(date, ctype) || cmatch(date, tmztype)
-	    || cmatch(date, SysV_tmztype) || cmatch(date, SysV_ctype);
+	return cmatch(date, ctype) || cmatch(date, tmztype) || cmatch(date, SysV_tmztype) || cmatch(date, SysV_ctype);
 }
 
 /*
  * Match the given string (cp) against the given template (tp).
  * Return 1 if they match, 0 if they don't
  */
-int
-cmatch(char *cp, char *tp)
-{
+int cmatch(char* cp, char* tp) {
 
-	while (*cp && *tp)
-		switch (*tp++) {
+	while(*cp && *tp)
+		switch(*tp++) {
 		case 'a':
-			if (!islower(*cp++))
+			if(!islower(*cp++))
 				return 0;
 			break;
 		case 'A':
-			if (!isupper(*cp++))
+			if(!isupper(*cp++))
 				return 0;
 			break;
 		case ' ':
-			if (*cp++ != ' ')
+			if(*cp++ != ' ')
 				return 0;
 			break;
 		case '0':
-			if (!isdigit(*cp++))
+			if(!isdigit(*cp++))
 				return 0;
 			break;
 		case 'O':
-			if (*cp != ' ' && !isdigit(*cp))
+			if(*cp != ' ' && !isdigit(*cp))
 				return 0;
 			cp++;
 			break;
 		case ':':
-			if (*cp++ != ':')
+			if(*cp++ != ':')
 				return 0;
 			break;
 		case 'N':
-			if (*cp++ != '\n')
+			if(*cp++ != '\n')
 				return 0;
 			break;
 		}
-	if (*cp || *tp)
+	if(*cp || *tp)
 		return 0;
 	return (1);
 }
@@ -216,30 +201,27 @@ cmatch(char *cp, char *tp)
  * passed.  Also, return a pointer to the next word following that,
  * or NOSTR if none follow.
  */
-char *
-nextword(char *wp, char *wbuf)
-{
+char* nextword(char* wp, char* wbuf) {
 	int c;
 
-	if (wp == NOSTR) {
+	if(wp == NOSTR) {
 		*wbuf = 0;
 		return (NOSTR);
 	}
-	while ((c = *wp++) && c != ' ' && c != '\t') {
+	while((c = *wp++) && c != ' ' && c != '\t') {
 		*wbuf++ = c;
-		if (c == '"') {
- 			while ((c = *wp++) && c != '"')
- 				*wbuf++ = c;
- 			if (c == '"')
- 				*wbuf++ = c;
+		if(c == '"') {
+			while((c = *wp++) && c != '"')
+				*wbuf++ = c;
+			if(c == '"')
+				*wbuf++ = c;
 			else
 				wp--;
- 		}
+		}
 	}
 	*wbuf = '\0';
-	for (; c == ' ' || c == '\t'; c = *wp++)
-		;
-	if (c == 0)
+	for(; c == ' ' || c == '\t'; c = *wp++);
+	if(c == 0)
 		return (NOSTR);
 	return (wp - 1);
 }

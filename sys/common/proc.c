@@ -10,6 +10,10 @@
 #include <sys/uaccess.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
+#include <sys/clone.h>
+#ifdef __i386__
+#include <machine/interrupt.h>
+#endif
 
 #include <stddef.h>
 #include <string.h>
@@ -20,8 +24,9 @@
 #define PROC_STACK_SIZE KSTACK_SIZE
 
 static spinlock_t proc_lock;
-static proc_t*	  proc_list;
-static pid_t	  proc_nextpid;
+static proc_t*	    proc_list;
+static pid_t	    proc_nextpid;
+static unsigned int proc_nexttid;
 
 static void signal_post_locked(proc_t* proc, int sig);
 
@@ -30,6 +35,7 @@ void proc_init(void) {
 
 	proc_list    = NULL;
 	proc_nextpid = 1;
+	proc_nexttid = 1;
 }
 
 proc_t* proc_current(void) {
@@ -89,6 +95,9 @@ static void proc_insert(proc_t* proc) {
 }
 
 static void proc_free(proc_t* proc) {
+	thread_t* thread;
+	thread_t* next;
+
 	proc_hchunk_free_all(proc);
 	if(proc->group != NULL) {
 		proc_group_leave(proc);
@@ -100,6 +109,11 @@ static void proc_free(proc_t* proc) {
 	if(proc->pmap != NULL && proc->pmap != pmap_kernel()) pmap_destroy(proc->pmap);
 	if(proc->thread != NULL && proc->thread->kstack_base != NULL) free(proc->thread->kstack_base);
 	free(proc->thread);
+	for(thread = proc->threads; thread != NULL; thread = next) {
+		next = thread->proc_next;
+		if(thread->kstack_base != NULL) free(thread->kstack_base);
+		free(thread);
+	}
 	free(proc);
 }
 
@@ -256,6 +270,15 @@ void proc_exit(int status) {
 		link = &child->next;
 	}
 
+	{
+		thread_t* t;
+
+		for(t = proc->threads; t != NULL; t = t->proc_next) {
+			if(t != thread) sched_kill_thread(t);
+		}
+		if(proc->thread != NULL && proc->thread != thread) sched_kill_thread(proc->thread);
+	}
+
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	proc_free_list(dead);
@@ -280,11 +303,154 @@ void proc_exit(int status) {
 	while(1);
 }
 
-int sys_exit(int status) {
+static void thread_clear_child_tid(thread_t* thread) {
+	void* tidptr;
+
+	if(thread == NULL || thread->clear_child_tid == NULL) return;
+
+	tidptr = thread->clear_child_tid;
+	thread->clear_child_tid = NULL;
+
+	{
+		int zero = 0;
+		if(copyout(tidptr, &zero, sizeof(zero)) == 0)
+			futex_wake_user((unsigned int)tidptr, 1);
+	}
+}
+
+int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent_tid, int* child_tid, unsigned long tls) {
+	proc_t*	     proc = proc_current();
+	thread_t*    current = thread_current();
+	thread_t*    thread;
+	intr_flags_t pflags;
+	int	     tid;
+	int	     error;
+
+	if(iregs == NULL || proc == NULL || current == NULL) return -ESRCH;
+
+	if(!(flags & CLONE_VM)) {
+		if(flags & (CLONE_THREAD | CLONE_SETTLS | CLONE_PARENT_SETTID |
+			    CLONE_CHILD_SETTID | CLONE_CHILD_CLEARTID)) return -EINVAL;
+		return sys_fork(iregs);
+	}
+
+	if(!(flags & CLONE_THREAD) || proc->image == NULL) return -EINVAL;
+	if(stack == NULL) return -EINVAL;
+
+	thread = malloc(sizeof(*thread));
+	if(thread == NULL) return -ENOMEM;
+	memset(thread, 0, sizeof(*thread));
+
+	thread->state	    = THREAD_WAITING;
+	thread->quantum	    = SCHED_QUANTUM;
+	thread->proc	    = proc;
+	thread->tls_base    = (flags & CLONE_SETTLS) ? (unsigned int)tls : current->tls_base;
+
+	thread->kstack_base = malloc(KSTACK_SIZE);
+	if(thread->kstack_base == NULL) {
+		free(thread);
+		return -ENOMEM;
+	}
+	thread->kstack_size = KSTACK_SIZE;
+
+	thread->context = *iregs;
+	thread->context.eip = iregs->eip;
+	thread->context.eax = 0;
+	thread->context.esp = (reg_t)stack;
+	thread->context.usp = (reg_t)stack;
+	thread->context.ktop = 0;
+	if(thread->context.cs == 0) thread->context.cs = I386_SEG_UCODE;
+	if(thread->context.ss == 0) thread->context.ss = I386_SEG_UDATA;
+	if(thread->context.ds == 0) thread->context.ds = I386_SEG_UDATA;
+	if(thread->context.es == 0) thread->context.es = I386_SEG_UDATA;
+
+	if(flags & CLONE_CHILD_CLEARTID) thread->clear_child_tid = (void*)child_tid;
+
+	pflags = spinlock_lock_irqsave(&proc_lock);
+	tid = (int)proc_nexttid++;
+	spinlock_unlock_irqrestore(&proc_lock, pflags);
+	thread->tid = (unsigned int)tid;
+
+	if((flags & CLONE_PARENT_SETTID) && parent_tid != NULL) {
+		error = copyout(parent_tid, &tid, sizeof(tid));
+		if(error != 0) {
+			free(thread->kstack_base);
+			free(thread);
+			return -error;
+		}
+	}
+
+	if((flags & CLONE_CHILD_SETTID) && child_tid != NULL) {
+		error = copyout(child_tid, &tid, sizeof(tid));
+		if(error != 0) {
+			free(thread->kstack_base);
+			free(thread);
+			return -error;
+		}
+	}
+
+	pflags = spinlock_lock_irqsave(&proc_lock);
+	thread->proc_next = proc->threads;
+	proc->threads	  = thread;
+	spinlock_unlock_irqrestore(&proc_lock, pflags);
+
+	sched_add(thread);
+
+	return tid;
+}
+
+int sys_set_thread_area(unsigned int base) {
+	thread_t* thread = thread_current();
+
+	if(thread == NULL) return -ESRCH;
+	if(base != 0 && base >= VM_USER_TOP) return -EINVAL;
+
+	thread->tls_base = base;
+#ifdef __i386__
+	i386_tls_activate(base);
+#endif
+	return 0;
+}
+
+int sys_exit_group(int status) {
 	if(proc_current() != NULL) proc_exit(status);
 
 	thread_exit();
 
+	return 0;
+}
+
+int sys_exit(int status) {
+	proc_t*	     proc = proc_current();
+	thread_t*    thread = thread_current();
+	thread_t*    t;
+	intr_flags_t flags;
+	int	     other = 0;
+
+	if(proc == NULL) {
+		thread_exit();
+		return 0;
+	}
+
+	if(thread == NULL) return sys_exit_group(status);
+
+	thread_clear_child_tid(thread);
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+	if(proc->thread != NULL && proc->thread != thread && proc->thread->state != THREAD_DEAD) other = 1;
+	if(!other) {
+		for(t = proc->threads; t != NULL; t = t->proc_next) {
+			if(t != thread && t->state != THREAD_DEAD) {
+				other = 1;
+				break;
+			}
+		}
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(!other) return sys_exit_group(status);
+
+	thread_exit();
 	return 0;
 }
 
@@ -784,6 +950,7 @@ int sys_vfork(struct iregs* iregs) {
 	cthread->stack_size = parent->thread->stack_size;
 	cthread->quantum    = SCHED_QUANTUM;
 	cthread->proc	    = child;
+	cthread->tls_base    = thread_current()->tls_base;
 
 	cthread->kstack_base = malloc(KSTACK_SIZE);
 	if(cthread->kstack_base == NULL) {
@@ -941,6 +1108,7 @@ int sys_fork(struct iregs* iregs) {
 	cthread->stack_size = parent->thread->stack_size;
 	cthread->quantum    = SCHED_QUANTUM;
 	cthread->proc	    = child;
+	cthread->tls_base    = thread_current()->tls_base;
 
 	_vfork_context(&cthread->context, iregs, 0);
 

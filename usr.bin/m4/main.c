@@ -159,9 +159,8 @@ struct keyblk keywrds[] = {
 
 #define MAXKEYS (sizeof(keywrds) / sizeof(struct keyblk))
 
-
-void	   macro(void);
-void	   initkwds(void);
+void macro(void);
+void initkwds(void);
 
 int main(int argc, char* argv[]) {
 	int   c;

@@ -87,9 +87,9 @@ int fold(int width) {
 }
 
 int main(int argc, char** argv) {
-	int	     ch;
-	int	     width;
-	char*	     p;
+	int   ch;
+	int   width;
+	char* p;
 
 	width = -1;
 	while((ch = getopt(argc, argv, "0123456789w:")) != EOF)

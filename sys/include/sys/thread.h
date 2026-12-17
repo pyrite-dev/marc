@@ -53,6 +53,13 @@ struct thread {
 	jmp_buf	     uaccess_jmp;
 	int	     uaccess_active;
 	unsigned int uaccess_flags;
+
+	/* user thread support */
+	struct thread* proc_next;
+	unsigned int   tid;
+	unsigned int   tls_base;
+	unsigned int   futex_addr;
+	void*	       clear_child_tid;
 };
 
 __BEGIN_EXTERN_C__
