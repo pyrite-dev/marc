@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)list.c	8.4 (Berkeley) 5/1/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include <ctype.h>
@@ -52,12 +45,10 @@ static char sccsid[] = "@(#)list.c	8.4 (Berkeley) 5/1/95";
  * Returns the count of messages picked up or -1 on error.
  */
 int
-getmsglist(buf, vector, flags)
-	char *buf;
-	int *vector, flags;
+getmsglist(char *buf, int *vector, int flags)
 {
-	register int *ip;
-	register struct message *mp;
+	int *ip;
+	struct message *mp;
 
 	if (msgCount == 0) {
 		*vector = 0;
@@ -111,13 +102,11 @@ struct coltab {
 static	int	lastcolmod;
 
 int
-markall(buf, f)
-	char buf[];
-	int f;
+markall(char buf[], int f)
 {
-	register char **np;
-	register int i;
-	register struct message *mp;
+	char **np;
+	int i;
+	struct message *mp;
 	char *namelist[NMLSIZE], *bufp;
 	int tok, beg, mc, star, other, valdot, colmod, colresult;
 
@@ -311,7 +300,7 @@ number:
 
 	if (colmod != 0) {
 		for (i = 1; i <= msgCount; i++) {
-			register struct coltab *colp;
+			struct coltab *colp;
 
 			mp = &message[i - 1];
 			for (colp = &coltab[0]; colp->co_char; colp++)
@@ -325,7 +314,7 @@ number:
 			if (mp->m_flag & MMARK)
 				break;
 		if (mp >= &message[msgCount]) {
-			register struct coltab *colp;
+			struct coltab *colp;
 
 			printf("No messages satisfy");
 			for (colp = &coltab[0]; colp->co_char; colp++)
@@ -343,10 +332,9 @@ number:
  * value.
  */
 int
-evalcol(col)
-	int col;
+evalcol(int col)
 {
-	register struct coltab *colp;
+	struct coltab *colp;
 
 	if (col == 0)
 		return(lastcolmod);
@@ -362,10 +350,9 @@ evalcol(col)
  * has to be undelete_d.
  */
 int
-check(mesg, f)
-	int mesg, f;
+check(int mesg, int f)
 {
-	register struct message *mp;
+	struct message *mp;
 
 	if (mesg < 1 || mesg > msgCount) {
 		printf("%d: Invalid message number\n", mesg);
@@ -384,12 +371,9 @@ check(mesg, f)
  * for a RAWLIST.
  */
 int
-getrawlist(line, argv, argc)
-	char line[];
-	char **argv;
-	int  argc;
+getrawlist(char line[], char **argv, int argc)
 {
-	register char c, *cp, *cp2, quotec;
+	char c, *cp, *cp2, quotec;
 	int argn;
 	char linebuf[BUFSIZ];
 
@@ -499,12 +483,11 @@ struct lex {
 };
 
 int
-scan(sp)
-	char **sp;
+scan(char **sp)
 {
-	register char *cp, *cp2;
-	register int c;
-	register struct lex *lp;
+	char *cp, *cp2;
+	int c;
+	struct lex *lp;
 	int quotec;
 
 	if (regretp >= 0) {
@@ -601,8 +584,7 @@ scan(sp)
  * Unscan the named token by pushing it onto the regret stack.
  */
 void
-regret(token)
-	int token;
+regret(int token)
 {
 	if (++regretp >= REGDEP)
 		panic("Too many regrets");
@@ -616,7 +598,7 @@ regret(token)
  * Reset all the scanner global variables.
  */
 void
-scaninit()
+scaninit(void)
 {
 	regretp = -1;
 }
@@ -626,10 +608,9 @@ scaninit()
  * its message number.
  */
 int
-first(f, m)
-	int f, m;
+first(int f, int m)
 {
-	register struct message *mp;
+	struct message *mp;
 
 	if (msgCount == 0)
 		return 0;
@@ -649,11 +630,9 @@ first(f, m)
  * if so.
  */
 int
-matchsender(str, mesg)
-	char *str;
-	int mesg;
+matchsender(char *str, int mesg)
 {
-	register char *cp, *cp2, *backup;
+	char *cp, *cp2, *backup;
 
 	if (!*str)	/* null string matches nothing instead of everything */
 		return 0;
@@ -677,11 +656,11 @@ matchsender(str, mesg)
 
 static char *to_fields[] = { "to", "cc", "bcc", 0 };
 
-matchto(str, mesg)
-	char *str;
+int
+matchto(char *str, int mesg)
 {
-	register struct message *mp;
-	register char *cp, *cp2, *backup, **to;
+	struct message *mp;
+	char *cp, *cp2, *backup, **to;
 
 	str++;
 
@@ -720,12 +699,10 @@ matchto(str, mesg)
 
 char lastscan[128];
 int
-matchsubj(str, mesg)
-	char *str;
-	int mesg;
+matchsubj(char *str, int mesg)
 {
-	register struct message *mp;
-	register char *cp, *cp2, *backup;
+	struct message *mp;
+	char *cp, *cp2, *backup;
 
 	str++;
 	if (strlen(str) == 0)
@@ -769,10 +746,9 @@ matchsubj(str, mesg)
  * Mark the named message by setting its mark bit.
  */
 void
-mark(mesg)
-	int mesg;
+mark(int mesg)
 {
-	register int i;
+	int i;
 
 	i = mesg;
 	if (i < 1 || i > msgCount)
@@ -784,10 +760,9 @@ mark(mesg)
  * Unmark the named message.
  */
 void
-unmark(mesg)
-	int mesg;
+unmark(int mesg)
 {
-	register int i;
+	int i;
 
 	i = mesg;
 	if (i < 1 || i > msgCount)
@@ -799,11 +774,10 @@ unmark(mesg)
  * Return the message number corresponding to the passed meta character.
  */
 int
-metamess(meta, f)
-	int meta, f;
+metamess(int meta, int f)
 {
-	register int c, m;
-	register struct message *mp;
+	int c, m;
+	struct message *mp;
 
 	c = meta;
 	switch (c) {

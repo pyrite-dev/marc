@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)names.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 /*
  * Mail -- a mail program
@@ -51,11 +44,9 @@ static char sccsid[] = "@(#)names.c	8.1 (Berkeley) 6/6/93";
  * name and return it.
  */
 struct name *
-nalloc(str, ntype)
-	char str[];
-	int ntype;
+nalloc(char str[], int ntype)
 {
-	register struct name *np;
+	struct name *np;
 
 	np = (struct name *) salloc(sizeof *np);
 	np->n_flink = NIL;
@@ -69,10 +60,9 @@ nalloc(str, ntype)
  * Find the tail of a list and return it.
  */
 struct name *
-tailof(name)
-	struct name *name;
+tailof(struct name *name)
 {
-	register struct name *np;
+	struct name *np;
 
 	np = name;
 	if (np == NIL)
@@ -88,12 +78,10 @@ tailof(name)
  * Return the list or NIL if none found.
  */
 struct name *
-extract(line, ntype)
-	char line[];
-	int ntype;
+extract(char line[], int ntype)
 {
-	register char *cp;
-	register struct name *top, *np, *t;
+	char *cp;
+	struct name *top, *np, *t;
 	char nbuf[BUFSIZ];
 
 	if (line == NOSTR || *line == '\0')
@@ -117,14 +105,12 @@ extract(line, ntype)
  * Turn a list of names into a string of the same names.
  */
 char *
-detract(np, ntype)
-	register struct name *np;
-	int ntype;
+detract(struct name *np, int ntype)
 {
-	register int s;
-	register char *cp, *top;
-	register struct name *p;
-	register int comma;
+	int s;
+	char *cp, *top;
+	struct name *p;
+	int comma;
 
 	comma = ntype & GCOMMA;
 	if (np == NIL)
@@ -164,17 +150,16 @@ detract(np, ntype)
  * Throw away things between ()'s, and take anything between <>.
  */
 char *
-yankword(ap, wbuf)
-	char *ap, wbuf[];
+yankword(char *ap, char wbuf[])
 {
-	register char *cp, *cp2;
+	char *cp, *cp2;
 
 	cp = ap;
 	for (;;) {
 		if (*cp == '\0')
 			return NOSTR;
 		if (*cp == '(') {
-			register int nesting = 0;
+			int nesting = 0;
 
 			while (*cp != '\0') {
 				switch (*cp++) {
@@ -212,13 +197,10 @@ yankword(ap, wbuf)
  * program and removed.
  */
 struct name *
-outof(names, fo, hp)
-	struct name *names;
-	FILE *fo;
-	struct header *hp;
+outof(struct name *names, FILE *fo, struct header *hp)
 {
-	register int c;
-	register struct name *np, *top;
+	int c;
+	struct name *np, *top;
 	time_t now, time();
 	char *date, *fname, *ctime();
 	FILE *fout, *fin;
@@ -347,10 +329,9 @@ cant:
  * be a filename.  We cheat with .'s to allow path names like ./...
  */
 int
-isfileaddr(name)
-	char *name;
+isfileaddr(char *name)
 {
-	register char *cp;
+	char *cp;
 
 	if (*name == '+')
 		return 1;
@@ -371,12 +352,11 @@ isfileaddr(name)
  */
 
 struct name *
-usermap(names)
-	struct name *names;
+usermap(struct name *names)
 {
-	register struct name *new, *np, *cp;
+	struct name *new, *np, *cp;
 	struct grouphead *gh;
-	register int metoo;
+	int metoo;
 
 	new = NIL;
 	np = names;
@@ -406,10 +386,7 @@ usermap(names)
  */
 
 struct name *
-gexpand(nlist, gh, metoo, ntype)
-	struct name *nlist;
-	struct grouphead *gh;
-	int metoo, ntype;
+gexpand(struct name *nlist, struct grouphead *gh, int metoo, int ntype)
 {
 	struct group *gp;
 	struct grouphead *ngh;
@@ -453,10 +430,9 @@ skip:
  * Concatenate the two passed name lists, return the result.
  */
 struct name *
-cat(n1, n2)
-	struct name *n1, *n2;
+cat(struct name *n1, struct name *n2)
 {
-	register struct name *tail;
+	struct name *tail;
 
 	if (n1 == NIL)
 		return(n2);
@@ -473,11 +449,10 @@ cat(n1, n2)
  * Return an error if the name list won't fit.
  */
 char **
-unpack(np)
-	struct name *np;
+unpack(struct name *np)
 {
-	register char **ap, **top;
-	register struct name *n;
+	char **ap, **top;
+	struct name *n;
 	int t, extra, metoo, verbose;
 
 	n = np;
@@ -518,10 +493,9 @@ unpack(np)
  * Return the head of the new list.
  */
 struct name *
-elide(names)
-	struct name *names;
+elide(struct name *names)
 {
-	register struct name *np, *t, *new;
+	struct name *np, *t, *new;
 	struct name *x;
 
 	if (names == NIL)
@@ -617,8 +591,7 @@ elide(names)
  * the list.
  */
 struct name *
-put(list, node)
-	struct name *list, *node;
+put(struct name *list, struct name *node)
 {
 	node->n_flink = list;
 	node->n_blink = NIL;
@@ -632,10 +605,9 @@ put(list, node)
  * a name list and return it.
  */
 int
-count(np)
-	register struct name *np;
+count(struct name *np)
 {
-	register int c;
+	int c;
 
 	for (c = 0; np != NIL; np = np->n_flink)
 		if ((np->n_type & GDEL) == 0)
@@ -647,11 +619,9 @@ count(np)
  * Delete the given name from a namelist.
  */
 struct name *
-delname(np, name)
-	register struct name *np;
-	char name[];
+delname(struct name *np, char name[])
 {
-	register struct name *p;
+	struct name *p;
 
 	for (p = np; p != NIL; p = p->n_flink)
 		if (strcasecmp(p->n_name, name) == 0) {
@@ -679,10 +649,9 @@ delname(np, name)
 
 /*
 void
-prettyprint(name)
-	struct name *name;
+prettyprint(struct name *name)
 {
-	register struct name *np;
+	struct name *np;
 
 	np = name;
 	while (np != NIL) {

@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)v7.local.c	8.1 (Berkeley) 6/6/93";
-#endif /* not lint */
 
 /*
  * Mail -- a mail program
@@ -52,8 +45,7 @@ static char sccsid[] = "@(#)v7.local.c	8.1 (Berkeley) 6/6/93";
  * mail is queued).
  */
 void
-findmail(user, buf)
-	char *user, *buf;
+findmail(char *user, char *buf)
 {
 	(void)sprintf(buf, "%s/%s", _PATH_MAILDIR, user);
 }
@@ -62,7 +54,7 @@ findmail(user, buf)
  * Get rid of the queued mail.
  */
 void
-demail()
+demail(void)
 {
 
 	if (value("keep") != NOSTR || rm(mailname) < 0)
@@ -73,7 +65,7 @@ demail()
  * Discover user login name.
  */
 char *
-username()
+username(void)
 {
 	char *np;
 

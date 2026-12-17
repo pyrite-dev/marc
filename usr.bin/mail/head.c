@@ -10,11 +10,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
- * 4. Neither the name of the University nor the names of its contributors
+ * 3. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
  *
@@ -31,9 +27,6 @@
  * SUCH DAMAGE.
  */
 
-#ifndef lint
-static char sccsid[] = "@(#)head.c	8.2 (Berkeley) 4/20/95";
-#endif /* not lint */
 
 #include "rcv.h"
 #include "extern.h"
@@ -50,10 +43,9 @@ static char sccsid[] = "@(#)head.c	8.2 (Berkeley) 4/20/95";
  * accomodate all funny formats.
  */
 int
-ishead(linebuf)
-	char linebuf[];
+ishead(char linebuf[])
 {
-	register char *cp;
+	char *cp;
 	struct headline hl;
 	char parbuf[BUFSIZ];
 
@@ -78,8 +70,7 @@ ishead(linebuf)
 
 /*ARGSUSED*/
 void
-fail(linebuf, reason)
-	char linebuf[], reason[];
+fail(char linebuf[], char reason[])
 {
 
 	/*
@@ -96,11 +87,9 @@ fail(linebuf, reason)
  * structure.  Actually, it scans.
  */
 void
-parse(line, hl, pbuf)
-	char line[], pbuf[];
-	register struct headline *hl;
+parse(char line[], struct headline *hl, char pbuf[])
 {
-	register char *cp;
+	char *cp;
 	char *sp;
 	char word[LINESIZE];
 
@@ -131,11 +120,9 @@ parse(line, hl, pbuf)
  * the left string into it.
  */
 char *
-copyin(src, space)
-	register char *src;
-	char **space;
+copyin(char *src, char **space)
 {
-	register char *cp;
+	char *cp;
 	char *top;
 
 	top = cp = *space;
@@ -172,8 +159,7 @@ char SysV_ctype[] = "Aaa Aaa O0 00:00 0000";
 char SysV_tmztype[] = "Aaa Aaa O0 00:00 AAA 0000";
 
 int
-isdate(date)
-	char date[];
+isdate(char date[])
 {
 
 	return cmatch(date, ctype) || cmatch(date, tmztype)
@@ -185,8 +171,7 @@ isdate(date)
  * Return 1 if they match, 0 if they don't
  */
 int
-cmatch(cp, tp)
-	register char *cp, *tp;
+cmatch(char *cp, char *tp)
 {
 
 	while (*cp && *tp)
@@ -232,10 +217,9 @@ cmatch(cp, tp)
  * or NOSTR if none follow.
  */
 char *
-nextword(wp, wbuf)
-	register char *wp, *wbuf;
+nextword(char *wp, char *wbuf)
 {
-	register c;
+	int c;
 
 	if (wp == NOSTR) {
 		*wbuf = 0;
