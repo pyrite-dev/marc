@@ -48,6 +48,11 @@ depend:
 	mkdir -p $(ROOT)/var/run
 	mkdir -p $(ROOT)/var/log
 	mkdir -p $(ROOT)/var/mail
+	mkdir -p $(ROOT)/var/spool/dma
+	mkdir -p $(ROOT)/tmp
+	chmod 1777 $(ROOT)/var/mail
+	chmod 700 $(ROOT)/var/spool/dma
+	chmod 1777 $(ROOT)/tmp
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
 	for i in kernel libc libm libterm libcurses libutil libtelnet csu floppy hdd cdrom include pcc; do \
