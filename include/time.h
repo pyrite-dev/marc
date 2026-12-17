@@ -54,6 +54,8 @@ int	   nanosleep(const struct timespec* req, struct timespec* rem);
 int	   timespec_get(struct timespec* ts, int base);
 char*	   strptime(const char* s, const char* format, struct tm* tm);
 
+void tzset(void);
+
 __END_EXTERN_C__
 
 #endif
