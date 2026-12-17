@@ -43,8 +43,6 @@ static void   usage(void);
 static char** process(char*, char*, char**);
 
 int main(int argc, char** argv) {
-	extern char* optarg;
-	extern int   optind;
 	int	     ch, exitval, n;
 	char *	     cptr, *p, *term, buf[1024], tbuf[1024];
 

@@ -57,7 +57,6 @@ setfile(char *name)
 	char *who = name[1] ? name + 1 : myname;
 	static int shudclob;
 	extern char tempMesg[];
-	extern int errno;
 
 	if ((name = expand(name)) == NOSTR)
 		return -1;

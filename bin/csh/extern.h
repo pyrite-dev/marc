@@ -215,9 +215,6 @@ char*  strspl(char*, char*);
 void   udvar(Char*);
 
 #ifndef SHORT_STRINGS
-#ifdef NOTUSED
-char* strstr(const char*, const char*);
-#endif /* NOTUSED */
 char* strend(char*);
 #endif
 

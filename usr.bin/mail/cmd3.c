@@ -481,7 +481,6 @@ void
 sort(char **list)
 {
 	char **ap;
-	int diction();
 
 	for (ap = list; *ap != NOSTR; ap++)
 		;

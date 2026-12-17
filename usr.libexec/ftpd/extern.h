@@ -29,6 +29,8 @@
  *	@(#)extern.h	8.2 (Berkeley) 4/4/94
  */
 
+#include <util.h>
+
 void   blkfree(char**);
 char** copyblk(char**);
 void   cwd(char*);
@@ -38,7 +40,6 @@ void  fatal(char*);
 int   ftpd_pclose(FILE*);
 FILE* ftpd_popen(char*, char*);
 char* getline(char*, int, FILE*);
-void  logwtmp(char*, char*, char*);
 void  lreply(int, const char*, ...);
 void  makedir(char*);
 void  nack(char*);
