@@ -76,11 +76,11 @@ __syscall_stack:
 .global __signal_trampoline_end
 
 __signal_trampoline:
-	mov fp, g14
-	andnot 7, g14, g14
-	ld 8(g14), g14
-	ld -8(g14), g13
-	ld -4(g14), g0
+	bal 1f
+1:
+	ld -12(g14), g13
+	ld -8(g14), g0
+	mov 0, g14
 	callx 0(g13)
 	ldconst 36, g0
 	calls 0
