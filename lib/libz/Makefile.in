@@ -1,0 +1,8 @@
+$(ROOT)/lib/libz.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)
+
+$(ROOT)/usr/include/zlib.h: $(TOP)/external/zlib/zlib.h
+	cp $< $@
+
+$(ROOT)/usr/include/zconf.h: $(TOP)/external/zlib/zconf.h
+	cp $< $@
