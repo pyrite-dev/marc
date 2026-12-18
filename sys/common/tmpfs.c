@@ -106,6 +106,16 @@ static void tmpfs_fill_owner(struct tmpfs_node* node) {
 	}
 }
 
+static int tmpfs_sticky_check(struct tmpfs_node* dir, struct tmpfs_node* node) {
+	proc_t* proc = proc_current();
+
+	if((dir->mode & S_ISVTX) == 0) return 0;
+	if(proc == NULL || proc->euid == 0) return 0;
+	if(proc->euid == node->uid || proc->euid == dir->uid) return 0;
+
+	return EPERM;
+}
+
 static struct tmpfs_entry* tmpfs_find_entry(struct tmpfs_node* dir, const char* name) {
 	struct tmpfs_entry* entry;
 
@@ -529,6 +539,11 @@ static int tmpfs_remove(struct vnode* dir, const char* name) {
 		return EISDIR;
 	}
 
+	if(tmpfs_sticky_check(dir_node, node) != 0) {
+		mutex_unlock(&data->lock);
+		return EPERM;
+	}
+
 	tmpfs_entry_unlink(dir_node, entry);
 
 	node->nlink--;
@@ -567,6 +582,11 @@ static int tmpfs_rmdir(struct vnode* dir, const char* name) {
 	if(node->entries != NULL) {
 		mutex_unlock(&data->lock);
 		return ENOTEMPTY;
+	}
+
+	if(tmpfs_sticky_check(dir_node, node) != 0) {
+		mutex_unlock(&data->lock);
+		return EPERM;
 	}
 
 	tmpfs_entry_unlink(dir_node, entry);
@@ -640,6 +660,12 @@ static int tmpfs_rename(struct vnode* dir, const char* name, struct vnode* newdi
 
 			if(walk->parent == walk) break;
 		}
+	}
+
+	if(tmpfs_sticky_check(dir_node, src_node) != 0 ||
+	   (dst_node != NULL && tmpfs_sticky_check(newdir_node, dst_node) != 0)) {
+		mutex_unlock(&data->lock);
+		return EPERM;
 	}
 
 	new_entry = tmpfs_entry_alloc(newname, src_node);
@@ -925,7 +951,7 @@ static int tmpfs_mount(struct mount* mount, dev_t dev) {
 	data->next_ino = 2;
 	mutex_init(&data->lock);
 
-	root = tmpfs_node_alloc(data, VNODE_DIR, 0755);
+	root = tmpfs_node_alloc(data, VNODE_DIR, S_ISVTX | 0777);
 	if(root == NULL) {
 		free(data);
 		return ENOMEM;
