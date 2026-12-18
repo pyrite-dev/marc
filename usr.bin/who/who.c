@@ -73,7 +73,8 @@ int main(int argc, char** argv) {
 			if(strncmp(p, "/dev/", 5) == 0)
 				p += 5;
 			while(fread((char*)&usr, sizeof(usr), 1, ufp) == 1)
-				if(usr.ut_name && !strcmp(usr.ut_line, p)) {
+				if(*usr.ut_name &&
+			   !strncmp(usr.ut_line, p, UT_LINESIZE)) {
 					output(&usr);
 					exit(0);
 				}

@@ -33,20 +33,49 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 #include <utmp.h>
 #include <stdio.h>
 
 void login(struct utmp* ut) {
-	int fd;
-	int tty;
+	struct utmp cur;
+	off_t	    pos;
+	off_t	    freepos;
+	int	    fd;
+	int	    tty;
 
 	tty = ttyslot();
-	if(tty > 0 && (fd = open(_PATH_UTMP, O_WRONLY | O_CREAT, 0644)) >= 0) {
-		(void)lseek(fd, (off_t)(tty * sizeof(struct utmp)), L_SET);
+	if((fd = open(_PATH_UTMP, O_RDWR | O_CREAT, 0644)) >= 0) {
+		if(tty > 0) {
+			pos = (off_t)tty * (off_t)sizeof(struct utmp);
+		} else {
+			pos	= -1;
+			freepos = -1;
+			while(read(fd, &cur, sizeof(cur)) ==
+			      (int)sizeof(cur)) {
+				off_t here;
+
+				here = lseek(fd, 0, L_INCR) -
+				       (off_t)sizeof(cur);
+				if(strncmp(cur.ut_line, ut->ut_line,
+					   UT_LINESIZE) == 0) {
+					pos = here;
+					break;
+				}
+				if(freepos < 0 && cur.ut_name[0] == '\0')
+					freepos = here;
+			}
+			if(pos < 0)
+				pos = freepos;
+		}
+		if(pos >= 0)
+			(void)lseek(fd, pos, L_SET);
+		else
+			(void)lseek(fd, 0, L_XTND);
 		(void)write(fd, ut, sizeof(struct utmp));
 		(void)close(fd);
 	}
-	if((fd = open(_PATH_WTMP, O_WRONLY | O_APPEND, 0)) >= 0) {
+	if((fd = open(_PATH_WTMP, O_WRONLY | O_APPEND | O_CREAT, 0644)) >= 0) {
 		(void)write(fd, ut, sizeof(struct utmp));
 		(void)close(fd);
 	}
