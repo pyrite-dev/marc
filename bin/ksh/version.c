@@ -3,7 +3,7 @@
  */
 
 #ifndef lint
-static char *RCSid = "$Id: version.c,v 1.4 1992/05/12 09:30:37 sjg Exp $";
+static char* RCSid = "$Id: version.c,v 1.4 1992/05/12 09:30:37 sjg Exp $";
 #endif
 
 #include "stdh.h"
@@ -11,8 +11,8 @@ static char *RCSid = "$Id: version.c,v 1.4 1992/05/12 09:30:37 sjg Exp $";
 #include "sh.h"
 #include "patchlevel.h"
 
-char ksh_version [] =
-	"KSH_VERSION=@(#)PD KSH v4.5 92/05/12";
+char ksh_version[] =
+    "KSH_VERSION=@(#)PD KSH v4.5 92/05/12";
 
 /***
 $Log: version.c,v $
@@ -48,4 +48,3 @@ fix version.c
 Revision 1.1  88/09/27  18:59:06  egisin
 Initial revision
 ***/
-

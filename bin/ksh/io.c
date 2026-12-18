@@ -3,7 +3,7 @@
  */
 
 #ifndef lint
-static char *RCSid = "$Id: io.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
+static char* RCSid = "$Id: io.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #endif
 
 #include "stdh.h"
@@ -22,9 +22,7 @@ static char *RCSid = "$Id: io.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #if 0
 /* fputc with ^ escaping */
 static void
-fzotc(c, f)
-	register int c;
-	register FILE *f;
+fzotc(int c, FILE *f)
 {
 	if ((c&0x60) == 0) {		/* C0|C1 */
 		putc((c&0x80) ? '$' : '^', f);
@@ -44,11 +42,10 @@ fzotc(c, f)
 /* shellf(...); error() */
 int
 #ifdef __STDC__
-errorf(const char *fmt, ...) {
+errorf(const char* fmt, ...) {
 #else
-errorf(va_alist) va_dcl
-{
-	char *fmt;
+errorf(va_alist) va_dcl {
+	char* fmt;
 #endif
 	va_list va;
 
@@ -56,7 +53,7 @@ errorf(va_alist) va_dcl
 	va_start(va, fmt);
 #else
 	va_start(va);
-	fmt = va_arg(va, char *);
+	fmt = va_arg(va, char*);
 #endif
 	vfprintf(shlout, fmt, va);
 	va_end(va);
@@ -67,11 +64,10 @@ errorf(va_alist) va_dcl
 /* printf to shlout (stderr) */
 int
 #ifdef __STDC__
-shellf(const char *fmt, ...) {
+shellf(const char* fmt, ...) {
 #else
-shellf(va_alist) va_dcl
-{
-	char *fmt;
+shellf(va_alist) va_dcl {
+	char* fmt;
 #endif
 	va_list va;
 
@@ -79,7 +75,7 @@ shellf(va_alist) va_dcl
 	va_start(va, fmt);
 #else
 	va_start(va);
-	fmt = va_arg(va, char *);
+	fmt = va_arg(va, char*);
 #endif
 	vfprintf(shlout, fmt, va);
 	va_end(va);
@@ -89,60 +85,50 @@ shellf(va_alist) va_dcl
 /*
  * We have a stdio stream for any open shell file descriptors (0-9)
  */
-FILE *	shf [NUFILE];		/* map shell fd to FILE * */
+FILE* shf[NUFILE]; /* map shell fd to FILE * */
 
 /* open stream for shell fd */
-void
-fopenshf(fd)
-	int fd;
-{
-	if (shf[fd] != NULL)
+void fopenshf(int fd) {
+	if(shf[fd] != NULL)
 		return;
-	if (fd <= 2)
+	if(fd <= 2)
 #ifdef _MINIX
 		/* ? */;
 #else
-		_iob[fd]._flag = 0; /* re-use stdin, stdout, stderr */
 #endif
 	shf[fd] = fdopen(fd, "r+");
-	if (shf[fd] == NULL)
+	if(shf[fd] == NULL)
 		return;
 	setvbuf(shf[fd], (char*)NULL, _IOFBF, (size_t)BUFSIZ);
 }
 
 /* flush stream assoc with fd */
 /* this must invalidate input and output buffers */
-void
-flushshf(fd)
-	int fd;
-{
-	if (shf[fd] != NULL) {
+void flushshf(int fd) {
+	if(shf[fd] != NULL) {
 		fseek(shf[fd], 0L, 1); /* V7 derived */
-		fflush(shf[fd]);	/* standard C */
+		fflush(shf[fd]);       /* standard C */
 	}
 }
 
 /*
  * move fd from user space (0<=fd<10) to shell space (fd>=10)
  */
-int
-savefd(fd)
-	int fd;
-{
+int savefd(int fd) {
 	int nfd;
 
-	if (fd < FDBASE) {
+	if(fd < FDBASE) {
 		flushshf(fd);
 		nfd = fcntl(fd, F_DUPFD, FDBASE);
-		if (nfd < 0)
-			if (errno == EBADF)
+		if(nfd < 0)
+			if(errno == EBADF)
 				return -1;
 			else
 				errorf("too many files open in shell\n");
 #ifdef F_SETFD
-		(void) fcntl(nfd, F_SETFD, 1);
+		(void)fcntl(nfd, F_SETFD, 1);
 #else
-		(void) fd_clexec(ttyfd);
+		(void)fd_clexec(ttyfd);
 #endif
 		close(fd);
 	} else
@@ -150,34 +136,46 @@ savefd(fd)
 	return nfd;
 }
 
-void
-restfd(fd, ofd)
-	int fd, ofd;
-{
-	if (ofd == 0)		/* not saved (e.savefd) */
+/* move a read stream to shell fd space; fileno() is not assignable */
+FILE* savefile(FILE* f) {
+	int   fd = fileno(f);
+	int   nfd;
+	FILE* nf;
+
+	if(fd >= FDBASE)
+		return f;
+	nfd = fcntl(fd, F_DUPFD, FDBASE);
+	if(nfd < 0)
+		return f;
+	(void)fcntl(nfd, F_SETFD, 1);
+	nf = fdopen(nfd, "r");
+	if(nf == NULL) {
+		close(nfd);
+		return f;
+	}
+	fclose(f);
+	return nf;
+}
+
+void restfd(int fd, int ofd) {
+	if(ofd == 0) /* not saved (e.savefd) */
 		return;
 	flushshf(fd);
 	close(fd);
-	if (ofd < 0)		/* original fd closed */
+	if(ofd < 0) /* original fd closed */
 		return;
-	(void) fcntl(ofd, F_DUPFD, fd);
+	(void)fcntl(ofd, F_DUPFD, fd);
 	close(ofd);
 }
 
-void
-openpipe(pv)
-	register int *pv;
-{
-	if (pipe(pv) < 0)
+void openpipe(int* pv) {
+	if(pipe(pv) < 0)
 		errorf("can't create pipe - try again\n");
 	pv[0] = savefd(pv[0]);
 	pv[1] = savefd(pv[1]);
 }
 
-void
-closepipe(pv)
-	register int *pv;
-{
+void closepipe(int* pv) {
 	close(pv[0]);
 	close(pv[1]);
 }
@@ -186,19 +184,17 @@ closepipe(pv)
  * temporary files
  */
 
-struct temp *
-maketemp(ap)
-	Area *ap;
-{
-	register struct temp *tp;
+struct temp*
+maketemp(Area* ap) {
+	struct temp*	    tp;
 	static unsigned int inc = 0;
-	char path [PATH];
+	char		    path[PATH];
 
 	sprintf(path, "/tmp/sh%05u%02u", (unsigned)getpid(), inc++);
 #if defined(_SYSV) || defined(_BSD)
-	close(creat(path, 0600));	/* to get appropriate permissions */
+	close(creat(path, 0600)); /* to get appropriate permissions */
 #endif
-	tp = (struct temp *) alloc(sizeof(struct temp), ap);
+	tp	 = (struct temp*)alloc(sizeof(struct temp), ap);
 	tp->next = NULL;
 	tp->name = strsave(path, ap);
 	return tp;
