@@ -19,11 +19,11 @@ int mbsinit(const mbstate_t* ps) {
 }
 
 size_t mbrtowc(wchar_t* pwc, const char* s, size_t n, mbstate_t* ps) {
-	mbstate_t* st = ps ? ps : &default_state;
+	mbstate_t*  st = ps ? ps : &default_state;
 	const char* end;
-	rune_t r;
-	size_t used = 0;
-	wchar_t dummy;
+	rune_t	    r;
+	size_t	    used = 0;
+	wchar_t	    dummy;
 
 	if(s == NULL) {
 		st->count = 0;
@@ -43,20 +43,20 @@ size_t mbrtowc(wchar_t* pwc, const char* s, size_t n, mbstate_t* ps) {
 		r = sgetrune((const char*)st->bytes, st->count, &end);
 		if(r != _INVALID_RUNE) {
 			st->count = 0;
-			*pwc = (wchar_t)r;
+			*pwc	  = (wchar_t)r;
 			if(r == 0) return 0;
 			return used;
 		}
 
 		if(end != (const char*)st->bytes) {
 			st->count = 0;
-			errno = EILSEQ;
+			errno	  = EILSEQ;
 			return (size_t)-1;
 		}
 
 		if(st->count >= (size_t)mb_max()) {
 			st->count = 0;
-			errno = EILSEQ;
+			errno	  = EILSEQ;
 			return (size_t)-1;
 		}
 
@@ -70,7 +70,7 @@ size_t mbrtowc(wchar_t* pwc, const char* s, size_t n, mbstate_t* ps) {
 
 size_t wcrtomb(char* s, wchar_t wc, mbstate_t* ps) {
 	char* e;
-	int len;
+	int   len;
 
 	if(ps) ps->count = 0;
 	if(s == NULL) return 1;
@@ -122,21 +122,26 @@ static size_t source_avail(const char* s, size_t n) {
 
 size_t mbsrtowcs(wchar_t* dst, const char** src, size_t len, mbstate_t* ps) {
 	const char* s;
-	size_t count = 0;
-	mbstate_t st;
+	size_t	    count = 0;
+	mbstate_t   st;
 
 	if(src == NULL || *src == NULL) return 0;
 	s = *src;
 	if(ps) st = *ps;
-	else { st.count = 0; }
+	else {
+		st.count = 0;
+	}
 
 	if(dst == NULL) {
 		for(;;) {
 			wchar_t wc;
-			size_t avail = source_avail(s, (size_t)mb_max());
-			size_t r = mbrtowc(&wc, s, avail, &st);
+			size_t	avail = source_avail(s, (size_t)mb_max());
+			size_t	r     = mbrtowc(&wc, s, avail, &st);
 			if(r == (size_t)-1) return (size_t)-1;
-			if(r == (size_t)-2) { errno = EILSEQ; return (size_t)-1; }
+			if(r == (size_t)-2) {
+				errno = EILSEQ;
+				return (size_t)-1;
+			}
 			if(r == 0) return count;
 			s += r;
 			count++;
@@ -145,10 +150,17 @@ size_t mbsrtowcs(wchar_t* dst, const char** src, size_t len, mbstate_t* ps) {
 
 	while(len > 0) {
 		wchar_t wc;
-		size_t avail = source_avail(s, (size_t)mb_max());
-		size_t r = mbrtowc(&wc, s, avail, &st);
-		if(r == (size_t)-1) { if(ps) *ps = st; return (size_t)-1; }
-		if(r == (size_t)-2) { errno = EILSEQ; if(ps) *ps = st; return (size_t)-1; }
+		size_t	avail = source_avail(s, (size_t)mb_max());
+		size_t	r     = mbrtowc(&wc, s, avail, &st);
+		if(r == (size_t)-1) {
+			if(ps) *ps = st;
+			return (size_t)-1;
+		}
+		if(r == (size_t)-2) {
+			errno = EILSEQ;
+			if(ps) *ps = st;
+			return (size_t)-1;
+		}
 		if(r == 0) {
 			*dst++ = 0;
 			if(ps) st.count = 0, *ps = st;
@@ -167,8 +179,8 @@ size_t mbsrtowcs(wchar_t* dst, const char** src, size_t len, mbstate_t* ps) {
 
 size_t wcsrtombs(char* dst, const wchar_t** src, size_t len, mbstate_t* ps) {
 	const wchar_t* ws;
-	size_t count = 0;
-	char buf[8];
+	size_t	       count = 0;
+	char	       buf[8];
 
 	if(src == NULL || *src == NULL) return 0;
 	ws = *src;

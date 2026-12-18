@@ -13,8 +13,8 @@
 #define FNM_CASEFOLD 0x08
 #define FNM_LEADING_DIR 0x10
 
-__BEGIN_DECLS
+__BEGIN_EXTERN_C__
 int fnmatch(const char*, const char*, int);
-__END_DECLS
+__END_EXTERN_C__
 
 #endif

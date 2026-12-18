@@ -12,22 +12,22 @@ static char* RCSid = "$Id: syn.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include "sh.h"
 #include "expand.h"
 
-static struct op* pipeline  ARGS((int cf));
-static struct op* andor	    ARGS((void));
-static struct op* c_list    ARGS((void));
-static struct ioword* synio ARGS((int cf));
-static void musthave	    ARGS((int c, int cf));
-static struct op* nested    ARGS((int type, int mark));
-static struct op* command   ARGS((int cf));
-static struct op* dogroup   ARGS((int onlydone));
-static struct op* thenpart  ARGS((void));
-static struct op* elsepart  ARGS((void));
-static struct op* caselist  ARGS((void));
-static struct op* casepart  ARGS((void));
-static char** wordlist	    ARGS((void));
-static struct op* block	    ARGS((int type, struct op* t1, struct op* t2, char** wp));
-static struct op* newtp	    ARGS((int type));
-static void zzerr	    ARGS((void));
+static struct op*     pipeline(int cf);
+static struct op*     andor(void);
+static struct op*     c_list(void);
+static struct ioword* synio(int cf);
+static void	      musthave(int c, int cf);
+static struct op*     nested(int type, int mark);
+static struct op*     command(int cf);
+static struct op*     dogroup(int onlydone);
+static struct op*     thenpart(void);
+static struct op*     elsepart(void);
+static struct op*     caselist(void);
+static struct op*     casepart(void);
+static char**	      wordlist(void);
+static struct op*     block(int type, struct op* t1, struct op* t2, char** wp);
+static struct op*     newtp(int type);
+static void	      zzerr(void);
 
 static struct op* outtree; /* yyparse output */
 
@@ -498,7 +498,7 @@ const struct res {
     "}", '}',
     0};
 
-keywords(void) {
+int keywords(void) {
 	struct res const* rp;
 	struct tbl*	  p;
 

@@ -32,6 +32,7 @@
 #ifndef _SYS_MD5_H_
 #define _SYS_MD5_H_
 
+#include <sys/cdefs.h>
 #include <sys/types.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -47,7 +48,7 @@ typedef struct MD5Context {
 	unsigned char buffer[MD5_BLOCK_LENGTH]; /* input buffer */
 } MD5_CTX;
 
-__BEGIN_DECLS
+__BEGIN_EXTERN_C__
 void	MD5Init(MD5_CTX *);
 void	MD5Update(MD5_CTX *, const unsigned char *, unsigned int);
 void	MD5Final(unsigned char[MD5_DIGEST_LENGTH], MD5_CTX *);
@@ -56,6 +57,6 @@ char	*MD5End(MD5_CTX *, char *);
 char	*MD5File(const char *, char *);
 char	*MD5Data(const unsigned char *, unsigned int, char *);
 #endif /* _KERNEL */
-__END_DECLS
+__END_EXTERN_C__
 
 #endif /* _SYS_MD5_H_ */

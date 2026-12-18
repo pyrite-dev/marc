@@ -39,15 +39,15 @@ typedef struct Expand {
 #define XARG	3 /* expanding $*, $@ */
 #define XCOM	4 /* expanding $() */
 
-static void expand   ARGS((char* cp, XPtrV* wp, int f));
-static int varsub    ARGS((Expand * xp, char* sp, int stype));
-static int comsub    ARGS((Expand * xp, char* cp));
-static char* trimsub ARGS((char* str, char* pat, int how));
-static void glob     ARGS((char* cp, XPtrV* wp));
-static void globit   ARGS((char* ds, char* dp, char* sp, XPtrV* wp, int check));
-static char* debunk  ARGS((char* cp));
-static char* tilde   ARGS((char* acp));
-static char* homedir ARGS((char* name));
+static void  expand(char* cp, XPtrV* wp, int f);
+static int   varsub(Expand* xp, char* sp, int stype);
+static int   comsub(Expand* xp, char* cp);
+static char* trimsub(char* str, char* pat, int how);
+static void  glob(char* cp, XPtrV* wp);
+static void  globit(char* ds, char* dp, char* sp, XPtrV* wp, int check);
+static char* debunk(char* cp);
+static char* tilde(char* acp);
+static char* homedir(char* name);
 
 int ifs0 = ' '; /* todo: first char of $IFS */
 

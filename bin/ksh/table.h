@@ -14,12 +14,12 @@ struct tbl {	  /* table item */
 	int flag; /* flags */
 	int type; /* command type or base, see below */
 	union {
-		char* s;		/* string */
-		long  i;		/* integer */
-		int(*f) ARGS((char**)); /* int function */
-		struct op* t;		/* "function" tree */
-	} val;				/* value */
-	char name[4];			/* name -- variable length */
+		char* s;	  /* string */
+		long  i;	  /* integer */
+		int (*f)(char**); /* int function */
+		struct op* t;	  /* "function" tree */
+	} val;			  /* value */
+	char name[4];		  /* name -- variable length */
 };
 
 /* flag bits */
@@ -43,14 +43,14 @@ struct tbl {	  /* table item */
 #define CALIAS 5 /* alias */
 #define CKEYWD 6 /* keyword */
 
-void tinit   ARGS((struct table*, Area*)); /* initialize table */
-unsigned int hash();			   /* name hash function */
-struct tbl*  tsearch();			   /* table lookup primative */
-struct tbl*  tenter();			   /* table lookup/enter primative */
-void	     tdelete();			   /* mark tbl entry for deletion */
-void	     twalk();			   /* initialize walk of table */
-struct tbl*  tnext();			   /* walk table returning table time */
-struct tbl** tsort();			   /* sort table entries by name */
+void	     tinit(struct table*, Area*);			 /* initialize table */
+unsigned int hash(char* n);					 /* name hash function */
+struct tbl*  tsearch(struct table* tp, char* n, unsigned int h); /* table lookup primative */
+struct tbl*  tenter(struct table* tp, char* n, unsigned int h);	 /* table lookup/enter primative */
+void	     tdelete(struct tbl* p);				 /* mark tbl entry for deletion */
+void	     twalk(struct table* tp);				 /* initialize walk of table */
+struct tbl*  tnext(void);					 /* walk table returning table time */
+struct tbl** tsort(struct table* tp);				 /* sort table entries by name */
 
 /*
  * activation record for function blocks
@@ -78,7 +78,7 @@ Extern struct table homedirs; /* homedir() cache */
 
 struct builtin {
 	char* name;
-	int (*func)();
+	int (*func)(char**);
 };
 
 /* these really are externs! Look in table.c for them */
@@ -99,8 +99,8 @@ Extern Area* lastarea; /* area of last variable/function looked up */
 Extern char* path;     /* PATH value */
 Extern char* prompt;   /* PS1 or PS2 */
 
-void	    newblock();
-void	    popblock();
+void	    newblock(void);
+void	    popblock(void);
 struct tbl* global(/* char *s */);
 struct tbl* local(/* char *s */);
 struct tbl* typeset(/* char *var; int set, clr */);
@@ -112,5 +112,5 @@ char*	    strval(/* struct tbl *vp */);
 void	    setstr(/* struct tbl *vp; char *s */);
 void	    unset(/* struct tbl *vp */);
 int	    import(/* char *s */);
-char**	    makenv();
+char**	    makenv(void);
 int	    isassign(/* char *s */);

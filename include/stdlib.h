@@ -7,7 +7,7 @@
 
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
-#define RAND_MAX 0x7fffffff
+#define RAND_MAX     0x7fffffff
 
 extern int __mb_cur_max;
 #define MB_CUR_MAX __mb_cur_max
@@ -18,25 +18,34 @@ typedef void (*libc_free_t)(void* ptr);
 
 __BEGIN_EXTERN_C__
 
-int  atoi(const char* nptr);
-long atol(const char* nptr);
-int  abs(int j);
-long labs(long j);
+int	  atoi(const char* nptr);
+long	  atol(const char* nptr);
+int	  abs(int j);
+long	  labs(long j);
 long long llabs(long long j);
 
-typedef struct { int quot; int rem; } div_t;
-typedef struct { long quot; long rem; } ldiv_t;
-typedef struct { long long quot; long long rem; } lldiv_t;
+typedef struct {
+	int quot;
+	int rem;
+} div_t;
+typedef struct {
+	long quot;
+	long rem;
+} ldiv_t;
+typedef struct {
+	long long quot;
+	long long rem;
+} lldiv_t;
 
-div_t  div(int numer, int denom);
-ldiv_t ldiv(long numer, long denom);
+div_t	div(int numer, int denom);
+ldiv_t	ldiv(long numer, long denom);
 lldiv_t lldiv(long long numer, long long denom);
 
 long long atoll(const char* nptr);
 
-double atof(const char* nptr);
-double strtod(const char* nptr, char** endptr);
-float  strtof(const char* nptr, char** endptr);
+double	    atof(const char* nptr);
+double	    strtod(const char* nptr, char** endptr);
+float	    strtof(const char* nptr, char** endptr);
 long double strtold(const char* nptr, char** endptr);
 
 long		   strtol(const char* nptr, char** endptr, int base);
@@ -59,15 +68,15 @@ void  free(void* ptr);
 
 void qsort(void* base, size_t nmemb, size_t size, int (*compar)(const void*, const void*));
 
-char* getenv(const char* name);
+char*	    getenv(const char* name);
 const char* getprogname(void);
-void  setprogname(const char* progname);
-size_t shquote(const char* arg, char* buf, size_t bufsize);
-int   putenv(char* string);
-int   setenv(const char* name, const char* value, int overwrite);
-int   unsetenv(const char* name);
-char* getbsize(int* headerlenp, long* blocksizep);
-char* realpath(const char* path, char* resolved);
+void	    setprogname(const char* progname);
+size_t	    shquote(const char* arg, char* buf, size_t bufsize);
+int	    putenv(char* string);
+int	    setenv(const char* name, const char* value, int overwrite);
+int	    unsetenv(const char* name);
+char*	    getbsize(int* headerlenp, long* blocksizep);
+char*	    realpath(const char* path, char* resolved);
 
 int  rand(void);
 void srand(unsigned int seed);
@@ -81,7 +90,7 @@ char* mktemp(char* tmpl);
 int   mkstemp(char* path);
 char* mkdtemp(char* tmpl);
 
-int system(const char* command);
+int  system(const char* command);
 void _Exit(int status);
 
 int   posix_openpt(int flags);

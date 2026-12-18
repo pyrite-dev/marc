@@ -13,11 +13,11 @@ typedef long clock_t;
 #endif
 
 #define CLOCKS_PER_SEC 1000000
-#define TIME_UTC 1
+#define TIME_UTC       1
 
 typedef int clockid_t;
 
-#define CLOCK_REALTIME  0
+#define CLOCK_REALTIME	0
 #define CLOCK_MONOTONIC 1
 
 struct tm {

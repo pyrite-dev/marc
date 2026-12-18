@@ -55,41 +55,38 @@
 #include "dma.h"
 
 static int
-create_mbox(const char *name)
-{
-	char fn[PATH_MAX+1];
-	struct passwd *pw;
-	int fd;
+create_mbox(const char* name) {
+	char	       fn[PATH_MAX + 1];
+	struct passwd* pw;
+	int	       fd;
 
-	if (snprintf(fn, sizeof(fn), "%s/%s", _PATH_MAILDIR, name) < 0)
+	if(snprintf(fn, sizeof(fn), "%s/%s", _PATH_MAILDIR, name) < 0)
 		return (-1);
-	fd = open(fn, O_WRONLY|O_CREAT|O_APPEND, 0600);
-	if (fd < 0)
+	fd = open(fn, O_WRONLY | O_CREAT | O_APPEND, 0600);
+	if(fd < 0)
 		return (-1);
 	pw = getpwnam(name);
-	if (pw != NULL)
+	if(pw != NULL)
 		fchown(fd, pw->pw_uid, pw->pw_gid);
 	fchmod(fd, 0600);
 	close(fd);
 	return (0);
 }
 
-int
-deliver_local(struct qitem *it)
-{
-	char fn[PATH_MAX+1];
-	char line[1000];
-	const char *sender;
-	size_t linelen;
-	int tries = 0;
-	int mbox;
-	int error;
-	int hadnl = 0;
-	off_t mboxlen;
-	time_t now = time(NULL);
+int deliver_local(struct qitem* it) {
+	char	    fn[PATH_MAX + 1];
+	char	    line[1000];
+	const char* sender;
+	size_t	    linelen;
+	int	    tries = 0;
+	int	    mbox;
+	int	    error;
+	int	    hadnl = 0;
+	off_t	    mboxlen;
+	time_t	    now = time(NULL);
 
 	error = snprintf(fn, sizeof(fn), "%s/%s", _PATH_MAILDIR, it->addr);
-	if (error < 0 || (size_t)error >= sizeof(fn)) {
+	if(error < 0 || (size_t)error >= sizeof(fn)) {
 		syslog(LOG_NOTICE, "local delivery deferred: %m");
 		return (1);
 	}
@@ -99,20 +96,20 @@ retry:
 	do_timeout(100, 0);
 
 	/* don't use O_CREAT here, because we might be running as the wrong user. */
-	mbox = open_locked(fn, O_WRONLY|O_APPEND);
-	if (mbox < 0) {
+	mbox = open_locked(fn, O_WRONLY | O_APPEND);
+	if(mbox < 0) {
 		int e = errno;
 
 		do_timeout(0, 0);
 
-		switch (e) {
+		switch(e) {
 		case EACCES:
 		case ENOENT:
 			/*
 			 * The file does not exist or we can't access it.
 			 * Call dma-mbox-create to create it and fix permissions.
 			 */
-			if (tries > 0 || create_mbox(it->addr) != 0) {
+			if(tries > 0 || create_mbox(it->addr) != 0) {
 				syslog(LOG_ERR, "local delivery deferred: can not create `%s'", fn);
 				return (1);
 			}
@@ -135,27 +132,27 @@ retry:
 
 	/* If we're bouncing a message, claim it comes from MAILER-DAEMON */
 	sender = it->sender;
-	if (strcmp(sender, "") == 0)
+	if(strcmp(sender, "") == 0)
 		sender = "MAILER-DAEMON";
 
-	if (fseek(it->mailf, 0, SEEK_SET) != 0) {
+	if(fseek(it->mailf, 0, SEEK_SET) != 0) {
 		syslog(LOG_NOTICE, "local delivery deferred: can not seek: %m");
 		goto out;
 	}
 
 	error = snprintf(line, sizeof(line), "From %s %s", sender, ctime(&now));
-	if (error < 0 || (size_t)error >= sizeof(line)) {
+	if(error < 0 || (size_t)error >= sizeof(line)) {
 		syslog(LOG_NOTICE, "local delivery deferred: can not write header: %m");
 		goto out;
 	}
-	if (write(mbox, line, error) != error)
+	if(write(mbox, line, error) != error)
 		goto wrerror;
 
-	while (!feof(it->mailf)) {
-		if (fgets(line, sizeof(line), it->mailf) == NULL)
+	while(!feof(it->mailf)) {
+		if(fgets(line, sizeof(line), it->mailf) == NULL)
 			break;
 		linelen = strlen(line);
-		if (linelen == 0 || line[linelen - 1] != '\n') {
+		if(linelen == 0 || line[linelen - 1] != '\n') {
 			syslog(LOG_CRIT, "local delivery failed: corrupted queue file");
 			snprintf(errmsg, sizeof(errmsg), "corrupted queue file");
 			error = -1;
@@ -171,24 +168,24 @@ retry:
 		 *   yet most MUAs seem to relax this requirement and will treat any
 		 *   line starting with "From " as the beginning of a new mail.
 		 */
-		if ((!MBOX_STRICT || hadnl) &&
-		    strncmp(&line[strspn(line, ">")], "From ", 5) == 0) {
-			const char *gt = ">";
+		if((!MBOX_STRICT || hadnl) &&
+		   strncmp(&line[strspn(line, ">")], "From ", 5) == 0) {
+			const char* gt = ">";
 
-			if (write(mbox, gt, 1) != 1)
+			if(write(mbox, gt, 1) != 1)
 				goto wrerror;
 			hadnl = 0;
-		} else if (strcmp(line, "\n") == 0) {
+		} else if(strcmp(line, "\n") == 0) {
 			hadnl = 1;
 		} else {
 			hadnl = 0;
 		}
-		if ((size_t)write(mbox, line, linelen) != linelen)
+		if((size_t)write(mbox, line, linelen) != linelen)
 			goto wrerror;
 	}
 
 	/* Each message in the mbox must be terminated by an empty line. */
-	if (write(mbox, "\n", 1) != 1)
+	if(write(mbox, "\n", 1) != 1)
 		goto wrerror;
 
 	close(mbox);
@@ -198,7 +195,7 @@ wrerror:
 	syslog(LOG_ERR, "local delivery failed: write error: %m");
 	error = 1;
 chop:
-	if (ftruncate(mbox, mboxlen) != 0)
+	if(ftruncate(mbox, mboxlen) != 0)
 		syslog(LOG_WARNING, "error recovering mbox `%s': %m", fn);
 out:
 	close(mbox);

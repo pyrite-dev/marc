@@ -20,7 +20,7 @@ static char* RCSid = "$Id: misc.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 
 char ctypes[UCHAR_MAX + 1]; /* type bits for unsigned char */
 
-static char* cclass ARGS((char* p, int sub));
+static char* cclass(char* p, int sub);
 
 /*
  * Fast character classes
@@ -135,7 +135,7 @@ void printoptions(void) {
 
 /* atoi with error detection */
 
-getn(char* as) {
+int getn(char* as) {
 	char* s;
 	int   n;
 
@@ -187,7 +187,7 @@ char* strerror(int i) {
  * pattern character are prefixed with MAGIC by expand.
  */
 
-static char* cclass ARGS((char*, int c));
+static char* cclass(char*, int c);
 
 int gmatch(char* s, char* p) {
 	int sc, pc;
@@ -257,11 +257,7 @@ cclass(char* p, int sub) {
  * quick sort of array of generic pointers to objects.
  */
 
-void
-       qsortp(base, n, f) void** base; /* base address */
-size_t n;			       /* elements */
-int (*f)();			       /* compare function */
-{
+void qsortp(void** base, size_t n, int (*f)(void*, void*)) {
 	qsort1(base, base + n, f);
 }
 
@@ -281,7 +277,7 @@ int (*f)();			       /* compare function */
 		*(b) = t; \
 	}
 
-qsort1(void** base, void** lim, int (*f)()) {
+int qsort1(void** base, void** lim, int (*f)(void*, void*)) {
 	void **i, **j;
 	void **lptr, **hptr;
 	size_t n;

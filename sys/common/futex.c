@@ -52,15 +52,15 @@ void futex_wake_user(unsigned int addr, int count) {
 }
 
 int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeout, int* uaddr2, int val3) {
-	thread_t*    thread = thread_current();
-	int	     cmd;
-	int	     allowed;
-	int	     cur;
-	int	     error;
-	int	     have_timeout = 0;
-	unsigned long deadline = 0;
-	waiter_t*    w;
-	intr_flags_t flags;
+	thread_t*     thread = thread_current();
+	int	      cmd;
+	int	      allowed;
+	int	      cur;
+	int	      error;
+	int	      have_timeout = 0;
+	unsigned long deadline	   = 0;
+	waiter_t*     w;
+	intr_flags_t  flags;
 
 	(void)uaddr2;
 	(void)val3;
@@ -88,7 +88,7 @@ int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeo
 	if(cur != val) return -EAGAIN;
 
 	if(timeout != NULL) {
-		struct timespec ts;
+		struct timespec	   ts;
 		unsigned long long ms;
 
 		error = copyin(&ts, timeout, sizeof(ts));
@@ -104,7 +104,7 @@ int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeo
 		have_timeout = 1;
 	}
 
-	w = futex_bucket((unsigned int)uaddr);
+	w     = futex_bucket((unsigned int)uaddr);
 	flags = spinlock_lock_irqsave(&w->lock);
 
 	error = copyin(&cur, (const void*)uaddr, sizeof(cur));

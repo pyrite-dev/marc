@@ -82,81 +82,81 @@ static int   x_curprefix;
 static char* macroptr;
 static int   x_maxlen; /* to determine column width */
 
-static int x_insert	     ARGS((int c));
-static int x_ins_string	     ARGS((int c));
-static void x_ins	     ARGS((char* cp));
-static int x_del_back	     ARGS((int c));
-static int x_del_char	     ARGS((int c));
-static void x_delete	     ARGS((int nc));
-static int x_del_bword	     ARGS((int c));
-static int x_mv_bword	     ARGS((int c));
-static int x_mv_fword	     ARGS((int c));
-static int x_del_fword	     ARGS((int c));
-static int x_bword	     ARGS((void));
-static int x_fword	     ARGS((void));
-static void x_goto	     ARGS((char* cp));
-static void x_bs	     ARGS((int c));
-static int x_size_str	     ARGS((char* cp));
-static int x_size	     ARGS((int c));
-static void x_zots	     ARGS((char* str));
-static void x_zotc	     ARGS((int c));
-static int x_mv_back	     ARGS((int c));
-static int x_mv_forw	     ARGS((int c));
-static int x_search_char     ARGS((int c));
-static int x_newline	     ARGS((int c));
-static int x_end_of_text     ARGS((int c));
-static int x_beg_hist	     ARGS((int c));
-static int x_end_hist	     ARGS((int c));
-static int x_prev_com	     ARGS((int c));
-static int x_next_com	     ARGS((int c));
-static void x_load_hist	     ARGS((char** hp));
-static int x_nl_next_com     ARGS((int c));
-static int x_eot_del	     ARGS((int c));
-static int x_search_hist     ARGS((int c));
-static int x_search	     ARGS((char* pat, int offset));
-static int x_match	     ARGS((char* str, char* pat));
-static int x_del_line	     ARGS((int c));
-static int x_mv_end	     ARGS((int c));
-static int x_mv_begin	     ARGS((int c));
-static int x_draw_line	     ARGS((int c));
-static int x_transpose	     ARGS((int c));
-static int x_literal	     ARGS((int c));
-static int x_meta1	     ARGS((int c));
-static int x_meta2	     ARGS((int c));
-static int x_kill	     ARGS((int c));
-static void x_push	     ARGS((int nchars));
-static int x_yank	     ARGS((int c));
-static int x_meta_yank	     ARGS((int c));
-static int x_abort	     ARGS((int c));
-static int x_error	     ARGS((int c));
-static int x_stuffreset	     ARGS((int c));
-static int x_stuff	     ARGS((int c));
-static void x_mapin	     ARGS((char* cp));
-static char* x_mapout	     ARGS((int c));
-static void x_print	     ARGS((int prefix, int key));
-static int x_set_mark	     ARGS((int c));
-static int x_kill_region     ARGS((int c));
-static int x_xchg_point_mark ARGS((int c));
-static int x_copy_arg	     ARGS((int c));
-static int x_noop	     ARGS((int c));
+static int   x_insert(int c);
+static int   x_ins_string(int c);
+static void  x_ins(char* cp);
+static int   x_del_back(int c);
+static int   x_del_char(int c);
+static void  x_delete(int nc);
+static int   x_del_bword(int c);
+static int   x_mv_bword(int c);
+static int   x_mv_fword(int c);
+static int   x_del_fword(int c);
+static int   x_bword(void);
+static int   x_fword(void);
+static void  x_goto(char* cp);
+static void  x_bs(int c);
+static int   x_size_str(char* cp);
+static int   x_size(int c);
+static void  x_zots(char* str);
+static void  x_zotc(int c);
+static int   x_mv_back(int c);
+static int   x_mv_forw(int c);
+static int   x_search_char(int c);
+static int   x_newline(int c);
+static int   x_end_of_text(int c);
+static int   x_beg_hist(int c);
+static int   x_end_hist(int c);
+static int   x_prev_com(int c);
+static int   x_next_com(int c);
+static void  x_load_hist(char** hp);
+static int   x_nl_next_com(int c);
+static int   x_eot_del(int c);
+static int   x_search_hist(int c);
+static int   x_search(char* pat, int offset);
+static int   x_match(char* str, char* pat);
+static int   x_del_line(int c);
+static int   x_mv_end(int c);
+static int   x_mv_begin(int c);
+static int   x_draw_line(int c);
+static int   x_transpose(int c);
+static int   x_literal(int c);
+static int   x_meta1(int c);
+static int   x_meta2(int c);
+static int   x_kill(int c);
+static void  x_push(int nchars);
+static int   x_yank(int c);
+static int   x_meta_yank(int c);
+static int   x_abort(int c);
+static int   x_error(int c);
+static int   x_stuffreset(int c);
+static int   x_stuff(int c);
+static void  x_mapin(char* cp);
+static char* x_mapout(int c);
+static void  x_print(int prefix, int key);
+static int   x_set_mark(int c);
+static int   x_kill_region(int c);
+static int   x_xchg_point_mark(int c);
+static int   x_copy_arg(int c);
+static int   x_noop(int c);
 #ifdef SILLY
-static int x_game_of_life ARGS((int c));
+static int x_game_of_life(int c);
 #endif
-static void add_stash	   ARGS((char* dirnam, char* name));
-static void list_stash	   ARGS((void));
-static int x_comp_comm	   ARGS((int c));
-static int x_list_comm	   ARGS((int c));
-static int x_complete	   ARGS((int c));
-static int x_enumerate	   ARGS((int c));
-static int x_comp_file	   ARGS((int c));
-static int x_list_file	   ARGS((int c));
-static void compl_dec	   ARGS((int type));
-static void compl_file	   ARGS((int type));
-static void compl_command  ARGS((int type));
-static int strmatch	   ARGS((char* s1, char* s2));
-static int x_set_arg	   ARGS((int c));
-static int x_prev_histword ARGS((void));
-static int x_fold_case	   ARGS((int c));
+static void add_stash(char* dirnam, char* name);
+static void list_stash(void);
+static int  x_comp_comm(int c);
+static int  x_list_comm(int c);
+static int  x_complete(int c);
+static int  x_enumerate(int c);
+static int  x_comp_file(int c);
+static int  x_list_file(int c);
+static void compl_dec(int type);
+static void compl_file(int type);
+static void compl_command(int type);
+static int  strmatch(char* s1, char* s2);
+static int  x_set_arg(int c);
+static int  x_prev_histword(void);
+static int  x_fold_case(int c);
 
 static struct x_ftab const x_ftab[] = {
     {x_insert, "auto-insert", 0, 0, 0},
@@ -253,8 +253,8 @@ static struct x_ftab const x_ftab[] = {
 int x_emacs(char* buf, size_t len) {
 	char c;
 	int  i;
-	int (*func)();
-	extern x_insert();
+	int (*func)(int);
+	extern int x_insert(int c);
 
 	xbp = xbuf = buf;
 	xend	   = buf + len;
@@ -404,8 +404,7 @@ x_del_char(c) {
 }
 
 static void
-    x_delete(nc) int nc;
-{
+x_delete(int nc) {
 	int   i, j;
 	char* cp;
 
@@ -552,7 +551,7 @@ x_goto(char* cp) {
 }
 
 static void
-x_bs(c) {
+x_bs(int c) {
 	int i;
 	i = x_size(c);
 	while(i--)
@@ -711,7 +710,7 @@ x_search_hist(int c) {
 	int   offset = -1;  /* offset of match in xbuf, else -1 */
 	char  pat[256 + 1]; /* pattern buffer */
 	char* p = pat;
-	int (*func)();
+	int (*func)(int);
 
 	*p = 0;
 	while(1) {
@@ -820,9 +819,7 @@ x_draw_line(c) {
 	return KSTD;
 }
 
-void
-    x_redraw(limit) int limit;
-{
+void x_redraw(int limit) {
 	int   i, j;
 	char* cp;
 
@@ -932,7 +929,7 @@ x_kill(c) {
 }
 
 static void
-x_push(nchars) {
+x_push(int nchars) {
 	char* cp;
 	cp = alloc((size_t)(nchars + 1), AEDIT);
 	memmove(cp, xcp, nchars);
@@ -1073,11 +1070,7 @@ x_print(int prefix, int key) {
 		shellf("'%s'\n", x_atab[prefix][key]);
 }
 
-void
-    x_bind(a1, a2, macro) char *a1,
-    *a2;
-int macro; /* bind -m */
-{
+void x_bind(char* a1, char* a2, int macro) {
 	struct x_ftab const* fp;
 	int		     prefix, key;
 	char*		     sp = NULL;
@@ -1285,9 +1278,7 @@ x_game_of_life(c) {
 static XPtrV words;
 
 static void
-      add_stash(dirnam, name) char* dirnam; /* directory name, if file */
-char* name;
-{
+add_stash(char* dirnam, char* name) {
 	char* cp;
 	int   type = 0; /* '*' if executable, '/' if directory, else 0 */
 	int   len  = strlen(name);
@@ -1394,7 +1385,7 @@ x_list_file(c) {
 }
 
 static void
-compl_dec(type) {
+compl_dec(int type) {
 	char* cp;
 	cp = xcp;
 
@@ -1407,7 +1398,7 @@ compl_dec(type) {
 }
 
 static void
-compl_file(type) {
+compl_file(int type) {
 	char*	       str;
 	char *	       cp, *xp;
 	char*	       lastp;
@@ -1512,7 +1503,7 @@ compl_file(type) {
 }
 
 static void
-compl_command(type) {
+compl_command(int type) {
 	struct tbl* tp;
 	char*	    str;
 	char	    buf[256 + 1];
@@ -1602,9 +1593,7 @@ strmatch(char* s1, char* s2) {
  */
 
 static int
-    x_set_arg(c)
-int c;
-{
+x_set_arg(int c) {
 	if((x_arg = (c &= CMASK) - '0') < 0 || x_arg > 9) {
 		x_arg = 1;
 		x_putc(BEL);
@@ -1689,9 +1678,7 @@ x_prev_histword(void) {
  */
 
 static int
-    x_fold_case(c)
-int c;
-{
+x_fold_case(int c) {
 	char* cp = xcp;
 
 	if(cp == xep) {

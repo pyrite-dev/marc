@@ -12,31 +12,31 @@ typedef int	      pthread_once_t;
 
 #define PTHREAD_ONCE_INIT 0
 
-#define PTHREAD_KEYS_MAX 64
+#define PTHREAD_KEYS_MAX	      64
 #define PTHREAD_DESTRUCTOR_ITERATIONS 4
-#define PTHREAD_STACK_MIN 16384
+#define PTHREAD_STACK_MIN	      16384
 
-#define PTHREAD_CREATE_JOINABLE 0
-#define PTHREAD_CREATE_DETACHED 1
+#define PTHREAD_CREATE_JOINABLE	  0
+#define PTHREAD_CREATE_DETACHED	  1
 #define PTHREAD_CREATE_UNDETACHED PTHREAD_CREATE_JOINABLE
 
-#define PTHREAD_MUTEX_NORMAL 0
-#define PTHREAD_MUTEX_RECURSIVE 1
-#define PTHREAD_MUTEX_ERRORCHECK 2
-#define PTHREAD_MUTEX_DEFAULT PTHREAD_MUTEX_NORMAL
-#define PTHREAD_MUTEX_RECURSIVE_NP PTHREAD_MUTEX_RECURSIVE
-#define PTHREAD_MUTEX_TIMED_NP PTHREAD_MUTEX_NORMAL
-#define PTHREAD_MUTEX_ADAPTIVE_NP PTHREAD_MUTEX_NORMAL
+#define PTHREAD_MUTEX_NORMAL	    0
+#define PTHREAD_MUTEX_RECURSIVE	    1
+#define PTHREAD_MUTEX_ERRORCHECK    2
+#define PTHREAD_MUTEX_DEFAULT	    PTHREAD_MUTEX_NORMAL
+#define PTHREAD_MUTEX_RECURSIVE_NP  PTHREAD_MUTEX_RECURSIVE
+#define PTHREAD_MUTEX_TIMED_NP	    PTHREAD_MUTEX_NORMAL
+#define PTHREAD_MUTEX_ADAPTIVE_NP   PTHREAD_MUTEX_NORMAL
 #define PTHREAD_MUTEX_ERRORCHECK_NP PTHREAD_MUTEX_ERRORCHECK
 
 #define PTHREAD_PROCESS_PRIVATE 0
-#define PTHREAD_PROCESS_SHARED 1
+#define PTHREAD_PROCESS_SHARED	1
 
-#define PTHREAD_CANCEL_ENABLE 0
-#define PTHREAD_CANCEL_DISABLE 1
-#define PTHREAD_CANCEL_DEFERRED 0
+#define PTHREAD_CANCEL_ENABLE	    0
+#define PTHREAD_CANCEL_DISABLE	    1
+#define PTHREAD_CANCEL_DEFERRED	    0
 #define PTHREAD_CANCEL_ASYNCHRONOUS 1
-#define PTHREAD_CANCELED ((void*)-1)
+#define PTHREAD_CANCELED	    ((void*)-1)
 
 typedef struct {
 	volatile int lock;
@@ -72,23 +72,23 @@ typedef struct {
 	size_t stacksize;
 } pthread_attr_t;
 
-#define PTHREAD_MUTEX_INITIALIZER {0, 0, 0, PTHREAD_MUTEX_NORMAL}
-#define PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP {0, 0, 0, PTHREAD_MUTEX_RECURSIVE}
+#define PTHREAD_MUTEX_INITIALIZER		{0, 0, 0, PTHREAD_MUTEX_NORMAL}
+#define PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP	{0, 0, 0, PTHREAD_MUTEX_RECURSIVE}
 #define PTHREAD_ERRORCHECK_MUTEX_INITIALIZER_NP {0, 0, 0, PTHREAD_MUTEX_ERRORCHECK}
-#define PTHREAD_COND_INITIALIZER {0, 0}
-#define PTHREAD_RWLOCK_INITIALIZER {0}
+#define PTHREAD_COND_INITIALIZER		{0, 0}
+#define PTHREAD_RWLOCK_INITIALIZER		{0}
 
 __BEGIN_EXTERN_C__
 
-int	 pthread_create(pthread_t* thread, const pthread_attr_t* attr,
-			void* (*start_routine)(void*), void* arg);
-int	 pthread_join(pthread_t thread, void** retval);
-int	 pthread_detach(pthread_t thread);
-void	 pthread_exit(void* retval);
+int	  pthread_create(pthread_t* thread, const pthread_attr_t* attr,
+			 void* (*start_routine)(void*), void*	  arg);
+int	  pthread_join(pthread_t thread, void** retval);
+int	  pthread_detach(pthread_t thread);
+void	  pthread_exit(void* retval);
 pthread_t pthread_self(void);
-int	 pthread_equal(pthread_t t1, pthread_t t2);
-int	 pthread_cancel(pthread_t thread);
-int	 pthread_kill(pthread_t thread, int sig);
+int	  pthread_equal(pthread_t t1, pthread_t t2);
+int	  pthread_cancel(pthread_t thread);
+int	  pthread_kill(pthread_t thread, int sig);
 
 int pthread_attr_init(pthread_attr_t* attr);
 int pthread_attr_destroy(pthread_attr_t* attr);
@@ -136,10 +136,10 @@ int pthread_rwlockattr_destroy(pthread_rwlockattr_t* attr);
 
 int pthread_once(pthread_once_t* once_control, void (*init_routine)(void));
 
-int pthread_key_create(pthread_key_t* key, void (*destructor)(void*));
-int pthread_key_delete(pthread_key_t key);
+int   pthread_key_create(pthread_key_t* key, void (*destructor)(void*));
+int   pthread_key_delete(pthread_key_t key);
 void* pthread_getspecific(pthread_key_t key);
-int pthread_setspecific(pthread_key_t key, const void* value);
+int   pthread_setspecific(pthread_key_t key, const void* value);
 
 __END_EXTERN_C__
 

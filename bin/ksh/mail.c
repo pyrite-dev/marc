@@ -42,9 +42,9 @@ static void	munset();		/* free mlist and mval */
 static mbox_t  *mballoc();		/* allocate a new mbox */
 static void	maddmsg();
 #endif
-static void munset     ARGS((mbox_t * mlist));
-static mbox_t* mballoc ARGS((char* p, char* m));
-static void maddmsg    ARGS((mbox_t * mbp));
+static void    munset(mbox_t* mlist);
+static mbox_t* mballoc(char* p, char* m);
+static void    maddmsg(mbox_t* mbp);
 
 void mcheck(void) {
 	mbox_t*	    mbp;

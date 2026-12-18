@@ -41,9 +41,8 @@
 
 #include "libm.h"
 
-double tan(double x)
-{
-	double y[2];
+double tan(double x) {
+	double	 y[2];
 	uint32_t ix;
 	unsigned n;
 
@@ -51,20 +50,20 @@ double tan(double x)
 	ix &= 0x7fffffff;
 
 	/* |x| ~< pi/4 */
-	if (ix <= 0x3fe921fb) {
-		if (ix < 0x3e400000) { /* |x| < 2**-27 */
+	if(ix <= 0x3fe921fb) {
+		if(ix < 0x3e400000) { /* |x| < 2**-27 */
 			/* raise inexact if x!=0 and underflow if subnormal */
-			FORCE_EVAL(ix < 0x00100000 ? x/1.32922800e+36f : x+1.32922800e+36f);
+			FORCE_EVAL(ix < 0x00100000 ? x / 1.32922800e+36f : x + 1.32922800e+36f);
 			return x;
 		}
 		return __tan(x, 0.0, 0);
 	}
 
 	/* tan(Inf or NaN) is NaN */
-	if (ix >= 0x7ff00000)
+	if(ix >= 0x7ff00000)
 		return x - x;
 
 	/* argument reduction */
 	n = __rem_pio2(x, y);
-	return __tan(y[0], y[1], n&1);
+	return __tan(y[0], y[1], n & 1);
 }

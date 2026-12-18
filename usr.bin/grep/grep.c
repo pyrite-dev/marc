@@ -619,8 +619,7 @@ int gosper(
  * continued search, or NULL to stop.
  */
 char* gotamatch(char* file, char* s) {
-	char* savematch();
-	int   squirrel = 0; /* nonzero to squirrel away FIRSTFEW matches */
+	int squirrel = 0; /* nonzero to squirrel away FIRSTFEW matches */
 
 	nmatch++;
 	nsuccess = 1;

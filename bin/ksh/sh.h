@@ -15,20 +15,8 @@
 #define SHELL "/bin/sh" /* shell to exec scripts */
 #endif
 
-/* some people object to this use of __STDC__ */
-#ifdef __STDC__
-#define ARGS(args) args /* prototype declaration */
-#else
-#define ARGS(args) () /* K&R declaration */
-#ifdef VOID
-#define void VOID
-#endif
-#define const
-#define volatile
-#endif
-
 #ifdef _ULTRIX /* Ultrix 2.x gets dup2 wrong */
-int dup2 ARGS((int, int));
+int dup2(int, int);
 /* assumes we don't want dup2 return value */
 #define dup2(ofd, nfd) \
 	(void)((dup2)(ofd, nfd), fcntl(nfd, F_SETFD, 0))
@@ -121,53 +109,52 @@ Extern struct env {
 
 #define FLAG(c) (1 + c - 'a') /* map char to flags index */
 #define FLAGS	32
-Extern char	  flag[FLAGS];
-int option	  ARGS((const char* name));
-char* getoptions  ARGS((void));
-void printoptions ARGS((void));
+Extern char flag[FLAGS];
+int	    option(const char* name);
+char*	    getoptions(void);
+void	    printoptions(void);
 
 extern char null[]; /* null value for variable */
 
 /*
  * other functions
  */
-char* substitute ARGS((char const*, int));
-char*		 search();
-struct tbl*	 findcom();
-char* strsave	 ARGS((char*, Area*));
-char* ulton	 ARGS((unsigned long n, int base));
-int		 xstrcmp();
-void qsortp	 ARGS((void** base, size_t n, int (*compare)(void*, void*)));
-long evaluate	 ARGS((const char* expr));
-void		 resetopts();
-void		 histsave();
-void		 histlist();
+char*	    substitute(char const*, int);
+char*	    search(char* name, char* path, int mode);
+struct tbl* findcom(char* name, int insert);
+char*	    strsave(char*, Area*);
+char*	    ulton(unsigned long n, int base);
+int	    xstrcmp(void* p1, void* p2);
+void	    qsortp(void** base, size_t n, int (*compare)(void*, void*));
+long	    evaluate(const char* expr);
+void	    resetopts(void);
+void	    histsave(char* cmd);
 
-void j_init   ARGS((void));
-void j_exit   ARGS((void));
-void j_notify ARGS((void));
-void j_kill   ARGS((int job, int sig));
+void j_init(void);
+void j_exit(void);
+void j_notify(void);
+void j_kill(int job, int sig);
 #ifdef JOBS
-void j_change ARGS((void));
-int j_resume  ARGS((int job, int bg));
+void j_change(void);
+int  j_resume(int job, int bg);
 #endif
 
 /*
  * error handling
  */
-void leave(); /* abort shell (or fail in subshell) */
+void leave(int rv); /* abort shell (or fail in subshell) */
 
 /*
  * library functions
  */
-typedef void (*handler_t)(); /* signal handler */
+typedef void (*handler_t)(int); /* signal handler */
 
 /* temp/here files. the file is removed when the struct is freed */
 struct temp {
 	struct temp* next;
 	char*	     name;
 };
-struct temp* maketemp ARGS((Area * ap));
+struct temp* maketemp(Area* ap);
 
 /*
  * stdio and our IO routines
@@ -176,8 +163,8 @@ struct temp* maketemp ARGS((Area * ap));
 #ifdef BUFSIZ		  /* <stdio.h> included? */
 extern FILE* shf[NUFILE]; /* map shell fd to FILE */
 #endif
-void fopenshf();
-void flushshf();
+void fopenshf(int fd);
+void flushshf(int fd);
 
 #undef stdin
 #undef stdout
@@ -186,18 +173,18 @@ void flushshf();
 #define stdout shf[1] /* standard output */
 #define shlout shf[2] /* shell output */
 
-int shellf ARGS((const char* fmt, ...)); /* fprintf(shlout, ); */
-int errorf ARGS((const char* fmt, ...)); /* fprintf(shlout, ); error(); */
+int shellf(const char* fmt, ...); /* fprintf(shlout, ); */
+int errorf(const char* fmt, ...); /* fprintf(shlout, ); error(); */
 
 /*
  * IO control
  */
 extern int ttyfd; /* tty fd (original fd 0) */
 
-int savefd     ARGS((int fd)); /* save user fd */
-void restfd    ARGS((int fd, int ofd));
-void openpipe  ARGS((int[2]));
-void closepipe ARGS((int[2]));
+int  savefd(int fd); /* save user fd */
+void restfd(int fd, int ofd);
+void openpipe(int[2]);
+void closepipe(int[2]);
 
 /*
  * trap handlers
@@ -230,9 +217,9 @@ Extern struct sigaction Sigact, Sigact_dfl, Sigact_ign, Sigact_trap;
 #endif
 
 Extern int volatile trap; /* traps pending? */
-extern Trap   sigtraps[SIGNALS];
-Trap* gettrap ARGS((char*));   /* search for struct trap by number or name */
-void trapsig  ARGS((int sig)); /* trap signal handler */
+extern Trap sigtraps[SIGNALS];
+Trap*	    gettrap(char*);   /* search for struct trap by number or name */
+void	    trapsig(int sig); /* trap signal handler */
 
 /*
  * fast character classes
@@ -246,8 +233,8 @@ void trapsig  ARGS((int sig)); /* trap signal handler */
 
 extern char ctypes[];
 #if 0
-void	initctypes ARGS((void));
-void	setctypes ARGS((const char*, int type));
+void	initctypes (void);
+void	setctypes (const char*, int type);
 #endif
 #define ctype(c, t) !!(ctypes[(unsigned char)(c)] & (t))
 #define letter(c)   ctype(c, C_ALPHA)

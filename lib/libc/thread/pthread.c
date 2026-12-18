@@ -16,17 +16,16 @@ extern int  __libc_atomic_load(volatile int* ptr);
 extern void __libc_atomic_store(volatile int* ptr, int value);
 #include "pthread_arch.h"
 
-void* __tls_template;
+void*	     __tls_template;
 unsigned int __tls_size;
 unsigned int __tls_align;
 
 #define PTHREAD_TCB_SIZE 128
 
-
-static pthread_key_t   pthread_next_key;
-static unsigned char   pthread_key_used[PTHREAD_KEYS_MAX];
-static void	      (*pthread_key_dtor[PTHREAD_KEYS_MAX])(void*);
-static volatile int    pthread_key_lock;
+static pthread_key_t pthread_next_key;
+static unsigned char pthread_key_used[PTHREAD_KEYS_MAX];
+static void (*pthread_key_dtor[PTHREAD_KEYS_MAX])(void*);
+static volatile int pthread_key_lock;
 
 static void lock_word(volatile int* word) {
 	if(__libc_atomic_cas(word, 0, 1)) return;
@@ -111,7 +110,7 @@ static void run_key_dtors(struct pthread* p) {
 		int any = 0;
 
 		for(i = 0; i < PTHREAD_KEYS_MAX; i++) {
-			void* value = NULL;
+			void* value	    = NULL;
 			void (*dtor)(void*) = NULL;
 
 			lock_word(&pthread_key_lock);
@@ -161,24 +160,24 @@ int sched_yield(void) {
 }
 
 int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
-		   void* (*start_routine)(void*), void* arg) {
+		   void* (*start_routine)(void*), void*	    arg) {
 	struct pthread* p;
-	unsigned char* raw;
-	unsigned char* stack;
-	size_t		 stack_size;
-	unsigned char* tls_tp;
-	unsigned int	 tls_size;
-	unsigned int	 tls_align;
-	unsigned int	 total;
-	int		 detachstate = PTHREAD_CREATE_JOINABLE;
-	int		 pid = 0;
-	int		 r;
+	unsigned char*	raw;
+	unsigned char*	stack;
+	size_t		stack_size;
+	unsigned char*	tls_tp;
+	unsigned int	tls_size;
+	unsigned int	tls_align;
+	unsigned int	total;
+	int		detachstate = PTHREAD_CREATE_JOINABLE;
+	int		pid	    = 0;
+	int		r;
 
 	if(thread == NULL || start_routine == NULL) return EINVAL;
 
 	if(attr != NULL) detachstate = attr->detachstate;
 
-	tls_size = __tls_size;
+	tls_size  = __tls_size;
 	tls_align = __tls_align;
 	if(tls_align < 16) tls_align = 16;
 
@@ -204,7 +203,7 @@ int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
 	}
 	memset(tls_tp, 0, PTHREAD_TCB_SIZE);
 
-	p = (struct pthread*)tls_tp;
+	p	      = (struct pthread*)tls_tp;
 	p->self	      = (pthread_t)tls_tp;
 	p->detached   = detachstate == PTHREAD_CREATE_DETACHED;
 	p->stack      = stack;
@@ -220,7 +219,7 @@ int pthread_create(pthread_t* thread, const pthread_attr_t* attr,
 		return r;
 	}
 
-	p->tid = pid;
+	p->tid	= pid;
 	*thread = (pthread_t)tls_tp;
 	return 0;
 }

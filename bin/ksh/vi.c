@@ -26,35 +26,35 @@ static char* RCSid = "$Id: vi.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #define CMDLEN		     256
 #define Ctrl(c)		     (c & 0x1f)
 #define bcopy(src, dst, len) memmove(dst, src, len)
-extern int histN();
+extern int histN(void);
 
-static int nextstate   ARGS((int ch));
-static int vi_insert   ARGS((int ch));
-static int vi_cmd      ARGS((int argcnt, char* cmd));
-static int domove      ARGS((int argcnt, char* cmd, int sub));
-static int redo_insert ARGS((int count));
-static yank_range      ARGS((int a, int b));
-static int bracktype   ARGS((int ch));
-static edit_reset      ARGS((char* buf, int len));
-static int putbuf      ARGS((char* buf, int len, int repl));
-static stripblanks     ARGS((void));
-static del_range       ARGS((int a, int b));
-static int findch      ARGS((int ch, int cnt, int forw, int incl));
-static int forwword    ARGS((int argcnt));
-static int backword    ARGS((int argcnt));
-static int endword     ARGS((int argcnt));
-static int Forwword    ARGS((int argcnt));
-static int Backword    ARGS((int argcnt));
-static int Endword     ARGS((int argcnt));
-static int grabhist    ARGS((int save, int n));
-static int grabsearch  ARGS((int save, int start, int fwd, char* pat));
-static redraw_line     ARGS((void));
-static refresh	       ARGS((int leftside));
-static int outofwin    ARGS((void));
-static rewindow	       ARGS((void));
-static int newcol      ARGS((int ch, int col));
-static display	       ARGS((char* wb1, char* wb2, int leftside));
-static ed_mov_opt      ARGS((int col, char* wb));
+static int nextstate(int ch);
+static int vi_insert(int ch);
+static int vi_cmd(int argcnt, char* cmd);
+static int domove(int argcnt, char* cmd, int sub);
+static int redo_insert(int count);
+static yank_range(int a, int b);
+static int bracktype(int ch);
+static edit_reset(char* buf, int len);
+static int putbuf(char* buf, int len, int repl);
+static stripblanks(void);
+static del_range(int a, int b);
+static int findch(int ch, int cnt, int forw, int incl);
+static int forwword(int argcnt);
+static int backword(int argcnt);
+static int endword(int argcnt);
+static int Forwword(int argcnt);
+static int Backword(int argcnt);
+static int Endword(int argcnt);
+static int grabhist(int save, int n);
+static int grabsearch(int save, int start, int fwd, char* pat);
+static redraw_line(void);
+static refresh(int leftside);
+static int outofwin(void);
+static rewindow(void);
+static int newcol(int ch, int col);
+static display(char* wb1, char* wb2, int leftside);
+static ed_mov_opt(int col, char* wb);
 
 #define C_ 0x1
 #define M_ 0x2
@@ -152,15 +152,13 @@ static int  modified;	       /* buffer has been "modified" */
 static int  state;
 
 #if 0
-vi_init(void)
-{
+int vi_init(void) {
 	es = (struct edstate *) malloc((unsigned) sizeof(struct edstate));
 	fsavecmd = ' ';
 	lastsearch = ' ';
 }
 
-edit_init(void)
-{
+int edit_init(void) {
 	wbuf[0] = malloc((unsigned) (x_cols - 3));
 	wbuf[1] = malloc((unsigned) (x_cols - 3));
 }
@@ -1098,13 +1096,13 @@ static int  lastref;				  /* argument to last refresh() */
 static char holdbuf[CMDLEN];			  /* place to hold last edit buffer */
 static int  holdlen;				  /* length of holdbuf */
 
-save_cbuf(void) {
+int save_cbuf(void) {
 	bcopy(es->cbuf, holdbuf, es->linelen);
 	holdlen		 = es->linelen;
 	holdbuf[holdlen] = '\0';
 }
 
-restore_cbuf(void) {
+int restore_cbuf(void) {
 	es->cursor  = 0;
 	es->linelen = holdlen;
 	bcopy(holdbuf, es->cbuf, holdlen);
@@ -1546,7 +1544,7 @@ int x_vi(char* buf, size_t len) {
 	return es->linelen;
 }
 
-getch(void) {
+int getch(void) {
 	char buf;
 
 	if(read(ttyfd, &buf, 1) != 1)
@@ -1576,9 +1574,7 @@ getch(void) {
 	return buf & 0x7f;
 }
 
-char** globstr(stuff)
-char*  stuff;
-{
+char** globstr(char* stuff) {
 	char* vecp[2];
 
 	vecp[0] = stuff;

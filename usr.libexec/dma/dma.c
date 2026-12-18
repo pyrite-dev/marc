@@ -60,56 +60,51 @@
 
 #include "dma.h"
 
+static void deliver(struct qitem*);
 
-static void deliver(struct qitem *);
-
-struct aliases aliases = LIST_HEAD_INITIALIZER(aliases);
-struct strlist tmpfs = SLIST_HEAD_INITIALIZER(tmpfs);
+struct aliases	 aliases   = LIST_HEAD_INITIALIZER(aliases);
+struct strlist	 tmpfs	   = SLIST_HEAD_INITIALIZER(tmpfs);
 struct authusers authusers = LIST_HEAD_INITIALIZER(authusers);
-char username[USERNAME_SIZE];
-uid_t useruid;
-const char *logident_base;
-char errmsg[ERRMSG_SIZE];
+char		 username[USERNAME_SIZE];
+uid_t		 useruid;
+const char*	 logident_base;
+char		 errmsg[ERRMSG_SIZE];
 
 static int daemonize = 1;
-static int doqueue = 0;
+static int doqueue   = 0;
 
 struct config config = {
-	NULL, 25, "/etc/aliases", "/var/spool/dma", NULL, NULL,
-	0, NULL, NULL, NULL
-};
-
+    NULL, 25, "/etc/aliases", "/var/spool/dma", NULL, NULL,
+    0, NULL, NULL, NULL};
 
 static void
-sighup_handler(int signo)
-{
-	(void)signo;	/* so that gcc doesn't complain */
+sighup_handler(int signo) {
+	(void)signo; /* so that gcc doesn't complain */
 }
 
-static char *
-set_from(struct queue *queue, const char *osender)
-{
-	const char *addr;
-	const char *from_user = NULL;
-	const char *from_host = NULL;
-	char *sender;
-	int len_user = 0;	/* length of user */
+static char*
+set_from(struct queue* queue, const char* osender) {
+	const char* addr;
+	const char* from_user = NULL;
+	const char* from_host = NULL;
+	char*	    sender;
+	int	    len_user = 0; /* length of user */
 
 	/* Get any sender address from parameters or environment. */
-	if (osender) {
+	if(osender) {
 		addr = osender;
 	} else {
 		addr = getenv("EMAIL");
 	}
 
-	if (addr) {
+	if(addr) {
 		/*
 		 * Try and split into user and host.  User is not
 		 * null-terminated if the split is successful.
 		 */
 		from_user = addr;
 		from_host = strchr(addr, '@');
-		if (from_host) {
+		if(from_host) {
 			len_user = from_host - addr;
 			from_host++;
 		} else {
@@ -118,32 +113,32 @@ set_from(struct queue *queue, const char *osender)
 	}
 
 	/* Replace empty user name and/or host name with defaults. */
-	if (len_user == 0) {
+	if(len_user == 0) {
 		from_user = username;
 	}
-	if (from_host == NULL || strlen(from_host) == 0) {
+	if(from_host == NULL || strlen(from_host) == 0) {
 		from_host = hostname();
 	}
 
 	/* Deal with masquerades. */
-	if (config.masquerade_user) {
+	if(config.masquerade_user) {
 		from_user = config.masquerade_user;
 	}
-	if (config.masquerade_host) {
+	if(config.masquerade_host) {
 		from_host = config.masquerade_host;
 	}
 
-	if (from_user != addr) {
+	if(from_user != addr) {
 		/* Fix up length of user. */
 		len_user = strlen(from_user);
 	}
 
 	/* Construct final sender address. */
-	if (asprintf(&sender, "%.*s@%s", len_user, from_user, from_host) <= 0) {
+	if(asprintf(&sender, "%.*s@%s", len_user, from_user, from_host) <= 0) {
 		return (NULL);
 	}
 
-	if (strchr(sender, '\n') != NULL) {
+	if(strchr(sender, '\n') != NULL) {
 		errno = EINVAL;
 		return (NULL);
 	}
@@ -153,50 +148,47 @@ set_from(struct queue *queue, const char *osender)
 }
 
 static int
-do_alias(struct queue *queue, const char *addr)
-{
-	struct alias *al;
-        struct stritem *sit;
-	int aliased = 0;
+do_alias(struct queue* queue, const char* addr) {
+	struct alias*	al;
+	struct stritem* sit;
+	int		aliased = 0;
 
-        LIST_FOREACH(al, &aliases, next) {
-                if (strcmp(al->alias, addr) != 0)
-                        continue;
+	LIST_FOREACH(al, &aliases, next) {
+		if(strcmp(al->alias, addr) != 0)
+			continue;
 		SLIST_FOREACH(sit, &al->dests, next) {
-			if (add_recp(queue, sit->str, EXPAND_ADDR) != 0)
+			if(add_recp(queue, sit->str, EXPAND_ADDR) != 0)
 				return (-1);
 		}
 		aliased = 1;
-        }
+	}
 
-        return (aliased);
+	return (aliased);
 }
 
-int
-add_recp(struct queue *queue, const char *str, int expand)
-{
-	struct qitem *it, *tit;
-	struct passwd *pw;
-	char *host;
-	int aliased = 0;
+int add_recp(struct queue* queue, const char* str, int expand) {
+	struct qitem * it, *tit;
+	struct passwd* pw;
+	char*	       host;
+	int	       aliased = 0;
 
 	it = calloc(1, sizeof(*it));
-	if (it == NULL)
+	if(it == NULL)
 		return (-1);
 	it->addr = strdup(str);
-	if (it->addr == NULL)
+	if(it->addr == NULL)
 		return (-1);
 
 	it->sender = queue->sender;
-	host = strrchr(it->addr, '@');
-	if (host != NULL &&
-	    (strcmp(host + 1, hostname()) == 0 ||
-	     strcmp(host + 1, "localhost") == 0)) {
+	host	   = strrchr(it->addr, '@');
+	if(host != NULL &&
+	   (strcmp(host + 1, hostname()) == 0 ||
+	    strcmp(host + 1, "localhost") == 0)) {
 		*host = 0;
 	}
 	LIST_FOREACH(tit, &queue->queue, next) {
 		/* weed out duplicate dests */
-		if (strcmp(tit->addr, it->addr) == 0) {
+		if(strcmp(tit->addr, it->addr) == 0) {
 			free(it->addr);
 			free(it);
 			return (0);
@@ -208,20 +200,20 @@ add_recp(struct queue *queue, const char *str, int expand)
 	 * Do local delivery if there is no @.
 	 * Do not do local delivery when NULLCLIENT is set.
 	 */
-	if (strrchr(it->addr, '@') == NULL && (config.features & NULLCLIENT) == 0) {
+	if(strrchr(it->addr, '@') == NULL && (config.features & NULLCLIENT) == 0) {
 		it->remote = 0;
-		if (expand) {
+		if(expand) {
 			aliased = do_alias(queue, it->addr);
-			if (!aliased && expand == EXPAND_WILDCARD)
+			if(!aliased && expand == EXPAND_WILDCARD)
 				aliased = do_alias(queue, "*");
-			if (aliased < 0)
+			if(aliased < 0)
 				return (-1);
-			if (aliased) {
+			if(aliased) {
 				LIST_REMOVE(it, next);
 			} else {
 				/* Local destination, check */
 				pw = getpwnam(it->addr);
-				if (pw == NULL)
+				if(pw == NULL)
 					goto out;
 				/* XXX read .forward */
 				endpwent();
@@ -239,14 +231,13 @@ out:
 	return (-1);
 }
 
-static struct qitem *
-go_background(struct queue *queue)
-{
+static struct qitem*
+go_background(struct queue* queue) {
 	struct sigaction sa;
-	struct qitem *it;
-	pid_t pid;
+	struct qitem*	 it;
+	pid_t		 pid;
 
-	if (daemonize && daemon(0, 0) != 0) {
+	if(daemonize && daemon(0, 0) != 0) {
 		syslog(LOG_ERR, "can not daemonize: %m");
 		exit(EX_OSERR);
 	}
@@ -258,11 +249,11 @@ go_background(struct queue *queue)
 
 	LIST_FOREACH(it, &queue->queue, next) {
 		/* No need to fork for the last dest */
-		if (LIST_NEXT(it, next) == NULL)
+		if(LIST_NEXT(it, next) == NULL)
 			goto retit;
 
 		pid = fork();
-		switch (pid) {
+		switch(pid) {
 		case -1:
 			syslog(LOG_ERR, "can not fork: %m");
 			exit(EX_OSERR);
@@ -274,7 +265,7 @@ go_background(struct queue *queue)
 			 *
 			 * return and deliver mail
 			 */
-retit:
+		retit:
 			/*
 			 * If necessary, acquire the queue and * mail files.
 			 * If this fails, we probably were raced by another
@@ -282,11 +273,11 @@ retit:
 			 * to flush the queue.
 			 */
 			setlogident("%s", it->queueid);
-			switch (acquirespool(it)) {
+			switch(acquirespool(it)) {
 			case 0:
 				break;
 			case 1:
-				if (doqueue)
+				if(doqueue)
 					exit(EX_OK);
 				syslog(LOG_WARNING, "could not lock queue file");
 				exit(EX_SOFTWARE);
@@ -311,30 +302,29 @@ retit:
 }
 
 static void
-deliver(struct qitem *it)
-{
-	int error;
+deliver(struct qitem* it) {
+	int	       error;
 	struct timeval now;
-	struct stat st;
+	struct stat    st;
 
 	snprintf(errmsg, sizeof(errmsg), "unknown bounce reason");
 	syslog(LOG_INFO, "<%s> trying delivery", it->addr);
-	if (it->remote)
+	if(it->remote)
 		error = deliver_remote(it);
 	else
 		error = deliver_local(it);
-	switch (error) {
+	switch(error) {
 	case 0:
 		syslog(LOG_INFO, "<%s> delivery successful", it->addr);
 		delqueue(it);
 		exit(EX_OK);
 	case 1:
-		if (stat(it->queuefn, &st) == 0 &&
-		    gettimeofday(&now, NULL) == 0 &&
-		    now.tv_sec - st.st_mtime > MAX_TIMEOUT) {
+		if(stat(it->queuefn, &st) == 0 &&
+		   gettimeofday(&now, NULL) == 0 &&
+		   now.tv_sec - st.st_mtime > MAX_TIMEOUT) {
 			snprintf(errmsg, sizeof(errmsg),
-			    "Could not deliver for the last %d seconds. Giving up.",
-			    MAX_TIMEOUT);
+				 "Could not deliver for the last %d seconds. Giving up.",
+				 MAX_TIMEOUT);
 			break;
 		}
 		syslog(LOG_INFO, "<%s> delivery deferred, queued", it->addr);
@@ -346,12 +336,10 @@ deliver(struct qitem *it)
 	/* NOTREACHED */
 }
 
-void
-run_queue(struct queue *queue)
-{
-	struct qitem *it;
+void run_queue(struct queue* queue) {
+	struct qitem* it;
 
-	if (LIST_EMPTY(&queue->queue))
+	if(LIST_EMPTY(&queue->queue))
 		return;
 
 	it = go_background(queue);
@@ -360,12 +348,11 @@ run_queue(struct queue *queue)
 }
 
 static void
-show_queue(struct queue *queue)
-{
-	struct qitem *it;
-	int locked = 0;	/* XXX */
+show_queue(struct queue* queue) {
+	struct qitem* it;
+	int	      locked = 0; /* XXX */
 
-	if (LIST_EMPTY(&queue->queue)) {
+	if(LIST_EMPTY(&queue->queue)) {
 		printf("Mail queue is empty\n");
 		return;
 	}
@@ -378,7 +365,7 @@ show_queue(struct queue *queue)
 		       locked ? "*" : "",
 		       it->sender, it->addr);
 
-		if (LIST_NEXT(it, next) != NULL)
+		if(LIST_NEXT(it, next) != NULL)
 			printf("--\n");
 	}
 }
@@ -391,16 +378,14 @@ show_queue(struct queue *queue)
  * - proper sysexit codes
  */
 
-int
-main(int argc, char **argv)
-{
+int main(int argc, char** argv) {
 	struct sigaction act;
-	char *sender = NULL;
-	char *own_name = NULL;
-	struct queue queue;
-	int i, ch;
-	int nodot = 0, showq = 0, queue_only = 0, newaliases = 0;
-	int recp_from_header = 0;
+	char*		 sender	  = NULL;
+	char*		 own_name = NULL;
+	struct queue	 queue;
+	int		 i, ch;
+	int		 nodot = 0, showq = 0, queue_only = 0, newaliases = 0;
+	int		 recp_from_header = 0;
 
 	set_username();
 
@@ -412,32 +397,33 @@ main(int argc, char **argv)
 
 	own_name = basename(argv[0]);
 
-	if (strcmp(own_name, "mailq") == 0) {
-		argv++; argc--;
+	if(strcmp(own_name, "mailq") == 0) {
+		argv++;
+		argc--;
 		showq = 1;
-		if (argc != 0)
+		if(argc != 0)
 			errx(EX_USAGE, "invalid arguments");
 		goto skipopts;
-	} else if (strcmp(own_name, "newaliases") == 0) {
+	} else if(strcmp(own_name, "newaliases") == 0) {
 		newaliases = 1;
 		goto skipopts;
 	}
 
 	opterr = 0;
-	while ((ch = getopt(argc, argv, ":A:b:B:C:d:Df:F:h:iL:N:no:O:q:r:R:tUV:vX:")) != -1) {
-		switch (ch) {
+	while((ch = getopt(argc, argv, ":A:b:B:C:d:Df:F:h:iL:N:no:O:q:r:R:tUV:vX:")) != -1) {
+		switch(ch) {
 		case 'A':
 			/* -AX is being ignored, except for -A{c,m} */
-			if (optarg[0] == 'c' || optarg[0] == 'm') {
+			if(optarg[0] == 'c' || optarg[0] == 'm') {
 				break;
 			}
 			/* Else FALLTHROUGH */
 		case 'b':
 			/* -bX is being ignored, except for -bp */
-			if (optarg[0] == 'p') {
+			if(optarg[0] == 'p') {
 				showq = 1;
 				break;
-			} else if (optarg[0] == 'q') {
+			} else if(optarg[0] == 'q') {
 				queue_only = 1;
 				break;
 			}
@@ -459,7 +445,7 @@ main(int argc, char **argv)
 
 		case 'o':
 			/* -oX is being ignored, except for -oi */
-			if (optarg[0] == 'i') {
+			if(optarg[0] == 'i') {
 				nodot = 1;
 			}
 			break;
@@ -474,7 +460,7 @@ main(int argc, char **argv)
 
 		case 'q':
 			/* Don't let getopt slup up other arguments */
-			if (optarg && *optarg == '-')
+			if(optarg && *optarg == '-')
 				optind--;
 			doqueue = 1;
 			break;
@@ -495,7 +481,7 @@ main(int argc, char **argv)
 			break;
 
 		case ':':
-			if (optopt == 'q') {
+			if(optopt == 'q') {
 				doqueue = 1;
 				break;
 			}
@@ -510,77 +496,77 @@ main(int argc, char **argv)
 	argv += optind;
 	opterr = 1;
 
-	if (argc != 0 && (showq || doqueue))
+	if(argc != 0 && (showq || doqueue))
 		errx(EX_USAGE, "sending mail and queue operations are mutually exclusive");
 
-	if (showq + doqueue > 1)
+	if(showq + doqueue > 1)
 		errx(EX_USAGE, "conflicting queue operations");
 
 skipopts:
-	if (logident_base == NULL)
+	if(logident_base == NULL)
 		logident_base = "dma";
 	setlogident(NULL);
 
 	act.sa_handler = sighup_handler;
-	act.sa_flags = 0;
+	act.sa_flags   = 0;
 	sigemptyset(&act.sa_mask);
-	if (sigaction(SIGHUP, &act, NULL) != 0)
+	if(sigaction(SIGHUP, &act, NULL) != 0)
 		syslog(LOG_WARNING, "can not set signal handler: %m");
 
 	parse_conf(CONF_PATH "/dma.conf");
 
-	if (config.authpath != NULL)
+	if(config.authpath != NULL)
 		parse_authfile(config.authpath);
 
-	if (showq) {
-		if (load_queue(&queue) < 0)
+	if(showq) {
+		if(load_queue(&queue) < 0)
 			errlog(EX_NOINPUT, "can not load queue");
 		show_queue(&queue);
 		return (0);
 	}
 
-	if (doqueue) {
+	if(doqueue) {
 		flushqueue_signal();
-		if (load_queue(&queue) < 0)
+		if(load_queue(&queue) < 0)
 			errlog(EX_NOINPUT, "can not load queue");
 		run_queue(&queue);
 		return (0);
 	}
 
-	if (read_aliases() != 0)
+	if(read_aliases() != 0)
 		errlog(EX_SOFTWARE, "could not parse aliases file `%s'", config.aliases);
 
-	if (newaliases)
-		return(0);
+	if(newaliases)
+		return (0);
 
-	if ((sender = set_from(&queue, sender)) == NULL)
+	if((sender = set_from(&queue, sender)) == NULL)
 		errlog(EX_SOFTWARE, NULL);
 
-	if (newspoolf(&queue) != 0)
+	if(newspoolf(&queue) != 0)
 		errlog(EX_CANTCREAT, "can not create temp file in `%s'", config.spooldir);
 
 	setlogident("%s", queue.id);
 
-	for (i = 0; i < argc; i++) {
-		if (add_recp(&queue, argv[i], EXPAND_WILDCARD) != 0)
+	for(i = 0; i < argc; i++) {
+		if(add_recp(&queue, argv[i], EXPAND_WILDCARD) != 0)
 			errlogx(EX_DATAERR, "invalid recipient `%s'", argv[i]);
 	}
 
-	if (LIST_EMPTY(&queue.queue) && !recp_from_header)
+	if(LIST_EMPTY(&queue.queue) && !recp_from_header)
 		errlogx(EX_NOINPUT, "no recipients from command line");
 
-	if (readmail(&queue, nodot, recp_from_header) != 0)
+	if(readmail(&queue, nodot, recp_from_header) != 0)
 		errlog(EX_NOINPUT, "can not read mail");
 
-	if (LIST_EMPTY(&queue.queue))
+	if(LIST_EMPTY(&queue.queue))
 		errlogx(EX_NOINPUT, "no recipients from headers");
 
-	if (linkspool(&queue) != 0)
+	if(linkspool(&queue) != 0)
 		errlog(EX_CANTCREAT, "can not create spools");
 
 	/* From here on the mail is safe. */
 
-	if (config.features & DEFER || queue_only)
+	if(config.features & DEFER || queue_only)
 		return (0);
 
 	run_queue(&queue);
