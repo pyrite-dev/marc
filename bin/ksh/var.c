@@ -1,5 +1,5 @@
 #ifndef lint
-static char *RCSid = "$Id: var.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
+static char* RCSid = "$Id: var.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #endif
 
 #include "stdh.h"
@@ -18,22 +18,20 @@ static char *RCSid = "$Id: var.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
  * otherwise, (val.s + type) contains string value.
  * if (flag&EXPORT), val.s contains "name=value" for E-Z exporting.
  */
-char	null []	= "";
-static	struct tbl vtemp;
-static void     export      ARGS((struct tbl *vp, char *val));
-static int      special     ARGS((char *name));
-static void     getspec     ARGS((struct tbl *vp));
-static void     setspec     ARGS((struct tbl *vp));
+char		  null[] = "";
+static struct tbl vtemp;
+static void export ARGS((struct tbl * vp, char* val));
+static int special  ARGS((char* name));
+static void getspec ARGS((struct tbl * vp));
+static void setspec ARGS((struct tbl * vp));
 
 /*
  * create a new block for function calls and simple commands
  * assume caller has allocated and set up e.loc
  */
-void
-newblock()
-{
-	register struct block *l = e.loc;
-	static char *empty[] = {""};
+void newblock(void) {
+	struct block* l	      = e.loc;
+	static char*  empty[] = {""};
 
 	ainit(&l->area);
 	l->argc = 0;
@@ -46,16 +44,14 @@ newblock()
 /*
  * pop a block handling special variables
  */
-void
-popblock()
-{
-	register struct block *l = e.loc;
-	register struct tbl *vp, **vpp = l->vars.tbls;
-	register int i;
+void popblock(void) {
+	struct block* l = e.loc;
+	struct tbl *  vp, **vpp = l->vars.tbls;
+	int	      i;
 
-	e.loc = l->next;	/* pop block */
-	for (i = l->vars.size; --i >= 0; )
-		if ((vp = *vpp++) != NULL && (vp->flag&SPECIAL))
+	e.loc = l->next; /* pop block */
+	for(i = l->vars.size; --i >= 0;)
+		if((vp = *vpp++) != NULL && (vp->flag & SPECIAL))
 			setspec(global(vp->name));
 	afreeall(&l->area);
 }
@@ -63,70 +59,67 @@ popblock()
 /*
  * Search for variable, if not found create globally.
  */
-struct tbl *
-global(n)
-	register char *n;
-{
-	register struct block *l = e.loc;
-	register struct tbl *vp;
-	register int c;
-	unsigned h = hash(n);
+struct tbl*
+global(char* n) {
+	struct block* l = e.loc;
+	struct tbl*   vp;
+	int	      c;
+	unsigned      h = hash(n);
 
 	c = n[0];
-	if (digit(c)) {
-		vp = &vtemp;
-		lastarea = ATEMP;
-		vp->flag = (DEFINED|RDONLY);
-		vp->type = 0;
-		*vp->name = c;	/* should strncpy */
-		for (c = 0; digit(*n) && c < 1000; n++)
-			c = c*10 + *n-'0';
-		if (c <= l->argc)
+	if(digit(c)) {
+		vp	  = &vtemp;
+		lastarea  = ATEMP;
+		vp->flag  = (DEFINED | RDONLY);
+		vp->type  = 0;
+		*vp->name = c; /* should strncpy */
+		for(c = 0; digit(*n) && c < 1000; n++)
+			c = c * 10 + *n - '0';
+		if(c <= l->argc)
 			setstr(vp, l->argv[c]);
 		return vp;
-	} else
-	if (!letter(c)) {
-		vp = &vtemp;
-		lastarea = ATEMP;
-		vp->flag = (DEFINED|RDONLY);
-		vp->type = 0;
+	} else if(!letter(c)) {
+		vp	  = &vtemp;
+		lastarea  = ATEMP;
+		vp->flag  = (DEFINED | RDONLY);
+		vp->type  = 0;
 		*vp->name = c;
-		if (n[1] != '\0')
+		if(n[1] != '\0')
 			return vp;
-		vp->flag |= ISSET|INTEGER;
-		switch (c) {
-		  case '$':
+		vp->flag |= ISSET | INTEGER;
+		switch(c) {
+		case '$':
 			vp->val.i = kshpid;
 			break;
-		  case '!':
+		case '!':
 			vp->val.i = async;
 			break;
-		  case '?':
+		case '?':
 			vp->val.i = exstat;
 			break;
-		  case '#':
+		case '#':
 			vp->val.i = l->argc;
 			break;
-		  case '-':
-			vp->flag &= ~ INTEGER;
+		case '-':
+			vp->flag &= ~INTEGER;
 			vp->val.s = getoptions();
 			break;
-		  default:
-			vp->flag &= ~(ISSET|INTEGER);
+		default:
+			vp->flag &= ~(ISSET | INTEGER);
 		}
 		return vp;
 	}
-	for (l = e.loc; l != NULL; l = l->next) {
-		vp = tsearch(&l->vars, n, h);
+	for(l = e.loc; l != NULL; l = l->next) {
+		vp	 = tsearch(&l->vars, n, h);
 		lastarea = &l->area;
-		if (vp != NULL)
+		if(vp != NULL)
 			return vp;
-		if (l->next == NULL)
+		if(l->next == NULL)
 			break;
 	}
 	vp = tenter(&l->vars, n, h);
 	vp->flag |= DEFINED;
-	if (special(n))
+	if(special(n))
 		vp->flag |= SPECIAL;
 	return vp;
 }
@@ -134,194 +127,174 @@ global(n)
 /*
  * Search for local variable, if not found create locally.
  */
-struct tbl *
-local(n)
-	register char *n;
-{
-	register struct block *l = e.loc;
-	register struct tbl *vp;
-	unsigned h = hash(n);
+struct tbl*
+local(char* n) {
+	struct block* l = e.loc;
+	struct tbl*   vp;
+	unsigned      h = hash(n);
 
-	if (!letter(*n)) {
-		vp = &vtemp;
+	if(!letter(*n)) {
+		vp	 = &vtemp;
 		lastarea = ATEMP;
-		vp->flag = (DEFINED|RDONLY);
+		vp->flag = (DEFINED | RDONLY);
 		vp->type = 0;
 		return vp;
 	}
-	vp = tenter(&l->vars, n, h);
+	vp	 = tenter(&l->vars, n, h);
 	lastarea = &l->area;
 	vp->flag |= DEFINED;
-	if (special(n))
+	if(special(n))
 		vp->flag |= SPECIAL;
 	return vp;
 }
 
 /* get variable string value */
-char *
-strval(vp)
-	register struct tbl *vp;
-{
-	register char *s;
+char* strval(struct tbl* vp) {
+	char*	    s;
 	static char strbuf[40];
 
-	if ((vp->flag&SPECIAL))
+	if((vp->flag & SPECIAL))
 		getspec(vp);
-	if (!(vp->flag&ISSET))
-		return null;	/* special to dollar() */
-	if (!(vp->flag&INTEGER))	/* string source */
+	if(!(vp->flag & ISSET))
+		return null;	  /* special to dollar() */
+	if(!(vp->flag & INTEGER)) /* string source */
 		s = vp->val.s + vp->type;
-	else {				/* integer source */
-		register unsigned long n;
-		register int base;
+	else { /* integer source */
+		unsigned long n;
+		int	      base;
 
-		s = strbuf + sizeof(strbuf);
-		n = (vp->val.i < 0) ? -vp->val.i : vp->val.i;
+		s    = strbuf + sizeof(strbuf);
+		n    = (vp->val.i < 0) ? -vp->val.i : vp->val.i;
 		base = (vp->type == 0) ? 10 : vp->type;
 
 		*--s = '\0';
 		do {
-			*--s = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n%base];
+			*--s = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n % base];
 			n /= base;
-		} while (n != 0);
+		} while(n != 0);
 		/* todo: should we output base# ? */
-		if (vp->val.i < 0)
+		if(vp->val.i < 0)
 			*--s = '-';
 	}
 	return s;
 }
 
 /* get variable integer value */
-long
-intval(vp)
-	register struct tbl *vp;
-{
-	register struct tbl *vq;
+long intval(struct tbl* vp) {
+	struct tbl* vq;
 
-	if ((vp->flag&SPECIAL))
+	if((vp->flag & SPECIAL))
 		getspec(vp);
-	if ((vp->flag&INTEGER))
+	if((vp->flag & INTEGER))
 		return vp->val.i;
-	vq = &vtemp;
+	vq	 = &vtemp;
 	vq->flag = (INTEGER);
 	vq->type = 0;
-	if (strint(vq, vp) == NULL)
+	if(strint(vq, vp) == NULL)
 		errorf("%s: bad number\n", vp->val.s);
 	return vq->val.i;
 }
 
 /* set variable to string value */
-void
-setstr(vq, s)
-	register struct tbl *vq;
-	char *s;
-{
-	if (!(vq->flag&INTEGER)) { /* string dest */
-		if ((vq->flag&ALLOC))
+void setstr(struct tbl* vq, char* s) {
+	if(!(vq->flag & INTEGER)) { /* string dest */
+		if((vq->flag & ALLOC))
 			afree((void*)vq->val.s, lastarea);
-		vq->flag &= ~ (ISSET|ALLOC);
+		vq->flag &= ~(ISSET | ALLOC);
 		vq->type = 0;
-		if ((vq->flag&EXPORT))
+		if((vq->flag & EXPORT))
 			export(vq, s);
 		else
 			vq->val.s = strsave(s, lastarea);
 		vq->flag |= ALLOC;
-	} else {		/* integer dest */
-		register struct tbl *vp = &vtemp;	
-		vp->flag = (DEFINED|ISSET);
-		vp->type = 0;
-		vp->val.s = s;
-		if (strint(vq, vp) == NULL)
+	} else { /* integer dest */
+		struct tbl* vp = &vtemp;
+		vp->flag       = (DEFINED | ISSET);
+		vp->type       = 0;
+		vp->val.s      = s;
+		if(strint(vq, vp) == NULL)
 			errorf("%s: bad number\n", s);
 	}
 	vq->flag |= ISSET;
-	if ((vq->flag&SPECIAL))
+	if((vq->flag & SPECIAL))
 		setspec(vq);
 }
-	
+
 /* convert variable to integer variable */
-struct tbl *
-strint(vq, vp)
-	register struct tbl *vq, *vp;
-{
-	register char *s = vp->val.s + vp->type;
-	register int c;
-	int base, neg = 0;
-	
+struct tbl*
+strint(struct tbl* vq, struct tbl* vp) {
+	char* s = vp->val.s + vp->type;
+	int   c;
+	int   base, neg = 0;
+
 	vq->flag |= INTEGER;
-	if (!(vp->flag&ISSET) || (s == NULL && !(vp->flag&INTEGER))) {
-		vq->flag &= ~ ISSET;
+	if(!(vp->flag & ISSET) || (s == NULL && !(vp->flag & INTEGER))) {
+		vq->flag &= ~ISSET;
 		return NULL;
 	}
-	if ((vp->flag&INTEGER)) {
+	if((vp->flag & INTEGER)) {
 		vq->val.i = vp->val.i;
 		return vq;
 	}
 	vq->val.i = 0;
-	base = 10;
-	for (c = *s++; c ; c = *s++)
-		if (c == '-') {
+	base	  = 10;
+	for(c = *s++; c; c = *s++)
+		if(c == '-') {
 			neg++;
-		} else if (c == '#') {
+		} else if(c == '#') {
 			base = vq->type = vq->val.i;
-			vq->val.i = 0;
-		} else if (letnum(c)) {
-			if ('0' <= c && c <= '9')
+			vq->val.i	= 0;
+		} else if(letnum(c)) {
+			if('0' <= c && c <= '9')
 				c -= '0';
-			else if ('a' <= c && c <= 'z') /* fuck EBCDIC */
-				c -= 'a'-10;
-			else if ('A' <= c && c <= 'Z')
-				c -= 'A'-10;
-			if (c < 0 || c >= base) {
-				vq->flag &= ~ ISSET;
+			else if('a' <= c && c <= 'z') /* fuck EBCDIC */
+				c -= 'a' - 10;
+			else if('A' <= c && c <= 'Z')
+				c -= 'A' - 10;
+			if(c < 0 || c >= base) {
+				vq->flag &= ~ISSET;
 				return NULL;
 			}
-			vq->val.i = (vq->val.i*base) + c;
+			vq->val.i = (vq->val.i * base) + c;
 		} else
 			break;
-	if (neg)
+	if(neg)
 		vq->val.i = -vq->val.i;
-	if (vq->type < 2 || vq->type > 36)
-		vq->type = 0;	/* default base (10) */
+	if(vq->type < 2 || vq->type > 36)
+		vq->type = 0; /* default base (10) */
 	return vq;
 }
 
 /* set variable to integer */
-void
-setint(vq, n)
-	register struct tbl *vq;
-	long n;
-{
-	if (!(vq->flag&INTEGER)) {
-		register struct tbl *vp = &vtemp;
-		vp->flag = (ISSET|INTEGER);
-		vp->type = 0;
-		vp->val.i = n;
-		setstr(vq, strval(vp));	/* ? */
+void setint(struct tbl* vq, long n) {
+	if(!(vq->flag & INTEGER)) {
+		struct tbl* vp = &vtemp;
+		vp->flag       = (ISSET | INTEGER);
+		vp->type       = 0;
+		vp->val.i      = n;
+		setstr(vq, strval(vp)); /* ? */
 	} else
 		vq->val.i = n;
 	vq->flag |= ISSET;
-	if ((vq->flag&SPECIAL))
+	if((vq->flag & SPECIAL))
 		setspec(vq);
 }
 
 /* set variable from enviroment */
-import(thing)
-	char *thing;
-{
-	register struct tbl *vp;
-	register char *val;
+import(char* thing) {
+	struct tbl* vp;
+	char*	    val;
 
 	val = strchr(thing, '=');
-	if (val == NULL)
+	if(val == NULL)
 		return 0;
-	*val = '\0';
-	vp = local(thing);
+	*val   = '\0';
+	vp     = local(thing);
 	*val++ = '=';
-	vp->flag |= DEFINED|ISSET|EXPORT;
+	vp->flag |= DEFINED | ISSET | EXPORT;
 	vp->val.s = thing;
-	vp->type = val - thing;
-	if ((vp->flag&SPECIAL))
+	vp->type  = val - thing;
+	if((vp->flag & SPECIAL))
 		setspec(vp);
 	return 1;
 }
@@ -329,24 +302,18 @@ import(thing)
 /*
  * make vp->val.s be "name=value" for quick exporting.
  */
-static void
-export(vp, val)
-	register struct tbl *vp;
-	char *val;
-{
-	register char *cp, *xp;
-	char *op = (vp->flag&ALLOC) ? vp->val.s : NULL;
+static void export(struct tbl* vp, char* val) {
+	char *cp, *xp;
+	char* op = (vp->flag & ALLOC) ? vp->val.s : NULL;
 
 	xp = (char*)alloc(strlen(vp->name) + strlen(val) + 2, lastarea);
 	vp->flag |= ALLOC;
 	vp->val.s = xp;
-	for (cp = vp->name; (*xp = *cp++) != '\0'; xp++)
-		;
-	*xp++ = '=';
+	for(cp = vp->name; (*xp = *cp++) != '\0'; xp++);
+	*xp++	 = '=';
 	vp->type = xp - vp->val.s; /* offset to value */
-	for (cp = val; (*xp++ = *cp++) != '\0'; )
-		;
-	if (op != NULL)
+	for(cp = val; (*xp++ = *cp++) != '\0';);
+	if(op != NULL)
 		afree((void*)op, lastarea);
 }
 
@@ -355,94 +322,83 @@ export(vp, val)
  * set its attributes (INTEGER, RDONLY, EXPORT, TRACE),
  * and optionally set its value if an assignment.
  */
-struct tbl *
-typeset(var, set, clr)
-	register char *var;
-	int clr, set;
-{
-	register struct tbl *vp;
-	register char *val;
+struct tbl*
+typeset(char* var, int set, int clr) {
+	struct tbl* vp;
+	char*	    val;
 
 	/* check for valid variable name, search for value */
 	val = var;
-	if (!letter(*val))
+	if(!letter(*val))
 		return NULL;
-	for (val++; *val != '\0'; val++)
-		if (*val == '=')
+	for(val++; *val != '\0'; val++)
+		if(*val == '=')
 			break;
-		else if (letnum(*val))
+		else if(letnum(*val))
 			;
 		else
 			return NULL;
-	if (*val == '=')
+	if(*val == '=')
 		*val = '\0';
 	else
 		val = NULL;
-	vp = (set&LOCAL) ? local(var) : global(var);
-	set &= ~ LOCAL;
-	if (val != NULL)
+	vp = (set & LOCAL) ? local(var) : global(var);
+	set &= ~LOCAL;
+	if(val != NULL)
 		*val++ = '=';
 
-	if (!(vp->flag&ISSET))
+	if(!(vp->flag & ISSET))
 		vp->flag = (vp->flag & ~clr) | set;
-	else
-	    if (!(vp->flag&INTEGER) && (set&INTEGER)) {
+	else if(!(vp->flag & INTEGER) && (set & INTEGER)) {
 		/* string to integer */
-		vtemp.flag = (ISSET);
-		vtemp.type = 0;
+		vtemp.flag  = (ISSET);
+		vtemp.type  = 0;
 		vtemp.val.s = vp->val.s + vp->type;
-		if ((vp->flag&ALLOC))
+		if((vp->flag & ALLOC))
 			afree((void*)vp->val.s, lastarea); /* dangerous, used later */
-		vp->flag &= ~ ALLOC;
+		vp->flag &= ~ALLOC;
 		vp->flag |= INTEGER;
 		vp->type = 0;
-		if (val == NULL && strint(vp, &vtemp) == NULL) {
-			vp->flag &= ~ ISSET;
+		if(val == NULL && strint(vp, &vtemp) == NULL) {
+			vp->flag &= ~ISSET;
 			errorf("%s: bad number\n", vtemp.val.s);
 		}
-	    } else
-	    if ((clr&INTEGER) && (vp->flag&INTEGER)) {
+	} else if((clr & INTEGER) && (vp->flag & INTEGER)) {
 		/* integer to string */
 		vtemp.val.s = strval(vp);
-		vp->flag &= ~ INTEGER;
+		vp->flag &= ~INTEGER;
 		setstr(vp, vtemp.val.s);
-	    }
+	}
 
 	vp->flag = (vp->flag & ~clr) | set;
 
-	if (val != NULL) {
-		if ((vp->flag&RDONLY))
+	if(val != NULL) {
+		if((vp->flag & RDONLY))
 			errorf("cannot set readonly %s\n", var);
-		if ((vp->flag&INTEGER))
+		if((vp->flag & INTEGER))
 			/* setstr should be able to handle this */
 			(void)evaluate(var);
 		else
 			setstr(vp, val);
 	}
 
-	if ((vp->flag&EXPORT) && !(vp->flag&INTEGER) && vp->type == 0)
-		export(vp, (vp->flag&ISSET) ? vp->val.s : null);
+	if((vp->flag & EXPORT) && !(vp->flag & INTEGER) && vp->type == 0)
+		export(vp, (vp->flag & ISSET) ? vp->val.s : null);
 
 	return vp;
 }
 
-void
-unset(vp)
-	register struct tbl *vp;
-{
-	if ((vp->flag&ALLOC))
+void unset(struct tbl* vp) {
+	if((vp->flag & ALLOC))
 		afree((void*)vp->val.s, lastarea);
-	vp->flag &= SPECIAL;	/* Should ``unspecial'' some vars */
+	vp->flag &= SPECIAL; /* Should ``unspecial'' some vars */
 }
 
-int
-isassign(s)
-	register char *s;
-{
-	if (!letter(*s))
+int isassign(char* s) {
+	if(!letter(*s))
 		return (0);
-	for (s++; *s != '='; s++)
-		if (*s == 0 || !letnum(*s))
+	for(s++; *s != '='; s++)
+		if(*s == 0 || !letnum(*s))
 			return (0);
 	return (1);
 }
@@ -450,42 +406,40 @@ isassign(s)
 /*
  * Make the exported environment from the exported names in the dictionary.
  */
-char **
-makenv()
-{
-	struct block *l = e.loc;
-	XPtrV env;
-	register struct tbl *vp, **vpp;
-	register int i;
+char**
+makenv(void) {
+	struct block* l = e.loc;
+	XPtrV	      env;
+	struct tbl *  vp, **vpp;
+	int	      i;
 
 	XPinit(env, 64);
-	for (l = e.loc; l != NULL; l = l->next)
-		for (vpp = l->vars.tbls, i = l->vars.size; --i >= 0; )
-			if ((vp = *vpp++) != NULL
-			    && (vp->flag&(ISSET|EXPORT)) == (ISSET|EXPORT)) {
-				register struct block *l2;
-				register struct tbl *vp2;
-				unsigned h = hash(vp->name);
+	for(l = e.loc; l != NULL; l = l->next)
+		for(vpp = l->vars.tbls, i = l->vars.size; --i >= 0;)
+			if((vp = *vpp++) != NULL && (vp->flag & (ISSET | EXPORT)) == (ISSET | EXPORT)) {
+				struct block* l2;
+				struct tbl*   vp2;
+				unsigned      h = hash(vp->name);
 
 				lastarea = &l->area;
 
 				/* unexport any redefined instances */
-				for (l2 = l->next; l2 != NULL; l2 = l2->next) {
+				for(l2 = l->next; l2 != NULL; l2 = l2->next) {
 					vp2 = tsearch(&l2->vars, vp->name, h);
-					if (vp2 != NULL)
-						vp2->flag &= ~ EXPORT;
+					if(vp2 != NULL)
+						vp2->flag &= ~EXPORT;
 				}
-				if ((vp->flag&INTEGER)) {
+				if((vp->flag & INTEGER)) {
 					/* integer to string */
-					char *val;
+					char* val;
 					val = strval(vp);
-					vp->flag &= ~ INTEGER;
+					vp->flag &= ~INTEGER;
 					setstr(vp, val);
 				}
 				XPput(env, vp->val.s);
 			}
 	XPput(env, NULL);
-	return (char **) XPclose(env);
+	return (char**)XPclose(env);
 }
 
 /*
@@ -493,45 +447,40 @@ makenv()
  */
 
 static int
-special(name)
-	register char * name;
-{
-	if (strcmp("PATH", name) == 0)
+special(char* name) {
+	if(strcmp("PATH", name) == 0)
 		return V_PATH;
-	if (strcmp("IFS", name) == 0)
+	if(strcmp("IFS", name) == 0)
 		return V_IFS;
-	if (strcmp("SECONDS", name) == 0)
+	if(strcmp("SECONDS", name) == 0)
 		return V_SECONDS;
-	if (strcmp("OPTIND", name) == 0)
+	if(strcmp("OPTIND", name) == 0)
 		return V_OPTIND;
-	if (strcmp("MAIL", name) == 0)
+	if(strcmp("MAIL", name) == 0)
 		return V_MAIL;
-	if (strcmp("MAILPATH", name) == 0)
+	if(strcmp("MAILPATH", name) == 0)
 		return V_MAILPATH;
-	if (strcmp("RANDOM", name) == 0)
+	if(strcmp("RANDOM", name) == 0)
 		return V_RANDOM;
 	return V_NONE;
 }
 
-extern	time_t time();
-static	time_t	seconds;		/* time SECONDS last set */
+static time_t seconds; /* time SECONDS last set */
 #ifdef NOSTDHDRS
-extern	int	rand();
-extern	void	srand();
+extern int  rand();
+extern void srand();
 #endif
 
 static void
-getspec(vp)
-	register struct tbl *vp;
-{
-	switch (special(vp->name)) {
+getspec(struct tbl* vp) {
+	switch(special(vp->name)) {
 	case V_SECONDS:
-		vp->flag &= ~ SPECIAL;
-		setint(vp, time((time_t *)0) - seconds);
+		vp->flag &= ~SPECIAL;
+		setint(vp, time((time_t*)0) - seconds);
 		vp->flag |= SPECIAL;
 		break;
 	case V_RANDOM:
-		vp->flag &= ~ SPECIAL;
+		vp->flag &= ~SPECIAL;
 		setint(vp, (rand() & 0x7fff));
 		vp->flag |= SPECIAL;
 		break;
@@ -539,37 +488,33 @@ getspec(vp)
 }
 
 static void
-setspec(vp)
-	register struct tbl *vp;
-{
-	extern void	mbset(), mpset();
+setspec(struct tbl* vp) {
 
-	switch (special(vp->name)) {
-	  case V_PATH:
+	switch(special(vp->name)) {
+	case V_PATH:
 		path = strval(vp);
-		flushcom(1);	/* clear tracked aliases */
+		flushcom(1); /* clear tracked aliases */
 		break;
-	  case V_IFS:
+	case V_IFS:
 		setctypes(strval(vp), C_IFS);
 		break;
-	  case V_SECONDS:
-		seconds = time((time_t *)0);
+	case V_SECONDS:
+		seconds = time((time_t*)0);
 		break;
-	  case V_OPTIND:
-		if (intval(vp) == 1)
+	case V_OPTIND:
+		if(intval(vp) == 1)
 			resetopts();
 		break;
-	  case V_MAIL:
+	case V_MAIL:
 		mbset(strval(vp));
 		break;
-	  case V_MAILPATH:
+	case V_MAILPATH:
 		mpset(strval(vp));
 		break;
-	  case V_RANDOM:
-		vp->flag &= ~ SPECIAL;
+	case V_RANDOM:
+		vp->flag &= ~SPECIAL;
 		srand((unsigned int)intval(vp));
 		vp->flag |= SPECIAL;
 		break;
 	}
 }
-

@@ -161,8 +161,10 @@ is_integer(const char *str)
 static int64_t
 to_integer(const char *str)
 {
+	int64_t num;
+
 	errno = 0;
-	int64_t num = strtoll(str, NULL, 10);
+	num = strtoll(str, NULL, 10);
 	if (errno == ERANGE) {
 		yyerror("value '%s' is too %s is %lld", str,
 		    num > 0 ? "big, maximum" : "small, minimum",
@@ -175,6 +177,7 @@ static const char *
 eval_arith(const char *left, const char *op, const char *right)
 {
 	int64_t res, l, r;
+	char *val;
 
 	res = 0;
 
@@ -233,7 +236,6 @@ eval_arith(const char *left, const char *op, const char *right)
 		break;
 	}
 
-	char *val;
 	(void)asprintf(&val, "%lld", (long long int)res);
 	if (val == NULL)
 		err(1, NULL);
@@ -284,10 +286,12 @@ mbs_len(const char *s, const char *e)
 	int len = 0;
 	size_t m = MB_CUR_MAX;
 	mbstate_t st;
+	const char *p;
+	size_t n;
 
 	memset(&st, 0, sizeof(st));
-	for (const char *p = s; p < e;) {
-		size_t n = mbrlen(p, (size_t)(e - p), &st);
+	for (p = s; p < e;) {
+		n = mbrlen(p, (size_t)(e - p), &st);
 		if (n > m)
 			return strlen(s);
 		len++;

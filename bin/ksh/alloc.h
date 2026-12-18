@@ -3,6 +3,5 @@
  */
 
 typedef struct Area {
-	struct Block *free;	/* free list */
+	struct Block* free; /* free list */
 } Area;
-

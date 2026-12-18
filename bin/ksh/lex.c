@@ -3,7 +3,7 @@
  */
 
 #ifndef lint
-static char *RCSid = "$Id: lex.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
+static char* RCSid = "$Id: lex.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #endif
 
 #include "stdh.h"
@@ -14,24 +14,24 @@ static char *RCSid = "$Id: lex.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include "sh.h"
 #include "expand.h"
 
-	int	ttyfd = -1;		/* tty fd for edit and jobs */
-	char   *history[HISTORY];	/* saved commands */
-	char  **histptr = history - 1;	/* last history item */
-	int	histpush;		/* number of pushed fc commands */
+int    ttyfd = -1;	      /* tty fd for edit and jobs */
+char*  history[HISTORY];      /* saved commands */
+char** histptr = history - 1; /* last history item */
+int    histpush;	      /* number of pushed fc commands */
 
 /* we set s->str to NULLSTR instead of "", so that ungetsc() works */
-static	char	nullstr [] = {0, 0};
-#define	NULLSTR	(nullstr + 1)
+static char nullstr[] = {0, 0};
+#define NULLSTR (nullstr + 1)
 
-static	int	expanding_alias;
-static	int	alias;
+static int expanding_alias;
+static int alias;
 
-static void     readhere    ARGS((struct ioword *iop));
-static int      getsc_      ARGS((void));
+static void readhere ARGS((struct ioword * iop));
+static int getsc_    ARGS((void));
 
 /* optimized getsc_() */
-#define	getsc()	((*source->str != 0) ? *source->str++ : getsc_())
-#define	ungetsc() (source->str--)
+#define getsc()	  ((*source->str != 0) ? *source->str++ : getsc_())
+#define ungetsc() (source->str--)
 
 /*
  * Lexical analyzer
@@ -41,136 +41,130 @@ static int      getsc_      ARGS((void));
  * hence the state stack.
  */
 
-int
-yylex(cf)
-	int cf;
-{
-	register int c, state;
-	char states [64], *statep = states;
-	XString ws;		/* expandable output word */
-	register char *wp;	/* output word pointer */
-	register char *sp, *dp;
-	int istate;
-	int c2;
-	static int rec_alias_cnt = 0;
-	static struct tbl *rec_alias_table[20];
+int yylex(int cf) {
+	int		   c, state;
+	char		   states[64], *statep = states;
+	XString		   ws; /* expandable output word */
+	char*		   wp; /* output word pointer */
+	char *		   sp, *dp;
+	int		   istate;
+	int		   c2;
+	static int	   rec_alias_cnt = 0;
+	static struct tbl* rec_alias_table[20];
 
-
-	if (expanding_alias) {
+	if(expanding_alias) {
 		expanding_alias = 0;
-		while (rec_alias_cnt-- > 0)
+		while(rec_alias_cnt-- > 0)
 			rec_alias_table[rec_alias_cnt]->flag &= ~EXPALIAS;
 		rec_alias_cnt = 0;
 	}
-  Again:
+Again:
 	Xinit(ws, wp, 64);
 
-	if (cf&ONEWORD)
+	if(cf & ONEWORD)
 		istate = SWORD;
-	else if (cf&LETEXPR)
+	else if(cf & LETEXPR)
 		istate = SDPAREN;
-	else {			/* normal lexing */
+	else { /* normal lexing */
 		istate = SBASE;
-		while ((c = getsc()) == ' ' || c == '\t')
-			;
-		if (c == '#')
-			while ((c = getsc()) != 0 && c != '\n')
-				;
+		while((c = getsc()) == ' ' || c == '\t');
+		if(c == '#')
+			while((c = getsc()) != 0 && c != '\n');
 		ungetsc();
 	}
-	if (alias) {			/* trailing ' ' in alias definition */
+	if(alias) { /* trailing ' ' in alias definition */
 		alias = 0;
 		cf |= ALIAS;
 	}
 
 	/* collect non-special or quoted characters to form word */
-	for (*statep = state = istate;
-	     !((c = getsc()) == 0 || (state == SBASE && ctype(c, C_LEX1))); ) {
+	for(*statep = state = istate;
+	    !((c = getsc()) == 0 || (state == SBASE && ctype(c, C_LEX1)));) {
 		Xcheck(ws, wp);
-		switch (state) {
-		  case SBASE:
-		  Sbase:
-			switch (c) {
-			  case '\\':
+		switch(state) {
+		case SBASE:
+		Sbase:
+			switch(c) {
+			case '\\':
 				c = getsc();
-				if (c != '\n')
+				if(c != '\n')
 					*wp++ = QCHAR, *wp++ = c;
-				else
-					if (wp == Xstring(ws, wp))
-						goto Again;
+				else if(wp == Xstring(ws, wp))
+					goto Again;
 				break;
-			  case '\'':
+			case '\'':
 				*++statep = state = SSQUOTE;
-				*wp++ = OQUOTE;
+				*wp++		  = OQUOTE;
 				break;
-			  case '"':
+			case '"':
 				*++statep = state = SDQUOTE;
-				*wp++ = OQUOTE;
+				*wp++		  = OQUOTE;
 				break;
-			  default:
+			default:
 				goto Subst;
 			}
 			break;
 
-		  Subst:
-			switch (c) {
-			  case '\\':
+		Subst:
+			switch(c) {
+			case '\\':
 				c = getsc();
-				switch (c) {
-				  case '\n':
+				switch(c) {
+				case '\n':
 					break;
-				  case '"': case '\\':
-				  case '$': case '`':
+				case '"':
+				case '\\':
+				case '$':
+				case '`':
 					*wp++ = QCHAR, *wp++ = c;
 					break;
-				  default:
+				default:
 					Xcheck(ws, wp);
 					*wp++ = CHAR, *wp++ = '\\';
 					*wp++ = CHAR, *wp++ = c;
 					break;
 				}
 				break;
-			  case '$':
+			case '$':
 				c = getsc();
-				if (c == '(') {
+				if(c == '(') {
 					*++statep = state = SPAREN;
-					*wp++ = COMSUB;
-				} else
-				if (c == '{') {
+					*wp++		  = COMSUB;
+				} else if(c == '{') {
 					*++statep = state = SBRACE;
-					*wp++ = OSUBST;
-					c = getsc();
+					*wp++		  = OSUBST;
+					c		  = getsc();
 					do {
 						Xcheck(ws, wp);
 						*wp++ = c;
-						c = getsc();
-					} while (ctype(c, C_ALPHA|C_DIGIT));
+						c     = getsc();
+					} while(ctype(c, C_ALPHA | C_DIGIT));
 					*wp++ = 0;
 					/* todo: more compile-time checking */
-					if (c == '}')
+					if(c == '}')
 						ungetsc();
-					else if (c == '#' || c == '%') {
+					else if(c == '#' || c == '%') {
 						/* Korn pattern trimming */
-						if (getsc() == c)
+						if(getsc() == c)
 							c |= 0x80;
 						else
 							ungetsc();
 						*wp++ = c;
-					} else if (c == ':')
-						*wp++ = 0x80|getsc();
+					} else if(c == ':')
+						*wp++ = 0x80 | getsc();
 					else
 						*wp++ = c;
-				} else if (ctype(c, C_ALPHA)) {
+				} else if(ctype(c, C_ALPHA)) {
 					*wp++ = OSUBST;
 					do {
 						Xcheck(ws, wp);
 						*wp++ = c;
-						c = getsc();
-					} while (ctype(c, C_ALPHA|C_DIGIT));
+						c     = getsc();
+					} while(ctype(c, C_ALPHA | C_DIGIT));
 					*wp++ = 0;
 					*wp++ = CSUBST;
 					ungetsc();
-				} else if (ctype(c, C_DIGIT|C_VAR1)) {
+				} else if(ctype(c, C_DIGIT | C_VAR1)) {
 					Xcheck(ws, wp);
 					*wp++ = OSUBST;
 					*wp++ = c;
@@ -181,63 +175,64 @@ yylex(cf)
 					ungetsc();
 				}
 				break;
-			  case '`':
+			case '`':
 				*++statep = state = SBQUOTE;
-				*wp++ = COMSUB;
+				*wp++		  = COMSUB;
 				break;
-			  default:
+			default:
 				*wp++ = CHAR, *wp++ = c;
 			}
 			break;
 
-		  case SSQUOTE:
-			if (c == '\'') {
+		case SSQUOTE:
+			if(c == '\'') {
 				state = *--statep;
 				*wp++ = CQUOTE;
 			} else
 				*wp++ = QCHAR, *wp++ = c;
 			break;
 
-		  case SDQUOTE:
-			if (c == '"') {
+		case SDQUOTE:
+			if(c == '"') {
 				state = *--statep;
 				*wp++ = CQUOTE;
 			} else
 				goto Subst;
 			break;
 
-		  case SPAREN:
-			if (c == '(')
+		case SPAREN:
+			if(c == '(')
 				*++statep = state;
-			else if (c == ')')
+			else if(c == ')')
 				state = *--statep;
-			if (state == SPAREN)
+			if(state == SPAREN)
 				*wp++ = c;
 			else
 				*wp++ = 0; /* end of COMSUB */
 			break;
 
-		  case SBRACE:
-			if (c == '}') {
+		case SBRACE:
+			if(c == '}') {
 				state = *--statep;
 				*wp++ = CSUBST;
 			} else
 				goto Sbase;
 			break;
 
-		  case SBQUOTE:
-			if (c == '`') {
+		case SBQUOTE:
+			if(c == '`') {
 				*wp++ = 0;
 				state = *--statep;
-			} else if (c == '\\') {
-				switch (c = getsc()) {
-				  case '\n':
+			} else if(c == '\\') {
+				switch(c = getsc()) {
+				case '\n':
 					break;
-				  case '\\':
-				  case '$': case '`':
+				case '\\':
+				case '$':
+				case '`':
 					*wp++ = c;
 					break;
-				  default:
+				default:
 					*wp++ = '\\';
 					*wp++ = c;
 					break;
@@ -246,12 +241,12 @@ yylex(cf)
 				*wp++ = c;
 			break;
 
-		  case SWORD:	/* ONEWORD */
+		case SWORD: /* ONEWORD */
 			goto Subst;
 
-		  case SDPAREN:	/* LETEXPR */
-			if (c == ')') {
-				if (getsc() == ')') {
+		case SDPAREN: /* LETEXPR */
+			if(c == ')') {
+				if(getsc() == ')') {
 					c = 0;
 					goto Done;
 				} else
@@ -262,135 +257,135 @@ yylex(cf)
 	}
 Done:
 	Xcheck(ws, wp);
-	if (state != istate)
+	if(state != istate)
 		yyerror("no closing quote");
 
-	if (c == '<' || c == '>') {
-		char *cp = Xstring(ws, wp);
-		if (wp > cp && cp[0] == CHAR && digit(cp[1])) {
-			wp = cp; /* throw away word */
-			c2/*unit*/ = cp[1] - '0';
+	if(c == '<' || c == '>') {
+		char* cp = Xstring(ws, wp);
+		if(wp > cp && cp[0] == CHAR && digit(cp[1])) {
+			wp	    = cp; /* throw away word */
+			c2 /*unit*/ = cp[1] - '0';
 		} else
-			c2/*unit*/ = c == '>'; /* 0 for <, 1 for > */
+			c2 /*unit*/ = c == '>'; /* 0 for <, 1 for > */
 	}
 
-	if (wp == Xstring(ws, wp) && state == SBASE) {
-		Xfree(ws, sp);	/* free word */
+	if(wp == Xstring(ws, wp) && state == SBASE) {
+		Xfree(ws, sp); /* free word */
 		/* no word, process LEX1 character */
-		switch (c) {
-		  default:
+		switch(c) {
+		default:
 			return c;
 
-		  case '|':
-		  case '&':
-		  case ';':
-			if (getsc() == c)
-				c = (c == ';') ? BREAK :
-				    (c == '|') ? LOGOR :
-				    (c == '&') ? LOGAND :
-				    YYERRCODE;
+		case '|':
+		case '&':
+		case ';':
+			if(getsc() == c)
+				c = (c == ';') ? BREAK : (c == '|') ? LOGOR
+						     : (c == '&')   ? LOGAND
+								    : YYERRCODE;
 			else
 				ungetsc();
 			return c;
 
-		  case '>':
-		  case '<': {
-			register struct ioword *iop;
+		case '>':
+		case '<':
+		{
+			struct ioword* iop;
 
-			iop = (struct ioword *) alloc(sizeof(*iop), ATEMP);
-			iop->unit = c2/*unit*/;
+			iop	  = (struct ioword*)alloc(sizeof(*iop), ATEMP);
+			iop->unit = c2 /*unit*/;
 
 			c2 = getsc();
-			if (c2 == '>' || c2 == '<') {
-				iop->flag = c != c2 ? IORDWR : c == '>' ? IOCAT : IOHERE;
-				c2 = getsc();
+			if(c2 == '>' || c2 == '<') {
+				iop->flag = c != c2 ? IORDWR : c == '>' ? IOCAT
+									: IOHERE;
+				c2	  = getsc();
 			} else
 				iop->flag = c == '>' ? IOWRITE : IOREAD;
 
-			if (iop->flag == IOHERE)
-				if (c2 == '-')
+			if(iop->flag == IOHERE)
+				if(c2 == '-')
 					iop->flag |= IOSKIP;
 				else
 					ungetsc();
+			else if(c2 == '&')
+				iop->flag = IODUP;
+			else if(c2 == '!' && iop->flag == IOWRITE)
+				iop->flag |= IOCLOB;
 			else
-				if (c2 == '&')
-					iop->flag = IODUP;
-				else if (c2 == '!' && iop->flag == IOWRITE)
-					iop->flag |= IOCLOB;
-				else
-					ungetsc();
+				ungetsc();
 			yylval.iop = iop;
 			return REDIR;
-		    }
-		  case '\n':
+		}
+		case '\n':
 			gethere();
-			if (cf & CONTIN)
+			if(cf & CONTIN)
 				goto Again;
 			return c;
 
-		  case '(':
+		case '(':
 			c2 = getsc();
-			if (c2 == ')')
+			if(c2 == ')')
 				c = MPAREN;
-			else if (c2 == '(')
+			else if(c2 == '(')
 				c = MDPAREN;
 			else
 				ungetsc();
-		  case ')':
+		case ')':
 			return c;
 		}
 	}
 
-	*wp++ = EOS;		/* terminate word */
+	*wp++	  = EOS; /* terminate word */
 	yylval.cp = Xclose(ws, wp);
-	if (state == SWORD || state == SDPAREN)	/* ONEWORD? */
+	if(state == SWORD || state == SDPAREN) /* ONEWORD? */
 		return LWORD;
-	ungetsc();		/* unget terminator */
+	ungetsc(); /* unget terminator */
 
 	/* copy word to unprefixed string ident */
-	for (sp = yylval.cp, dp = ident; dp < ident+IDENT && (c = *sp++) == CHAR; )
+	for(sp = yylval.cp, dp = ident; dp < ident + IDENT && (c = *sp++) == CHAR;)
 		*dp++ = *sp++;
 	/* Make sure the ident array stays '\0' padded */
-	while (dp <= ident+IDENT)
+	while(dp <= ident + IDENT)
 		*dp++ = '\0';
 #if 0
 	if (*ident == '~' || (dp = strchr(ident, '=')) != NULL && dp[1] == '~')
 		"Tilde expansion";
 #endif
-	if (c != EOS)
-		*ident = 0;	/* word is not unquoted */
+	if(c != EOS)
+		*ident = 0; /* word is not unquoted */
 
-	if (*ident != 0 && (cf&(KEYWORD|ALIAS))) {
-		register struct tbl *p;
+	if(*ident != 0 && (cf & (KEYWORD | ALIAS))) {
+		struct tbl* p;
 
 		p = tsearch(&lexicals, ident, hash(ident));
-		if (p != NULL && (p->flag&ISSET))
-			if (p->type == CKEYWD && (cf&KEYWORD)) {
+		if(p != NULL && (p->flag & ISSET))
+			if(p->type == CKEYWD && (cf & KEYWORD)) {
 				afree(yylval.cp, ATEMP);
 				return p->val.i;
-			} else if (p->type == CALIAS && (cf&ALIAS) &&
-				   !(p->flag&EXPALIAS)) {
-				register Source *s;
+			} else if(p->type == CALIAS && (cf & ALIAS) &&
+				  !(p->flag & EXPALIAS)) {
+				Source* s;
 
-				if (rec_alias_cnt == sizeof(rec_alias_table)/sizeof(rec_alias_table[0]))
+				if(rec_alias_cnt == sizeof(rec_alias_table) / sizeof(rec_alias_table[0]))
 					yyerror("excessive recusrsive aliasing");
 				else
 					rec_alias_table[rec_alias_cnt++] = p;
 				p->flag |= EXPALIAS;
 				/* check for recursive aliasing */
-				for (s = source; s->type == SALIAS; s = s->next)
-					if (s->u.tblp == p)
+				for(s = source; s->type == SALIAS; s = s->next)
+					if(s->u.tblp == p)
 						return LWORD;
 				afree(yylval.cp, ATEMP);
 
 				/* push alias expansion */
-				s = pushs(SALIAS);
-				s->str = p->val.s;
+				s	  = pushs(SALIAS);
+				s->str	  = p->val.s;
 				s->u.tblp = p;
-				s->next = source;
-				source = s;
+				s->next	  = source;
+				source	  = s;
 				goto Again;
-			} 
+			}
 	}
 
 	return LWORD;
@@ -398,11 +393,10 @@ Done:
 
 static void readhere();
 
-gethere()
-{
-	register struct ioword **p;
+gethere(void) {
+	struct ioword** p;
 
-	for (p = heres; p < herep; p++)
+	for(p = heres; p < herep; p++)
 		readhere(*p);
 	herep = heres;
 }
@@ -413,45 +407,43 @@ gethere()
  */
 
 static void
-readhere(iop)
-	register struct ioword *iop;
-{
-	register FILE *f;
-	struct temp *h;
-	register int c;
-	char *eof;
-	register char *cp;
-	char line [LINE+1];
+readhere(struct ioword* iop) {
+	FILE*	     f;
+	struct temp* h;
+	int	     c;
+	char*	     eof;
+	char*	     cp;
+	char	     line[LINE + 1];
 
 	eof = evalstr(iop->name, 0);
 
-	h = maketemp(ATEMP);
-	h->next = e.temps; e.temps = h;
+	h	  = maketemp(ATEMP);
+	h->next	  = e.temps;
+	e.temps	  = h;
 	iop->name = h->name;
-	f = fopen(h->name, "w");
-	if (f == NULL)
+	f	  = fopen(h->name, "w");
+	if(f == NULL)
 		errorf("Cannot create temporary file\n");
-	setvbuf(f, (char *)NULL, _IOFBF, BUFSIZ);
+	setvbuf(f, (char*)NULL, _IOFBF, BUFSIZ);
 
-	for (;;) {
+	for(;;) {
 		cp = line;
-		while ((c = getsc()) != '\n') {
-			if (c == 0)
+		while((c = getsc()) != '\n') {
+			if(c == 0)
 				errorf("here document `%s' unclosed\n", eof);
-			if (cp >= line+LINE)
+			if(cp >= line + LINE)
 				break;
 			*cp++ = c;
 		}
 		ungetsc();
 		*cp = 0;
-		for (cp = line; iop->flag&IOSKIP && *cp == '\t'; cp++)
-			;
-		if (strcmp(eof, cp) == 0 || c == 0)
+		for(cp = line; iop->flag & IOSKIP && *cp == '\t'; cp++);
+		if(strcmp(eof, cp) == 0 || c == 0)
 			break;
-		while ((c = *cp++) != '\0')
+		while((c = *cp++) != '\0')
 			putc(c, f);
-		while ((c = getsc()) != '\n') {
-			if (c == 0)
+		while((c = getsc()) != '\n') {
+			if(c == 0)
 				errorf("here document `%s' unclosed\n", eof);
 			putc(c, f);
 		}
@@ -460,16 +452,13 @@ readhere(iop)
 	fclose(f);
 }
 
-void
-yyerror(msg)
-	const char *msg;
-{
+void yyerror(const char* msg) {
 	yynerrs++;
-	while (source->type == SALIAS) /* pop aliases */
+	while(source->type == SALIAS) /* pop aliases */
 		source = source->next;
-	if (source->file != NULL)
+	if(source->file != NULL)
 		shellf("%s[%d]: ", source->file, source->line);
-	source->str = NULLSTR;	/* zap pending input */
+	source->str = NULLSTR; /* zap pending input */
 	errorf("%s\n", msg);
 }
 
@@ -477,15 +466,13 @@ yyerror(msg)
  * input for yylex with alias expansion
  */
 
-Source *
-pushs(type)
-	int type;
-{
-	register Source *s;
+Source*
+pushs(int type) {
+	Source* s;
 
-	s = (Source *) alloc(sizeof(Source), ATEMP);
+	s	= (Source*)alloc(sizeof(Source), ATEMP);
 	s->type = type;
-	s->str = NULLSTR;
+	s->str	= NULLSTR;
 	s->line = 0;
 	s->file = NULL;
 	s->echo = 0;
@@ -494,69 +481,67 @@ pushs(type)
 }
 
 static int
-getsc_()
-{
-	register Source *s = source;
-	register int c;
-	extern void	mprint();
-	
-	while ((c = *s->str++) == 0) {
-		s->str = NULL;		/* return 0 for EOF by default */
-		switch (s->type) {
-		  case SEOF:
+getsc_(void) {
+	Source* s = source;
+	int	c;
+
+	while((c = *s->str++) == 0) {
+		s->str = NULL; /* return 0 for EOF by default */
+		switch(s->type) {
+		case SEOF:
 			s->str = NULLSTR;
 			return 0;
 
-		  case STTY:
-			if (histpush < 0) {	/* commands pushed by dofc */
+		case STTY:
+			if(histpush < 0) { /* commands pushed by dofc */
 				s->type = SHIST;
-				s->str = NULLSTR;
+				s->str	= NULLSTR;
 				continue;
 			}
 			s->line++;
-			s->str = line;
+			s->str	= line;
 			line[0] = '\0';
 			mprint();
 			pprompt(prompt);
-			flushshf(1);	flushshf(2);
+			flushshf(1);
+			flushshf(2);
 			/*
-			 * This allows the arival of a SIGCHLD 
-			 * to not disturb us until we are ready. 
-			 * BSD and other systems that 
-			 * automatically rety a read after an 
-			 * interrupt don't need this but it 
+			 * This allows the arival of a SIGCHLD
+			 * to not disturb us until we are ready.
+			 * BSD and other systems that
+			 * automatically rety a read after an
+			 * interrupt don't need this but it
 			 * doesn't do any harm either.
 			 */
-		      retry:
+		retry:
 #ifdef EDIT
 #ifdef EMACS
-			if (flag[FEMACS])
+			if(flag[FEMACS])
 				c = x_read(ttyfd, line, LINE);
 			else
 #endif
 #ifdef VI
-			if (flag[FVI])
+			    if(flag[FVI])
 				c = x_read(ttyfd, line, LINE);
 			else
 #endif
 #endif
 				c = read(ttyfd, line, LINE);
-			if (c < 0 && sigchld_caught)
-			{
-			  goto retry;
+			if(c < 0 && sigchld_caught) {
+				goto retry;
 			}
-			if (c < 0)	/* read error */
+			if(c < 0) /* read error */
 				c = 0;
 			line[c] = '\0';
-			prompt = strval(global("PS2"));
-			if (c == 0) { /* EOF */
+			prompt	= strval(global("PS2"));
+			if(c == 0) { /* EOF */
 				s->str = NULL;
 				s->line--;
 			} else {
 				c = 0;
 				while(line[c] && ctype(line[c], C_IFS))
 					c++;
-				if (!line[c]) {
+				if(!line[c]) {
 					s->str = &line[c - 1];
 					s->line--;
 				} else {
@@ -566,10 +551,10 @@ getsc_()
 			}
 			break;
 
-		  case SHIST:
-			if (histpush == 0) {
+		case SHIST:
+			if(histpush == 0) {
 				s->type = STTY;
-				s->str = NULLSTR;
+				s->str	= NULLSTR;
 				continue;
 			}
 			s->line++;
@@ -579,75 +564,72 @@ getsc_()
 #endif
 			shellf("%s\n", s->str);
 			strcpy(line, s->str);
-			s->str = strchr(line, 0);
+			s->str	  = strchr(line, 0);
 			*s->str++ = '\n';
-			*s->str = 0;
-			s->str = line;
+			*s->str	  = 0;
+			s->str	  = line;
 			break;
 
-		  case SFILE:
+		case SFILE:
 			s->line++;
 			s->str = fgets(line, LINE, s->u.file);
-			if (s->str == NULL)
-				if (s->u.file != stdin)
+			if(s->str == NULL)
+				if(s->u.file != stdin)
 					fclose(s->u.file);
 			break;
 
-		  case SWSTR:
+		case SWSTR:
 			break;
 
-		  case SSTRING:
-			s->str = "\n";
+		case SSTRING:
+			s->str	= "\n";
 			s->type = SEOF;
 			break;
 
-		  case SWORDS:
-			s->str = *s->u.strv++;
+		case SWORDS:
+			s->str	= *s->u.strv++;
 			s->type = SWORDSEP;
 			break;
 
-		  case SWORDSEP:
-			if (*s->u.strv == NULL) {
-				s->str = "\n";
+		case SWORDSEP:
+			if(*s->u.strv == NULL) {
+				s->str	= "\n";
 				s->type = SEOF;
 			} else {
-				s->str = " ";
+				s->str	= " ";
 				s->type = SWORDS;
 			}
 			break;
 
-		  case SALIAS:
+		case SALIAS:
 			s->str = s->u.tblp->val.s;
-			if (s->str[0] != 0) {
+			if(s->str[0] != 0) {
 				c = strchr(s->str, 0)[-1];
-				if (c == ' ' || c == '\t')
-					alias = 1;	/* trailing ' ' */
+				if(c == ' ' || c == '\t')
+					alias = 1; /* trailing ' ' */
 			}
-			source = s = s->next;
+			source = s	= s->next;
 			expanding_alias = 1;
 			continue;
 		}
-		if (s->str == NULL) {
+		if(s->str == NULL) {
 			s->type = SEOF;
-			s->str = NULLSTR;
+			s->str	= NULLSTR;
 			return 0;
 		}
-		if (s->echo)
+		if(s->echo)
 			fputs(s->str, shlout);
 	}
 	return c;
 }
 
-pprompt(cp)
-	register char *cp;
-{
-	while (*cp != 0)
-		if (*cp != '!')
+pprompt(char* cp) {
+	while(*cp != 0)
+		if(*cp != '!')
+			putc(*cp++, shlout);
+		else if(*++cp == '!')
 			putc(*cp++, shlout);
 		else
-			if (*++cp == '!')
-				putc(*cp++, shlout);
-			else
-				shellf("%d", source->line);
+			shellf("%d", source->line);
 	fflush(shlout);
 }
