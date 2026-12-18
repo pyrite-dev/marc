@@ -125,7 +125,7 @@ struct t_op {
 char**		   t_wp;
 struct t_op const* t_wp_op;
 
-static void syntax();
+static void syntax(char* op, char* msg);
 
 int c_test(char** wp) {
 	int res;
@@ -146,15 +146,14 @@ int c_test(char** wp) {
 	return res;
 }
 
-static void
-syntax(char* op, char* msg) {
+static void syntax(char* op, char* msg) {
 	if(op && *op)
 		errorf("test: %s: %s\n", op, msg);
 	else
 		errorf("test: %s\n", msg);
 }
 
-oexpr(n) {
+int oexpr(int n) {
 	int res;
 
 	res = aexpr(n);
@@ -164,7 +163,7 @@ oexpr(n) {
 	return res;
 }
 
-aexpr(n) {
+int aexpr(int n) {
 	int res;
 
 	res = nexpr(n);
@@ -174,15 +173,13 @@ aexpr(n) {
 	return res;
 }
 
-nexpr(n) int n; /* token */
-{
+int nexpr(int n) {
 	if(n == UNOT)
 		return !nexpr(t_lex(*++t_wp));
 	return primary(n);
 }
 
-primary(n) int n; /* token */
-{
+int primary(int n) {
 	char *opnd1, *opnd2;
 	int   res;
 
@@ -249,7 +246,7 @@ primary(n) int n; /* token */
 	return strlen(opnd1) > 0;
 }
 
-filstat(char* nm, int mode) {
+int filstat(char* nm, int mode) {
 	struct stat s;
 
 	switch(mode) {
@@ -318,8 +315,7 @@ int t_lex(char* s) {
 	return OPERAND;
 }
 
-newerf(f1, f2) char* f1, *f2;
-{
+int newerf(char* f1, char* f2) {
 	struct stat b1, b2;
 
 	return (stat(f1, &b1) == 0 &&
@@ -327,8 +323,7 @@ newerf(f1, f2) char* f1, *f2;
 		b1.st_mtime > b2.st_mtime);
 }
 
-olderf(f1, f2) char* f1, *f2;
-{
+int olderf(char* f1, char* f2) {
 	struct stat b1, b2;
 
 	return (stat(f1, &b1) == 0 &&
@@ -336,8 +331,7 @@ olderf(f1, f2) char* f1, *f2;
 		b1.st_mtime < b2.st_mtime);
 }
 
-equalf(f1, f2) char* f1, *f2;
-{
+int equalf(char* f1, char* f2) {
 	struct stat b1, b2;
 
 	return (stat(f1, &b1) == 0 &&

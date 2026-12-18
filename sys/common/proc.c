@@ -20,7 +20,7 @@
 
 #define PROC_STACK_SIZE KSTACK_SIZE
 
-static spinlock_t proc_lock;
+static spinlock_t   proc_lock;
 static proc_t*	    proc_list;
 static pid_t	    proc_nextpid;
 static unsigned int proc_nexttid;
@@ -309,7 +309,7 @@ static void thread_clear_child_tid(thread_t* thread) {
 
 	if(thread == NULL || thread->clear_child_tid == NULL) return;
 
-	tidptr = thread->clear_child_tid;
+	tidptr			= thread->clear_child_tid;
 	thread->clear_child_tid = NULL;
 
 	{
@@ -320,7 +320,7 @@ static void thread_clear_child_tid(thread_t* thread) {
 }
 
 int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent_tid, int* child_tid, unsigned long tls) {
-	proc_t*	     proc = proc_current();
+	proc_t*	     proc    = proc_current();
 	thread_t*    current = thread_current();
 	thread_t*    thread;
 	intr_flags_t pflags;
@@ -342,10 +342,10 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 	if(thread == NULL) return -ENOMEM;
 	memset(thread, 0, sizeof(*thread));
 
-	thread->state	    = THREAD_WAITING;
-	thread->quantum	    = SCHED_QUANTUM;
-	thread->proc	    = proc;
-	thread->tls_base    = (flags & CLONE_SETTLS) ? (unsigned int)tls : current->tls_base;
+	thread->state	 = THREAD_WAITING;
+	thread->quantum	 = SCHED_QUANTUM;
+	thread->proc	 = proc;
+	thread->tls_base = (flags & CLONE_SETTLS) ? (unsigned int)tls : current->tls_base;
 
 	thread->kstack_base = malloc(KSTACK_SIZE);
 	if(thread->kstack_base == NULL) {
@@ -371,7 +371,7 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 	if(flags & CLONE_CHILD_CLEARTID) thread->clear_child_tid = (void*)child_tid;
 
 	pflags = spinlock_lock_irqsave(&proc_lock);
-	tid = (int)proc_nexttid++;
+	tid    = (int)proc_nexttid++;
 	spinlock_unlock_irqrestore(&proc_lock, pflags);
 	thread->tid = (unsigned int)tid;
 
@@ -395,7 +395,7 @@ int sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent
 		}
 	}
 
-	pflags = spinlock_lock_irqsave(&proc_lock);
+	pflags		  = spinlock_lock_irqsave(&proc_lock);
 	thread->proc_next = proc->threads;
 	proc->threads	  = thread;
 	spinlock_unlock_irqrestore(&proc_lock, pflags);
@@ -432,7 +432,7 @@ int sys_exit_group(int status) {
 }
 
 int sys_exit(int status) {
-	proc_t*	     proc = proc_current();
+	proc_t*	     proc   = proc_current();
 	thread_t*    thread = thread_current();
 	thread_t*    t;
 	intr_flags_t flags;
@@ -967,7 +967,7 @@ int sys_vfork(struct iregs* iregs) {
 	cthread->stack_size = parent->thread->stack_size;
 	cthread->quantum    = SCHED_QUANTUM;
 	cthread->proc	    = child;
-	cthread->tls_base    = thread_current()->tls_base;
+	cthread->tls_base   = thread_current()->tls_base;
 
 	cthread->kstack_base = malloc(KSTACK_SIZE);
 	if(cthread->kstack_base == NULL) {
@@ -1131,7 +1131,7 @@ int sys_fork(struct iregs* iregs) {
 	cthread->stack_size = parent->thread->stack_size;
 	cthread->quantum    = SCHED_QUANTUM;
 	cthread->proc	    = child;
-	cthread->tls_base    = thread_current()->tls_base;
+	cthread->tls_base   = thread_current()->tls_base;
 
 	_vfork_context(&cthread->context, iregs, 0);
 

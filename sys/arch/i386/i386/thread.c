@@ -10,7 +10,6 @@
 
 extern void _thread_kernel_exit(void);
 
-
 #define FPU_STATE_SIZE 512
 
 static void fpu_fxsave(void* state) {
@@ -40,7 +39,7 @@ int _thread_fpu_alloc(thread_t* thread) {
 	raw = malloc(FPU_STATE_SIZE + 16);
 	if(raw == NULL) return -1;
 
-	aligned = ((unsigned int)raw + 15U) & ~15U;
+	aligned		      = ((unsigned int)raw + 15U) & ~15U;
 	thread->fpu_state_raw = raw;
 	thread->fpu_state     = (void*)aligned;
 	fpu_set_default(thread->fpu_state);

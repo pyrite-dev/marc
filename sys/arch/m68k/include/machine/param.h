@@ -4,6 +4,6 @@
 #define ALIGNBYTES 3
 #define ALIGN(p)   (((unsigned long)(p) + ALIGNBYTES) & ~ALIGNBYTES)
 
-#define VM_USER_TOP    0xffffffffU
+#define VM_USER_TOP 0xffffffffU
 
 #endif

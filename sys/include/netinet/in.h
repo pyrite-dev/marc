@@ -13,7 +13,7 @@
 #define IPPROTO_RAW  255
 #define IPPROTO_IPV6 41
 
-#define INET_ADDRSTRLEN  16
+#define INET_ADDRSTRLEN	 16
 #define INET6_ADDRSTRLEN 46
 
 #define INADDR_ANY	 0x00000000
@@ -38,12 +38,12 @@ struct in6_addr {
 };
 
 struct sockaddr_in6 {
-	unsigned char	 sin6_len;
-	sa_family_t	 sin6_family;
-	unsigned short	 sin6_port; /* network byte order */
-	u_int32_t	 sin6_flowinfo;
-	struct in6_addr	 sin6_addr;
-	u_int32_t	 sin6_scope_id;
+	unsigned char	sin6_len;
+	sa_family_t	sin6_family;
+	unsigned short	sin6_port; /* network byte order */
+	u_int32_t	sin6_flowinfo;
+	struct in6_addr sin6_addr;
+	u_int32_t	sin6_scope_id;
 };
 
 #define htons(x) htobs(x)

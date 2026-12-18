@@ -25,15 +25,15 @@ static const char* tokp;       /* lexical position */
 static int	   tok;	       /* token from token() */
 static struct tbl* val;	       /* value from token() */
 
-static struct tbl* asn	   ARGS((void));
-static struct tbl* e6	   ARGS((void));
-static struct tbl* e5	   ARGS((void));
-static struct tbl* e3	   ARGS((void));
-static struct tbl* e2	   ARGS((void));
-static struct tbl* e0	   ARGS((void));
-static void token	   ARGS((void));
-static struct tbl* tempvar ARGS((void));
-static struct tbl* intvar  ARGS((struct tbl * vp));
+static struct tbl* asn(void);
+static struct tbl* e6(void);
+static struct tbl* e5(void);
+static struct tbl* e3(void);
+static struct tbl* e2(void);
+static struct tbl* e0(void);
+static void	   token(void);
+static struct tbl* tempvar(void);
+static struct tbl* intvar(struct tbl* vp);
 
 /*
  * parse and evalute expression

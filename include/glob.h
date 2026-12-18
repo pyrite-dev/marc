@@ -78,7 +78,7 @@ typedef struct {
 #define GLOB_NOSPACE (-1) /* Malloc call failed. */
 #define GLOB_ABEND   (-2) /* Unignored error. */
 #define GLOB_ABORTED GLOB_ABEND
-#define GLOB_NOMATCH 1	  /* No pattern matched. */
+#define GLOB_NOMATCH 1 /* No pattern matched. */
 
 __BEGIN_EXTERN_C__
 int  glob(const char*, int, int (*)(const char*, int), glob_t*);

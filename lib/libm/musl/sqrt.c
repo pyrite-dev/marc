@@ -6,41 +6,38 @@
 #define FENV_SUPPORT 1
 
 /* returns a*b*2^-32 - e, with error 0 <= e < 1.  */
-static inline uint32_t mul32(uint32_t a, uint32_t b)
-{
-	return (uint64_t)a*b >> 32;
+static inline uint32_t mul32(uint32_t a, uint32_t b) {
+	return (uint64_t)a * b >> 32;
 }
 
 /* returns a*b*2^-64 - e, with error 0 <= e < 3.  */
-static inline uint64_t mul64(uint64_t a, uint64_t b)
-{
-	uint64_t ahi = a>>32;
-	uint64_t alo = a&0xffffffff;
-	uint64_t bhi = b>>32;
-	uint64_t blo = b&0xffffffff;
-	return ahi*bhi + (ahi*blo >> 32) + (alo*bhi >> 32);
+static inline uint64_t mul64(uint64_t a, uint64_t b) {
+	uint64_t ahi = a >> 32;
+	uint64_t alo = a & 0xffffffff;
+	uint64_t bhi = b >> 32;
+	uint64_t blo = b & 0xffffffff;
+	return ahi * bhi + (ahi * blo >> 32) + (alo * bhi >> 32);
 }
 
-double sqrt(double x)
-{
+double sqrt(double x) {
 	static const uint64_t three = 0xc0000000;
-	uint64_t ix, top, m, r, s, d, u, i, d0, d1, d2;
-	int even;
-	double y, t;
+	uint64_t	      ix, top, m, r, s, d, u, i, d0, d1, d2;
+	int		      even;
+	double		      y, t;
 
 	/* special case handling.  */
-	ix = asuint64(x);
+	ix  = asuint64(x);
 	top = ix >> 52;
-	if (predict_false(top - 0x001 >= 0x7ff - 0x001)) {
+	if(predict_false(top - 0x001 >= 0x7ff - 0x001)) {
 		/* x < 0x1p-1022 or inf or nan.  */
-		if (ix * 2 == 0)
+		if(ix * 2 == 0)
 			return x;
-		if (ix == 0x7ff0000000000000)
+		if(ix == 0x7ff0000000000000)
 			return x;
-		if (ix > 0x7ff0000000000000)
+		if(ix > 0x7ff0000000000000)
 			return __math_invalid(x);
 		/* x is subnormal, normalize it.  */
-		ix = asuint64(x * 4503599627370496.0);
+		ix  = asuint64(x * 4503599627370496.0);
 		top = ix >> 52;
 		top -= 52;
 	}
@@ -50,8 +47,8 @@ double sqrt(double x)
 	   m: fixed point representation [2.62]
 	   2^e is the exponent part of the result.  */
 	even = top & 1;
-	m = (ix << 11) | 0x8000000000000000;
-	if (even) m >>= 1;
+	m    = (ix << 11) | 0x8000000000000000;
+	if(even) m >>= 1;
 	top = (top + 0x3ff) >> 1;
 
 	/* approximate r ~ 1/sqrt(m) and s ~ sqrt(m) when m in [1,4)
@@ -111,7 +108,7 @@ double sqrt(double x)
 	i = (ix >> 46) % 128;
 	r = (uint32_t)__rsqrt_tab[i] << 16;
 	/* |r sqrt(m) - 1| < 0x1.fdp-9 */
-	s = mul32(m>>32, r);
+	s = mul32(m >> 32, r);
 	/* |s/sqrt(m) - 1| < 0x1.fdp-9 */
 	d = mul32(s, r);
 	u = three - d;
@@ -126,8 +123,8 @@ double sqrt(double x)
 	r = r << 32;
 	s = mul64(m, r);
 	d = mul64(s, r);
-	u = (three<<32) - d;
-	s = mul64(s, u);  /* repr: 3.61 */
+	u = (three << 32) - d;
+	s = mul64(s, u); /* repr: 3.61 */
 	/* -0x1p-57 < s - sqrt(m) < 0x1.8001p-61 */
 	s = (s - 2) >> 9; /* repr: 12.52 */
 	/* -0x1.09p-52 < s - sqrt(m) < -0x1.fffcp-63 */
@@ -136,19 +133,19 @@ double sqrt(double x)
 	   compute nearest rounded result:
 	   the nearest result to 52 bits is either s or s+0x1p-52,
 	   we can decide by comparing (2^52 s + 0.5)^2 to 2^104 m.  */
-	d0 = (m << 42) - s*s;
+	d0 = (m << 42) - s * s;
 	d1 = s - d0;
 	d2 = d1 + s + 1;
 	s += d1 >> 63;
 	s &= 0x000fffffffffffff;
 	s |= top << 52;
 	y = asdouble(s);
-	if (FENV_SUPPORT) {
+	if(FENV_SUPPORT) {
 		/* handle rounding modes and inexact exception:
 		   only (s+1)^2 == 2^42 m case is exact otherwise
 		   add a tiny value to cause the fenv effects.  */
-		uint64_t tiny = predict_false(d2==0) ? 0 : 0x0010000000000000;
-		tiny |= (d1^d2) & 0x8000000000000000;
+		uint64_t tiny = predict_false(d2 == 0) ? 0 : 0x0010000000000000;
+		tiny |= (d1 ^ d2) & 0x8000000000000000;
 		t = asdouble(tiny);
 		y = eval_as_double(y + t);
 	}

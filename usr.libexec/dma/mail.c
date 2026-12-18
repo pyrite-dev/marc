@@ -45,16 +45,14 @@
 
 #include "dma.h"
 
-void
-bounce(struct qitem *it, const char *reason)
-{
+void bounce(struct qitem* it, const char* reason) {
 	struct queue bounceq;
-	char line[1000];
-	size_t pos;
-	int error;
+	char	     line[1000];
+	size_t	     pos;
+	int	     error;
 
 	/* Don't bounce bounced mails */
-	if (it->sender[0] == 0) {
+	if(it->sender[0] == 0) {
 		syslog(LOG_INFO, "can not bounce a bounce message, discarding");
 		delqueue(it);
 		exit(EX_SOFTWARE);
@@ -63,70 +61,68 @@ bounce(struct qitem *it, const char *reason)
 	bzero(&bounceq, sizeof(bounceq));
 	LIST_INIT(&bounceq.queue);
 	bounceq.sender = "";
-	if (add_recp(&bounceq, it->sender, EXPAND_WILDCARD) != 0)
+	if(add_recp(&bounceq, it->sender, EXPAND_WILDCARD) != 0)
 		goto fail;
 
-	if (newspoolf(&bounceq) != 0)
+	if(newspoolf(&bounceq) != 0)
 		goto fail;
 
 	syslog(LOG_ERR, "delivery failed, bouncing as %s", bounceq.id);
 	setlogident("%s", bounceq.id);
 
 	error = fprintf(bounceq.mailf,
-		"Received: from MAILER-DAEMON\n"
-		"\tid %s\n"
-		"\tby %s (%s on %s);\n"
-		"\t%s\n"
-		"X-Original-To: <%s>\n"
-		"From: MAILER-DAEMON <>\n"
-		"To: %s\n"
-		"Subject: Mail delivery failed\n"
-		"Message-Id: <%s@%s>\n"
-		"Date: %s\n"
-		"\n"
-		"This is the %s at %s.\n"
-		"\n"
-		"There was an error delivering your mail to <%s>.\n"
-		"\n"
-		"%s\n"
-		"\n"
-		"%s\n"
-		"\n",
-		bounceq.id,
-		hostname(), VERSION, systemhostname(),
-		rfc822date(),
-		it->addr,
-		it->sender,
-		bounceq.id, hostname(),
-		rfc822date(),
-		VERSION, hostname(),
-		it->addr,
-		reason,
-		config.features & FULLBOUNCE ?
-		    "Original message follows." :
-		    "Message headers follow.");
-	if (error < 0)
+			"Received: from MAILER-DAEMON\n"
+			"\tid %s\n"
+			"\tby %s (%s on %s);\n"
+			"\t%s\n"
+			"X-Original-To: <%s>\n"
+			"From: MAILER-DAEMON <>\n"
+			"To: %s\n"
+			"Subject: Mail delivery failed\n"
+			"Message-Id: <%s@%s>\n"
+			"Date: %s\n"
+			"\n"
+			"This is the %s at %s.\n"
+			"\n"
+			"There was an error delivering your mail to <%s>.\n"
+			"\n"
+			"%s\n"
+			"\n"
+			"%s\n"
+			"\n",
+			bounceq.id,
+			hostname(), VERSION, systemhostname(),
+			rfc822date(),
+			it->addr,
+			it->sender,
+			bounceq.id, hostname(),
+			rfc822date(),
+			VERSION, hostname(),
+			it->addr,
+			reason,
+			config.features & FULLBOUNCE ? "Original message follows." : "Message headers follow.");
+	if(error < 0)
 		goto fail;
 
-	if (fseek(it->mailf, 0, SEEK_SET) != 0)
+	if(fseek(it->mailf, 0, SEEK_SET) != 0)
 		goto fail;
-	if (config.features & FULLBOUNCE) {
-		while ((pos = fread(line, 1, sizeof(line), it->mailf)) > 0) {
-			if (fwrite(line, 1, pos, bounceq.mailf) != pos)
+	if(config.features & FULLBOUNCE) {
+		while((pos = fread(line, 1, sizeof(line), it->mailf)) > 0) {
+			if(fwrite(line, 1, pos, bounceq.mailf) != pos)
 				goto fail;
 		}
 	} else {
-		while (!feof(it->mailf)) {
-			if (fgets(line, sizeof(line), it->mailf) == NULL)
+		while(!feof(it->mailf)) {
+			if(fgets(line, sizeof(line), it->mailf) == NULL)
 				break;
-			if (line[0] == '\n')
+			if(line[0] == '\n')
 				break;
-			if (fwrite(line, strlen(line), 1, bounceq.mailf) != 1)
+			if(fwrite(line, strlen(line), 1, bounceq.mailf) != 1)
 				goto fail;
 		}
 	}
 
-	if (linkspool(&bounceq) != 0)
+	if(linkspool(&bounceq) != 0)
 		goto fail;
 	/* bounce is safe */
 
@@ -143,7 +139,7 @@ fail:
 
 struct parse_state {
 	char addr[1000];
-	int pos;
+	int  pos;
 
 	enum {
 		NONE = 0,
@@ -165,12 +161,11 @@ struct parse_state {
  * XXX local addresses will need treatment
  */
 static int
-parse_addrs(struct parse_state *ps, char *s, struct queue *queue)
-{
-	char *addr;
+parse_addrs(struct parse_state* ps, char* s, struct queue* queue) {
+	char* addr;
 
 again:
-	switch (ps->state) {
+	switch(ps->state) {
 	case NONE:
 		return (-1);
 
@@ -179,7 +174,7 @@ again:
 		bzero(ps, sizeof(*ps));
 
 		/* skip over header name */
-		while (*s != ':')
+		while(*s != ':')
 			s++;
 		s++;
 		ps->state = MAIN;
@@ -190,7 +185,7 @@ again:
 		break;
 
 	case EOL:
-		switch (*s) {
+		switch(*s) {
 		case ' ':
 		case '\t':
 			ps->state = MAIN;
@@ -198,7 +193,7 @@ again:
 
 		default:
 			ps->state = QUIT;
-			if (ps->pos != 0)
+			if(ps->pos != 0)
 				goto newaddr;
 			return (0);
 		}
@@ -208,11 +203,11 @@ again:
 		return (0);
 	}
 
-	for (; *s != 0; s++) {
-		if (ps->esc) {
+	for(; *s != 0; s++) {
+		if(ps->esc) {
 			ps->esc = 0;
 
-			switch (*s) {
+			switch(*s) {
 			case '\r':
 			case '\n':
 				goto err;
@@ -222,8 +217,8 @@ again:
 			}
 		}
 
-		if (ps->quote) {
-			switch (*s) {
+		if(ps->quote) {
+			switch(*s) {
 			case '"':
 				ps->quote = 0;
 				goto copy;
@@ -241,13 +236,13 @@ again:
 			}
 		}
 
-		switch (*s) {
+		switch(*s) {
 		case '(':
 			ps->comment++;
 			break;
 
 		case ')':
-			if (ps->comment)
+			if(ps->comment)
 				ps->comment--;
 			else
 				goto err;
@@ -266,10 +261,10 @@ again:
 			goto eol;
 		}
 
-		if (ps->comment)
+		if(ps->comment)
 			goto skip;
 
-		switch (*s) {
+		switch(*s) {
 		case ' ':
 		case '\t':
 			/* ignore whitespace */
@@ -278,11 +273,11 @@ again:
 		case '<':
 			/* this is the real address now */
 			ps->brackets = 1;
-			ps->pos = 0;
+			ps->pos	     = 0;
 			goto skip;
 
 		case '>':
-			if (!ps->brackets)
+			if(!ps->brackets)
 				goto err;
 			ps->brackets = 0;
 
@@ -304,7 +299,7 @@ again:
 			 * Skip the comma unless there is
 			 * really something to copy.
 			 */
-			if (ps->pos == 0)
+			if(ps->pos == 0)
 				goto skip;
 			s++;
 			goto newaddr;
@@ -313,16 +308,15 @@ again:
 			goto copy;
 		}
 
-copy:
-		if (ps->comment)
+	copy:
+		if(ps->comment)
 			goto skip;
 
-		if (ps->pos + 1 == sizeof(ps->addr))
+		if(ps->pos + 1 == sizeof(ps->addr))
 			goto err;
 		ps->addr[ps->pos++] = *s;
 
-skip:
-		;
+	skip:;
 	}
 
 eol:
@@ -335,138 +329,135 @@ err:
 
 newaddr:
 	ps->addr[ps->pos] = 0;
-	ps->pos = 0;
-	addr = strdup(ps->addr);
-	if (addr == NULL)
+	ps->pos		  = 0;
+	addr		  = strdup(ps->addr);
+	if(addr == NULL)
 		errlog(EX_SOFTWARE, NULL);
 
-	if (add_recp(queue, addr, EXPAND_WILDCARD) != 0)
+	if(add_recp(queue, addr, EXPAND_WILDCARD) != 0)
 		errlogx(EX_DATAERR, "invalid recipient `%s'", addr);
 
 	goto again;
 }
 
-int
-readmail(struct queue *queue, int nodot, int recp_from_header)
-{
+int readmail(struct queue* queue, int nodot, int recp_from_header) {
 	struct parse_state parse_state;
-	char line[1000];	/* by RFC2822 */
-	size_t linelen;
-	size_t error;
-	int had_headers = 0;
-	int had_from = 0;
-	int had_messagid = 0;
-	int had_date = 0;
-	int had_first_line = 0;
-	int had_last_line = 0;
-	int nocopy = 0;
+	char		   line[1000]; /* by RFC2822 */
+	size_t		   linelen;
+	size_t		   error;
+	int		   had_headers	  = 0;
+	int		   had_from	  = 0;
+	int		   had_messagid	  = 0;
+	int		   had_date	  = 0;
+	int		   had_first_line = 0;
+	int		   had_last_line  = 0;
+	int		   nocopy	  = 0;
 
 	parse_state.state = NONE;
 
 	error = fprintf(queue->mailf,
-		"Received: from %s (uid %d)\n"
-		"\t(envelope-from %s)\n"
-		"\tid %s\n"
-		"\tby %s (%s on %s);\n"
-		"\t%s\n",
-		username, useruid,
-		queue->sender,
-		queue->id,
-		hostname(), VERSION, systemhostname(),
-		rfc822date());
-	if ((ssize_t)error < 0)
+			"Received: from %s (uid %d)\n"
+			"\t(envelope-from %s)\n"
+			"\tid %s\n"
+			"\tby %s (%s on %s);\n"
+			"\t%s\n",
+			username, useruid,
+			queue->sender,
+			queue->id,
+			hostname(), VERSION, systemhostname(),
+			rfc822date());
+	if((ssize_t)error < 0)
 		return (-1);
 
-	while (!feof(stdin)) {
-		if (fgets(line, sizeof(line) - 1, stdin) == NULL)
+	while(!feof(stdin)) {
+		if(fgets(line, sizeof(line) - 1, stdin) == NULL)
 			break;
-		if (had_last_line)
+		if(had_last_line)
 			errlogx(EX_DATAERR, "bad mail input format:"
-				" from %s (uid %d) (envelope-from %s)",
+					    " from %s (uid %d) (envelope-from %s)",
 				username, useruid, queue->sender);
 		linelen = strlen(line);
-		if (linelen == 0 || line[linelen - 1] != '\n') {
+		if(linelen == 0 || line[linelen - 1] != '\n') {
 			/*
 			 * This line did not end with a newline character.
 			 * If we fix it, it better be the last line of
 			 * the file.
 			 */
-			line[linelen] = '\n';
+			line[linelen]	  = '\n';
 			line[linelen + 1] = 0;
-			had_last_line = 1;
+			had_last_line	  = 1;
 		}
-		if (!had_first_line) {
+		if(!had_first_line) {
 			/*
 			 * Ignore a leading RFC-976 From_ or >From_ line mistakenly
 			 * inserted by some programs.
 			 */
-			if (strprefixcmp(line, "From ") == 0 || strprefixcmp(line, ">From ") == 0)
+			if(strprefixcmp(line, "From ") == 0 || strprefixcmp(line, ">From ") == 0)
 				continue;
 			had_first_line = 1;
 		}
-		if (!had_headers) {
+		if(!had_headers) {
 			/*
 			 * Unless this is a continuation, switch of
 			 * the Bcc: nocopy flag.
 			 */
-			if (!(line[0] == ' ' || line[0] == '\t'))
+			if(!(line[0] == ' ' || line[0] == '\t'))
 				nocopy = 0;
 
-			if (strprefixcmp(line, "Date:") == 0)
+			if(strprefixcmp(line, "Date:") == 0)
 				had_date = 1;
-			else if (strprefixcmp(line, "Message-Id:") == 0)
+			else if(strprefixcmp(line, "Message-Id:") == 0)
 				had_messagid = 1;
-			else if (strprefixcmp(line, "From:") == 0)
+			else if(strprefixcmp(line, "From:") == 0)
 				had_from = 1;
-			else if (strprefixcmp(line, "Bcc:") == 0)
+			else if(strprefixcmp(line, "Bcc:") == 0)
 				nocopy = 1;
 
-			if (parse_state.state != NONE) {
-				if (parse_addrs(&parse_state, line, queue) < 0) {
+			if(parse_state.state != NONE) {
+				if(parse_addrs(&parse_state, line, queue) < 0) {
 					errlogx(EX_DATAERR, "invalid address in header\n");
 					/* NOTREACHED */
 				}
 			}
 
-			if (recp_from_header && (
-					strprefixcmp(line, "To:") == 0 ||
-					strprefixcmp(line, "Cc:") == 0 ||
-					strprefixcmp(line, "Bcc:") == 0)) {
+			if(recp_from_header && (strprefixcmp(line, "To:") == 0 ||
+						strprefixcmp(line, "Cc:") == 0 ||
+						strprefixcmp(line, "Bcc:") == 0)) {
 				parse_state.state = START;
-				if (parse_addrs(&parse_state, line, queue) < 0) {
+				if(parse_addrs(&parse_state, line, queue) < 0) {
 					errlogx(EX_DATAERR, "invalid address in header\n");
 					/* NOTREACHED */
 				}
 			}
 		}
 
-		if (strcmp(line, "\n") == 0 && !had_headers) {
+		if(strcmp(line, "\n") == 0 && !had_headers) {
 			had_headers = 1;
-			while (!had_date || !had_messagid || !had_from) {
-				if (!had_date) {
+			while(!had_date || !had_messagid || !had_from) {
+				if(!had_date) {
 					had_date = 1;
 					snprintf(line, sizeof(line), "Date: %s\n", rfc822date());
-				} else if (!had_messagid) {
+				} else if(!had_messagid) {
 					/* XXX msgid, assign earlier and log? */
 					had_messagid = 1;
-					snprintf(line, sizeof(line), "Message-Id: <%"PRIxMAX".%s.%"PRIxMAX"@%s>\n",
+					snprintf(line, sizeof(line), "Message-Id: <%" PRIxMAX ".%s.%" PRIxMAX "@%s>\n",
 						 (uintmax_t)time(NULL),
 						 queue->id,
 						 (uintmax_t)random(),
 						 hostname());
-				} else if (!had_from) {
+				} else if(!had_from) {
 					had_from = 1;
 					snprintf(line, sizeof(line), "From: <%s>\n", queue->sender);
 				}
-				if (fwrite(line, strlen(line), 1, queue->mailf) != 1)
+				if(fwrite(line, strlen(line), 1, queue->mailf) != 1)
 					return (-1);
 			}
 			strcpy(line, "\n");
 		}
-		if (!nodot && linelen == 2 && line[0] == '.')
+		if(!nodot && linelen == 2 && line[0] == '.')
 			break;
-		if (!nocopy) {
-			if (fwrite(line, strlen(line), 1, queue->mailf) != 1)
+		if(!nocopy) {
+			if(fwrite(line, strlen(line), 1, queue->mailf) != 1)
 				return (-1);
 		}
 	}

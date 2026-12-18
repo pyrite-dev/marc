@@ -94,11 +94,7 @@ void init_3270(void) {
  * only client needs for us to do that.
  */
 
-int	       DataToNetwork(buffer, count, done)
-register char* buffer; /* where the data is */
-register int   count;  /* how much to send */
-int	       done;   /* is this the last of a logical block */
-{
+int DataToNetwork(char* buffer, int count, int done) {
 	register int loop, c;
 	int	     origCount;
 
@@ -149,9 +145,7 @@ int	       done;   /* is this the last of a logical block */
 }
 
 #if defined(unix)
-void
-    inputAvailable(signo) int signo;
-{
+void inputAvailable(int signo) {
 	HaveInput = 1;
 	sigiocount++;
 }
@@ -173,10 +167,7 @@ void outputPurge(void) {
  * *all* the data at one time (thus the select).
  */
 
-int	       DataToTerminal(buffer, count)
-register char* buffer; /* where the data is */
-register int   count;  /* how much to send */
-{
+int DataToTerminal(char* buffer, int count) {
 	register int c;
 	int	     origCount;
 
@@ -248,9 +239,7 @@ void Finish3270(void) {
 
 /* StringToTerminal - output a null terminated string to the terminal */
 
-void
-    StringToTerminal(s) char* s;
-{
+void StringToTerminal(char* s) {
 	int count;
 
 	count = strlen(s);
@@ -264,9 +253,7 @@ void
  *	curses(3x) can call us to send out data.
  */
 
-void
-    _putchar(c) char c;
-{
+void _putchar(char c) {
 #if defined(sun) /* SunOS 4.0 bug */
 	c &= 0x7f;
 #endif /* defined(sun) */

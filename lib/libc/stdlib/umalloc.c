@@ -145,8 +145,8 @@ static void* urealloc_raw(void* ptr, size_t size) {
 	return newp;
 }
 
-extern int  __libc_atomic_xchg(volatile int* ptr, int value);
-extern int  __libc_atomic_cas(volatile int* ptr, int oldv, int value);
+extern int __libc_atomic_xchg(volatile int* ptr, int value);
+extern int __libc_atomic_cas(volatile int* ptr, int oldv, int value);
 
 static volatile int heap_lock_word;
 

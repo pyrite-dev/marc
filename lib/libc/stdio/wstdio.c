@@ -9,7 +9,7 @@
 
 static char* wide_to_mb_alloc(const wchar_t* ws) {
 	size_t n = wcslen(ws);
-	char* buf;
+	char*  buf;
 	size_t len = 0;
 	size_t i;
 	if(n > ((size_t)-1 - 1) / (size_t)MB_CUR_MAX) return NULL;
@@ -17,7 +17,10 @@ static char* wide_to_mb_alloc(const wchar_t* ws) {
 	if(buf == NULL) return NULL;
 	for(i = 0; i < n; i++) {
 		size_t l = wcrtomb(buf + len, ws[i], NULL);
-		if(l == (size_t)-1) { free(buf); return NULL; }
+		if(l == (size_t)-1) {
+			free(buf);
+			return NULL;
+		}
 		len += l;
 	}
 	buf[len] = 0;
@@ -32,9 +35,9 @@ int fwide(FILE* stream, int mode) {
 }
 
 wint_t fgetwc(FILE* stream) {
-	mbstate_t st;
+	mbstate_t     st;
 	unsigned char b;
-	wchar_t wc = 0;
+	wchar_t	      wc = 0;
 
 	if(stream == NULL) return WEOF;
 	_stdio_init();
@@ -54,7 +57,7 @@ wint_t fgetwc(FILE* stream) {
 }
 
 wint_t fputwc(wchar_t wc, FILE* stream) {
-	char buf[16];
+	char   buf[16];
 	size_t l;
 	size_t i;
 	if(stream == NULL) return WEOF;
@@ -67,13 +70,21 @@ wint_t fputwc(wchar_t wc, FILE* stream) {
 	return (wint_t)wc;
 }
 
-wint_t getwc(FILE* stream) { return fgetwc(stream); }
-wint_t getwchar(void) { return fgetwc(stdin); }
-wint_t putwc(wchar_t wc, FILE* stream) { return fputwc(wc, stream); }
-wint_t putwchar(wchar_t wc) { return fputwc(wc, stdout); }
+wint_t getwc(FILE* stream) {
+	return fgetwc(stream);
+}
+wint_t getwchar(void) {
+	return fgetwc(stdin);
+}
+wint_t putwc(wchar_t wc, FILE* stream) {
+	return fputwc(wc, stream);
+}
+wint_t putwchar(wchar_t wc) {
+	return fputwc(wc, stdout);
+}
 
 wint_t ungetwc(wint_t wc, FILE* stream) {
-	char buf[16];
+	char   buf[16];
 	size_t l;
 	if(stream == NULL || wc == WEOF) return WEOF;
 	l = wcrtomb(buf, (wchar_t)wc, NULL);
@@ -110,24 +121,36 @@ int fputws(const wchar_t* str, FILE* stream) {
 }
 
 int vswprintf(wchar_t* str, size_t size, const wchar_t* format, va_list ap) {
-	char* mbfmt;
-	char* mbout;
-	int r;
+	char*  mbfmt;
+	char*  mbout;
+	int    r;
 	size_t wlen;
 	size_t cap;
 
 	if(str == NULL || format == NULL || size == 0) return -1;
 	mbfmt = wide_to_mb_alloc(format);
 	if(mbfmt == NULL) return -1;
-	if(size > (size_t)-1 / (size_t)MB_CUR_MAX) { free(mbfmt); return -1; }
-	cap = size * (size_t)MB_CUR_MAX + 1;
+	if(size > (size_t)-1 / (size_t)MB_CUR_MAX) {
+		free(mbfmt);
+		return -1;
+	}
+	cap   = size * (size_t)MB_CUR_MAX + 1;
 	mbout = malloc(cap);
-	if(mbout == NULL) { free(mbfmt); return -1; }
+	if(mbout == NULL) {
+		free(mbfmt);
+		return -1;
+	}
 	r = vsnprintf(mbout, cap, mbfmt, ap);
 	free(mbfmt);
-	if(r < 0) { free(mbout); return -1; }
+	if(r < 0) {
+		free(mbout);
+		return -1;
+	}
 	wlen = mbstowcs(str, mbout, size - 1);
-	if(wlen == (size_t)-1) { free(mbout); return -1; }
+	if(wlen == (size_t)-1) {
+		free(mbout);
+		return -1;
+	}
 	str[wlen] = 0;
 	free(mbout);
 	if((size_t)r >= cap - 1) return -1;
@@ -136,7 +159,7 @@ int vswprintf(wchar_t* str, size_t size, const wchar_t* format, va_list ap) {
 
 int vfwprintf(FILE* stream, const wchar_t* format, va_list ap) {
 	char* mbfmt;
-	int r;
+	int   r;
 	if(stream == NULL || format == NULL) return -1;
 	mbfmt = wide_to_mb_alloc(format);
 	if(mbfmt == NULL) return -1;
@@ -147,7 +170,7 @@ int vfwprintf(FILE* stream, const wchar_t* format, va_list ap) {
 
 int swprintf(wchar_t* str, size_t size, const wchar_t* format, ...) {
 	va_list ap;
-	int r;
+	int	r;
 	va_start(ap, format);
 	r = vswprintf(str, size, format, ap);
 	va_end(ap);
@@ -156,7 +179,7 @@ int swprintf(wchar_t* str, size_t size, const wchar_t* format, ...) {
 
 int fwprintf(FILE* stream, const wchar_t* format, ...) {
 	va_list ap;
-	int r;
+	int	r;
 	va_start(ap, format);
 	r = vfwprintf(stream, format, ap);
 	va_end(ap);
@@ -169,7 +192,7 @@ int vwprintf(const wchar_t* format, va_list ap) {
 
 int wprintf(const wchar_t* format, ...) {
 	va_list ap;
-	int r;
+	int	r;
 	va_start(ap, format);
 	r = vfwprintf(stdout, format, ap);
 	va_end(ap);
@@ -177,29 +200,43 @@ int wprintf(const wchar_t* format, ...) {
 }
 
 int vfwscanf(FILE* stream, const wchar_t* format, va_list ap) {
-	(void)stream; (void)format; (void)ap;
+	(void)stream;
+	(void)format;
+	(void)ap;
 	return -1;
 }
 int vswscanf(const wchar_t* str, const wchar_t* format, va_list ap) {
-	(void)str; (void)format; (void)ap;
+	(void)str;
+	(void)format;
+	(void)ap;
 	return -1;
 }
 int vwscanf(const wchar_t* format, va_list ap) {
-	(void)format; (void)ap;
+	(void)format;
+	(void)ap;
 	return -1;
 }
 int fwscanf(FILE* stream, const wchar_t* format, ...) {
-	va_list ap; int r;
-	va_start(ap, format); r = vfwscanf(stream, format, ap); va_end(ap);
+	va_list ap;
+	int	r;
+	va_start(ap, format);
+	r = vfwscanf(stream, format, ap);
+	va_end(ap);
 	return r;
 }
 int swscanf(const wchar_t* str, const wchar_t* format, ...) {
-	va_list ap; int r;
-	va_start(ap, format); r = vswscanf(str, format, ap); va_end(ap);
+	va_list ap;
+	int	r;
+	va_start(ap, format);
+	r = vswscanf(str, format, ap);
+	va_end(ap);
 	return r;
 }
 int wscanf(const wchar_t* format, ...) {
-	va_list ap; int r;
-	va_start(ap, format); r = vwscanf(format, ap); va_end(ap);
+	va_list ap;
+	int	r;
+	va_start(ap, format);
+	r = vwscanf(format, ap);
+	va_end(ap);
 	return r;
 }

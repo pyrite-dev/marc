@@ -5,7 +5,7 @@
 #define __SIZE_T_DEFINED
 typedef unsigned long size_t;
 #endif
-typedef long	      ptrdiff_t;
+typedef long ptrdiff_t;
 
 #ifndef __RUNE_T_DEFINED
 #define __RUNE_T_DEFINED

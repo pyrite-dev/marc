@@ -12,11 +12,7 @@ static char* RCSid = "$Id: io.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <fcntl.h>
 #include <signal.h>
 #include <setjmp.h>
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 #include "sh.h"
 
 #if 0
@@ -40,21 +36,10 @@ fzotc(int c, FILE *f)
  */
 
 /* shellf(...); error() */
-int
-#ifdef __STDC__
-errorf(const char* fmt, ...) {
-#else
-errorf(va_alist) va_dcl {
-	char* fmt;
-#endif
+int errorf(const char* fmt, ...) {
 	va_list va;
 
-#ifdef __STDC__
 	va_start(va, fmt);
-#else
-	va_start(va);
-	fmt = va_arg(va, char*);
-#endif
 	vfprintf(shlout, fmt, va);
 	va_end(va);
 	/*fflush(shlout);*/
@@ -62,21 +47,10 @@ errorf(va_alist) va_dcl {
 }
 
 /* printf to shlout (stderr) */
-int
-#ifdef __STDC__
-shellf(const char* fmt, ...) {
-#else
-shellf(va_alist) va_dcl {
-	char* fmt;
-#endif
+int shellf(const char* fmt, ...) {
 	va_list va;
 
-#ifdef __STDC__
 	va_start(va, fmt);
-#else
-	va_start(va);
-	fmt = va_arg(va, char*);
-#endif
 	vfprintf(shlout, fmt, va);
 	va_end(va);
 	return 0;

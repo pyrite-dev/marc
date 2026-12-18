@@ -34,7 +34,7 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 
 		if(stream->ungot != EOF && done < total) {
 			((unsigned char*)ptr)[done++] = (unsigned char)stream->ungot;
-			stream->ungot = EOF;
+			stream->ungot		      = EOF;
 		}
 
 		while(done < total) {
@@ -55,7 +55,7 @@ size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 
 	if(stream->ungot != EOF && done < total) {
 		((unsigned char*)ptr)[done++] = (unsigned char)stream->ungot;
-		stream->ungot = EOF;
+		stream->ungot		      = EOF;
 	}
 
 	while(done < total && stream->buf_pos < stream->buf_len) {

@@ -26,8 +26,8 @@ static char nullstr[] = {0, 0};
 static int expanding_alias;
 static int alias;
 
-static void readhere ARGS((struct ioword * iop));
-static int getsc_    ARGS((void));
+static void readhere(struct ioword* iop);
+static int  getsc_(void);
 
 /* optimized getsc_() */
 #define getsc()	  ((*source->str != 0) ? *source->str++ : getsc_())
@@ -391,9 +391,9 @@ Done:
 	return LWORD;
 }
 
-static void readhere();
+static void readhere(struct ioword* p);
 
-gethere(void) {
+int gethere(void) {
 	struct ioword** p;
 
 	for(p = heres; p < herep; p++)
@@ -623,7 +623,7 @@ getsc_(void) {
 	return c;
 }
 
-pprompt(char* cp) {
+int pprompt(char* cp) {
 	while(*cp != 0)
 		if(*cp != '!')
 			putc(*cp++, shlout);

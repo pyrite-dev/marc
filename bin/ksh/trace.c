@@ -45,9 +45,7 @@ static char sccs_id[] = "@(#)trace.c     1.2  91/11/22  22:53:56  (sjg)";
 
 /* include files */
 #include <stdio.h>
-#ifdef __STDC__
 #include <stdlib.h>
-#endif
 
 #define EXTERN
 #include "trace.h"
@@ -63,13 +61,6 @@ static char sccs_id[] = "@(#)trace.c     1.2  91/11/22  22:53:56  (sjg)";
 #define TRUE  1
 #define FALSE 0
 #endif
-#ifndef ARGS
-#if defined(__STDC__) || defined(PROTO)
-#define ARGS(p) p
-#else
-#define ARGS(p) ()
-#endif
-#endif
 
 /* NAME:
  *      checkpoint - write a logfile entry
@@ -84,9 +75,8 @@ static char sccs_id[] = "@(#)trace.c     1.2  91/11/22  22:53:56  (sjg)";
  * RETURN VALUE:
  *      None
  */
-extern char* _CDECL strdup ARGS((char* s));
+extern char* _CDECL strdup(char* s);
 
-#ifdef __STDC__
 #include <stdarg.h>
 
 ENTRY void _CDECL
@@ -99,24 +89,6 @@ checkpoint(char* fmt) {
 	static setup;
 
 	va_start(arg_ptr, fmt);
-#else /* __STDC__ */
-#include <varargs.h>
-
-ENTRY void _CDECL
-checkpoint(va_alist)
-    va_dcl {
-	extern char* getenv ARGS((char* var));
-	char*		    fmt;
-	int		    c;
-	va_list		    arg_ptr;
-	FILE*		    fp;
-	char*		    rcp;
-	char*		    mode;
-	static setup;
-
-	va_start(arg_ptr);
-	fmt = va_arg(arg_ptr, char*);
-#endif /* __STDC__ */
 
 	/* 42 is a "magic" number */
 	if(setup == 42)

@@ -142,11 +142,11 @@ static int   j_lastjob	= 0; /* last created job */
 static int   j_current	= 0; /* current job */
 static int   j_previous = 0; /* previous job */
 
-static int j_waitj    ARGS((Proc * aj, int intr));
-static void j_print   ARGS((Proc * j));
-static int j_newjob   ARGS((void));
-static Proc* j_search ARGS((int job));
-static void j_sigchld ARGS((int sig));
+static int   j_waitj(Proc* aj, int intr);
+static void  j_print(Proc* j);
+static int   j_newjob(void);
+static Proc* j_search(int job);
+static void  j_sigchld(int sig);
 
 /* initialize job control */
 void j_init(void) {
@@ -542,7 +542,7 @@ j_sigchld(int sig) {
  * This now gets called when j_sigchld()
  * has recorded some signals...
  */
-j_reapchld(void) {
+int j_reapchld(void) {
 	struct tms t0, t1;
 #if defined(JOBS)
 #ifdef USE_SIGACT
@@ -641,7 +641,7 @@ j_reapchld(void) {
 #endif
 }
 
-j_reap(void) {
+int j_reap(void) {
 	if(sigchld_caught)
 		j_reapchld();
 /*

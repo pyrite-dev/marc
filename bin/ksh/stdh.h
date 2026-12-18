@@ -26,19 +26,6 @@
 // For S_IFMT
 #define _BSD_SOURCE
 
-#ifndef ARGS
-#ifdef __STDC__
-#define ARGS(args) args
-#else
-#define ARGS(args) ()
-#ifdef VOID
-#define void VOID
-#endif
-#define const
-#define volatile
-#endif
-#endif
-
 #include <stdio.h>
 /* if we have std headers then include them here
  * otherwise make allowances
@@ -71,15 +58,15 @@ typedef long clock_t;
 #endif
 /* just a useful subset of what stdlib.h would have
  */
-extern char* getenv ARGS((const char*));
-extern void* malloc ARGS((size_t));
-extern int free	    ARGS((void*));
-extern int exit	    ARGS((int));
+extern char* getenv(const char*);
+extern void* malloc(size_t);
+extern int   free(void*);
+extern int   exit(int);
 
 /* these _should_ match ANSI */
-extern char* strstr  ARGS((const char*, const char*));
-extern void* memmove ARGS((void*, const void*, size_t));
-extern void* memcpy  ARGS((void*, const void*, size_t));
+extern char* strstr(const char*, const char*);
+extern void* memmove(void*, const void*, size_t);
+extern void* memcpy(void*, const void*, size_t);
 #endif /* NOSTDHDRS */
 
 #ifndef offsetof
