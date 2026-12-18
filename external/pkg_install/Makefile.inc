@@ -25,7 +25,6 @@ PKG_DISTLIB_SRCS = \
 	external/pkg_install/dist/lib/xwrapper.c
 
 PKG_COMPAT_SRCS = \
-	external/pkg_install/compat/compat.c \
 	external/pkg_install/compat/db.c \
 	external/pkg_install/compat/fetch.c \
 	external/pkg_install/compat/fnmatch.c \
