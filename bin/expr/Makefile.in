@@ -1,0 +1,2 @@
+$(OBJ)/bin/expr/y.tab.c: $(TOP)/bin/expr/expr.y
+	cd $(OBJ)/bin/expr && yacc -d $(TOP)/bin/expr/expr.y

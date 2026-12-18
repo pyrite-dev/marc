@@ -42,26 +42,6 @@
 
 #include <runetype.h>
 
-#ifdef __cplusplus
-__BEGIN_EXTERN_C__
-int isalnum(int c);
-int isalpha(int c);
-int isascii(int c);
-int isblank(int c);
-int iscntrl(int c);
-int isdigit(int c);
-int isgraph(int c);
-int islower(int c);
-int isprint(int c);
-int ispunct(int c);
-int isspace(int c);
-int isupper(int c);
-int isxdigit(int c);
-int toascii(int c);
-int tolower(int c);
-int toupper(int c);
-__END_EXTERN_C__
-#else
 #define _A 0x00000100L /* Alpha */
 #define _C 0x00000200L /* Control */
 #define _D 0x00000400L /* Digit */
@@ -77,31 +57,32 @@ __END_EXTERN_C__
 #define _T 0x00100000L /* Special */
 #define _Q 0x00200000L /* Phonogram */
 
-#define isalnum(c)  __istype((c), (_A | _D))
-#define isalpha(c)  __istype((c), _A)
-#define iscntrl(c)  __istype((c), _C)
-#define isdigit(c)  __isctype((c), _D) /* ANSI -- locale independent */
-#define isgraph(c)  __istype((c), _G)
-#define islower(c)  __istype((c), _L)
-#define isprint(c)  __istype((c), _R)
-#define ispunct(c)  __istype((c), _P)
-#define isspace(c)  __istype((c), _S)
-#define isupper(c)  __istype((c), _U)
-#define isxdigit(c) __isctype((c), _X) /* ANSI -- locale independent */
+__BEGIN_EXTERN_C__
+int isalnum(int c);
+int isalpha(int c);
+int isascii(int c);
+int isblank(int c);
+int iscntrl(int c);
+int isdigit(int c);
+int isgraph(int c);
+int islower(int c);
+int isprint(int c);
+int ispunct(int c);
+int isspace(int c);
+int isupper(int c);
+int isxdigit(int c);
+int toascii(int c);
+__END_EXTERN_C__
 
 #if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
-#define isascii(c)     ((c & ~0x7F) == 0)
-#define toascii(c)     ((c) & 0x7F)
 #define digittoint(c)  __istype((c), 0xFF)
 #define isideogram(c)  __istype((c), _I)
 #define isphonogram(c) __istype((c), _T)
 #define isspecial(c)   __istype((c), _Q)
-#define isblank(c)     __istype((c), _B)
 #define isrune(c)      __istype((c), 0xFFFFFF00L)
 #define isnumber(c)    __istype((c), _D)
 #define ishexnumber(c) __istype((c), _X)
 #endif
-#endif /* __cplusplus */
 
 __BEGIN_EXTERN_C__
 unsigned long ___runetype(rune_t);
@@ -128,22 +109,7 @@ static __inline int
 __isctype(rune_t c, unsigned long f) {
 	return ((((c & _CRMASK) ? 0 : _DefaultRuneLocale.runetype[c]) & f) ? 1 : 0);
 }
-
-/* _ANSI_LIBRARY is defined by lib/libc/gen/isctype.c. */
-#if !defined(_ANSI_LIBRARY) && !defined(__cplusplus)
-static __inline rune_t
-toupper(rune_t c) {
-	return ((c & _CRMASK) ? ___toupper(c) : _CurrentRuneLocale->mapupper[c]);
-}
-
-static __inline rune_t
-tolower(rune_t c) {
-	return ((c & _CRMASK) ? ___tolower(c) : _CurrentRuneLocale->maplower[c]);
-}
-#endif /* !_ANSI_LIBRARY && !__cplusplus */
-
 #else  /* !_USE_CTYPE_INLINE_ */
-
 __BEGIN_EXTERN_C__
 int    __istype(rune_t, unsigned long);
 int    __isctype(rune_t, unsigned long);

@@ -24,6 +24,8 @@
 #define _SC_NPROCESSORS_CONF 83
 #define _SC_NPROCESSORS_ONLN 84
 
+#define	_CS_PATH 1
+
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/unistd.h>
