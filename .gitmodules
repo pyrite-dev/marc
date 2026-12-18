@@ -13,6 +13,3 @@
 [submodule "external/libarchive"]
 	path = external/libarchive
 	url = https://github.com/libarchive/libarchive
-[submodule "external/oksh"]
-	path = external/oksh
-	url = https://github.com/ibara/oksh
