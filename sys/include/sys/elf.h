@@ -142,6 +142,7 @@ struct elf32_dyn {
 #define DT_TEXTREL	22
 #define DT_JMPREL	23
 #define DT_BIND_NOW	24
+#define DT_RUNPATH	29
 #define DT_FLAGS	30
 
 #ifdef __LITTLE_ENDIAN__

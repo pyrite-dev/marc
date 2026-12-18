@@ -35,86 +35,69 @@
  * SUCH DAMAGE.
  */
 
-#define _ANSI_LIBRARY
 #include <ctype.h>
 
-#undef isalnum
 int isalnum(int c) {
 	return (__istype((c), (_A | _D)));
 }
 
-#undef isalpha
 int isalpha(int c) {
 	return (__istype((c), _A));
 }
 
-#undef isascii
 int isascii(int c) {
 	return ((c & ~0x7F) == 0);
 }
 
-#undef isblank
 int isblank(int c) {
 	return (__istype((c), _B));
 }
 
-#undef iscntrl
 int iscntrl(int c) {
 	return (__istype((c), _C));
 }
 
-#undef isdigit
 int isdigit(int c) {
 	return (__isctype((c), _D));
 }
 
-#undef isgraph
 int isgraph(int c) {
 	return (__istype((c), _G));
 }
 
-#undef islower
 int islower(int c) {
 	return (__istype((c), _L));
 }
 
-#undef isprint
 int isprint(int c) {
 	return (__istype((c), _R));
 }
 
-#undef ispunct
 int ispunct(int c) {
 	return (__istype((c), _P));
 }
 
-#undef isspace
 int isspace(int c) {
 	return (__istype((c), _S));
 }
 
-#undef isupper
 int isupper(int c) {
 	return (__istype((c), _U));
 }
 
-#undef isxdigit
 int isxdigit(int c) {
 	return (__isctype((c), _X));
 }
 
-#undef toascii
 int toascii(int c) {
 	return (c & 0177);
 }
 
-#undef tolower
-int tolower(int c) {
+rune_t tolower(int c) {
 	return ((c & _CRMASK) ? ___tolower(c) : _CurrentRuneLocale->maplower[c]);
 }
 
-#undef toupper
-int toupper(int c) {
+rune_t toupper(int c) {
 	return ((c & _CRMASK) ? ___toupper(c) : _CurrentRuneLocale->mapupper[c]);
 }
 
