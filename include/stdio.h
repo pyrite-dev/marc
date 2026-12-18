@@ -68,21 +68,21 @@ int   rename(const char* oldpath, const char* newpath);
 void  setbuf(FILE* stream, char* buf);
 int   fileno(FILE* stream);
 
-int  fseek(FILE* stream, long offset, int whence);
-long ftell(FILE* stream);
-int  fseeko(FILE* stream, off_t offset, int whence);
+int   fseek(FILE* stream, long offset, int whence);
+long  ftell(FILE* stream);
+int   fseeko(FILE* stream, off_t offset, int whence);
 off_t ftello(FILE* stream);
-int  fgetpos(FILE* stream, fpos_t* pos);
-int  fsetpos(FILE* stream, const fpos_t* pos);
+int   fgetpos(FILE* stream, fpos_t* pos);
+int   fsetpos(FILE* stream, const fpos_t* pos);
 
-char* fgets(char* str, int size, FILE* stream);
-char* fgetln(FILE* stream, size_t* len);
+char*	fgets(char* str, int size, FILE* stream);
+char*	fgetln(FILE* stream, size_t* len);
 ssize_t getline(char** lineptr, size_t* n, FILE* stream);
 ssize_t getdelim(char** lineptr, size_t* n, int delim, FILE* stream);
-int   fgetc(FILE* stream);
-int   getc(FILE* stream);
-int   getchar(void);
-int   ungetc(int c, FILE* stream);
+int	fgetc(FILE* stream);
+int	getc(FILE* stream);
+int	getchar(void);
+int	ungetc(int c, FILE* stream);
 
 int fputc(int c, FILE* stream);
 int putc(int c, FILE* stream);

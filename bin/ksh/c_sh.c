@@ -14,7 +14,7 @@ static char* RCSid = "$Id: c_sh.c,v 1.3 1992/04/25 08:29:52 sjg Exp $";
 #include <sys/times.h>
 #include "sh.h"
 
-static char* clocktos ARGS((clock_t t));
+static char* clocktos(clock_t t);
 
 #ifndef CLK_TCK
 #define CLK_TCK 60 /* 60HZ */
@@ -142,7 +142,7 @@ int c_eval(char** wp) {
 	return shell(s);
 }
 
-void setsig ARGS((struct trap * p, handler_t f));
+void setsig(struct trap* p, handler_t f);
 
 int c_trap(char** wp) {
 	int	     i;
@@ -186,7 +186,7 @@ int c_trap(char** wp) {
 	return 0;
 }
 
-void setsig(struct trap* p, void (*f)()) {
+void setsig(struct trap* p, void (*f)(int)) {
 	if(p->signal == 0)
 		return;
 #ifdef USE_SIGACT
@@ -261,8 +261,8 @@ int c_set(char** wp) {
 	int	      old_fmonitor = flag[FMONITOR];
 
 	if((cp = *++wp) == NULL) {
-		static char* const   args[] = {"set", "-", NULL};
-		extern int c_typeset ARGS((char** args));
+		static char* const args[] = {"set", "-", NULL};
+		extern int	   c_typeset(char** args);
 		return c_typeset(args);
 	}
 

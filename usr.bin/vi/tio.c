@@ -13,7 +13,7 @@
 #include "config.h"
 #include "vi.h"
 #include "ctype.h"
-extern char* printable();
+extern char* printable(char* str);
 
 static int showmsg(void);
 

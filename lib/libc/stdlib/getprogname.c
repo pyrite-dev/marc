@@ -11,6 +11,6 @@ void setprogname(const char* progname) {
 	const char* p;
 
 	if(progname == NULL) return;
-	p = strrchr(progname, '/');
+	p	   = strrchr(progname, '/');
 	__progname = (char*)(p ? p + 1 : progname);
 }

@@ -2,14 +2,16 @@
 #include <stdint.h>
 #pragma STDC FENV_ACCESS ON
 
-float hypotf(float x, float y)
-{
-	union {float f; uint32_t i;} ux = {x}, uy = {y}, ut;
+float hypotf(float x, float y) {
+	union {
+		float	 f;
+		uint32_t i;
+	} ux = {x}, uy = {y}, ut;
 	float_t z;
 
-	ux.i &= -1U>>1;
-	uy.i &= -1U>>1;
-	if (ux.i < uy.i) {
+	ux.i &= -1U >> 1;
+	uy.i &= -1U >> 1;
+	if(ux.i < uy.i) {
 		ut = ux;
 		ux = uy;
 		uy = ut;
@@ -17,20 +19,20 @@ float hypotf(float x, float y)
 
 	x = ux.f;
 	y = uy.f;
-	if (uy.i == 0xff<<23)
+	if(uy.i == 0xff << 23)
 		return y;
-	if (ux.i >= 0xff<<23 || uy.i == 0 || ux.i - uy.i >= 25<<23)
+	if(ux.i >= 0xff << 23 || uy.i == 0 || ux.i - uy.i >= 25 << 23)
 		return x + y;
 
 	z = 1;
-	if (ux.i >= (0x7f+60)<<23) {
+	if(ux.i >= (0x7f + 60) << 23) {
 		z = 1.23794004e+27f;
 		x *= 8.07793567e-28f;
 		y *= 8.07793567e-28f;
-	} else if (uy.i < (0x7f-60)<<23) {
+	} else if(uy.i < (0x7f - 60) << 23) {
 		z = 8.07793567e-28f;
 		x *= 1.23794004e+27f;
 		y *= 1.23794004e+27f;
 	}
-	return z*sqrtf((double)x*x + (double)y*y);
+	return z * sqrtf((double)x * x + (double)y * y);
 }

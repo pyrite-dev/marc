@@ -18,8 +18,8 @@ static struct tstate {
 	struct tbl** next;
 } tstate;
 
-static void texpand ARGS((struct table * tp, int nsize));
-static int tnamecmp ARGS((void* p1, void* p2));
+static void texpand(struct table* tp, int nsize);
+static int  tnamecmp(void* p1, void* p2);
 
 unsigned int
 hash(char* n) {
@@ -31,7 +31,7 @@ hash(char* n) {
 }
 
 #if 0
-phash(s) char *s; {
+int phash(char* s) {
 	printf("%2d: %s\n", hash(s)%32, s);
 }
 #endif

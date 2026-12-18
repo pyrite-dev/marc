@@ -95,7 +95,6 @@ void w(FILE* inputt, int* errnum) {
 	}
 	sigspecial++;
 	if(l_temp && l_temp[FILENAME_LEN + 1]) { /* bang flag */
-		FILE* popen();
 
 		if(l_temp[0] == '\0') {
 			strcpy(help_msg, "no command given");

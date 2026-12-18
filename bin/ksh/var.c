@@ -20,10 +20,10 @@ static char* RCSid = "$Id: var.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
  */
 char		  null[] = "";
 static struct tbl vtemp;
-static void export ARGS((struct tbl * vp, char* val));
-static int special  ARGS((char* name));
-static void getspec ARGS((struct tbl * vp));
-static void setspec ARGS((struct tbl * vp));
+static void export(struct tbl* vp, char* val);
+static int  special(char* name);
+static void getspec(struct tbl* vp);
+static void setspec(struct tbl* vp);
 
 /*
  * create a new block for function calls and simple commands
@@ -281,7 +281,7 @@ void setint(struct tbl* vq, long n) {
 }
 
 /* set variable from enviroment */
-import(char* thing) {
+int import(char* thing) {
 	struct tbl* vp;
 	char*	    val;
 
@@ -467,8 +467,7 @@ special(char* name) {
 
 static time_t seconds; /* time SECONDS last set */
 #ifdef NOSTDHDRS
-extern int  rand();
-extern void srand();
+
 #endif
 
 static void

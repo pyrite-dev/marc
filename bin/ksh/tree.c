@@ -10,20 +10,16 @@ static char* RCSid = "$Id: tree.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <errno.h>
 #include <setjmp.h>
 
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 #include "sh.h"
 
 #define FSTRING (FILE*)NULL
 
-static int tputc	      ARGS((int c, FILE* f));
-static void tputC	      ARGS((int c, FILE* f));
-static void tputS	      ARGS((char* wp, FILE* f));
-static struct ioword** iocopy ARGS((struct ioword * *iow, Area* ap));
-static void iofree	      ARGS((struct ioword * *iow, Area* ap));
+static int	       tputc(int c, FILE* f);
+static void	       tputC(int c, FILE* f);
+static void	       tputS(char* wp, FILE* f);
+static struct ioword** iocopy(struct ioword** iow, Area* ap);
+static void	       iofree(struct ioword** iow, Area* ap);
 
 /*
  * print a command tree
@@ -131,7 +127,7 @@ Chain:
 			pioact(f, *ioact++);
 }
 
-pioact(FILE* f, struct ioword* iop) {
+int pioact(FILE* f, struct ioword* iop) {
 	int flag = iop->flag;
 	if(iop->unit > 1)
 		fptreef(f, "%c", '0' + iop->unit);
@@ -252,24 +248,11 @@ tputS(char* wp, FILE* f) {
  * this is the _only_ way to reliably handle
  * variable args with an ANSI compiler
  */
-#ifdef __STDC__
 /* VARARGS */ int
 fptreef(FILE* f, char* fmt, ...) {
-#else
-fptreef(va_alist)
-    va_dcl {
-	FILE* f;
-	char* fmt;
-#endif
 	va_list va;
 
-#ifdef __STDC__
 	va_start(va, fmt);
-#else
-	va_start(va);
-	f   = va_arg(va, FILE*);
-	fmt = va_arg(va, char*);
-#endif
 
 	vfptreef(f, fmt, va);
 	va_end(va);
@@ -277,25 +260,10 @@ fptreef(va_alist)
 }
 
 /* VARARGS */ int
-#ifdef __STDC__
 snptreef(char* s, int n, char* fmt, ...) {
-#else
-snptreef(va_alist)
-    va_dcl {
-	char* s;
-	int   n;
-	char* fmt;
-#endif
 	va_list va;
 
-#ifdef __STDC__
 	va_start(va, fmt);
-#else
-	va_start(va);
-	s   = va_arg(va, char*);
-	n   = va_arg(va, int);
-	fmt = va_arg(va, char*);
-#endif
 
 	snpf_s = s;
 	snpf_n = n;
@@ -305,7 +273,7 @@ snptreef(va_alist)
 	return 0;
 }
 
-vfptreef(FILE* f, char* fmt, va_list va) {
+int vfptreef(FILE* f, char* fmt, va_list va) {
 	int c;
 
 	while((c = *fmt++))

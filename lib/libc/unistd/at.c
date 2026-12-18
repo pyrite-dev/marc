@@ -128,7 +128,7 @@ int unlinkat(int dirfd, const char* path, int flags) {
 }
 
 static int make_abs(int dirfd, const char* path, char* buf) {
-	char cwd[PATH_MAX];
+	char   cwd[PATH_MAX];
 	size_t l;
 
 	if(path == NULL) {
@@ -190,7 +190,7 @@ static int make_abs(int dirfd, const char* path, char* buf) {
 int renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath) {
 	char oldabs[PATH_MAX];
 	int  saved;
-	int r, e;
+	int  r, e;
 
 	if(oldpath == NULL || newpath == NULL) {
 		errno = EINVAL;
@@ -226,7 +226,7 @@ int renameat(int olddirfd, const char* oldpath, int newdirfd, const char* newpat
 int linkat(int olddirfd, const char* oldpath, int newdirfd, const char* newpath, int flags) {
 	char oldabs[PATH_MAX];
 	int  saved;
-	int r, e;
+	int  r, e;
 
 	if(flags & ~AT_SYMLINK_FOLLOW) {
 		errno = EINVAL;
@@ -276,7 +276,7 @@ int symlinkat(const char* target, int newdirfd, const char* linkpath) {
 }
 
 ssize_t readlinkat(int dirfd, const char* path, char* buf, size_t bufsiz) {
-	int     saved;
+	int	saved;
 	ssize_t r;
 
 	if(at_enter(dirfd, path, &saved) < 0) return -1;
@@ -340,10 +340,10 @@ int fchownat(int dirfd, const char* path, uid_t uid, gid_t gid, int flags) {
 }
 
 int utimensat(int dirfd, const char* path, const struct timespec times[2], int flags) {
-	struct timeval	     tv[2];
+	struct timeval	      tv[2];
 	const struct timeval* tvp = NULL;
-	int		     saved;
-	int		     r;
+	int		      saved;
+	int		      r;
 
 	if(flags != 0) {
 		errno = ENOSYS;

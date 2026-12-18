@@ -32,8 +32,8 @@ struct source {
 #define SALIAS	 6 /* alias expansion */
 #define SHIST	 7 /* history expansion */
 
-Source* pushs	   ARGS((int stype));  /* push Source */
-struct op* compile ARGS((Source * s)); /* compile tree */
+Source*	   pushs(int stype);   /* push Source */
+struct op* compile(Source* s); /* compile tree */
 
 /*
  * states while lexing word
@@ -98,8 +98,8 @@ Extern int	      yynerrs;
 Extern struct ioword *heres[HERES], **herep;
 Extern char	      ident[IDENT + 1];
 
-extern int yylex    ARGS((int flags));
-extern void yyerror ARGS((const char* msg));
+extern int  yylex(int flags);
+extern void yyerror(const char* msg);
 
 #define HISTORY 100 /* size of saved history */
 
@@ -107,26 +107,26 @@ extern char*  history[HISTORY]; /* saved commands */
 extern char** histptr;		/* last history item */
 extern int    histpush;		/* number of pushed fc commands */
 
-extern char** histget();
-extern char** histpos();
-extern int    histnum();
-extern char*  findhist();
-extern int    histN();
+extern char** histget(char* str);
+extern char** histpos(void);
+extern int    histnum(int n);
+extern char*  findhist(int start, int fwd, char* str);
+extern int    histN(void);
 
 #ifdef EDIT
 
-extern void x_init	 ARGS((void)); /* setup tty modes */
-extern void x_init_emacs ARGS((void));
-extern void		 x_emacs_keys();
-extern void		 x_bind();
+extern void x_init(void); /* setup tty modes */
+extern void x_init_emacs(void);
+extern void x_emacs_keys(int erase, int kill, int werase, int intr, int quit);
+extern void x_bind(char* a1, char* a2, int macro);
 
-extern int x_read  ARGS((int fd, char* buf, size_t len));
-extern int x_emacs ARGS((char* buf, size_t len));
-extern int x_vi	   ARGS((char* buf, size_t len));
+extern int x_read(int fd, char* buf, size_t len);
+extern int x_emacs(char* buf, size_t len);
+extern int x_vi(char* buf, size_t len);
 
-extern bool_t x_mode ARGS((bool_t));		    /* set/clear cbreak mode */
-extern int	     x_getc();			    /* get tty char */
-extern void	     x_flush(), x_putc(), x_puts(); /* put tty char */
+extern bool_t x_mode(bool_t);				     /* set/clear cbreak mode */
+extern int    x_getc(void);				     /* get tty char */
+extern void   x_flush(void), x_putc(int c), x_puts(char* s); /* put tty char */
 
 extern int x_cols; /* tty columns */
 

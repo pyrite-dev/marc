@@ -1,6 +1,6 @@
 #include <string.h>
 void* memccpy(void* dst, const void* src, int c, size_t n) {
-	unsigned char* d = dst;
+	unsigned char*	     d = dst;
 	const unsigned char* s = src;
 	while(n--) {
 		*d++ = *s;

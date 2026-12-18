@@ -56,43 +56,41 @@
 #include <stdlib.h>
 #include "dma.h"
 
-const char *
-hostname(void)
-{
+const char*
+hostname(void) {
 #ifndef HOST_NAME_MAX
-#define HOST_NAME_MAX	255
+#define HOST_NAME_MAX 255
 #endif
-	static char name[HOST_NAME_MAX+1];
-	static int initialized = 0;
-	char *s;
+	static char name[HOST_NAME_MAX + 1];
+	static int  initialized = 0;
+	char*	    s;
 
-	if (initialized)
+	if(initialized)
 		return (name);
 
-	if (config.mailname == NULL || !*config.mailname)
+	if(config.mailname == NULL || !*config.mailname)
 		goto local;
 
-	if (config.mailname[0] == '/') {
+	if(config.mailname[0] == '/') {
 		/*
 		 * If the mailname looks like an absolute path,
 		 * treat it as a file.
 		 */
-		FILE *fp;
+		FILE* fp;
 		fp = fopen(config.mailname, "r");
-		if (fp == NULL)
+		if(fp == NULL)
 			goto local;
 
 		s = fgets(name, sizeof(name), fp);
 		fclose(fp);
-		if (s == NULL)
+		if(s == NULL)
 			goto local;
 
-		for (s = name; *s != 0
-		    && (isalnum((unsigned char)*s) || strchr("_.-", *s)); ++s)
+		for(s = name; *s != 0 && (isalnum((unsigned char)*s) || strchr("_.-", *s)); ++s)
 			/* NOTHING */;
 		*s = 0;
 
-		if (!*name)
+		if(!*name)
 			goto local;
 
 		initialized = 1;
@@ -110,20 +108,19 @@ local:
 	return (name);
 }
 
-const char *
-systemhostname(void)
-{
+const char*
+systemhostname(void) {
 #ifndef HOST_NAME_MAX
-#define HOST_NAME_MAX	255
+#define HOST_NAME_MAX 255
 #endif
-	static char name[HOST_NAME_MAX+1];
-	static int initialized = 0;
-	char *s;
+	static char name[HOST_NAME_MAX + 1];
+	static int  initialized = 0;
+	char*	    s;
 
-	if (initialized)
+	if(initialized)
 		return (name);
 
-	if (gethostname(name, sizeof(name)) != 0)
+	if(gethostname(name, sizeof(name)) != 0)
 		*name = 0;
 	/*
 	 * gethostname() is allowed to truncate name without NUL-termination
@@ -131,27 +128,26 @@ systemhostname(void)
 	 */
 	name[sizeof(name) - 1] = 0;
 
-	for (s = name; *s != 0 &&
-	    (isalnum((unsigned char)*s) || strchr("_.-", *s)); ++s)
+	for(s = name; *s != 0 &&
+		      (isalnum((unsigned char)*s) || strchr("_.-", *s));
+	    ++s)
 		/* NOTHING */;
 	*s = 0;
 
-	if (!*name)
+	if(!*name)
 		snprintf(name, sizeof(name), "unknown-hostname");
 
 	initialized = 1;
 	return (name);
 }
 
-void
-setlogident(const char *fmt, ...)
-{
+void setlogident(const char* fmt, ...) {
 	static char tag[50];
 
 	snprintf(tag, sizeof(tag), "%s", logident_base);
-	if (fmt != NULL) {
+	if(fmt != NULL) {
 		va_list ap;
-		char sufx[50];
+		char	sufx[50];
 
 		va_start(ap, fmt);
 		vsnprintf(sufx, sizeof(sufx), fmt, ap);
@@ -162,22 +158,20 @@ setlogident(const char *fmt, ...)
 	openlog(tag, 0, LOG_MAIL);
 }
 
-void
-errlog(int exitcode, const char *fmt, ...)
-{
-	int oerrno = errno;
+void errlog(int exitcode, const char* fmt, ...) {
+	int	oerrno = errno;
 	va_list ap;
-	char outs[ERRMSG_SIZE];
+	char	outs[ERRMSG_SIZE];
 
 	outs[0] = 0;
-	if (fmt != NULL) {
+	if(fmt != NULL) {
 		va_start(ap, fmt);
 		vsnprintf(outs, sizeof(outs), fmt, ap);
 		va_end(ap);
 	}
 
 	errno = oerrno;
-	if (*outs != 0) {
+	if(*outs != 0) {
 		syslog(LOG_ERR, "%s: %m", outs);
 		fprintf(stderr, "%s: %s: %s\n", getprogname(), outs, strerror(oerrno));
 	} else {
@@ -188,20 +182,18 @@ errlog(int exitcode, const char *fmt, ...)
 	exit(exitcode);
 }
 
-void
-errlogx(int exitcode, const char *fmt, ...)
-{
+void errlogx(int exitcode, const char* fmt, ...) {
 	va_list ap;
-	char outs[ERRMSG_SIZE];
+	char	outs[ERRMSG_SIZE];
 
 	outs[0] = 0;
-	if (fmt != NULL) {
+	if(fmt != NULL) {
 		va_start(ap, fmt);
 		vsnprintf(outs, sizeof(outs), fmt, ap);
 		va_end(ap);
 	}
 
-	if (*outs != 0) {
+	if(*outs != 0) {
 		syslog(LOG_ERR, "%s", outs);
 		fprintf(stderr, "%s: %s\n", getprogname(), outs);
 	} else {
@@ -213,43 +205,38 @@ errlogx(int exitcode, const char *fmt, ...)
 }
 
 static int
-check_username(const char *name, uid_t ckuid)
-{
-	struct passwd *pwd;
+check_username(const char* name, uid_t ckuid) {
+	struct passwd* pwd;
 
-	if (name == NULL)
+	if(name == NULL)
 		return (0);
 	pwd = getpwnam(name);
-	if (pwd == NULL || pwd->pw_uid != ckuid)
+	if(pwd == NULL || pwd->pw_uid != ckuid)
 		return (0);
 	snprintf(username, sizeof(username), "%s", name);
 	return (1);
 }
 
-void
-set_username(void)
-{
-	struct passwd *pwd;
+void set_username(void) {
+	struct passwd* pwd;
 
 	useruid = getuid();
-	if (check_username(getlogin(), useruid))
+	if(check_username(getlogin(), useruid))
 		return;
-	if (check_username(getenv("LOGNAME"), useruid))
+	if(check_username(getenv("LOGNAME"), useruid))
 		return;
-	if (check_username(getenv("USER"), useruid))
+	if(check_username(getenv("USER"), useruid))
 		return;
 	pwd = getpwuid(useruid);
-	if (pwd != NULL && pwd->pw_name != NULL && pwd->pw_name[0] != '\0') {
-		if (check_username(pwd->pw_name, useruid))
+	if(pwd != NULL && pwd->pw_name != NULL && pwd->pw_name[0] != '\0') {
+		if(check_username(pwd->pw_name, useruid))
 			return;
 	}
 	snprintf(username, sizeof(username), "uid=%ld", (long)useruid);
 }
 
-void
-deltmp(void)
-{
-	struct stritem *t;
+void deltmp(void) {
+	struct stritem* t;
 
 	SLIST_FOREACH(t, &tmpfs, next) {
 		unlink(t->str);
@@ -257,14 +244,13 @@ deltmp(void)
 }
 
 static sigjmp_buf sigbuf;
-static int sigbuf_valid;
+static int	  sigbuf_valid;
 
 static void
-sigalrm_handler(int signo)
-{
+sigalrm_handler(int signo) {
 	sigset_t set;
 	(void)signo;
-	if (sigbuf_valid) {
+	if(sigbuf_valid) {
 		sigemptyset(&set);
 		sigaddset(&set, SIGALRM);
 		sigprocmask(SIG_UNBLOCK, &set, NULL);
@@ -272,22 +258,20 @@ sigalrm_handler(int signo)
 	}
 }
 
-int
-do_timeout(int timeout, int dojmp)
-{
+int do_timeout(int timeout, int dojmp) {
 	struct sigaction act;
-	int ret = 0;
+	int		 ret = 0;
 
 	sigemptyset(&act.sa_mask);
 	act.sa_flags = 0;
 
-	if (timeout) {
+	if(timeout) {
 		act.sa_handler = sigalrm_handler;
-		if (sigaction(SIGALRM, &act, NULL) != 0)
+		if(sigaction(SIGALRM, &act, NULL) != 0)
 			syslog(LOG_WARNING, "can not set signal handler: %m");
-		if (dojmp) {
+		if(dojmp) {
 			ret = sigsetjmp(sigbuf, 1);
-			if (ret)
+			if(ret)
 				goto disable;
 			/* else just programmed */
 			sigbuf_valid = 1;
@@ -295,11 +279,11 @@ do_timeout(int timeout, int dojmp)
 
 		alarm(timeout);
 	} else {
-disable:
+	disable:
 		alarm(0);
 
 		act.sa_handler = SIG_IGN;
-		if (sigaction(SIGALRM, &act, NULL) != 0)
+		if(sigaction(SIGALRM, &act, NULL) != 0)
 			syslog(LOG_WARNING, "can not remove signal handler: %m");
 		sigbuf_valid = 0;
 	}
@@ -307,13 +291,11 @@ disable:
 	return (ret);
 }
 
-int
-open_locked(const char *fname, int flags, ...)
-{
+int open_locked(const char* fname, int flags, ...) {
 	int mode = 0;
 	int fd, save_errno;
 
-	if (flags & O_CREAT) {
+	if(flags & O_CREAT) {
 		va_list ap;
 		va_start(ap, flags);
 		mode = va_arg(ap, int);
@@ -321,61 +303,55 @@ open_locked(const char *fname, int flags, ...)
 	}
 
 	fd = open(fname, flags, mode);
-	if (fd < 0)
-		return(fd);
-	if (flock(fd, LOCK_EX|((flags & O_NONBLOCK)? LOCK_NB: 0)) < 0) {
+	if(fd < 0)
+		return (fd);
+	if(flock(fd, LOCK_EX | ((flags & O_NONBLOCK) ? LOCK_NB : 0)) < 0) {
 		save_errno = errno;
 		close(fd);
 		errno = save_errno;
-		return(-1);
+		return (-1);
 	}
 	return (fd);
 }
 
-char *
-rfc822date(void)
-{
-	static const char *wday[] = { "Sun", "Mon", "Tue", "Wed", "Thu",
-	    "Fri", "Sat" };
-	static const char *mon[] = { "Jan", "Feb", "Mar", "Apr", "May",
-	    "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-	static char str[50];
-	struct tm *tm;
-	time_t now;
+char* rfc822date(void) {
+	static const char* wday[] = {"Sun", "Mon", "Tue", "Wed", "Thu",
+				     "Fri", "Sat"};
+	static const char* mon[]  = {"Jan", "Feb", "Mar", "Apr", "May",
+				     "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+	static char	   str[50];
+	struct tm*	   tm;
+	time_t		   now;
 
 	now = time(NULL);
-	tm = localtime(&now);
-	if (tm == NULL) {
+	tm  = localtime(&now);
+	if(tm == NULL) {
 		strcpy(str, "(date fail)");
 		return (str);
 	}
 	snprintf(str, sizeof(str), "%s, %02d %s %04d %02d:%02d:%02d +0000",
-	    wday[tm->tm_wday % 7], tm->tm_mday, mon[tm->tm_mon % 12],
-	    tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
+		 wday[tm->tm_wday % 7], tm->tm_mday, mon[tm->tm_mon % 12],
+		 tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
 	return (str);
 }
 
-int
-strprefixcmp(const char *str, const char *prefix)
-{
+int strprefixcmp(const char* str, const char* prefix) {
 	return (strncasecmp(str, prefix, strlen(prefix)));
 }
 
-void
-init_random(void)
-{
+void init_random(void) {
 	unsigned int seed;
-	int rf;
+	int	     rf;
 
 	rf = open("/dev/urandom", O_RDONLY);
-	if (rf == -1)
+	if(rf == -1)
 		rf = open("/dev/random", O_RDONLY);
 
-	if (!(rf != -1 && read(rf, &seed, sizeof(seed)) == sizeof(seed)))
+	if(!(rf != -1 && read(rf, &seed, sizeof(seed)) == sizeof(seed)))
 		seed = (time(NULL) ^ getpid()) + (uintptr_t)&seed;
 
 	srandom(seed);
 
-	if (rf != -1)
+	if(rf != -1)
 		close(rf);
 }

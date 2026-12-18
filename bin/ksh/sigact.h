@@ -25,18 +25,6 @@
 #ifndef _SIGACT_H
 #define _SIGACT_H
 
-#ifndef ARGS
-#if defined(__STDC__)
-#define ARGS(p) p
-#else
-#define ARGS(p) ()
-#endif
-#endif
-#ifndef __STDC__
-#define volatile /* can change without warning */
-#define const	 /* read only */
-#endif
-
 #ifndef SIGKILL
 #include <signal.h>
 #endif
@@ -60,15 +48,15 @@ struct sigaction {
 	int	 sa_flags;
 };
 
-int sigaction	ARGS((int sig, struct sigaction* act, struct sigaction* oact));
-int sigaddset	ARGS((sigset_t * mask, int sig));
-int sigdelset	ARGS((sigset_t * mask, int sig));
-int sigemptyset ARGS((sigset_t * mask));
-int sigfillset	ARGS((sigset_t * mask));
-int sigismember ARGS((sigset_t * mask, int sig));
-int sigpending	ARGS((sigset_t * set));
-int sigprocmask ARGS((int how, sigset_t* set, sigset_t* oldset));
-int sigsuspend	ARGS((sigset_t * mask));
+int sigaction(int sig, struct sigaction* act, struct sigaction* oact);
+int sigaddset(sigset_t* mask, int sig);
+int sigdelset(sigset_t* mask, int sig);
+int sigemptyset(sigset_t* mask);
+int sigfillset(sigset_t* mask);
+int sigismember(sigset_t* mask, int sig);
+int sigpending(sigset_t* set);
+int sigprocmask(int how, sigset_t* set, sigset_t* oldset);
+int sigsuspend(sigset_t* mask);
 
 #ifndef sigmask
 #define sigmask(m) (1 << ((m) - 1)) /* convert SIGnum to mask */

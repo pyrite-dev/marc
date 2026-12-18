@@ -1,2 +1,4 @@
 #include <inttypes.h>
-uintmax_t strtoumax(const char* nptr, char** endptr, int base) { return strtoull(nptr, endptr, base); }
+uintmax_t strtoumax(const char* nptr, char** endptr, int base) {
+	return strtoull(nptr, endptr, base);
+}

@@ -13,17 +13,17 @@ static char* RCSid = "$Id: history.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <setjmp.h>
 #include "sh.h"
 
-char*  histrpl();
+char*  histrpl(char* s, char* pat, char* rep, int global);
 char** current;
 int    curpos;
 
-static FILE*	       hist_fh = NULL;
-static FILE* hist_open ARGS((char* mode));
+static FILE* hist_fh = NULL;
+static FILE* hist_open(char* mode);
 #ifndef HISTFILE
 #define HISTFILE ".pdksh_hist"
 #endif
 
-c_fc(char** wp) {
+int c_fc(char** wp) {
 	char*	     id;
 	FILE*	     f;
 	struct temp* tf;
@@ -32,7 +32,7 @@ c_fc(char** wp) {
 	char *	     p, *cmd = NULL;
 	int	     lflag = 0, nflag = 0, sflag = 0, rflag = 0, gflag = 0;
 	int	     done = 0;
-	void	     histbackup();
+	void	     histbackup(void);
 
 	for(wp++; (id = *wp) != NULL && *id++ == '-' && !done; wp++)
 		while(*id && !done) {
@@ -306,9 +306,7 @@ void hist_finish(void) {
  * simply grab the nominated history file.
  */
 static FILE*
-      hist_open(mode)
-char* mode;
-{
+hist_open(char* mode) {
 	char* rcp;
 	FILE* fh;
 	char  name[128];
@@ -332,7 +330,7 @@ int histN(void) {
 	return curpos;
 }
 
-int histnum(n) {
+int histnum(int n) {
 	int last = histptr - history;
 
 	if(n < 0 || n >= last) {

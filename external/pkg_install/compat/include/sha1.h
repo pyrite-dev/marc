@@ -24,7 +24,7 @@ typedef struct {
 	uint8_t buffer[SHA1_BLOCK_LENGTH];
 } SHA1_CTX;
 
-__BEGIN_DECLS
+__BEGIN_EXTERN_C__
 void	SHA1Transform(uint32_t[5], const uint8_t[64]);
 void	SHA1Init(SHA1_CTX *);
 void	SHA1Update(SHA1_CTX *, const uint8_t *, unsigned int);
@@ -35,6 +35,6 @@ char	*SHA1FileChunk(const char *, char *, off_t, off_t);
 char	*SHA1File(const char *, char *);
 char	*SHA1Data(const uint8_t *, size_t, char[SHA1_DIGEST_STRING_LENGTH]);
 #endif /* _KERNEL */
-__END_DECLS
+__END_EXTERN_C__
 
 #endif /* _SYS_SHA1_H_ */

@@ -12,12 +12,12 @@
 #define LDSO_MAX_NAME	256
 #define LDSO_TCB_SIZE	128
 
-#define LDSO_PT_TLS	7
+#define LDSO_PT_TLS 7
 
-#define LDSO_TLS_TPOFF	    14
-#define LDSO_TLS_DTPMOD32   35
-#define LDSO_TLS_DTPOFF32   36
-#define LDSO_TLS_TPOFF32    37
+#define LDSO_TLS_TPOFF	  14
+#define LDSO_TLS_DTPMOD32 35
+#define LDSO_TLS_DTPOFF32 36
+#define LDSO_TLS_TPOFF32  37
 
 struct link_map {
 	struct link_map* next;
@@ -76,14 +76,14 @@ static unsigned int	ldso_tls_nmaps;
 static char		ldso_error[LDSO_MAX_NAME];
 static int		ldso_error_set;
 
-static void* ldso_dlopen(const char* file, int mode);
-static void* ldso_dlsym(void* handle, const char* name);
-static int   ldso_dlclose(void* handle);
+static void*		ldso_dlopen(const char* file, int mode);
+static void*		ldso_dlsym(void* handle, const char* name);
+static int		ldso_dlclose(void* handle);
 static int		ldso_apply_rel(struct link_map* map, int rela);
 static int		ldso_apply_jmprel(struct link_map* map);
 static int		ldso_name_ok(struct link_map* map, unsigned int off);
 static struct link_map* ldso_try_dir(const char* dir, const char* name, unsigned int name_len);
-static char* ldso_dlerror(void);
+static char*		ldso_dlerror(void);
 
 static struct link_map* ldso_load(const char* path);
 static int		ldso_load_needed(struct link_map* map);
@@ -148,10 +148,10 @@ static void ldso_tls_parse(struct link_map* map, struct elf32_phdr* phdrs, unsig
 	for(i = 0; i < phnum; i++) {
 		if(phdrs[i].type != LDSO_PT_TLS) continue;
 
-		map->tls_image  = (char*)base + phdrs[i].vaddr;
+		map->tls_image	= (char*)base + phdrs[i].vaddr;
 		map->tls_filesz = phdrs[i].filesz;
-		map->tls_memsz  = phdrs[i].memsz;
-		map->tls_align  = phdrs[i].align ? phdrs[i].align : 1;
+		map->tls_memsz	= phdrs[i].memsz;
+		map->tls_align	= phdrs[i].align ? phdrs[i].align : 1;
 		return;
 	}
 }
@@ -168,9 +168,9 @@ static void ldso_tls_assign(struct link_map* map) {
 	align = map->tls_align ? map->tls_align : 1;
 	if(align > ldso_tls_align) ldso_tls_align = align;
 
-	bottom = (ldso_tls_size + map->tls_memsz + align - 1) & ~(align - 1);
+	bottom		= (ldso_tls_size + map->tls_memsz + align - 1) & ~(align - 1);
 	map->tls_offset = bottom;
-	ldso_tls_size = bottom;
+	ldso_tls_size	= bottom;
 
 	if(ldso_tls_nmaps < LDSO_MAX_MAPS) ldso_tls_maps[ldso_tls_nmaps++] = map;
 }
@@ -240,7 +240,6 @@ static int ldso_hfree(void* ptr) {
 static void ldso_write(const char* s) {
 	_syscall(SYS_write, 1, (reg_t)s, (reg_t)ldso_strlen(s), 0, 0);
 }
-
 
 static void ldso_set_error(const char* s) {
 	ldso_strlcpy(ldso_error, s, sizeof(ldso_error));
@@ -539,13 +538,13 @@ static int ldso_find_global_except(struct link_map* except, const char* name, un
 }
 
 static int ldso_setup_tls(void) {
-	unsigned int	 i;
-	unsigned int	 align;
-	unsigned int	 total;
-	unsigned char*	 tmpl;
-	unsigned char*	 raw;
-	unsigned int	 tp;
-	unsigned int	 addr;
+	unsigned int   i;
+	unsigned int   align;
+	unsigned int   total;
+	unsigned char* tmpl;
+	unsigned char* raw;
+	unsigned int   tp;
+	unsigned int   addr;
 
 	align = ldso_tls_align;
 	if(align < 16) align = 16;
@@ -563,7 +562,7 @@ static int ldso_setup_tls(void) {
 
 			if(map == 0 || map->tls_memsz == 0) continue;
 
-			start = ldso_tls_size - map->tls_offset;
+			start  = ldso_tls_size - map->tls_offset;
 			filesz = map->tls_filesz;
 			if(filesz > map->tls_memsz) filesz = map->tls_memsz;
 
@@ -572,7 +571,7 @@ static int ldso_setup_tls(void) {
 	}
 
 	total = ldso_tls_size + align * 2 + LDSO_TCB_SIZE;
-	raw = ldso_halloc(total);
+	raw   = ldso_halloc(total);
 	if(raw == 0) return -1;
 	ldso_memset(raw, 0, total);
 
@@ -656,7 +655,8 @@ static int ldso_apply_one(struct link_map* map, unsigned int offset, unsigned in
 			value = symval - defmap->tls_offset;
 
 		if(rela) value += (unsigned int)addend;
-		else value += ldso_get32(where);
+		else
+			value += ldso_get32(where);
 
 		ldso_put32(where, value);
 		return 0;
@@ -881,7 +881,7 @@ static struct link_map* ldso_try_dir(const char* dir, const char* name, unsigned
 static struct link_map* ldso_load_dep(struct link_map* requester, const char* name) {
 	char		 path[LDSO_MAX_NAME];
 	struct link_map* map;
-	unsigned int	 len = ldso_strlen(name);
+	unsigned int	 len  = ldso_strlen(name);
 	const char*	 dirs = 0;
 
 	if(name[0] == '/') {
@@ -893,7 +893,8 @@ static struct link_map* ldso_load_dep(struct link_map* requester, const char* na
 
 	if(requester != 0) {
 		if(requester->runpath != 0) dirs = requester->runpath;
-		else if(requester->rpath != 0) dirs = requester->rpath;
+		else if(requester->rpath != 0)
+			dirs = requester->rpath;
 	}
 
 	while(dirs != 0 && *dirs != '\0') {

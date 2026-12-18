@@ -97,20 +97,20 @@ struct ioword {
 
 #if 0
 /* job.c: job control primatives */
-int	execute ARGS((struct op *, int flags));	/* execute tree */
-int	exchild ARGS((struct op *, int flags));	/* execute tree as child */
-int	waitfor ARGS((int job)); 		/* wait for job completion */
-int	waitlast ARGS((void));			/* wait for last job */
+int	execute (struct op *, int flags);	/* execute tree */
+int	exchild (struct op *, int flags);	/* execute tree as child */
+int	waitfor (int job); 		/* wait for job completion */
+int	waitlast (void);			/* wait for last job */
 
 /* eval.c: word expansion */
-char  **eval ARGS((char **wv, int flag)); 	/* expand words */
-char   *evalstr ARGS((char *wp, int flags));	/* expand word */
-char   *substitute ARGS((const char *s, int flags)); /* compile and expand string */
+char  **eval (char **wv, int flag); 	/* expand words */
+char   *evalstr (char *wp, int flags);	/* expand word */
+char   *substitute (const char *s, int flags); /* compile and expand string */
 
 /* tree.c: command trees */
-void	ptree ARGS((struct op *t, FILE *f));	/* print tree */
-char   *wdscan ARGS((char *wp, int c));		/* scan word for prefix */
-char   *wdcopy ARGS((char *wp, Area *));	/* copy word */
-struct op *tcopy ARGS((struct op *t, Area *));	/* copy tree */
-void	tfree ARGS((struct op *t, Area *));	/* free tree */
+void	ptree (struct op *t, FILE *f);	/* print tree */
+char   *wdscan (char *wp, int c);		/* scan word for prefix */
+char   *wdcopy (char *wp, Area *);	/* copy word */
+struct op *tcopy (struct op *t, Area *);	/* copy tree */
+void	tfree (struct op *t, Area *);	/* free tree */
 #endif

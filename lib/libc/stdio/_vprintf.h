@@ -226,11 +226,11 @@ static
 					{
 						unsigned long long div = 1;
 						unsigned long long tmp;
-						const char*	   prefix = "";
-						int		   plen	  = 0;
-						int		   len	  = 1;
-						int		   pad	  = 0;
-						int		   zpad	  = 0;
+						const char*	   prefix  = "";
+						int		   plen	   = 0;
+						int		   len	   = 1;
+						int		   pad	   = 0;
+						int		   zpad	   = 0;
 						int		   nodigit = 0;
 
 						/* %.0 of zero prints no digits. */
@@ -345,20 +345,20 @@ static
 					long double v;
 					int	    is_nan = 0;
 					int	    is_inf = 0;
-					int	    neg = 0;
-					int	    upper = (c == 'F' || c == 'E' || c == 'G' || c == 'A');
+					int	    neg	   = 0;
+					int	    upper  = (c == 'F' || c == 'E' || c == 'G' || c == 'A');
 					int	    mode;
 					int	    fprec;
 					int	    keep;
-					int	    exp10 = 0;
-					int	    nd = 0;
-					int	    is_zero = 0;
+					int	    exp10      = 0;
+					int	    nd	       = 0;
+					int	    is_zero    = 0;
 					int	    is_special = 0;
-					int	    style_e = 0;
-					int	    is_g = 0;
-					int	    outlen = 0;
-					int	    outcap = 768;
-					char	    signch = 0;
+					int	    style_e    = 0;
+					int	    is_g       = 0;
+					int	    outlen     = 0;
+					int	    outcap     = 768;
+					char	    signch     = 0;
 					char	    digits[520];
 					char	    out[768];
 					int	    k;
@@ -376,7 +376,7 @@ static
 								long double f;
 								struct {
 									unsigned long long m;
-									unsigned short se;
+									unsigned short	   se;
 								} i;
 							} u;
 							u.f = v;
@@ -384,7 +384,7 @@ static
 							if((u.i.se & 0x7fff) == 0x7fff) is_inf = 1;
 						} else {
 							union {
-								double f;
+								double		   f;
 								unsigned long long i;
 							} u;
 							u.f = (double)v;
@@ -397,22 +397,26 @@ static
 					if(is_nan || is_inf) {
 						const char* w = is_nan ? (upper ? "NAN" : "nan")
 								       : (upper ? "INF" : "inf");
-						is_special = 1;
-						out[0] = w[0];
-						out[1] = w[1];
-						out[2] = w[2];
-						outlen = 3;
+						is_special    = 1;
+						out[0]	      = w[0];
+						out[1]	      = w[1];
+						out[2]	      = w[2];
+						outlen	      = 3;
 					} else {
 						if(c == 'f' || c == 'F') mode = 'f';
-						else if(c == 'e' || c == 'E') mode = 'e';
-						else if(c == 'g' || c == 'G') { mode = 'g'; is_g = 1; }
-						else mode = 'f';
+						else if(c == 'e' || c == 'E')
+							mode = 'e';
+						else if(c == 'g' || c == 'G') {
+							mode = 'g';
+							is_g = 1;
+						} else
+							mode = 'f';
 						fprec = prec < 0 ? 6 : prec;
 						if(fprec > 100) fprec = 100;
 						is_zero = (v == 0.0L);
 						if(!is_zero) {
-							long double x = v;
-							int guard = 0;
+							long double x	  = v;
+							int	    guard = 0;
 							while(x >= 10.0L && guard++ < 6000) {
 								x /= 10.0L;
 								exp10++;
@@ -423,24 +427,24 @@ static
 								exp10--;
 							}
 							if(mode == 'f' && exp10 > 480) {
-								mode = 'e';
+								mode  = 'e';
 								fprec = 6;
 							}
 							if(mode == 'f') {
 								keep = exp10 + fprec + 1;
 								if(keep <= 0) {
-									int first = 0;
-									long double tx = x;
+									int	    first = 0;
+									long double tx	  = x;
 									if(tx >= 1.0L) first = (int)tx;
 									if(keep == 0 && first >= 5) {
 										digits[0] = 1;
-										nd = 1;
-										exp10 = -fprec;
+										nd	  = 1;
+										exp10	  = -fprec;
 									} else {
-										is_zero = 1;
+										is_zero	  = 1;
 										digits[0] = 0;
-										nd = 1;
-										exp10 = 0;
+										nd	  = 1;
+										exp10	  = 0;
 									}
 								} else {
 									if(keep > (int)sizeof(digits) - 2) keep = (int)sizeof(digits) - 2;
@@ -449,7 +453,7 @@ static
 										if(d < 0) d = 0;
 										if(d > 9) d = 9;
 										digits[k] = (char)d;
-										x = (x - (long double)d) * 10.0L;
+										x	  = (x - (long double)d) * 10.0L;
 									}
 									if((int)x >= 5) {
 										int pos = keep - 1;
@@ -477,7 +481,7 @@ static
 									if(d < 0) d = 0;
 									if(d > 9) d = 9;
 									digits[k] = (char)d;
-									x = (x - (long double)d) * 10.0L;
+									x	  = (x - (long double)d) * 10.0L;
 								}
 								if((int)x >= 5) {
 									int pos = keep - 1;
@@ -505,7 +509,7 @@ static
 									if(d < 0) d = 0;
 									if(d > 9) d = 9;
 									digits[k] = (char)d;
-									x = (x - (long double)d) * 10.0L;
+									x	  = (x - (long double)d) * 10.0L;
 								}
 								if((int)x >= 5) {
 									int pos = keep - 1;
@@ -522,21 +526,21 @@ static
 										for(q = 1; q < keep; q++) digits[q] = 0;
 									}
 								}
-								nd = keep;
+								nd	= keep;
 								style_e = (exp10 < -4 || exp10 >= P);
-								fprec = style_e ? (keep - 1) : (keep - 1 - exp10);
+								fprec	= style_e ? (keep - 1) : (keep - 1 - exp10);
 								if(fprec < 0) fprec = 0;
 								mode = style_e ? 'e' : 'f';
 							}
 						} else {
 							digits[0] = 0;
-							nd = 1;
-							exp10 = 0;
+							nd	  = 1;
+							exp10	  = 0;
 							if(is_g) {
 								int P = fprec == 0 ? 1 : fprec;
 								if(P < 1) P = 1;
 								if(P > 100) P = 100;
-								mode = 'f';
+								mode  = 'f';
 								fprec = P - 1;
 							}
 						}
@@ -548,7 +552,7 @@ static
 							} else if(exp10 >= 0) {
 								for(p = exp10; p >= 0; p--) {
 									int idx = exp10 - p;
-									int d = (idx >= 0 && idx < nd) ? digits[idx] : 0;
+									int d	= (idx >= 0 && idx < nd) ? digits[idx] : 0;
 									if(outlen < outcap) out[outlen++] = num[d];
 								}
 							} else {
@@ -557,7 +561,7 @@ static
 							if(fprec > 0 || alt) out[outlen++] = '.';
 							for(p = 1; p <= fprec; p++) {
 								int idx = exp10 + p;
-								int d = (idx >= 0 && idx < nd) ? digits[idx] : 0;
+								int d	= (idx >= 0 && idx < nd) ? digits[idx] : 0;
 								if(outlen < outcap) out[outlen++] = num[d];
 							}
 						} else {
@@ -566,8 +570,8 @@ static
 							int fracdigits = fprec;
 							if(is_zero) {
 								out[outlen++] = '0';
-								fracdigits = fprec;
-								digits[0] = 0;
+								fracdigits    = fprec;
+								digits[0]     = 0;
 							} else {
 								out[outlen++] = num[digits[0]];
 							}
@@ -586,10 +590,10 @@ static
 							}
 							if(mode == 'e') {
 								out[outlen++] = upper ? 'E' : 'e';
-								e = exp10;
+								e	      = exp10;
 								if(e < 0) {
 									out[outlen++] = '-';
-									e = -e;
+									e	      = -e;
 								} else {
 									out[outlen++] = '+';
 								}
@@ -611,16 +615,18 @@ static
 					}
 
 					if(neg) signch = '-';
-					else if(plus) signch = '+';
-					else if(space) signch = ' ';
+					else if(plus)
+						signch = '+';
+					else if(space)
+						signch = ' ';
 					{
-						int len = outlen + (signch != 0 ? 1 : 0);
-						int pad = width - len;
+						int len	 = outlen + (signch != 0 ? 1 : 0);
+						int pad	 = width - len;
 						int zpad = 0;
 						if(pad < 0) pad = 0;
 						if(zero && !minus && !is_special) {
 							zpad = pad;
-							pad = 0;
+							pad  = 0;
 						}
 						if(!minus) {
 							while(pad-- > 0) HELPER(' ');

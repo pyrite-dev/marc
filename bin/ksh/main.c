@@ -27,7 +27,7 @@ static char* RCSid = "$Id: main.c,v 1.4 1992/04/29 06:25:47 sjg Exp $";
 
 Area aperm;
 
-static void reclaim ARGS((void));
+static void reclaim(void);
 
 /*
  * shell initialization
@@ -60,9 +60,7 @@ static const char* initcoms[] = {
  * use SIGUSR1 to bump up Trace_level
  * use SIGUSR2 to clear Trace_level
  */
-void
-    set_TraceLev(sig) int sig;
-{
+void set_TraceLev(int sig) {
 	switch(sig) {
 	case SIGUSR1:
 		Trace_level++;
@@ -79,7 +77,7 @@ void
 }
 #endif
 
-main(int argc, char** argv, char** envp) {
+int main(int argc, char** argv, char** envp) {
 	int	      i;
 	char*	      arg;
 	int	      cflag = 0, qflag = 0, fflag = 0;
@@ -390,14 +388,14 @@ void leave(int rv) {
 	/* NOTREACHED */
 }
 
-error(void) {
+int error(void) {
 	if(flag[FERREXIT] || !flag[FTALKING])
 		leave(1);
 	unwind();
 }
 
 /* return to closest error handler or shell(), exit if none found */
-unwind(void) {
+int unwind(void) {
 	while(1)
 		switch(e.type) {
 		case E_NONE:
@@ -415,7 +413,7 @@ unwind(void) {
 		}
 }
 
-newenv(type) {
+int newenv(int type) {
 	struct env* ep;
 
 	ep  = (struct env*)alloc(sizeof(*ep), ATEMP);
@@ -427,7 +425,7 @@ newenv(type) {
 	e.temps	 = NULL;
 }
 
-quitenv(void) {
+int quitenv(void) {
 	struct env* ep;
 	int	    fd;
 

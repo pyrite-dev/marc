@@ -84,7 +84,7 @@ void trapsig(int i) {
 /*
  * run any pending traps
  */
-runtraps(void) {
+int runtraps(void) {
 	int   i;
 	Trap* p;
 
@@ -94,7 +94,7 @@ runtraps(void) {
 	trap = 0;
 }
 
-runtrap(Trap* p) {
+int runtrap(Trap* p) {
 	char* trapstr;
 
 	p->set = 0;
@@ -109,7 +109,7 @@ runtrap(Trap* p) {
 }
 
 /* restore signals for children */
-cleartraps(void) {
+int cleartraps(void) {
 	int   i;
 	Trap* p;
 
@@ -132,7 +132,7 @@ cleartraps(void) {
 	}
 }
 
-ignoresig(int i) {
+int ignoresig(int i) {
 #ifdef USE_SIGACT
 	sigaction(i, &Sigact_ign, &Sigact);
 	sigemptyset(&Sigact.sa_mask);
@@ -146,7 +146,7 @@ ignoresig(int i) {
 #endif
 }
 
-restoresigs(void) {
+int restoresigs(void) {
 	int   i;
 	Trap* p;
 

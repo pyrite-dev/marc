@@ -33,13 +33,6 @@
 #define TRUE  1
 #define FALSE 0
 #endif
-#ifndef ARGS
-#if defined(__STDC__) || defined(PROTO)
-#define ARGS(p) p
-#else
-#define ARGS(p) ()
-#endif
-#endif
 
 /*
  * this garbage is sometimes needed when mixing
@@ -70,7 +63,7 @@
 EXTERN char* _CDECL Trace_log;
 EXTERN int _CDECL   Trace_level;
 
-void _CDECL checkpoint ARGS((char* fmt, ...));
+void _CDECL checkpoint(char* fmt, ...);
 
 /*
  * This macro takes a variabel number of args.

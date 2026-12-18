@@ -381,7 +381,7 @@ extern void    insch(int);
 extern void    qaddstr(char*);
 extern void    wrefresh(void);
 extern void    wqrefresh(void);
-extern SIGTYPE getsize();
+extern SIGTYPE getsize(int signo);
 #define addstr(str) \
 	{ \
 		qaddstr(str); \

@@ -1,6 +1,5 @@
 #include <math.h>
 
-long lround(double x)
-{
+long lround(double x) {
 	return round(x);
 }

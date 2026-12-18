@@ -54,21 +54,21 @@ EXTERN int ed_erase, ed_kill, ed_werase, ed_intr, ed_quit;
 #endif
 
 /****  edit.c  ****/
-int x_read	 ARGS((int fd, char* buf, size_t len));
-int x_getc	 ARGS((void));
-void x_flush	 ARGS((void));
-void x_adjust	 ARGS((void));
-void x_putc	 ARGS((int c));
-int x_debug_info ARGS((void));
-void x_puts	 ARGS((char* s));
-void x_init	 ARGS((void));
-bool_t x_mode	 ARGS((bool_t onoff));
-bool_t x_mode	 ARGS((bool_t onoff));
-int promptlen	 ARGS((char* cp));
+int    x_read(int fd, char* buf, size_t len);
+int    x_getc(void);
+void   x_flush(void);
+void   x_adjust(void);
+void   x_putc(int c);
+int    x_debug_info(void);
+void   x_puts(char* s);
+void   x_init(void);
+bool_t x_mode(bool_t onoff);
+bool_t x_mode(bool_t onoff);
+int    promptlen(char* cp);
 
 /****  emacs.c  ****/
-void x_redraw	     ARGS((int limit));
-char* x_lastcp	     ARGS((void));
+void		     x_redraw(int limit);
+char*		     x_lastcp(void);
 EXTERN int xlp_valid _I_(0);
 
 /* This lot goes at the END */

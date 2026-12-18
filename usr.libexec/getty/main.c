@@ -262,7 +262,7 @@ int main(int argc, char* argv[]) {
 		setchars();
 		tcsetattr(0, TCSANOW, &tmode);
 		if(AB) {
-			extern char* autobaud();
+			extern char* autobaud(void);
 
 			tname = autobaud();
 			continue;

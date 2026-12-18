@@ -74,50 +74,48 @@
  * and a unique identifier.
  */
 
-int
-newspoolf(struct queue *queue)
-{
-	char fn[PATH_MAX+1];
-	struct stat st;
-	struct stritem *t;
-	int fd;
+int newspoolf(struct queue* queue) {
+	char		fn[PATH_MAX + 1];
+	struct stat	st;
+	struct stritem* t;
+	int		fd;
 
-	if (snprintf(fn, sizeof(fn), "%s/%s", config.spooldir, "tmp_XXXXXXXXXX") <= 0)
+	if(snprintf(fn, sizeof(fn), "%s/%s", config.spooldir, "tmp_XXXXXXXXXX") <= 0)
 		return (-1);
 
 	fd = mkstemp(fn);
-	if (fd < 0)
+	if(fd < 0)
 		return (-1);
 	/* XXX group rights */
-	if (fchmod(fd, 0660) < 0)
+	if(fchmod(fd, 0660) < 0)
 		goto fail;
-	if (flock(fd, LOCK_EX) == -1)
+	if(flock(fd, LOCK_EX) == -1)
 		goto fail;
 	queue->tmpf = strdup(fn);
-	if (queue->tmpf == NULL)
+	if(queue->tmpf == NULL)
 		goto fail;
 
 	/*
 	 * Assign queue id
 	 */
-	if (fstat(fd, &st) != 0)
+	if(fstat(fd, &st) != 0)
 		goto fail;
-	if (asprintf(&queue->id, "%"PRIxMAX, (uintmax_t)st.st_ino) < 0)
+	if(asprintf(&queue->id, "%" PRIxMAX, (uintmax_t)st.st_ino) < 0)
 		goto fail;
 
 	queue->mailf = fdopen(fd, "r+");
-	if (queue->mailf == NULL)
+	if(queue->mailf == NULL)
 		goto fail;
 
 	t = malloc(sizeof(*t));
-	if (t != NULL) {
+	if(t != NULL) {
 		t->str = queue->tmpf;
 		SLIST_INSERT_HEAD(&tmpfs, t, next);
 	}
 	return (0);
 
 fail:
-	if (queue->mailf != NULL)
+	if(queue->mailf != NULL)
 		fclose(queue->mailf);
 	close(fd);
 	unlink(fn);
@@ -125,77 +123,75 @@ fail:
 }
 
 static int
-writequeuef(struct qitem *it)
-{
+writequeuef(struct qitem* it) {
 	int error;
 	int queuefd;
 
-	queuefd = open_locked(it->queuefn, O_CREAT|O_EXCL|O_RDWR, 0660);
-	if (queuefd == -1)
+	queuefd = open_locked(it->queuefn, O_CREAT | O_EXCL | O_RDWR, 0660);
+	if(queuefd == -1)
 		return (-1);
-	if (fchmod(queuefd, 0660) < 0)
+	if(fchmod(queuefd, 0660) < 0)
 		return (-1);
 	it->queuef = fdopen(queuefd, "w+");
-	if (it->queuef == NULL)
+	if(it->queuef == NULL)
 		return (-1);
 
 	error = fprintf(it->queuef,
 			"ID: %s\n"
 			"Sender: %s\n"
 			"Recipient: %s\n",
-			 it->queueid,
-			 it->sender,
-			 it->addr);
+			it->queueid,
+			it->sender,
+			it->addr);
 
-	if (error <= 0)
+	if(error <= 0)
 		return (-1);
 
-	if (fflush(it->queuef) != 0 || fsync(fileno(it->queuef)) != 0)
+	if(fflush(it->queuef) != 0 || fsync(fileno(it->queuef)) != 0)
 		return (-1);
 
 	return (0);
 }
 
-static struct qitem *
-readqueuef(struct queue *queue, char *queuefn)
-{
-	char line[1000];
-	struct queue itmqueue;
-	FILE *queuef = NULL;
-	char *s;
-	char *queueid = NULL, *sender = NULL, *addr = NULL;
-	struct qitem *it = NULL;
+static struct qitem*
+readqueuef(struct queue* queue, char* queuefn) {
+	char	      line[1000];
+	struct queue  itmqueue;
+	FILE*	      queuef = NULL;
+	char*	      s;
+	char *	      queueid = NULL, *sender = NULL, *addr = NULL;
+	struct qitem* it = NULL;
 
 	bzero(&itmqueue, sizeof(itmqueue));
 	LIST_INIT(&itmqueue.queue);
 
 	queuef = fopen(queuefn, "r");
-	if (queuef == NULL)
+	if(queuef == NULL)
 		goto out;
 
-	while (!feof(queuef)) {
-		if (fgets(line, sizeof(line), queuef) == NULL || line[0] == 0)
+	while(!feof(queuef)) {
+		if(fgets(line, sizeof(line), queuef) == NULL || line[0] == 0)
 			break;
-		line[strlen(line) - 1] = 0;	/* chop newline */
+		line[strlen(line) - 1] = 0; /* chop newline */
 
 		s = strchr(line, ':');
-		if (s == NULL)
+		if(s == NULL)
 			goto malformed;
 		*s = 0;
 
 		s++;
-		while (isspace((unsigned char)*s))
+		while(isspace((unsigned char)*s))
 			s++;
 
 		s = strdup(s);
-		if (s == NULL)
+		if(s == NULL)
 			goto malformed;
 
-		if (strcmp(line, "ID") == 0) {
+		if(strcmp(line, "ID") == 0) {
 			queueid = s;
-		} else if (strcmp(line, "Sender") == 0) {
+		} else if(strcmp(line, "Sender") == 0) {
 			sender = s;
-		} else if (strcmp(line, "Recipient") == 0) {
+		} else if(strcmp(line, "Recipient") == 0) {
 			addr = s;
 		} else {
 			syslog(LOG_DEBUG, "ignoring unknown queue info `%s' in `%s'",
@@ -204,64 +200,65 @@ readqueuef(struct queue *queue, char *queuefn)
 		}
 	}
 
-	if (queueid == NULL || sender == NULL || addr == NULL ||
-	    *queueid == 0 || *addr == 0) {
-malformed:
+	if(queueid == NULL || sender == NULL || addr == NULL ||
+	   *queueid == 0 || *addr == 0) {
+	malformed:
 		errno = EINVAL;
 		syslog(LOG_ERR, "malformed queue file `%s'", queuefn);
 		goto out;
 	}
 
-	if (add_recp(&itmqueue, addr, 0) != 0)
+	if(add_recp(&itmqueue, addr, 0) != 0)
 		goto out;
 
-	it = LIST_FIRST(&itmqueue.queue);
-	it->sender = sender; sender = NULL;
-	it->queueid = queueid; queueid = NULL;
-	it->queuefn = queuefn; queuefn = NULL;
+	it	    = LIST_FIRST(&itmqueue.queue);
+	it->sender  = sender;
+	sender	    = NULL;
+	it->queueid = queueid;
+	queueid	    = NULL;
+	it->queuefn = queuefn;
+	queuefn	    = NULL;
 	LIST_INSERT_HEAD(&queue->queue, it, next);
 
 out:
-	if (sender != NULL)
+	if(sender != NULL)
 		free(sender);
-	if (queueid != NULL)
+	if(queueid != NULL)
 		free(queueid);
-	if (addr != NULL)
+	if(addr != NULL)
 		free(addr);
-	if (queuef != NULL)
+	if(queuef != NULL)
 		fclose(queuef);
 
 	return (it);
 }
 
-int
-linkspool(struct queue *queue)
-{
-	struct stat st;
-	struct qitem *it;
+int linkspool(struct queue* queue) {
+	struct stat   st;
+	struct qitem* it;
 
-	if (fflush(queue->mailf) != 0 || fsync(fileno(queue->mailf)) != 0)
+	if(fflush(queue->mailf) != 0 || fsync(fileno(queue->mailf)) != 0)
 		goto delfiles;
 
 	syslog(LOG_INFO, "new mail from user=%s uid=%d envelope_from=<%s>",
 	       username, getuid(), queue->sender);
 
 	LIST_FOREACH(it, &queue->queue, next) {
-		if (asprintf(&it->queueid, "%s.%"PRIxPTR, queue->id, (uintptr_t)it) <= 0)
+		if(asprintf(&it->queueid, "%s.%" PRIxPTR, queue->id, (uintptr_t)it) <= 0)
 			goto delfiles;
-		if (asprintf(&it->queuefn, "%s/Q%s", config.spooldir, it->queueid) <= 0)
+		if(asprintf(&it->queuefn, "%s/Q%s", config.spooldir, it->queueid) <= 0)
 			goto delfiles;
-		if (asprintf(&it->mailfn, "%s/M%s", config.spooldir, it->queueid) <= 0)
+		if(asprintf(&it->mailfn, "%s/M%s", config.spooldir, it->queueid) <= 0)
 			goto delfiles;
 
 		/* Neither file may not exist yet */
-		if (stat(it->queuefn, &st) == 0 || stat(it->mailfn, &st) == 0)
+		if(stat(it->queuefn, &st) == 0 || stat(it->mailfn, &st) == 0)
 			goto delfiles;
 
-		if (writequeuef(it) != 0)
+		if(writequeuef(it) != 0)
 			goto delfiles;
 
-		if (link(queue->tmpf, it->mailfn) != 0)
+		if(link(queue->tmpf, it->mailfn) != 0)
 			goto delfiles;
 	}
 
@@ -281,33 +278,31 @@ delfiles:
 	return (-1);
 }
 
-int
-load_queue(struct queue *queue)
-{
-	struct stat sb;
-	struct qitem *it;
-	DIR *spooldir;
-	struct dirent *de;
-	char *queuefn;
-	char *mailfn;
+int load_queue(struct queue* queue) {
+	struct stat    sb;
+	struct qitem*  it;
+	DIR*	       spooldir;
+	struct dirent* de;
+	char*	       queuefn;
+	char*	       mailfn;
 
 	bzero(queue, sizeof(*queue));
 	LIST_INIT(&queue->queue);
 
 	spooldir = opendir(config.spooldir);
-	if (spooldir == NULL)
+	if(spooldir == NULL)
 		err(EX_NOINPUT, "reading queue");
 
-	while ((de = readdir(spooldir)) != NULL) {
+	while((de = readdir(spooldir)) != NULL) {
 		queuefn = NULL;
-		mailfn = NULL;
+		mailfn	= NULL;
 
 		/* ignore non-queue files */
-		if (de->d_name[0] != 'Q')
+		if(de->d_name[0] != 'Q')
 			continue;
-		if (asprintf(&queuefn, "%s/Q%s", config.spooldir, de->d_name + 1) < 0)
+		if(asprintf(&queuefn, "%s/Q%s", config.spooldir, de->d_name + 1) < 0)
 			goto fail;
-		if (asprintf(&mailfn, "%s/M%s", config.spooldir, de->d_name + 1) < 0)
+		if(asprintf(&mailfn, "%s/M%s", config.spooldir, de->d_name + 1) < 0)
 			goto fail;
 
 		/*
@@ -315,28 +310,28 @@ load_queue(struct queue *queue)
 		 * do an explicit stat on the queue file.
 		 * Move on if it turns out to be something else than a file.
 		 */
-		if (stat(queuefn, &sb) != 0)
+		if(stat(queuefn, &sb) != 0)
 			goto skip_item;
-		if (!S_ISREG(sb.st_mode)) {
+		if(!S_ISREG(sb.st_mode)) {
 			errno = EINVAL;
 			goto skip_item;
 		}
 
-		if (stat(mailfn, &sb) != 0)
+		if(stat(mailfn, &sb) != 0)
 			goto skip_item;
 
 		it = readqueuef(queue, queuefn);
-		if (it == NULL)
+		if(it == NULL)
 			goto skip_item;
 
 		it->mailfn = mailfn;
 		continue;
 
-skip_item:
+	skip_item:
 		syslog(LOG_INFO, "could not pick up queue file: `%s'/`%s': %m", queuefn, mailfn);
-		if (queuefn != NULL)
+		if(queuefn != NULL)
 			free(queuefn);
-		if (mailfn != NULL)
+		if(mailfn != NULL)
 			free(mailfn);
 	}
 	closedir(spooldir);
@@ -346,102 +341,92 @@ fail:
 	return (-1);
 }
 
-void
-delqueue(struct qitem *it)
-{
+void delqueue(struct qitem* it) {
 	unlink(it->mailfn);
 	unlink(it->queuefn);
-	if (it->queuef != NULL)
+	if(it->queuef != NULL)
 		fclose(it->queuef);
-	if (it->mailf != NULL)
+	if(it->mailf != NULL)
 		fclose(it->mailf);
 	free(it);
 }
 
-int
-acquirespool(struct qitem *it)
-{
+int acquirespool(struct qitem* it) {
 	int queuefd;
 
-	if (it->queuef == NULL) {
-		queuefd = open_locked(it->queuefn, O_RDWR|O_NONBLOCK);
-		if (queuefd < 0)
+	if(it->queuef == NULL) {
+		queuefd = open_locked(it->queuefn, O_RDWR | O_NONBLOCK);
+		if(queuefd < 0)
 			goto fail;
 		it->queuef = fdopen(queuefd, "r+");
-		if (it->queuef == NULL)
+		if(it->queuef == NULL)
 			goto fail;
 	}
 
-	if (it->mailf == NULL) {
+	if(it->mailf == NULL) {
 		it->mailf = fopen(it->mailfn, "r");
-		if (it->mailf == NULL)
+		if(it->mailf == NULL)
 			goto fail;
 	}
 
 	return (0);
 
 fail:
-	if (errno == EWOULDBLOCK)
+	if(errno == EWOULDBLOCK)
 		return (1);
 	syslog(LOG_INFO, "could not acquire queue file: %m");
 	return (-1);
 }
 
-void
-dropspool(struct queue *queue, struct qitem *keep)
-{
-	struct qitem *it;
+void dropspool(struct queue* queue, struct qitem* keep) {
+	struct qitem* it;
 
 	LIST_FOREACH(it, &queue->queue, next) {
-		if (it == keep)
+		if(it == keep)
 			continue;
 
-		if (it->queuef != NULL)
+		if(it->queuef != NULL)
 			fclose(it->queuef);
-		if (it->mailf != NULL)
+		if(it->mailf != NULL)
 			fclose(it->mailf);
 	}
 }
 
-int
-flushqueue_since(unsigned int period)
-{
-        struct stat st;
+int flushqueue_since(unsigned int period) {
+	struct stat    st;
 	struct timeval now;
-        char *flushfn = NULL;
+	char*	       flushfn = NULL;
 
-	if (asprintf(&flushfn, "%s/%s", config.spooldir, SPOOL_FLUSHFILE) < 0)
+	if(asprintf(&flushfn, "%s/%s", config.spooldir, SPOOL_FLUSHFILE) < 0)
 		return (0);
-	if (stat(flushfn, &st) < 0) {
+	if(stat(flushfn, &st) < 0) {
 		free(flushfn);
 		return (0);
 	}
 	free(flushfn);
 	flushfn = NULL;
-	if (gettimeofday(&now, 0) != 0)
+	if(gettimeofday(&now, 0) != 0)
 		return (0);
 
 	/* Did the flush file get touched within the last period seconds? */
-	if (st.st_mtime + period >= now.tv_sec)
+	if(st.st_mtime + period >= now.tv_sec)
 		return (1);
 	else
 		return (0);
 }
 
-int
-flushqueue_signal(void)
-{
-        char *flushfn = NULL;
-	int fd;
+int flushqueue_signal(void) {
+	char* flushfn = NULL;
+	int   fd;
 
-        if (asprintf(&flushfn, "%s/%s", config.spooldir, SPOOL_FLUSHFILE) < 0)
+	if(asprintf(&flushfn, "%s/%s", config.spooldir, SPOOL_FLUSHFILE) < 0)
 		return (-1);
-	fd = open(flushfn, O_CREAT|O_WRONLY|O_TRUNC, 0660);
+	fd = open(flushfn, O_CREAT | O_WRONLY | O_TRUNC, 0660);
 	free(flushfn);
-	if (fd < 0) {
+	if(fd < 0) {
 		syslog(LOG_ERR, "could not open flush file: %m");
 		return (-1);
 	}
-        close(fd);
+	close(fd);
 	return (0);
 }

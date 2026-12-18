@@ -33,11 +33,7 @@ static int x_noecho = 0;
 /*
  * read an edited command line
  */
-int    x_read(fd, buf, len)
-int    fd; /* not used */
-char*  buf;
-size_t len;
-{
+int x_read(int fd, char* buf, size_t len) {
 	static int setup_done = 0;
 	int	   i;
 
@@ -364,9 +360,7 @@ x_mode(bool_t onoff) {
  *      length
  */
 
-int   promptlen(cp)
-char* cp;
-{
+int promptlen(char* cp) {
 	int count = 0;
 
 	while(*cp) {
@@ -391,7 +385,7 @@ char* cp;
  * for FCEDIT,EDITOR or VISUAL
  * as a hint to what edit mode is desired.
  */
-init_editmode(void) {
+int init_editmode(void) {
 	static char* ev[] = {"FCEDIT", "EDITOR", "VISUAL", NULL};
 	int	     i;
 	char *	     rcp, *rcp2;

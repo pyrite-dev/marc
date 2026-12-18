@@ -15,13 +15,13 @@ static char* RCSid = "$Id: exec.c,v 1.3 1992/04/25 08:29:52 sjg Exp $";
 #include <sys/stat.h>
 #include "sh.h"
 
-static int comexec ARGS((struct op * t, char** vp, char** ap, int flags));
+static int comexec(struct op* t, char** vp, char** ap, int flags);
 #ifdef SHARPBANG
-static void scriptexec ARGS((struct op * tp, char** ap));
+static void scriptexec(struct op* tp, char** ap);
 #endif
-static void iosetup ARGS((struct ioword * iop));
-static int herein   ARGS((char* hname, int sub));
-static void echo    ARGS((char** vp, char** ap));
+static void iosetup(struct ioword* iop);
+static int  herein(char* hname, int sub);
+static void echo(char** vp, char** ap);
 
 /*
  * handle systems that don't have F_SETFD
@@ -41,9 +41,7 @@ void init_clexec(void) {
 	(void)memset(clexec_tab, 0, sizeof(clexec_tab) - 1);
 }
 
-int fd_clexec(fd)
-int fd;
-{
+int fd_clexec(int fd) {
 	if(fd < sizeof(clexec_tab)) {
 		clexec_tab[fd] = 1;
 		return 0;
@@ -474,7 +472,7 @@ int define(char* name, struct op* t) {
 /*
  * add builtin
  */
-builtin(char* name, int (*func)()) {
+int builtin(char* name, int (*func)(char**)) {
 	struct tbl* tp;
 	int	    flag = DEFINED;
 
@@ -494,10 +492,7 @@ builtin(char* name, int (*func)()) {
  * either function, hashed command, or built-in (in that order)
  */
 struct tbl*
-      findcom(name, insert)
-char* name;
-int   insert; /* insert if not found */
-{
+findcom(char* name, int insert) {
 	struct block*	  l  = e.loc;
 	unsigned int	  h  = hash(name);
 	struct tbl*	  tp = NULL;
@@ -550,8 +545,7 @@ Search:
 /*
  * flush executable commands with relative paths
  */
-flushcom(all) int all; /* just relative or all */
-{
+int flushcom(int all) {
 	struct tbl* tp;
 
 	for(twalk(&commands); (tp = tnext()) != NULL;)
@@ -565,10 +559,7 @@ flushcom(all) int all; /* just relative or all */
 /*
  * search for command with PATH
  */
-char* search(name, path, mode)
-char *name, *path;
-int   mode; /* 0: readable; 1: executable */
-{
+char* search(char* name, char* path, int mode) {
 	int	    i;
 	char *	    sp, *tp;
 	struct stat buf;

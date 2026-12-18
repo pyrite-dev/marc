@@ -204,7 +204,7 @@ void afree(void* ptr, Area* ap) {
 
 Area a;
 
-main(int argc, char** argv) {
+int main(int argc, char** argv) {
 	int   i;
 	char* p[9];
 

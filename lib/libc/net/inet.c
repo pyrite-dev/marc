@@ -65,8 +65,8 @@ static int inet_hexval(unsigned char c) {
 
 const char* inet_ntop(int af, const void* src, char* dst, socklen_t size) {
 	const unsigned char* a = (const unsigned char*)src;
-	char		       buf[100];
-	int		       i, j, max, best;
+	char		     buf[100];
+	int		     i, j, max, best;
 
 	if(src == NULL || dst == NULL) return NULL;
 
@@ -130,7 +130,7 @@ int inet_pton(int af, const char* src, void* dst) {
 
 	for(i = 0;; i++) {
 		if(src[0] == ':' && brk < 0) {
-			brk = i;
+			brk	  = i;
 			ip[i & 7] = 0;
 			if(!*++src) break;
 			if(i == 7) return 0;

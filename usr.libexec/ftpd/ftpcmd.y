@@ -503,7 +503,6 @@ cmd
 rcmd
 	: RNFR check_login SP pathname CRLF
 		{
-			char *renamefrom();
 
 			restart_point = (off_t) 0;
 			if ($2 && $4) {

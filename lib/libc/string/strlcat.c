@@ -1,10 +1,10 @@
 #include <string.h>
 
 size_t strlcat(char* dst, const char* src, size_t siz) {
-	char*	 d = dst;
+	char*	    d = dst;
 	const char* s = src;
-	size_t	 n = siz;
-	size_t	 dlen;
+	size_t	    n = siz;
+	size_t	    dlen;
 
 	while(n-- != 0 && *d != '\0') d++;
 	dlen = (size_t)(d - dst);

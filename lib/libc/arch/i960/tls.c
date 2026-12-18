@@ -6,7 +6,7 @@ void* __pthread_get_tp(void) {
 }
 
 void* __tls_get_addr(void* info) {
-	unsigned int* ti = info;
+	unsigned int*  ti = info;
 	unsigned char* tp = __pthread_get_tp();
 
 	return tp - ti[0] + ti[1];

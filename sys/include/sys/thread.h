@@ -62,8 +62,8 @@ struct thread {
 	void*	       clear_child_tid;
 
 	/* FPU/SSE state (16-byte aligned) */
-	void*	       fpu_state;
-	void*	       fpu_state_raw;
+	void* fpu_state;
+	void* fpu_state_raw;
 };
 
 __BEGIN_EXTERN_C__

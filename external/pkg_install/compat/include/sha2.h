@@ -77,7 +77,7 @@ typedef SHA512_CTX SHA384_CTX;
 
 
 /*** SHA-256/384/512 Function Prototypes ******************************/
-__BEGIN_DECLS
+__BEGIN_EXTERN_C__
 int SHA224_Init(SHA224_CTX *);
 int SHA224_Update(SHA224_CTX*, const uint8_t*, size_t);
 int SHA224_Final(uint8_t[SHA224_DIGEST_LENGTH], SHA224_CTX*);
@@ -124,6 +124,6 @@ void SHA256_Transform(SHA256_CTX *, const uint32_t*);
 void SHA384_Transform(SHA384_CTX *, const uint64_t*);
 void SHA512_Transform(SHA512_CTX *, const uint64_t*);
 #endif
-__END_DECLS
+__END_EXTERN_C__
 
 #endif /* __SHA2_H__ */
