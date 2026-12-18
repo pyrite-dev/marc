@@ -7,7 +7,7 @@
  */
 
 #ifndef lint
-static char *RCSid = "$Id: getopts.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
+static char* RCSid = "$Id: getopts.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #endif
 
 #include "stdh.h"
@@ -25,75 +25,72 @@ static char *RCSid = "$Id: getopts.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
  * Command Syntax Standard rules (not recommended).
  */
 
-#define GETOPTEOF	(-1)
-#define ERR(S, C)	shellf("%s%c\n", (S), (C))
+#define GETOPTEOF (-1)
+#define ERR(S, C) shellf("%s%c\n", (S), (C))
 
-static	int	optind;
-static char    *optarg;
-static int	sp;
+static int   optind;
+static char* optarg;
+static int   sp;
 
 static int
-getopt(argc, argv, opts)
-	int argc;
-	register char **argv, *opts;
-{
-	register int c;
-	register char *cp;
+getopt(int argc, char** argv, char* opts) {
+	int   c;
+	char* cp;
 
-	if (sp == 1)
-		if (optind >= argc ||
+	if(sp == 1)
+		if(optind >= argc ||
 		   argv[optind][0] != '-' || argv[optind][1] == '\0')
-			return(GETOPTEOF);
-		else if (strcmp(argv[optind], "--") == 0) {
+			return (GETOPTEOF);
+		else if(strcmp(argv[optind], "--") == 0) {
 			optind++;
-			return(GETOPTEOF);
+			return (GETOPTEOF);
 		}
 	c = argv[optind][sp];
-	if (c == ':' || (cp=strchr(opts, c)) == NULL) {
+	if(c == ':' || (cp = strchr(opts, c)) == NULL) {
 		ERR("illegal option -- ", c);
-		if (argv[optind][++sp] == '\0') {
+		if(argv[optind][++sp] == '\0') {
 			optind++;
 			sp = 1;
 		}
 		optarg = NULL;
-		return('?');
+		return ('?');
 	}
-	if (*++cp == ':') {
+	if(*++cp == ':') {
 #ifdef FASCIST
-		if (sp != 1) {
-			ERR("option must not be grouped -- ", c );
+		if(sp != 1) {
+			ERR("option must not be grouped -- ", c);
 			optind++;
-			sp = 1;
+			sp     = 1;
 			optarg = NULL;
-			return('?');
+			return ('?');
 		} else
 #endif
-		if (argv[optind][sp+1] != '\0') {
+		    if(argv[optind][sp + 1] != '\0') {
 #ifdef FASCIST
-			ERR("option must be followed by whitespace -- ", c );
+			ERR("option must be followed by whitespace -- ", c);
 			optind++;
-			sp = 1;
+			sp     = 1;
 			optarg = NULL;
-			return('?');
+			return ('?');
 #else
-			optarg = &argv[optind++][sp+1];
+			optarg = &argv[optind++][sp + 1];
 #endif
-		} else if (++optind >= argc) {
+		} else if(++optind >= argc) {
 			ERR("option requires an argument -- ", c);
-			sp = 1;
+			sp     = 1;
 			optarg = NULL;
-			return('?');
+			return ('?');
 		} else
 			optarg = argv[optind++];
 		sp = 1;
 	} else {
-		if (argv[optind][++sp] == '\0') {
+		if(argv[optind][++sp] == '\0') {
 			sp = 1;
 			optind++;
 		}
 		optarg = NULL;
 	}
-	return(c);
+	return (c);
 }
 
 /*
@@ -102,34 +99,28 @@ getopt(argc, argv, opts)
 
 /* resetopts --- magic code for when OPTIND is reset to 1 */
 
-void
-resetopts ()
-{
+void resetopts(void) {
 	optind = 1;
-	sp = 1;
+	sp     = 1;
 }
 
-int
-c_getopts(wp)
-	char **wp;
-{
-	int ret;
-	register int argc;
-	char temp[2];
-	char *optstr;			/* list of options */
-	char *name;			/* variable to get flag val */
-	char **argv;
+int c_getopts(char** wp) {
+	int    ret;
+	int    argc;
+	char   temp[2];
+	char*  optstr; /* list of options */
+	char*  name;   /* variable to get flag val */
+	char** argv;
 
-	if ((optstr = *++wp) == NULL || (name = *++wp) == NULL)
+	if((optstr = *++wp) == NULL || (name = *++wp) == NULL)
 		errorf("missing arguments\n");
 
-	for (argc = 1; wp[argc] != NULL; argc++)
-		;
+	for(argc = 1; wp[argc] != NULL; argc++);
 
-	if (argc > 1)
+	if(argc > 1)
 		ret = getopt(argc, wp, optstr);
 	else {
-		if (**(e.loc->argv) == '\0') {
+		if(**(e.loc->argv) == '\0') {
 			/*
 			 * When c_getopts gets called from comexec() it
 			 * doesn't set up argc/argv in the local block.
@@ -144,8 +135,7 @@ c_getopts(wp)
 			argc = e.loc->argc;
 			argv = e.loc->argv;
 		}
-		ret = getopt(argc+1, argv, optstr);
-
+		ret = getopt(argc + 1, argv, optstr);
 	}
 
 	/*
@@ -153,20 +143,20 @@ c_getopts(wp)
 	 * unless it's 1, which would trigger a reset
 	 */
 
-	if (optind != 1)
+	if(optind != 1)
 		setint(global("OPTIND"), (long)optind);
 
-	if (ret == GETOPTEOF)		/* end of args */
+	if(ret == GETOPTEOF) /* end of args */
 		return (1);
 
 	/*
 	 * else, got an arg, set the various shell variables
 	 */
 
-	if (optarg != NULL)
+	if(optarg != NULL)
 		setstr(global("OPTARG"), optarg);
 
-	temp[0] = (char) ret;
+	temp[0] = (char)ret;
 	temp[1] = '\0';
 	setstr(global(name), temp);
 
