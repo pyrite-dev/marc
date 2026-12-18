@@ -53,10 +53,10 @@ struct utmp wtmp;
 
 int utmp_len = sizeof(wtmp.ut_host);
 #ifndef PARENT_DOES_UTMP
-char wtmpf[] = "/usr/adm/wtmp";
-char utmpf[] = "/etc/utmp";
+char wtmpf[] = _PATH_WTMP;
+char utmpf[] = _PATH_UTMP;
 #else  /* PARENT_DOES_UTMP */
-char wtmpf[] = "/etc/wtmp";
+char wtmpf[] = _PATH_WTMP;
 #endif /* PARENT_DOES_UTMP */
 
 #ifdef CRAY
@@ -2076,7 +2076,7 @@ void rmut(void) {
 		(void)close(f);
 	}
 	if(found) {
-		f = open(wtmpf, O_WRONLY | O_APPEND);
+		f = open(wtmpf, O_WRONLY | O_APPEND | O_CREAT, 0644);
 		if(f >= 0) {
 			SCPYN(wtmp.ut_line, line + 5);
 			SCPYN(wtmp.ut_name, "");

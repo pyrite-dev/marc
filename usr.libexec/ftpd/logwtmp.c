@@ -50,9 +50,10 @@ void logwtmp(char* line, char* name, char* host) {
 	struct utmp ut;
 	struct stat buf;
 
-	if(fd < 0 && (fd = open(_PATH_WTMP, O_WRONLY | O_APPEND, 0)) < 0)
+	if(fd < 0 && (fd = open(_PATH_WTMP, O_WRONLY | O_APPEND | O_CREAT, 0644)) < 0)
 		return;
 	if(fstat(fd, &buf) == 0) {
+		memset(&ut, 0, sizeof(ut));
 		(void)strncpy(ut.ut_line, line, sizeof(ut.ut_line));
 		(void)strncpy(ut.ut_name, name, sizeof(ut.ut_name));
 		(void)strncpy(ut.ut_host, host, sizeof(ut.ut_host));
