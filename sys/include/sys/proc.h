@@ -25,8 +25,6 @@ typedef struct memblock	 memblock_t;
 #define PROC_ZOMBIE  1
 #define PROC_STOPPED 2
 
-#define MAXLOGNAME 33 /* maximum login name length, including the NUL */
-
 struct file;
 struct rusage;
 
@@ -37,7 +35,7 @@ struct proc {
 	int	nice;
 	dev_t	ctty;
 	int	ctty_acquired;
-	char	login_name[MAXLOGNAME];
+	char	login_name[MAXLOGNAME + 1];
 	proc_t* parent;
 	int	state;
 	int	status;

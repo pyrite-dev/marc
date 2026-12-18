@@ -9,7 +9,7 @@
 
 #define LDSO_MAX_MAPS	16
 #define LDSO_MAX_NEEDED 16
-#define LDSO_MAX_NAME	128
+#define LDSO_MAX_NAME	256
 #define LDSO_TCB_SIZE	128
 
 #define LDSO_PT_TLS	7
@@ -37,6 +37,8 @@ struct link_map {
 	struct elf32_sym* syms;
 	const char*	  strtab;
 	unsigned int	  strsz;
+	const char*	  rpath;
+	const char*	  runpath;
 	unsigned int	  nsyms;
 	unsigned int*	  hash;
 	unsigned int	  nbucket;
@@ -77,6 +79,10 @@ static int		ldso_error_set;
 static void* ldso_dlopen(const char* file, int mode);
 static void* ldso_dlsym(void* handle, const char* name);
 static int   ldso_dlclose(void* handle);
+static int		ldso_apply_rel(struct link_map* map, int rela);
+static int		ldso_apply_jmprel(struct link_map* map);
+static int		ldso_name_ok(struct link_map* map, unsigned int off);
+static struct link_map* ldso_try_dir(const char* dir, const char* name, unsigned int name_len);
 static char* ldso_dlerror(void);
 
 static struct link_map* ldso_load(const char* path);
@@ -289,6 +295,8 @@ static int ldso_parse_dynamic(struct link_map* map, struct elf32_dyn* dyn, unsig
 	unsigned int strtab_off	    = 0;
 	unsigned int init_array_off = 0;
 	unsigned int fini_array_off = 0;
+	unsigned int rpath_off	    = 0;
+	unsigned int runpath_off    = 0;
 	unsigned int nsyms	    = 0;
 
 	map->dyn = dyn;
@@ -306,6 +314,12 @@ static int ldso_parse_dynamic(struct link_map* map, struct elf32_dyn* dyn, unsig
 		case DT_STRTAB:
 			map->strtab = (const char*)((char*)map->base + dyn[i].un.ptr);
 			strtab_off  = dyn[i].un.ptr;
+			break;
+		case DT_RPATH:
+			rpath_off = dyn[i].un.val;
+			break;
+		case DT_RUNPATH:
+			runpath_off = dyn[i].un.val;
 			break;
 		case DT_STRSZ:
 			map->strsz = dyn[i].un.val;
@@ -377,6 +391,15 @@ static int ldso_parse_dynamic(struct link_map* map, struct elf32_dyn* dyn, unsig
 	if(nsyms == 0) return -1;
 	if(symtab_off > map->span || nsyms > (map->span - symtab_off) / sizeof(struct elf32_sym)) return -1;
 	if(strtab_off > map->span || map->strsz > map->span - strtab_off) return -1;
+
+	if(rpath_off != 0) {
+		if(!ldso_name_ok(map, rpath_off)) return -1;
+		map->rpath = map->strtab + rpath_off;
+	}
+	if(runpath_off != 0) {
+		if(!ldso_name_ok(map, runpath_off)) return -1;
+		map->runpath = map->strtab + runpath_off;
+	}
 
 	if(map->init_arraysz != 0) {
 		if(init_array_off > map->span || map->init_arraysz > map->span - init_array_off) return -1;
@@ -839,34 +862,69 @@ static void ldso_unload_map(struct link_map* map) {
 	ldso_memset(map, 0, sizeof(*map));
 }
 
-static struct link_map* ldso_load_dep(const char* name) {
+static struct link_map* ldso_try_dir(const char* dir, const char* name, unsigned int name_len) {
 	char		 path[LDSO_MAX_NAME];
+	unsigned int	 dlen = ldso_strlen(dir);
 	struct link_map* map;
-	unsigned int	 len = ldso_strlen(name);
 
-	if(name[0] == '/') {
-		map = ldso_find_path(name);
-		return map != 0 ? map : ldso_load(name);
-	}
+	if(dlen + name_len + 1 > sizeof(path)) return 0;
 
-	if(len + 10 >= sizeof(path)) return 0;
-
-	ldso_strlcpy(path, "/lib/", sizeof(path));
-	ldso_strlcat(path, name, sizeof(path));
-
-	map = ldso_find_path(path);
-	if(map != 0) return map;
-
-	map = ldso_load(path);
-	if(map != 0) return map;
-
-	ldso_strlcpy(path, "/usr/lib/", sizeof(path));
+	ldso_strlcpy(path, dir, sizeof(path));
 	ldso_strlcat(path, name, sizeof(path));
 
 	map = ldso_find_path(path);
 	if(map != 0) return map;
 
 	return ldso_load(path);
+}
+
+static struct link_map* ldso_load_dep(struct link_map* requester, const char* name) {
+	char		 path[LDSO_MAX_NAME];
+	struct link_map* map;
+	unsigned int	 len = ldso_strlen(name);
+	const char*	 dirs = 0;
+
+	if(name[0] == '/') {
+		map = ldso_find_path(name);
+		return map != 0 ? map : ldso_load(name);
+	}
+
+	if(len + 2 >= sizeof(path)) return 0;
+
+	if(requester != 0) {
+		if(requester->runpath != 0) dirs = requester->runpath;
+		else if(requester->rpath != 0) dirs = requester->rpath;
+	}
+
+	while(dirs != 0 && *dirs != '\0') {
+		const char*  start = dirs;
+		unsigned int dlen  = 0;
+		unsigned int d;
+
+		while(start[dlen] != '\0' && start[dlen] != ':') dlen++;
+		dirs = start[dlen] == ':' ? start + dlen + 1 : start + dlen;
+
+		if(dlen == 0) continue;
+		if(dlen + 1 + len + 1 > sizeof(path)) continue;
+
+		for(d = 0; d < dlen; d++) path[d] = start[d];
+		path[dlen] = '/';
+		ldso_strlcpy(path + dlen + 1, name, sizeof(path) - dlen - 1);
+
+		map = ldso_find_path(path);
+		if(map != 0) return map;
+
+		map = ldso_load(path);
+		if(map != 0) return map;
+	}
+
+	map = ldso_try_dir("/lib/", name, len);
+	if(map != 0) return map;
+
+	map = ldso_try_dir("/usr/lib/", name, len);
+	if(map != 0) return map;
+
+	return ldso_try_dir("/usr/pkg/lib/", name, len);
 }
 
 static int ldso_load_needed(struct link_map* map) {
@@ -886,7 +944,7 @@ static int ldso_load_needed(struct link_map* map) {
 		if(!ldso_name_ok(map, off)) return -1;
 
 		name = map->strtab + off;
-		dep  = ldso_load_dep(name);
+		dep  = ldso_load_dep(map, name);
 		if(dep == 0) return -1;
 
 		for(j = 0; j < map->nneeded; j++) {

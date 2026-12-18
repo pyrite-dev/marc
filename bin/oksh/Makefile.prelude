@@ -1,0 +1,1 @@
+CPPFLAGS += -I$(TOP)/external/oksh -I$(TOP)/bin/oksh -DEMACS -DVI -DSMALL

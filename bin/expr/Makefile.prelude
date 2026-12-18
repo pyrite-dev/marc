@@ -1,0 +1,2 @@
+PREREQS = $(OBJ)/bin/expr/y.tab.c
+CPPFLAGS += -I$(OBJ)/bin/expr -I$(TOP)/bin/expr
