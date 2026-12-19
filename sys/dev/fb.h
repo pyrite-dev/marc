@@ -4,10 +4,11 @@
 #include <sys/device.h>
 
 /*
- * pixel byte order in write() data is little-endian: for bpp >= 8 a
- * pixel's least significant byte comes first whatever the host or
- * the hardware order is
- * a big-endian provider byte-swaps inside its write() (macfb does)
+ * pixel byte order in read()/write() data is native-endian: for
+ * bpp >= 8 a pixel value is stored as a native integer of bpp bits,
+ * so userland can store pixels with plain integer stores
+ * a provider whose hardware order differs from the CPU byte-swaps
+ * inside its read()/write()
  *
  * for bpp < 8 pixels are packed into bytes most-significant-bit
  * first: the leftmost pixel occupies the highest bits of the first byte

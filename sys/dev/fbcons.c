@@ -57,6 +57,15 @@ static unsigned int fbcons_pack(struct fb_transport* transport, int r, int g, in
 	       ((unsigned int)(b >> (8 - transport->blue_mask_size)) << transport->blue_mask_pos);
 }
 
+/* byte i of a pixel value in native order */
+static unsigned char fbcons_pixel_byte(unsigned int pixel, int bytes, int i) {
+#ifdef __LITTLE_ENDIAN__
+	return (unsigned char)(pixel >> (8 * i));
+#else
+	return (unsigned char)(pixel >> (8 * (bytes - 1 - i)));
+#endif
+}
+
 static const unsigned char fbcons_rgb[16][3] = {
     {0, 0, 0}, {0, 0, 170}, {0, 170, 0}, {0, 170, 170}, {170, 0, 0}, {170, 0, 170}, {170, 85, 0}, {170, 170, 170}, {85, 85, 85}, {85, 85, 255}, {85, 255, 85}, {85, 255, 255}, {255, 85, 85}, {255, 85, 255}, {255, 255, 85}, {255, 255, 255}};
 
@@ -184,7 +193,7 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 					unsigned int pixel = bg ^ ((fg ^ bg) & (0U - (unsigned int)((bits >> x) & 1)));
 
 					for(i = 0; i < softc->bytes_per_pixel; i++)
-						pixels[x * softc->bytes_per_pixel + i] = (unsigned char)(pixel >> (8 * i));
+						pixels[x * softc->bytes_per_pixel + i] = fbcons_pixel_byte(pixel, softc->bytes_per_pixel, i);
 				}
 
 				for(dup = 0; dup < scale; dup++) {
@@ -424,7 +433,7 @@ static void fbcons_clear(struct fbcons_softc* softc) {
 		memset(softc->line, (int)val, chunk);
 	} else {
 		for(i = 0; i < chunk; i++)
-			softc->line[i] = (unsigned char)(softc->packed[0] >> (8 * (i % (unsigned int)softc->bytes_per_pixel)));
+			softc->line[i] = fbcons_pixel_byte(softc->packed[0], softc->bytes_per_pixel, (int)(i % (unsigned int)softc->bytes_per_pixel));
 	}
 
 	for(off = 0; off < total; off += chunk) {
