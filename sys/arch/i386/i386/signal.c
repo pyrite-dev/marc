@@ -50,6 +50,14 @@ int _signal_return(struct iregs* iregs) {
 
 	if(copyin(iregs, saved, sizeof(*iregs)) != 0) return -EFAULT;
 
+	iregs->cs     = I386_SEG_UCODE;
+	iregs->ss     = I386_SEG_UDATA;
+	iregs->ds     = I386_SEG_UDATA;
+	iregs->es     = I386_SEG_UDATA;
+	iregs->fs     = I386_SEG_UDATA;
+	iregs->gs     = 0x33; /* TLS selector */
+	iregs->eflags = (iregs->eflags & ~0x00027400U) | 0x200U;
+
 	proc->sig_active = 0;
 
 	return (int)iregs->eax;

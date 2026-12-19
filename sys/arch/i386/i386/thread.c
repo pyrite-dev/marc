@@ -118,6 +118,8 @@ int _thread_init(thread_t* thread) {
 	thread->context.ss     = I386_SEG_KDATA;
 	thread->context.ds     = I386_SEG_KDATA;
 	thread->context.es     = I386_SEG_KDATA;
+	thread->context.fs     = I386_SEG_UDATA;
+	thread->context.gs     = 0x33; /* TLS selector */
 	thread->context.eflags = 0x202; /* interrupts enabled */
 
 	thread->kstack_base = (void*)kstack;
@@ -160,6 +162,8 @@ int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {
 	if(thread->context.ss == 0) thread->context.ss = I386_SEG_UDATA;
 	if(thread->context.ds == 0) thread->context.ds = I386_SEG_UDATA;
 	if(thread->context.es == 0) thread->context.es = I386_SEG_UDATA;
+	if(thread->context.fs == 0) thread->context.fs = I386_SEG_UDATA;
+	if(thread->context.gs == 0) thread->context.gs = 0x33;
 	return 0;
 }
 

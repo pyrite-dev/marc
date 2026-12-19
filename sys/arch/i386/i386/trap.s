@@ -15,15 +15,22 @@
 .set IREGS_USP, 16
 .set IREGS_SS, 20
 .set IREGS_KTOP, 24
-.set IREGS_SIZE, 68
+.set IREGS_DS, 60
+.set IREGS_ES, 64
+.set IREGS_FS, 68
+.set IREGS_GS, 72
+.set IREGS_SIZE, 76
 
 # struct thread offsets
-.set THREAD_KSTACK_BASE, 120
-.set THREAD_KSTACK_SIZE, 124
+.set THREAD_KSTACK_BASE, 128
+.set THREAD_KSTACK_SIZE, 132
 
 .section .text
 
 .macro TRAP_SAVE
+	cld
+	pushl %gs
+	pushl %fs
 	pushl %es
 	pushl %ds
 	pushal
@@ -34,7 +41,7 @@
 	movw %ax, %es
 
 	# %ecx = 4 for vectors with a hardware error code, else 0
-	movl 68(%esp), %eax
+	movl 76(%esp), %eax
 	xorl %ecx, %ecx
 	cmpl $8, %eax
 	je 90f
@@ -59,34 +66,46 @@
 90:
 	movl $4, %ecx
 91:
-	movl 72(%esp,%ecx), %eax	# eip
+	movl 80(%esp,%ecx), %eax	# eip
 	movl %eax, IREGS_EIP(%esp)
-	movl 76(%esp,%ecx), %eax	# cs
+	movl 84(%esp,%ecx), %eax	# cs
 	movl %eax, IREGS_CS(%esp)
-	movl 80(%esp,%ecx), %eax	# eflags
+	movl 88(%esp,%ecx), %eax	# eflags
 	movl %eax, IREGS_EFLAGS(%esp)
 
+	testl $0x20000, IREGS_EFLAGS(%esp)
+	je 96f
+	# VM86: CPU nulled ds/es/fs/gs; real values are in the hardware frame
+	movl 100(%esp,%ecx), %eax	# es
+	movl %eax, IREGS_ES(%esp)
+	movl 104(%esp,%ecx), %eax	# ds
+	movl %eax, IREGS_DS(%esp)
+	movl 108(%esp,%ecx), %eax	# fs
+	movl %eax, IREGS_FS(%esp)
+	movl 112(%esp,%ecx), %eax	# gs
+	movl %eax, IREGS_GS(%esp)
+96:
 	testl $3, IREGS_CS(%esp)
 	jne 92f
 	testl $0x20000, IREGS_EFLAGS(%esp)
 	jne 92f
 
 	# ring 0 ...
-	leal 84(%esp,%ecx), %eax
+	leal 92(%esp,%ecx), %eax
 	movl %eax, IREGS_ESP(%esp)
 	movl %eax, IREGS_USP(%esp)
 	movl $16, IREGS_SS(%esp)	# I386_SEG_KDATA
 	jmp 93f
 92:
 	# ring 3 / VM86 ...
-	movl 84(%esp,%ecx), %eax
+	movl 92(%esp,%ecx), %eax
 	movl %eax, IREGS_USP(%esp)
-	movl 88(%esp,%ecx), %eax
+	movl 96(%esp,%ecx), %eax
 	movl %eax, IREGS_SS(%esp)
-	leal 92(%esp,%ecx), %eax
+	leal 100(%esp,%ecx), %eax
 	movl %eax, IREGS_ESP(%esp)
 93:
-	movl 68(%esp), %ebx		# keep the vector in ebx
+	movl 76(%esp), %ebx		# keep the vector in ebx
 
 	movl $0, i386_user_mode
 
@@ -173,12 +192,16 @@ i386_trap_restore:
 	cld
 	rep movsl
 
+	andl $0xffffbfff, IREGS_EFLAGS(%esp)	# clear NT: iret must not task-switch
+
 	movl IREGS_ESP(%esp), %edi
-	testl $3, IREGS_CS(%esp)
-	jne 7f
 	testl $0x20000, IREGS_EFLAGS(%esp)
-	je 1f
+	je 7f
+	subl $76, %edi			# VM86 frame includes es/ds/fs/gs
+	jmp 2f
 7:
+	testl $3, IREGS_CS(%esp)
+	je 1f
 	subl $60, %edi
 	jmp 2f
 1:
@@ -213,6 +236,16 @@ i386_trap_restore:
 	movl %eax, 52(%edi)
 	movl IREGS_SS(%esp), %eax
 	movl %eax, 56(%edi)
+	testl $0x20000, IREGS_EFLAGS(%esp)
+	je 3f
+	movl IREGS_ES(%esp), %eax
+	movl %eax, 60(%edi)
+	movl IREGS_DS(%esp), %eax
+	movl %eax, 64(%edi)
+	movl IREGS_FS(%esp), %eax
+	movl %eax, 68(%edi)
+	movl IREGS_GS(%esp), %eax
+	movl %eax, 72(%edi)
 3:
 	movl IREGS_CS(%esp), %eax
 	andl $3, %eax
@@ -228,11 +261,17 @@ i386_trap_restore:
 11:
 	movl %eax, i386_user_mode
 
-	movl 60(%esp), %eax		# ds
+	testl $0x20000, IREGS_EFLAGS(%esp)
+	jne 12f			# VM86 selectors load via iret frame only
+	movl IREGS_DS(%esp), %eax
 	movl %eax, %ds
-	movl 64(%esp), %eax		# es
+	movl IREGS_ES(%esp), %eax
 	movl %eax, %es
-
+	movl IREGS_FS(%esp), %eax
+	movl %eax, %fs
+	movl IREGS_GS(%esp), %eax
+	movl %eax, %gs
+12:
 	movl %edi, %esp
 	popal
 	addl $8, %esp			# skip ds/es

@@ -127,6 +127,8 @@ static void vm86_finish(struct iregs* iregs, int retval) {
 		iregs->eax    = (reg_t)vm86_kernel_retval;
 		iregs->ds     = I386_SEG_KDATA;
 		iregs->es     = I386_SEG_KDATA;
+		iregs->fs     = I386_SEG_UDATA;
+		iregs->gs     = 0x33; /* TLS selector */
 
 		__asm__ __volatile__("pushl $0x23\n\tpopl %%fs\n\tpushl $0x23\n\tpopl %%gs" ::: "memory");
 		return;

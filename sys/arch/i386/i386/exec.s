@@ -15,7 +15,7 @@ _exec_jump:
 	pushfl
 	popl %edx
 	orl $0x200, %edx	# interrupts on
-	andl $0xffffcfff, %edx	# IOPL 0
+	andl $0xfffd8bff, %edx	# IOPL 0, no VM/NT/DF
 
 	pushl $0x23		# ss
 	pushl %ecx		# user esp = frame
