@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char idle_stack[512];
+static char idle_stack[8192];
 
 static void idle_entry(void* arg) {
 	/* TODO: Do not use busy loop here!!! */
@@ -21,7 +21,7 @@ static thread_t* ready_head;
 static thread_t* ready_tail;
 static thread_t* idle_thread;
 
-static char swap_stack[4096];
+static char swap_stack[8192];
 
 static thread_t* swap_thread;
 static thread_t* swap_target;

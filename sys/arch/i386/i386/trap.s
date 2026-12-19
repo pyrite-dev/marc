@@ -1,4 +1,5 @@
 .extern i386_trap
+.extern i386_double_fault
 .extern sched_started
 .extern sched_tick
 .extern sched_preempt
@@ -109,7 +110,7 @@
 
 	movl $0, i386_user_mode
 
-	movl $_int_stack + 4096, IREGS_KTOP(%esp)
+	movl $_int_stack + 16384, IREGS_KTOP(%esp)
 
 	call thread_current
 	testl %eax, %eax
@@ -277,6 +278,18 @@ i386_trap_restore:
 	addl $8, %esp			# skip ds/es
 	iret
 
+.global _double_fault_entry
+_double_fault_entry:
+	cli
+	cld
+	movw $0x10, %ax
+	movw %ax, %ds
+	movw %ax, %es
+	call i386_double_fault
+1:
+	hlt
+	jmp 1b
+
 .global _thread_kernel_exit
 _thread_kernel_exit:
 	call thread_exit
@@ -353,6 +366,6 @@ _intr_restore:
 .global _int_stack
 .align 4
 _int_stack:
-	.space 4096
+	.space 16384
 
 .section .note.GNU-stack,"",@progbits
