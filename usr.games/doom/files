@@ -78,4 +78,4 @@ external/doomgeneric/doomgeneric/w_file_stdc.c
 external/doomgeneric/doomgeneric/i_input.c
 external/doomgeneric/doomgeneric/i_video.c
 external/doomgeneric/doomgeneric/doomgeneric.c
-usr.bin/doom/main.c
+usr.games/doom/main.c

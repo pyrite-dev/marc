@@ -1,1 +1,2 @@
 CPPFLAGS += -I$(TOP)/external/doomgeneric/doomgeneric -DNORMALUNIX -DLINUX -DSNDSERV -D_DEFAULT_SOURCE # -DUSEASM
+TARGETS += $(ROOT)/usr/games/doom1.wad

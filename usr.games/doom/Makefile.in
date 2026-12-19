@@ -1,0 +1,2 @@
+$(ROOT)/usr/games/doom1.wad: $(TOP)/usr.games/doom/doom1.wad
+	cp $(TOP)/usr.games/doom/doom1.wad $@
