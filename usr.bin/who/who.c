@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
 				p += 5;
 			while(fread((char*)&usr, sizeof(usr), 1, ufp) == 1)
 				if(*usr.ut_name &&
-			   !strncmp(usr.ut_line, p, UT_LINESIZE)) {
+				   !strncmp(usr.ut_line, p, UT_LINESIZE)) {
 					output(&usr);
 					exit(0);
 				}

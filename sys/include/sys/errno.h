@@ -91,4 +91,6 @@
 #define EOWNERDEAD	75
 #define ENOTRECOVERABLE 76
 
+#define EHOSTDOWN 77
+
 #endif

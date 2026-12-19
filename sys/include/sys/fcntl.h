@@ -15,6 +15,8 @@
 #define O_NOFOLLOW  0x200
 #define O_NOCTTY    0x400
 
+#define FNDELAY O_NONBLOCK
+
 #define AT_FDCWD	    (-100)
 #define AT_SYMLINK_NOFOLLOW 0x100
 #define AT_REMOVEDIR	    0x200
