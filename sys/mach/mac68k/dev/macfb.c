@@ -21,44 +21,20 @@ struct macfb_softc {
 
 static int macfb_write(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len) {
 	struct macfb_softc* softc = fb->softc;
-	unsigned int	    i;
 
 	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
 
-	if(softc->transport.bpp == 16 || softc->transport.bpp == 32) {
-		unsigned int bytes = (unsigned int)softc->transport.bpp / 8;
-
-		for(i = 0; i + bytes <= len; i += bytes) {
-			unsigned int j;
-
-			for(j = 0; j < bytes; j++) softc->screen[offset + i + j] = data[i + bytes - 1 - j];
-		}
-		if(i < len) memcpy((void*)(softc->screen + offset + i), data + i, len - i);
-	} else {
-		memcpy((void*)(softc->screen + offset), data, len);
-	}
+	memcpy((void*)(softc->screen + offset), data, len);
 
 	return 0;
 }
 
 static int macfb_read(struct device* fb, unsigned int offset, unsigned char* data, unsigned int len) {
 	struct macfb_softc* softc = fb->softc;
-	unsigned int	    i;
 
 	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
 
-	if(softc->transport.bpp == 16 || softc->transport.bpp == 32) {
-		unsigned int bytes = (unsigned int)softc->transport.bpp / 8;
-
-		for(i = 0; i + bytes <= len; i += bytes) {
-			unsigned int j;
-
-			for(j = 0; j < bytes; j++) data[i + j] = softc->screen[offset + i + bytes - 1 - j];
-		}
-		if(i < len) memcpy(data + i, (void*)(softc->screen + offset + i), len - i);
-	} else {
-		memcpy(data, (void*)(softc->screen + offset), len);
-	}
+	memcpy(data, (void*)(softc->screen + offset), len);
 
 	return 0;
 }

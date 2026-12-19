@@ -4,7 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/ioctl.h>
 
-/* pixel data is little-endian, sub-byte pixels MSB first (see fb.h) */
+/* pixel data is native-endian, sub-byte pixels MSB first (see fb.h) */
 struct fb_info {
 	int width;
 	int height;
