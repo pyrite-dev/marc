@@ -4,6 +4,7 @@
 #include <machine/mac_hw.h>
 
 #include "../../../dev/fb.h"
+#include <sys/fbdev.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,22 +21,20 @@ struct macfb_softc {
 
 static int macfb_write(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len) {
 	struct macfb_softc* softc = fb->softc;
-	unsigned int	    i;
 
 	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
 
-	if(softc->transport.bpp == 16 || softc->transport.bpp == 32) {
-		unsigned int bytes = (unsigned int)softc->transport.bpp / 8;
+	memcpy((void*)(softc->screen + offset), data, len);
 
-		for(i = 0; i + bytes <= len; i += bytes) {
-			unsigned int j;
+	return 0;
+}
 
-			for(j = 0; j < bytes; j++) softc->screen[offset + i + j] = data[i + bytes - 1 - j];
-		}
-		if(i < len) memcpy((void*)(softc->screen + offset + i), data + i, len - i);
-	} else {
-		memcpy((void*)(softc->screen + offset), data, len);
-	}
+static int macfb_read(struct device* fb, unsigned int offset, unsigned char* data, unsigned int len) {
+	struct macfb_softc* softc = fb->softc;
+
+	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
+
+	memcpy(data, (void*)(softc->screen + offset), len);
 
 	return 0;
 }
@@ -90,6 +89,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	softc->transport.bpp	     = (int)bpp;
 	softc->transport.cell_h	     = 8; /* native font height, as before fbcons */
 	softc->transport.write	     = macfb_write;
+	softc->transport.read	     = macfb_read;
 	softc->transport.copy	     = macfb_copy;
 	softc->transport.set_palette = NULL;
 
@@ -127,6 +127,8 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 		softc->transport.palette      = softc->palette;
 		softc->transport.palette_size = entries;
 	}
+
+	fb_register(self, &softc->transport);
 
 	snprintf(self->desc, sizeof(self->desc), "%ux%ux%u", width, height, bpp);
 

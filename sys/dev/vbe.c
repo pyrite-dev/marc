@@ -4,6 +4,7 @@
 #include <machine/pmap.h>
 
 #include "fb.h"
+#include <sys/fbdev.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -170,6 +171,33 @@ static int vbe_write(struct device* fb, unsigned int offset, const unsigned char
 	return 0;
 }
 
+static int vbe_read(struct device* fb, unsigned int offset, unsigned char* data, unsigned int len) {
+	struct vbe_softc* softc = fb->softc;
+
+	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
+	if(softc->lfb_base != 0) {
+		memcpy(data, (void*)(softc->lfb_base + offset), len);
+		return 0;
+	}
+
+	while(len > 0) {
+		unsigned int win_off = offset % softc->win_size;
+		unsigned int n	     = softc->win_size - win_off;
+		int	     bank    = (int)((offset - win_off) / softc->win_gran);
+
+		if(n > len) n = len;
+		if(vbe_set_bank(softc, bank) != 0) return -1;
+
+		memcpy(data, (void*)(softc->win_base + win_off), n);
+
+		offset += n;
+		data += n;
+		len -= n;
+	}
+
+	return 0;
+}
+
 static int vbe_set_palette(struct device* fb, int index, int r, int g, int b) {
 	outb(0x3c8, (unsigned char)index);
 	outb(0x3c9, (unsigned char)(r >> 2));
@@ -247,6 +275,7 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	softc->transport.blue_mask_pos	 = info.blue_mask_pos;
 	softc->transport.cell_h		 = 16;
 	softc->transport.write		 = vbe_write;
+	softc->transport.read		 = vbe_read;
 	/* no copy: framebuffer reads are uncached and slow; fbcons redraws */
 	softc->transport.copy	     = NULL;
 	softc->transport.set_palette = vbe_set_palette;
@@ -254,6 +283,8 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	softc->win_size		     = (unsigned int)info.win_size * 1024;
 	softc->win_gran		     = (unsigned int)info.win_granularity * 1024;
 	softc->cur_bank		     = -1;
+
+	fb_register(self, &softc->transport);
 
 	snprintf(self->desc, sizeof(self->desc), "%dx%dx%d%s", softc->transport.width, softc->transport.height, softc->transport.bpp,
 		 softc->lfb_base != 0 ? " LFB" : " banked");
