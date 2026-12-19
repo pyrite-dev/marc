@@ -49,6 +49,7 @@ depend:
 	mkdir -p $(ROOT)/var/log
 	mkdir -p $(ROOT)/var/mail
 	mkdir -p $(ROOT)/var/spool/dma
+	mkdir -p $(ROOT)/var/www
 	mkdir -p $(ROOT)/tmp
 	chmod 1777 $(ROOT)/var/mail
 	chmod 700 $(ROOT)/var/spool/dma
