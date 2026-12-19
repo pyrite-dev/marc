@@ -12,6 +12,8 @@
 #define SYSCALL_GATE 0x80
 #define GATE_INTR_32 0x8e /* present, ring 0, 32-bit interrupt gate */
 #define GATE_USER_32 0xee /* present, ring 3, 32-bit interrupt gate */
+#define GATE_TASK    0x85 /* present, ring 0, task gate */
+#define I386_SEG_DF_TSS 0x38
 
 struct i386_desc {
 	unsigned short limit_lo;
@@ -61,14 +63,17 @@ struct i386_tss {
 	unsigned char iomap_bitmap[8192];
 } __packed;
 
-static unsigned long long i386_gdt[7];
+static unsigned long long i386_gdt[8];
 static struct i386_gate	  i386_idt[IDT_VECTORS];
 static struct i386_tss	  i386_tss;
+static struct i386_tss	  i386_df_tss;
+static unsigned char	  i386_df_stack[8192];
 
 extern void* i386_idt_stubs[IDT_VECTORS];
 extern void  _syscall_entry(void);
-extern char  _int_stack[]; /* trap.s, 4096 bytes */
-#define INT_STACK_TOP ((unsigned int)_int_stack + 4096)
+extern char  _int_stack[]; /* trap.s, 16384 bytes */
+#define INT_STACK_TOP ((unsigned int)_int_stack + 16384)
+extern void  _double_fault_entry(void);
 
 static unsigned long long i386_seg_desc(unsigned int base, unsigned int limit, unsigned char access) {
 	unsigned long long d = 0;
@@ -152,12 +157,29 @@ void _intr_init(void) {
 	i386_gdt[4] = i386_seg_desc(0, 0xfffff, 0xf2); /* user data */
 	i386_gdt[5] = i386_tss_desc((unsigned int)&i386_tss, sizeof(i386_tss) - 1);
 	i386_gdt[6] = i386_seg_desc(0, 0xfffff, 0xf2); /* user TLS (%gs) */
+	i386_gdt[7] = i386_tss_desc((unsigned int)&i386_df_tss, sizeof(i386_df_tss) - 1);
 
 	memset(&i386_tss, 0, sizeof(i386_tss));
 	memset(i386_tss.iomap_bitmap, 0xff, sizeof(i386_tss.iomap_bitmap));
 	i386_tss.esp0  = INT_STACK_TOP;
 	i386_tss.ss0   = I386_SEG_KDATA;
 	i386_tss.iomap = offsetof(struct i386_tss, iomap_bitmap);
+
+	memset(&i386_df_tss, 0, sizeof(i386_df_tss));
+	memset(i386_df_tss.iomap_bitmap, 0xff, sizeof(i386_df_tss.iomap_bitmap));
+	i386_df_tss.esp0   = INT_STACK_TOP;
+	i386_df_tss.ss0    = I386_SEG_KDATA;
+	i386_df_tss.cr3    = (unsigned int)pmap_kernel()->pd;
+	i386_df_tss.eip    = (unsigned int)_double_fault_entry;
+	i386_df_tss.eflags = 0x2;
+	i386_df_tss.esp    = (unsigned int)(i386_df_stack + sizeof(i386_df_stack));
+	i386_df_tss.es     = I386_SEG_KDATA;
+	i386_df_tss.cs     = I386_SEG_KCODE;
+	i386_df_tss.ss     = I386_SEG_KDATA;
+	i386_df_tss.ds     = I386_SEG_KDATA;
+	i386_df_tss.fs     = I386_SEG_UDATA;
+	i386_df_tss.gs     = 0x33;
+	i386_df_tss.iomap  = offsetof(struct i386_tss, iomap_bitmap);
 
 	desc.limit = sizeof(i386_gdt) - 1;
 	desc.base  = (unsigned int)i386_gdt;
@@ -178,6 +200,12 @@ void _intr_init(void) {
 	for(i = 0; i < IDT_VECTORS; i++) i386_set_gate(i, (void (*)(void))i386_idt_stubs[i], GATE_INTR_32);
 
 	i386_set_gate(SYSCALL_GATE, _syscall_entry, GATE_USER_32);
+
+	i386_idt[8].offset_lo = 0;
+	i386_idt[8].selector  = I386_SEG_DF_TSS;
+	i386_idt[8].zero      = 0;
+	i386_idt[8].access    = GATE_TASK;
+	i386_idt[8].offset_hi = 0;
 
 	desc.limit = sizeof(i386_idt) - 1;
 	desc.base  = (unsigned int)i386_idt;
@@ -289,4 +317,66 @@ void i386_tls_activate(unsigned int base) {
 	    :
 	    :
 	    : "eax", "memory");
+}
+
+static void i386_df_putc(char c) {
+	while((inb(0x3fd) & 0x20) == 0);
+	outb(0x3f8, (unsigned char)c);
+}
+
+static void i386_df_puts(const char* str) {
+	while(*str != '\0') i386_df_putc(*str++);
+}
+
+static void i386_df_hex(unsigned int value) {
+	int i;
+
+	i386_df_puts("0x");
+	for(i = 28; i >= 0; i -= 4) {
+		unsigned int digit = (value >> i) & 0xf;
+
+		i386_df_putc(digit < 10 ? '0' + digit : 'a' + digit - 10);
+	}
+}
+
+void i386_double_fault(void) {
+	unsigned int cr2;
+
+	__asm__ __volatile__("mov %%cr2, %0" : "=r"(cr2));
+
+	i386_df_puts("\r\ndouble fault: eip ");
+	i386_df_hex(i386_tss.eip);
+	i386_df_puts(" cs ");
+	i386_df_hex(i386_tss.cs);
+	i386_df_puts(" eflags ");
+	i386_df_hex(i386_tss.eflags);
+	i386_df_puts("\r\nesp ");
+	i386_df_hex(i386_tss.esp);
+	i386_df_puts(" ss ");
+	i386_df_hex(i386_tss.ss);
+	i386_df_puts(" cr2 ");
+	i386_df_hex(cr2);
+	i386_df_puts("\r\neax ");
+	i386_df_hex(i386_tss.eax);
+	i386_df_puts(" ebx ");
+	i386_df_hex(i386_tss.ebx);
+	i386_df_puts(" ecx ");
+	i386_df_hex(i386_tss.ecx);
+	i386_df_puts(" edx ");
+	i386_df_hex(i386_tss.edx);
+	i386_df_puts("\r\nesi ");
+	i386_df_hex(i386_tss.esi);
+	i386_df_puts(" edi ");
+	i386_df_hex(i386_tss.edi);
+	i386_df_puts(" ebp ");
+	i386_df_hex(i386_tss.ebp);
+	i386_df_puts("\r\nds ");
+	i386_df_hex(i386_tss.ds);
+	i386_df_puts(" es ");
+	i386_df_hex(i386_tss.es);
+	i386_df_puts(" fs ");
+	i386_df_hex(i386_tss.fs);
+	i386_df_puts(" gs ");
+	i386_df_hex(i386_tss.gs);
+	i386_df_puts("\r\nSystem halted.\r\n");
 }
