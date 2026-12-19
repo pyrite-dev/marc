@@ -175,7 +175,7 @@ int main(int argc, char *argv[])
 	progname = argv[0];
 	am_daemon = 1;
 	version = 0;
-	config_filename = "/etc/mathopd.conf";
+	config_filename = 0;
 	tee = 0;
 	while ((c = getopt(argc, argv, "ndvf:t")) != EOF) {
 		switch(c) {
@@ -202,6 +202,8 @@ int main(int argc, char *argv[])
 			break;
 		}
 	}
+	if (config_filename == 0)
+                config_filename = "/etc/mathopd.conf";
 	if (version) {
 		fprintf(stderr, "%s\n", server_version);
 		return 0;
@@ -235,6 +237,16 @@ int main(int argc, char *argv[])
 		if (chdir("/") == -1)
 			die("chdir", 0);
 	}
+	umask(fcm);
+	if (pid_filename) {
+		pid_fd = open(pid_filename, O_WRONLY | O_CREAT, 0666);
+		if (pid_fd == -1)
+			die("open", "Cannot open PID file");
+	} else
+		pid_fd = -1;
+	current_time = time(0);
+	if (init_logs(tee) == -1)
+		die("open", "Cannot open log files");
 	setuid(geteuid());
 	if (geteuid() == 0) {
 		if (server_uid == 0)
@@ -265,16 +277,6 @@ int main(int argc, char *argv[])
 			die("chdir", 0);
 	}
 	setrlimit(RLIMIT_CORE, &rl);
-	umask(fcm);
-	if (pid_filename) {
-		pid_fd = open(pid_filename, O_WRONLY | O_CREAT, 0666);
-		if (pid_fd == -1)
-			die("open", "Cannot open PID file");
-	} else
-		pid_fd = -1;
-	current_time = time(0);
-	if (init_logs(tee) == -1)
-		die("open", "Cannot open log files");
 	dup2(null_fd, 0);
 	dup2(null_fd, 1);
 	dup2(null_fd, 2);
