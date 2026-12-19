@@ -21,6 +21,7 @@ struct fb_transport {
 	int pitch; /* bytes per scanline */
 	int bpp;   /* 1, 2, 4, 8, 16, 24 or 32 */
 
+	/* must be all zero for palette modes (bpp <= 8) */
 	unsigned char red_mask_size;
 	unsigned char red_mask_pos;
 	unsigned char green_mask_size;

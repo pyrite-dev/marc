@@ -12,6 +12,7 @@ struct fb_info {
 	int bpp;
 	int size; /* pitch * height */
 
+	/* all zero for palette modes (bpp <= 8) */
 	unsigned char red_mask_size;
 	unsigned char red_mask_pos;
 	unsigned char green_mask_size;
