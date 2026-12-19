@@ -166,10 +166,48 @@ static uint32_t packPixel(uint32_t src) {
 	return src;
 }
 
+static void AddDefaultIWAD(void) {
+	static const char* const wads[] = {
+	    "doom1.wad", "doom.wad", "doom2.wad", "tnt.wad", "plutonia.wad", "freedoom1.wad", "freedoom2.wad", "heretic.wad", "hexen.wad",
+	};
+	static char path[64];
+	char**	    argv;
+	int	    argc = myargc;
+	int	    i;
+	int	    nwads = (int)(sizeof(wads) / sizeof(wads[0]));
+	int	    found = -1;
+
+	if(M_CheckParm("-iwad") != 0) return;
+
+	for(i = 0; i < nwads; i++) {
+		snprintf(path, sizeof(path), "/usr/games/%s", wads[i]);
+		if(access(path, R_OK) == 0) {
+			found = i;
+			break;
+		}
+	}
+
+	if(found < 0) return;
+
+	argv = malloc(sizeof(char*) * (argc + 4));
+	if(argv == NULL) return;
+
+	for(i = 0; i < argc; i++) argv[i] = myargv[i];
+
+	argv[argc++] = "-iwad";
+	argv[argc++] = path;
+	argv[argc]   = NULL;
+
+	myargv = argv;
+	myargc = argc;
+}
+
 void DG_Init() {
 	int on = 1;
 	int argPosX = 0;
 	int argPosY = 0;
+
+	AddDefaultIWAD();
 
 	FrameBufferFd = open("/dev/fb0", O_RDWR);
 
