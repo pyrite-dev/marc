@@ -1,2 +1,1 @@
-PREREQS = $(OBJ)/usr.bin/mklocale/y.tab.c $(OBJ)/usr.bin/mklocale/lex.c
 CPPFLAGS += -I$(OBJ)/usr.bin/mklocale -I$(TOP)/usr.bin/mklocale
