@@ -167,6 +167,10 @@ static uint32_t packPixel(uint32_t src) {
 }
 
 void DG_Init() {
+	int on = 1;
+	int argPosX = 0;
+	int argPosY = 0;
+
 	FrameBufferFd = open("/dev/fb0", O_RDWR);
 
 	if(FrameBufferFd >= 0) {
@@ -211,12 +215,8 @@ void DG_Init() {
 
 	if(KeyboardFd >= 0) {
 		// enter non-blocking mode
-		int on = 1;
 		ioctl(KeyboardFd, FIONBIO, &on);
 	}
-
-	int argPosX = 0;
-	int argPosY = 0;
 
 	argPosX = M_CheckParmWithArgs("-posx", 1);
 	if(argPosX > 0) {
@@ -235,6 +235,7 @@ static int	     s_InAge = 0;
 
 static int parseKey(const unsigned char* buf, int len, int flush) {
 	int i;
+	int num = -1;
 
 	if(buf[0] != 0x1b) {
 		handlePlainKey(buf[0]);
@@ -250,8 +251,6 @@ static int parseKey(const unsigned char* buf, int len, int flush) {
 	}
 
 	if(buf[1] == '[') {
-		int num = -1;
-
 		for(i = 2; i < len && buf[i] >= '0' && buf[i] <= '9'; i++) {
 			if(num < 0)
 				num = 0;
@@ -421,13 +420,15 @@ static void handleKeyInput() {
 }
 
 void DG_DrawFrame() {
+	int i;
 	if(FrameBuffer && FrameBufferFd >= 0) {
-		for(int i = 0; i < DOOMGENERIC_RESY; ++i) {
+		for(i = 0; i < DOOMGENERIC_RESY; ++i) {
+			int x;
 			int y = (int)s_PositionY + i;
 			if(y < 0 || y >= s_FramebufferInfo.height)
 				continue;
 
-			for(int x = 0; x < DOOMGENERIC_RESX; ++x) {
+			for(x = 0; x < DOOMGENERIC_RESX; ++x) {
 				int	 dstX = (int)s_PositionX + x;
 				uint32_t src;
 				uint32_t p;
