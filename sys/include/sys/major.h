@@ -12,6 +12,7 @@
 #define CDEV_MAJOR_KLOG	    8
 #define CDEV_MAJOR_PTY	    9
 #define CDEV_MAJOR_PTYSLAVE 10
+#define CDEV_MAJOR_FB	    11
 
 #define BDEV_MAJOR_DISK	 0
 #define BDEV_MAJOR_CDROM 1

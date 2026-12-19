@@ -7,6 +7,7 @@
 #include <sys/ttydev.h>
 #include <sys/pty.h>
 #include <sys/diskdev.h>
+#include <sys/fbdev.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +50,7 @@ void cdev_init(void) {
 	cdev_register(CDEV_MAJOR_KLOG, &klog_cdevsw);
 	cdev_register(CDEV_MAJOR_PTY, &pty_cdevsw);
 	cdev_register(CDEV_MAJOR_PTYSLAVE, &pty_slave_cdevsw);
+	cdev_register(CDEV_MAJOR_FB, &fb_cdevsw);
 	pty_init();
 
 	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_NULL, 0), NULL, "null");

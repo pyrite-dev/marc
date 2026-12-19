@@ -529,31 +529,10 @@ putf(char* cp) {
 			break;
 
 		case 'd':
-		{
-			static char* days[] = {
-			    "Sunday", "Monday", "Tuesday", "Wednesday",
-			    "Thursday", "Friday", "Saturday"};
-			static char* months[] = {
-			    "January", "February", "March", "April",
-			    "May", "June", "July", "August",
-			    "September", "October", "November", "December"};
-			struct tm* tm;
-			int	   hour;
-
 			(void)time(&t);
-			tm   = localtime(&t);
-			hour = tm->tm_hour % 12;
-			if(hour == 0)
-				hour = 12;
-			(void)snprintf(db, sizeof(db),
-				       "%2d:%02d%s on %s, %02d %s %d",
-				       hour, tm->tm_min,
-				       tm->tm_hour < 12 ? "am" : "pm",
-				       days[tm->tm_wday], tm->tm_mday,
-				       months[tm->tm_mon], tm->tm_year + 1900);
+			(void)strftime(db, sizeof(db), "%l:%M%P on %A, %d %B %Y", localtime(&t));
 			xputs(db);
 			break;
-		}
 
 		case '%':
 			putchr('%');

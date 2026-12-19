@@ -33,6 +33,7 @@ struct fb_transport {
 	int cell_h;
 
 	int (*write)(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len);
+	int (*read)(struct device* fb, unsigned int offset, unsigned char* data, unsigned int len); /* may be NULL */
 	int (*copy)(struct device* fb, unsigned int dst, unsigned int src, unsigned int len);
 	int (*set_palette)(struct device* fb, int index, int r, int g, int b);
 };
