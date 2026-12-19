@@ -7,6 +7,10 @@
 .set VM86_EDI,    20
 .set VM86_EBP,    24
 .set VM86_EFLAGS, 28
+.set VM86_DS,     32
+.set VM86_ES,     36
+.set VM86_FS,     40
+.set VM86_GS,     44
 .set VM86_EIP,    48
 .set VM86_CS,     52
 .set VM86_ESP,    56
@@ -21,6 +25,10 @@ _vm86_enter:
 
 	cli
 
+	pushl VM86_GS(%eax)
+	pushl VM86_FS(%eax)
+	pushl VM86_DS(%eax)
+	pushl VM86_ES(%eax)
 	pushl VM86_SS(%eax)
 	pushl VM86_ESP(%eax)
 	pushl VM86_EFLAGS(%eax)
@@ -59,6 +67,10 @@ _vm86_kernel_enter:
 
 	cli
 
+	pushl VM86_GS(%eax)
+	pushl VM86_FS(%eax)
+	pushl VM86_DS(%eax)
+	pushl VM86_ES(%eax)
 	pushl VM86_SS(%eax)
 	pushl VM86_ESP(%eax)
 	pushl VM86_EFLAGS(%eax)

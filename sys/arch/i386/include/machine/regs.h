@@ -27,6 +27,8 @@ struct iregs {
 	reg_t eax;    /* 56 */
 	reg_t ds;     /* 60 */
 	reg_t es;     /* 64 */
+	reg_t fs;     /* 68 */
+	reg_t gs;     /* 72 */
 };
 
 #endif
