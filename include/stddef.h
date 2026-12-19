@@ -15,7 +15,11 @@ typedef int rune_t;
 #ifndef __cplusplus
 #ifndef __WCHAR_T_DEFINED
 #define __WCHAR_T_DEFINED
+#ifdef __WCHAR_TYPE__
+typedef __WCHAR_TYPE__ wchar_t;
+#else
 typedef int wchar_t;
+#endif
 #endif
 #endif
 

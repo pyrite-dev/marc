@@ -120,6 +120,11 @@
 #define HAVE_VFORK	  1
 #define HAVE_VPRINTF	  1
 #define HAVE_WAITPID	  1
+#define HAVE_WCSCPY	  1
+#define HAVE_WCSLEN	  1
+#define HAVE_WMEMCMP	  1
+#define HAVE_WMEMCPY	  1
+#define HAVE_WMEMMOVE	  1
 
 /* Marc struct stat/time fields. */
 #define HAVE_STRUCT_STAT_ST_BLKSIZE	      1
