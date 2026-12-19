@@ -1,0 +1,33 @@
+#ifndef __SYS_FB_H__
+#define __SYS_FB_H__
+
+#include <sys/cdefs.h>
+#include <sys/ioctl.h>
+
+/* pixel data is little-endian, sub-byte pixels MSB first (see fb.h) */
+struct fb_info {
+	int width;
+	int height;
+	int pitch; /* bytes per scanline */
+	int bpp;
+	int size; /* pitch * height */
+
+	unsigned char red_mask_size;
+	unsigned char red_mask_pos;
+	unsigned char green_mask_size;
+	unsigned char green_mask_pos;
+	unsigned char blue_mask_size;
+	unsigned char blue_mask_pos;
+};
+
+struct fb_palette {
+	int index;
+	int r;
+	int g;
+	int b;
+};
+
+#define FBIOGETINFO    _IOR('F', 1, struct fb_info)
+#define FBIOSETPALETTE _IOW('F', 2, struct fb_palette)
+
+#endif
