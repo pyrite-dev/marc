@@ -2,6 +2,13 @@
 /bin/hostname -s marc
 #TERM=vt100 /bin/sh
 
+echo > /test >/dev/null 2>&1
+if [ "$?" = "0" ]; then
+	# most likely this was ran from read-only filesystem
+	# TODO: mount tmpfs on /var/run and /var/log.
+fi
+rm -f /test
+
 echo -n starting system logger
 /usr/sbin/syslogd
 echo .
