@@ -1,3 +1,4 @@
 wheel:*:0:root,user
-users:*:100:
-nogroup:*:65534:
+daemon:*:1:daemon
+users:*:100:root,user
+nogroup:*:65534:nobody
