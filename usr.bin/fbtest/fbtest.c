@@ -33,31 +33,26 @@ typedef struct RGBColor {
 	int b;
 } RGBColor;
 
-void hsv2rgb(RGBColor* color, float H, float S, float V) {
-	float r, g, b;
+void hsv2rgb(RGBColor* color, int H, int S, int V){
+	int i, f, p, q, t, v;
 
-	float h = H / 360;
-	float s = S / 100;
-	float v = V / 100;
+	H %= 360;
+	if(H < 0) H += 360;
+	i = H / 60;
+	f = H % 60;
+	v = V * 255 / 100;
+	p = V * (100 - S) * 255 / 10000;
+	q = V * 255 * (6000 - f * S) / 600000;
+	t = V * 255 * (6000 - (60 - f) * S) / 600000;
 
-	int i = (int)(h * 6);
-	float f = h * 6 - i;
-	float p = v * (1 - s);
-	float q = v * (1 - f * s);
-	float t = v * (1 - (1 - f) * s);
-
-	switch (i % 6) {
-		case 0: r = v, g = t, b = p; break;
-		case 1: r = q, g = v, b = p; break;
-		case 2: r = p, g = v, b = t; break;
-		case 3: r = p, g = q, b = v; break;
-		case 4: r = t, g = p, b = v; break;
-		case 5: r = v, g = p, b = q; break;
+	switch(i){
+		case 0: color->r = v; color->g = t; color->b = p; break;
+		case 1: color->r = q; color->g = v; color->b = p; break;
+		case 2: color->r = p; color->g = v; color->b = t; break;
+		case 3: color->r = p; color->g = q; color->b = v; break;
+		case 4: color->r = t; color->g = p; color->b = v; break;
+		case 5: color->r = v; color->g = p; color->b = q; break;
 	}
-
-	color->r = r * 255;
-	color->g = g * 255;
-	color->b = b * 255;
 }
 
 void put_pixel(int x, int y, unsigned char red, unsigned char green, unsigned char blue){
@@ -117,4 +112,5 @@ int main(int argc, char** argv){
 	flush_all();
 
 	sleep(5);
+	return 0;
 }
