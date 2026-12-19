@@ -12,4 +12,4 @@ bin/sh/main.c
 bin/sh/tab.c
 bin/sh/trap.c
 bin/sh/var.c
-compile/usr/obj/bin/sh/y.tab.c
+bin/sh/sh.y

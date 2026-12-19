@@ -1,5 +1,5 @@
 #!/bin/sh
-MATCH='-name "*.c" -or -name "*.s" -or -name "*.S"'
+MATCH='-name "*.c" -or -name "*.s" -or -name "*.S" -or -name "*.y" -or -name "*.l"'
 
 if grep -q "^PCCSTAGE" compile/usr/obj/Makefile.config 2>/dev/null; then
 	PCCSTAGE=1
@@ -246,7 +246,7 @@ elif [ "$1" = "pcc" ]; then
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
 	PROGDIRS=""
 	for i in $1/*; do
-		if [ -d "$i" ] && [ ! -f "$i/files" ] && [ ! -f "$i/Makefile.prelude" ] && [ ! -f "$i/Makefile.in" ] && [ -z "`ls $i/*.c $i/*.s $i/*.S 2>/dev/null`" ]; then
+		if [ -d "$i" ] && [ ! -f "$i/files" ] && [ ! -f "$i/Makefile.prelude" ] && [ ! -f "$i/Makefile.in" ] && [ -z "`ls $i/*.c $i/*.s $i/*.S $i/*.y $i/*.l 2>/dev/null`" ]; then
 			for j in $i/*; do
 				if [ -d "$j" ]; then
 					PROGDIRS="$PROGDIRS $j"

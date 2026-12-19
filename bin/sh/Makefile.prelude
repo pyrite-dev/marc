@@ -1,2 +1,1 @@
-PREREQS = $(OBJ)/bin/sh/y.tab.c
 CPPFLAGS += -I$(OBJ)/bin/sh -I$(TOP)/bin/sh
