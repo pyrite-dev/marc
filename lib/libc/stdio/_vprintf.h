@@ -182,6 +182,7 @@ static
 					break;
 				}
 				case 'd':
+				case 'i':
 				case 'u':
 				case 'x':
 				case 'X':
@@ -218,6 +219,7 @@ static
 
 					switch(c) {
 					case 'd':
+					case 'i':
 					case 'u':
 					case 'x':
 					case 'X':
@@ -248,10 +250,10 @@ static
 						if(s) {
 							prefix = "-";
 							plen   = 1;
-						} else if(c == 'd' && plus) {
+						} else if((c == 'd' || c == 'i') && plus) {
 							prefix = "+";
 							plen   = 1;
-						} else if(c == 'd' && space) {
+						} else if((c == 'd' || c == 'i') && space) {
 							prefix = " ";
 							plen   = 1;
 						}
