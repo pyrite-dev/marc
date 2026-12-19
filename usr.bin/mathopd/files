@@ -1,0 +1,13 @@
+external/mathopd/src/base64.c
+external/mathopd/src/cgi.c
+external/mathopd/src/config.c
+external/mathopd/src/core.c
+external/mathopd/src/dump.c
+external/mathopd/src/imap.c
+external/mathopd/src/log.c
+external/mathopd/src/main.c
+external/mathopd/src/redirect.c
+external/mathopd/src/request.c
+external/mathopd/src/util.c
+external/mathopd/src/stub.c
+external/mathopd/src/poll-emul.c

@@ -92,5 +92,7 @@ const char* sys_errlist[] = {
     "Illegal byte sequence",
     "Operation canceled",
     "Owner died",
-    "State not recoverable"};
+    "State not recoverable",
+
+    "Host is down"};
 int sys_nerr = sizeof(sys_errlist) / sizeof(sys_errlist[0]);
