@@ -242,7 +242,11 @@ int open_log(const char *name)
 				n = converted_name;
 		}
 	}
+	if (amroot && geteuid() != 0)
+		seteuid(0);
 	rv = open(n, O_WRONLY | O_CREAT | O_APPEND, 0666);
+	if (amroot && geteuid() == 0)
+		seteuid(server_uid);
 	if (rv == -1) {
 		log_d("cannot open %s", n);
 		lerror("open");
