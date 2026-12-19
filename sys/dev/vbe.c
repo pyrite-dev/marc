@@ -267,12 +267,15 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	softc->transport.height		 = info.y_resolution;
 	softc->transport.pitch		 = info.bytes_per_scanline;
 	softc->transport.bpp		 = info.bits_per_pixel;
-	softc->transport.red_mask_size	 = info.red_mask_size;
-	softc->transport.red_mask_pos	 = info.red_mask_pos;
-	softc->transport.green_mask_size = info.green_mask_size;
-	softc->transport.green_mask_pos	 = info.green_mask_pos;
-	softc->transport.blue_mask_size	 = info.blue_mask_size;
-	softc->transport.blue_mask_pos	 = info.blue_mask_pos;
+	/* mask fields are only defined for direct color modes */
+	if(info.bits_per_pixel >= 16) {
+		softc->transport.red_mask_size	 = info.red_mask_size;
+		softc->transport.red_mask_pos	 = info.red_mask_pos;
+		softc->transport.green_mask_size = info.green_mask_size;
+		softc->transport.green_mask_pos	 = info.green_mask_pos;
+		softc->transport.blue_mask_size	 = info.blue_mask_size;
+		softc->transport.blue_mask_pos	 = info.blue_mask_pos;
+	}
 	softc->transport.cell_h		 = 16;
 	softc->transport.write		 = vbe_write;
 	softc->transport.read		 = vbe_read;
