@@ -58,13 +58,15 @@ void machdep_init(void) {
 		pmap_bootstrap();
 
 		if(pmap_mmu_present()) {
-			pmap_map_kernel(0, (size_t)MAC_MEMTOP);
-			pmap_map_kernel(rombase, 0x100000);
+			int error = 0;
+
+			error |= pmap_map_kernel(0, (size_t)MAC_MEMTOP);
+			error |= pmap_map_kernel(rombase, 0x100000);
 
 			if(mac68k_machine.via_addr != 0)
-				pmap_map_kernel((unsigned int)mac68k_machine.via_addr & ~0xfffffU, 0x100000);
+				error |= pmap_map_kernel((unsigned int)mac68k_machine.via_addr & ~0xfffffU, 0x100000);
 
-			pmap_start();
+			if(error == 0) pmap_start();
 		}
 
 		__asm__ __volatile__("movew %0,%%sr" ::"d"(sr));
