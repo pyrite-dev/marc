@@ -23,7 +23,7 @@ echo "LIBGCC = $LIBGCC"
 if [ "$SHARED" != "1" ]; then
 	echo 'CLINK = $(LD) $(RELOC) -T $(ROOT)/lib/linker.ld -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.a $(ROOT)/lib/libm.a $(ROOT)/lib/libc.a $(LIBGCC) --end-group && chmod +x $@ $(CLINK_ADD)'
 else
-	echo 'CLINK = $(LD) -rpath-link $(ROOT)/lib -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --as-needed $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) && chmod +x $@ $(CLINK_ADD)'
+	echo 'CLINK = $(LD) -rpath-link $(ROOT)/lib -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --as-needed $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) $(CLINK_LIBS) && chmod +x $@ $(CLINK_ADD)'
 fi
 echo ".PHONY: all clean"
 echo ""
