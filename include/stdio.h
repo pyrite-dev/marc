@@ -13,10 +13,6 @@
 #define BUFSIZ	     1024
 #define FILENAME_MAX 1024
 
-#define STDIN_FILENO  0
-#define STDOUT_FILENO 1
-#define STDERR_FILENO 2
-
 #define _IOFBF 0
 #define _IOLBF 1
 #define _IONBF 2

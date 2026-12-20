@@ -1,2 +1,7 @@
 CPPFLAGS += -DHAVE_CONFIG_H -I$(TOP)/lib/libarchive -I$(TOP)/external/libarchive/libarchive -I$(TOP)/external/zlib
 TARGETS += $(ROOT)/usr/include/archive.h $(ROOT)/usr/include/archive_entry.h
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libz.so
+else
+LIBS += $(ROOT)/lib/libz.a
+endif

@@ -2,13 +2,13 @@
 #ifndef _LIBARCHIVE_MARC_CONFIG_H_
 #define _LIBARCHIVE_MARC_CONFIG_H_
 
-#define LIBARCHIVE_VERSION_NUMBER 3009000
-#define LIBARCHIVE_VERSION_STRING "3.9.0"
-#define BSDTAR_VERSION_STRING	  "3.9.0"
-#define BSDCPIO_VERSION_STRING	  "3.9.0"
-#define BSDCAT_VERSION_STRING	  "3.9.0"
-#define BSDUNZIP_VERSION_STRING	  "3.9.0"
-#define VERSION			  "3.9.0"
+#define LIBARCHIVE_VERSION_NUMBER 3003000
+#define LIBARCHIVE_VERSION_STRING "3.3.0"
+#define BSDTAR_VERSION_STRING	  "3.3.0"
+#define BSDCPIO_VERSION_STRING	  "3.3.0"
+#define BSDCAT_VERSION_STRING	  "3.3.0"
+#define BSDUNZIP_VERSION_STRING	  "3.3.0"
+#define VERSION			  "3.3.0"
 
 /* Standard integer types are provided by Marc's <stdint.h>/<inttypes.h>. */
 #define HAVE_INT16_T		    1
