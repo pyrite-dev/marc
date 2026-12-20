@@ -148,7 +148,7 @@ void	proc_exit(int status);
 int  sys_exit(int status);
 int  sys_fork(struct iregs* iregs);
 int  sys_vfork(struct iregs* iregs);
-void proc_swap_to(proc_t* proc);
+int  proc_swap_to(proc_t* proc);
 void proc_group_leave(proc_t* proc);
 void proc_vfork_done(proc_t* proc);
 
