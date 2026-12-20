@@ -3,24 +3,27 @@
 
 #include <stddef.h>
 
-/* TODO */
-
 typedef struct pmap* pmap_t;
 
 struct pmap {
-	unsigned int reserved;
+	int	      refs;
+	unsigned int* root; /* M68851 level-A table for this address space */
 };
 
 pmap_t pmap_kernel(void);
 void   pmap_ref(pmap_t pmap);
 
 void pmap_bootstrap(void);
+void pmap_start(void);
+
+int pmap_mmu_present(void);
 
 pmap_t pmap_create(void);
 void   pmap_destroy(pmap_t pmap);
 
 void pmap_activate(pmap_t pmap);
 
+int  pmap_map_kernel(unsigned int addr, size_t size);
 int  pmap_map_user(pmap_t pmap, const void* addr, size_t size);
 void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size);
 int  pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write);

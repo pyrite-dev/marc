@@ -1,1 +1,1 @@
-compile/usr/obj/bin/expr/y.tab.c
+bin/expr/expr.y
