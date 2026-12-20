@@ -49,7 +49,7 @@ $(PKGLIB): $(PKG_LIB_OBJS)
 	$(AR) $(ARFLAGS) $@ $(PKG_LIB_OBJS)
 
 ifeq ($(SHARED),1)
-PKG_LIBS = $(ROOT)/lib/libarchive.so $(ROOT)/lib/libz.so
+PKG_LIBS = $(ROOT)/lib/libarchive.so
 else
 PKG_LIBS = $(ROOT)/lib/libarchive.a $(ROOT)/lib/libz.a
 endif

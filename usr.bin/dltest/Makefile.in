@@ -3,7 +3,7 @@ TARGETS += $(ROOT)/lib/libtest.so $(ROOT)/lib/libdep.so $(ROOT)/lib/libstart.so
 
 CFLAGS += -fPIE
 
-CLINK = $(LD) -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) --end-group --no-as-needed $(ROOT)/lib/libstart.so && chmod +x $@ $(CLINK_ADD)
+CLINK = $(LD) -rpath-link $(ROOT)/lib -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) --end-group --no-as-needed $(ROOT)/lib/libstart.so && chmod +x $@ $(CLINK_ADD)
 
 $(ROOT)/lib/libdep.so: $(TOP)/usr.bin/dltest/libdep.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -c -o $(OBJ)/usr.bin/dltest/libdep.o $<
