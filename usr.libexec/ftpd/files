@@ -1,4 +1,4 @@
 usr.libexec/ftpd/ftpd.c
 usr.libexec/ftpd/logwtmp.c
 usr.libexec/ftpd/popen.c
-compile/usr/obj/usr.libexec/ftpd/y.tab.c
+usr.libexec/ftpd/ftpcmd.y

@@ -3,6 +3,9 @@
 #include <sys/panic.h>
 #include <sys/sched.h>
 #include <sys/syscall.h>
+#include <sys/proc.h>
+#include <sys/thread.h>
+#include <sys/uaccess.h>
 
 #include <machine/cpu.h>
 
@@ -16,6 +19,41 @@
 
 /* number of autovector interrupts currently on the kernel stack */
 static volatile unsigned int intr_depth;
+
+extern volatile unsigned int m68k_probe_recover_pc;
+extern volatile int	      m68k_probe_faulted;
+
+static int m68k_user_fault(struct iregs* frame, int sig) {
+	proc_t*	  proc;
+	thread_t* thread;
+
+	if((frame->sr & 0x2000) != 0) return 0;
+
+	proc = proc_current();
+	if(proc == NULL) return 0;
+
+	thread = thread_current();
+	if(thread != NULL && thread->kstack_base != NULL)
+		frame->sp = ((unsigned int)thread->kstack_base + thread->kstack_size - 4) & ~3U;
+
+	/* Allow interrupts while delivering the signal. */
+	__asm__ __volatile__("movew #0x2000,%%sr" ::: "cc");
+
+	proc_post_signal(proc, sig);
+	{
+		unsigned int pc = frame->pc;
+
+		signal_deliver(frame);
+
+		/* Blocked or ignored: do not return to the faulting instruction. */
+		if(frame->pc == pc) {
+			proc->sigdeath = sig;
+			proc_exit(0);
+		}
+	}
+
+	return 1;
+}
 
 static const char* exception_names[] = {
     "reset stack pointer",
@@ -82,10 +120,26 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 			sr	= *(volatile unsigned short*)(ef + 8);
 			pc	= *(volatile unsigned int*)(ef + 10);
 		}
+
+		/* A fault during copyin/copyout is recoverable. */
+		if(uaccess_fault()) return;
+
+		if(m68k_user_fault(frame, SIGSEGV)) return;
+
 		kprintf("\r\n%s at pc 0x%x, accessing 0x%x\r\n", name, pc, address);
 	} else {
 		sr = *(volatile unsigned short*)ef;
 		pc = *(volatile unsigned int*)(ef + 2);
+
+		/* The PMMU probe expects an F-line exception when no 68851 exists. */
+		if(vector == 11 && m68k_probe_recover_pc != 0) {
+			m68k_probe_faulted = 1;
+			frame->pc	   = m68k_probe_recover_pc;
+			return;
+		}
+
+		if(vector == 11 && m68k_user_fault(frame, SIGILL)) return;
+
 		kprintf("\r\n%s (vector %d) at pc 0x%x\r\n", name, vector, pc);
 	}
 

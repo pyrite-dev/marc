@@ -39,7 +39,6 @@ char*  strstr(const char* haystack, const char* needle);
 char*  strtok(char* s, const char* delim);
 char*  strpbrk(const char* s1, const char* s2);
 char*  strrchr(const char* s1, int c);
-/* FIXME: why aren't these two actually implemented within marc libc in the first place they don't even work they're just definitions to non-existent functions that have to be implemented in compats for both pcc and pkg_install */
 size_t strlcpy(char* dst, const char* src, size_t siz);
 size_t strlcat(char* dst, const char* src, size_t siz);
 

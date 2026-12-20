@@ -2,6 +2,7 @@
 #include <sys/thread.h>
 
 #include <machine/regs.h>
+#include <machine/pmap.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -34,17 +35,35 @@ int _thread_init(thread_t* thread) {
 
 	ktop = (kstack + KERNEL_STACK_SIZE) & ~3U;
 
-	sp = top - 8;
+	if(pmap_mmu_present()) {
+		/*
+		 * With an MMU the kernel has to run privileged, user mode is
+		 * limited to the pages of the current user address space.
+		 */
+		sp = ktop - 8;
 
-	((unsigned int*)sp)[0] = (unsigned int)_thread_user_exit; /* return address */
-	((unsigned int*)sp)[1] = (unsigned int)thread->arg;	  /* argument */
+		((unsigned int*)sp)[0] = (unsigned int)_thread_user_exit; /* return address */
+		((unsigned int*)sp)[1] = (unsigned int)thread->arg;	  /* argument */
 
-	memset(&thread->context, 0, sizeof(thread->context));
+		memset(&thread->context, 0, sizeof(thread->context));
 
-	thread->context.usp = sp;
-	thread->context.sp  = ktop;
-	thread->context.sr  = 0x0000; /* user mode, interrupt priority mask 0 */
-	thread->context.pc  = (unsigned int)thread->entry;
+		thread->context.usp = sp;
+		thread->context.sp  = sp;
+		thread->context.sr  = 0x2000; /* supervisor, interrupt priority mask 0 */
+	} else {
+		sp = top - 8;
+
+		((unsigned int*)sp)[0] = (unsigned int)_thread_user_exit; /* return address */
+		((unsigned int*)sp)[1] = (unsigned int)thread->arg;	  /* argument */
+
+		memset(&thread->context, 0, sizeof(thread->context));
+
+		thread->context.usp = sp;
+		thread->context.sp  = ktop;
+		thread->context.sr  = 0x0000; /* user mode, interrupt priority mask 0 */
+	}
+
+	thread->context.pc = (unsigned int)thread->entry;
 	thread->kstack_base = (void*)kstack;
 	thread->kstack_size = KERNEL_STACK_SIZE;
 

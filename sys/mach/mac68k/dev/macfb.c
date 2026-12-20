@@ -2,6 +2,7 @@
 
 #include <machine/bootinfo.h>
 #include <machine/mac_hw.h>
+#include <machine/pmap.h>
 
 #include "../../../dev/fb.h"
 #include <sys/fbdev.h>
@@ -60,6 +61,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	unsigned int	    height;
 	unsigned int	    row_bytes;
 	unsigned int	    bpp;
+	unsigned int	    screen;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
@@ -80,8 +82,15 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 
 	bpp = (row_bytes * 8) / width;
 
-	softc->screen  = (volatile unsigned char*)MAC_SCRNBASE;
+	screen	       = (unsigned int)MAC_SCRNBASE;
+	softc->screen  = (volatile unsigned char*)screen;
 	softc->fb_size = row_bytes * height;
+
+	if(pmap_map_kernel(screen, (size_t)softc->fb_size) != 0) {
+		free(softc);
+		self->softc = NULL;
+		return -1;
+	}
 
 	softc->transport.width	     = (int)width;
 	softc->transport.height	     = (int)height;
