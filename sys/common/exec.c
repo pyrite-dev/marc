@@ -14,7 +14,7 @@
 #include <string.h>
 #include <limits.h>
 
-#define EXEC_STACK_SIZE	      (256 * 1024)
+#define EXEC_STACK_SIZE	      (64 * 1024)
 #define EXEC_MAX_ARGS	      ARG_MAX / sizeof(char*)
 #define EXEC_ARG_BYTES	      4096
 #define EXEC_MAX_ENV	      32

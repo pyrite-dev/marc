@@ -674,11 +674,7 @@ static memblock_t* memblock_new(swapblock_t* block) {
 	mb = malloc(sizeof(*mb));
 	if(mb == NULL) return NULL;
 
-	mb->arena = malloc(block->size);
-	if(mb->arena == NULL) {
-		free(mb);
-		return NULL;
-	}
+	mb->arena = NULL;
 
 	mb->block = block;
 	mb->next  = NULL;
@@ -798,29 +794,49 @@ void proc_group_leave(proc_t* proc) {
 	sched_preempt_enable();
 }
 
-void proc_swap_to(proc_t* proc) {
+int proc_swap_to(proc_t* proc) {
 	swapgroup_t* group;
 	proc_t*	     resident;
 	memblock_t*  mb;
 
 	group = proc->group;
 
-	if(group == NULL) return;
-	if(group->resident == proc) return;
+	if(group == NULL) return 0;
+	if(group->resident == proc) return 0;
 
 	resident = group->resident;
 
 	if(resident != NULL) {
+		if(resident->image_mb != NULL && resident->image_mb->arena == NULL) {
+			resident->image_mb->arena = malloc(resident->image_mb->block->size);
+			if(resident->image_mb->arena == NULL) return -1;
+		}
+
+		for(mb = resident->memblocks; mb != NULL; mb = mb->next) {
+			if(mb->arena == NULL) mb->arena = malloc(mb->block->size);
+			if(mb->arena == NULL) return -1;
+		}
+
 		if(resident->image_mb != NULL) memcpy(resident->image_mb->arena, resident->image_mb->block->home, resident->image_mb->block->size);
 
 		for(mb = resident->memblocks; mb != NULL; mb = mb->next) memcpy(mb->arena, mb->block->home, mb->block->size);
 	}
 
-	if(proc->image_mb != NULL) memcpy(proc->image_mb->block->home, proc->image_mb->arena, proc->image_mb->block->size);
+	if(proc->image_mb != NULL && proc->image_mb->arena != NULL) {
+		memcpy(proc->image_mb->block->home, proc->image_mb->arena, proc->image_mb->block->size);
+		free(proc->image_mb->arena);
+		proc->image_mb->arena = NULL;
+	}
 
-	for(mb = proc->memblocks; mb != NULL; mb = mb->next) memcpy(mb->block->home, mb->arena, mb->block->size);
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		if(mb->arena == NULL) continue;
+		memcpy(mb->block->home, mb->arena, mb->block->size);
+		free(mb->arena);
+		mb->arena = NULL;
+	}
 
 	group->resident = proc;
+	return 0;
 }
 
 void proc_hchunk_free_all(proc_t* proc) {
@@ -1126,6 +1142,8 @@ int sys_fork(struct iregs* iregs) {
 	block		= parent->image_mb->block;
 	child->image_mb = memblock_new(block);
 	if(child->image_mb == NULL) goto fail_child;
+	child->image_mb->arena = malloc(block->size);
+	if(child->image_mb->arena == NULL) goto fail_child;
 	block->refs++;
 	memcpy(child->image_mb->arena, block->home, block->size);
 
@@ -1134,6 +1152,12 @@ int sys_fork(struct iregs* iregs) {
 		memblock_t* nmb = memblock_new(mb->block);
 
 		if(nmb == NULL) goto fail_child;
+
+		nmb->arena = malloc(mb->block->size);
+		if(nmb->arena == NULL) {
+			memblock_free(nmb);
+			goto fail_child;
+		}
 
 		mb->block->refs++;
 		memcpy(nmb->arena, mb->block->home, mb->block->size);

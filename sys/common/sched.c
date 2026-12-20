@@ -273,9 +273,19 @@ static void swap_entry(void* arg) {
 		if(need != NULL && need->vfork && need->parent != NULL && need->parent->group != NULL) need = need->parent;
 
 		if(need != NULL) {
+			int error;
+
 			sched_preempt_disable();
-			proc_swap_to(need);
+			error = proc_swap_to(need);
 			sched_preempt_enable();
+
+			if(error != 0) {
+				flags = _intr_save();
+				swap_enqueue(target);
+				_intr_restore(flags);
+				sched_sleep_until(ticks + 10);
+				continue;
+			}
 		}
 
 		flags = _intr_save();

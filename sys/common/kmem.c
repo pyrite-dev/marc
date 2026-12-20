@@ -139,8 +139,19 @@ void* kmalloc(size_t size) {
 	total = KMEM_HEADER + size;
 
 	flags = kmem_lock();
-	for(block = kmem_free_list; block != NULL; block = block->s.next) {
-		if(block->s.size < total) continue;
+	{
+		kmem_block_t* best = NULL;
+
+		for(block = kmem_free_list; block != NULL; block = block->s.next) {
+			if(block->s.size < total) continue;
+			if(best == NULL || block->s.size < best->s.size) best = block;
+			if(best->s.size == total) break;
+		}
+
+		block = best;
+	}
+
+	if(block != NULL) {
 
 		kmem_remove(block);
 
