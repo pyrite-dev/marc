@@ -7,7 +7,8 @@ enum THREAD_STATE {
 	THREAD_READY = 0,
 	THREAD_RUNNING,
 	THREAD_WAITING,
-	THREAD_DEAD
+	THREAD_DEAD,
+	THREAD_GONE /* dead and switched away for good; safe to free */
 };
 
 #include <sys/cdefs.h>

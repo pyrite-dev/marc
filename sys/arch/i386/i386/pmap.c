@@ -27,6 +27,7 @@ struct page_alloc {
 static struct pmap   kernel_pmap;
 static unsigned int* kernel_pd;
 static pmap_t	     active_pmap;
+static pmap_t	     all_pmaps;
 
 static struct page_alloc* page_allocs;
 
@@ -93,10 +94,16 @@ static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end, 
 		unsigned int* pt;
 
 		if(!(pmap->pd[pdi] & PTE_PRESENT)) {
-			pt = pmap_alloc_page();
-			if(pt == NULL) return -1;
+			if(pmap != &kernel_pmap && kernel_pd != NULL && (kernel_pd[pdi] & PTE_PRESENT)) {
+				/* share the kernel PT; a private copy can be freed
+				 * by pmap_destroy while kernel code still needs it */
+				pmap->pd[pdi] = kernel_pd[pdi];
+			} else {
+				pt = pmap_alloc_page();
+				if(pt == NULL) return -1;
 
-			pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE;
+				pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE;
+			}
 		}
 
 		pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
@@ -145,11 +152,19 @@ void pmap_bootstrap(void) {
 int pmap_map_kernel(unsigned int addr, unsigned int size) {
 	unsigned int page;
 	unsigned int end;
+	pmap_t	     pmap;
 
 	if(size == 0) return 0;
 	if(addr + size < addr) return -1;
 
 	if(pmap_map_identity(&kernel_pmap, addr, addr + size, PTE_PCD) != 0) return -1;
+
+	/* pmaps created earlier copied the old PDEs; a kernel mapping
+	 * (e.g. the VBE linear framebuffer) must reach them too, or
+	 * kernel code faults on it while such a pmap is active */
+	for(pmap = all_pmaps; pmap != NULL; pmap = pmap->next) {
+		if(pmap_map_identity(pmap, addr, addr + size, PTE_PCD) != 0) return -1;
+	}
 
 	end = (addr + size + PAGE_MASK) & ~PAGE_MASK;
 	for(page = addr & ~PAGE_MASK; page < end; page += PAGE_SIZE) {
@@ -176,6 +191,8 @@ pmap_t pmap_create(void) {
 
 	pmap->pd   = pd;
 	pmap->refs = 1;
+	pmap->next = all_pmaps;
+	all_pmaps  = pmap;
 
 	return pmap;
 }
@@ -190,21 +207,39 @@ void pmap_destroy(pmap_t pmap) {
 	int i;
 
 	if(pmap == NULL || pmap == &kernel_pmap) return;
+	if(pmap->refs <= 0) return; /* double destroy */
 
 	if(--pmap->refs > 0) return;
 
 	if(pmap == active_pmap) pmap_activate(&kernel_pmap);
 
+	{
+		pmap_t* link;
+
+		for(link = &all_pmaps; *link != NULL; link = &(*link)->next) {
+			if(*link != pmap) continue;
+
+			*link = pmap->next;
+			break;
+		}
+	}
+
 	for(i = 0; i < PD_ENTRIES; i++) {
 		unsigned int pde = pmap->pd[i];
+		int	     j;
 
 		if(!(pde & PTE_PRESENT)) continue;
-		if((pde & ~PAGE_MASK) == (kernel_pd[i] & ~PAGE_MASK)) continue;
+
+		/* never free a PT the kernel pmap references, at any index */
+		for(j = 0; j < PD_ENTRIES; j++) {
+			if((pde & ~PAGE_MASK) == (kernel_pd[j] & ~PAGE_MASK)) break;
+		}
+		if(j < PD_ENTRIES) continue;
 
 		pmap_free_page((void*)(pde & ~PAGE_MASK));
 	}
 
-	pmap_free_page(pmap->pd);
+	if(pmap->pd != kernel_pd) pmap_free_page(pmap->pd);
 	free(pmap);
 }
 

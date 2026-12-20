@@ -3,6 +3,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <machine/pmap.h>
+#include <machine/param.h>
 
 #include <setjmp.h>
 #include <string.h>
@@ -40,7 +41,8 @@ static pmap_t uaccess_pmap(void) {
 static int uaccess_range_ok(const void* addr, size_t len, int write) {
 	pmap_t pmap = uaccess_pmap();
 
-	if(pmap == NULL || pmap == pmap_kernel()) return 1;
+	/* kernel-pmap procs (pre-exec init) still only get user addresses */
+	if(pmap == NULL || pmap == pmap_kernel()) return (unsigned int)addr < VM_USER_TOP && len <= (size_t)(VM_USER_TOP - (unsigned int)addr);
 
 	return pmap_user_ok(pmap, addr, len, write);
 }
@@ -48,7 +50,7 @@ static int uaccess_range_ok(const void* addr, size_t len, int write) {
 static int uaccess_byte_ok(const void* addr) {
 	pmap_t pmap = uaccess_pmap();
 
-	if(pmap == NULL || pmap == pmap_kernel()) return 1;
+	if(pmap == NULL || pmap == pmap_kernel()) return (unsigned int)addr < VM_USER_TOP;
 
 	return pmap_user_ok(pmap, addr, 1, 0);
 }

@@ -24,7 +24,8 @@ static thread_t* idle_thread;
 static char swap_stack[8192];
 
 static thread_t* swap_thread;
-static thread_t* swap_target;
+static thread_t* swap_head;
+static thread_t* swap_tail;
 
 static void swap_entry(void* arg);
 
@@ -150,7 +151,8 @@ void sched_init(void) {
 
 	swap_thread = malloc(sizeof(*swap_thread));
 	thread_init(swap_thread, swap_stack, sizeof(swap_stack), swap_entry, NULL);
-	swap_target = NULL;
+	swap_head = NULL;
+	swap_tail = NULL;
 }
 
 void sched_start(void) {
@@ -168,7 +170,7 @@ void sched_add(thread_t* thread) {
 
 	flags = _intr_save();
 
-	if(thread->state == THREAD_DEAD || thread->state == THREAD_READY || thread->state == THREAD_RUNNING) {
+	if(thread->state == THREAD_DEAD || thread->state == THREAD_GONE || thread->state == THREAD_READY || thread->state == THREAD_RUNNING) {
 		_intr_restore(flags);
 		return;
 	}
@@ -210,13 +212,48 @@ static void ready_insert_head(thread_t* thread) {
 	ready_head = thread;
 }
 
+static void swap_enqueue(thread_t* thread) {
+	thread->state	   = THREAD_WAITING;
+	thread->sched_prev = swap_tail;
+	thread->sched_next = NULL;
+
+	if(swap_tail == NULL) {
+		swap_head = thread;
+	} else {
+		swap_tail->sched_next = thread;
+	}
+	swap_tail = thread;
+}
+
+static void swap_remove(thread_t* thread) {
+	thread_t* cur;
+
+	for(cur = swap_head; cur != NULL; cur = cur->sched_next) {
+		if(cur != thread) continue;
+
+		if(thread->sched_prev == NULL) {
+			swap_head = thread->sched_next;
+		} else {
+			thread->sched_prev->sched_next = thread->sched_next;
+		}
+		if(thread->sched_next == NULL) {
+			swap_tail = thread->sched_prev;
+		} else {
+			thread->sched_next->sched_prev = thread->sched_prev;
+		}
+		thread->sched_prev = NULL;
+		thread->sched_next = NULL;
+		return;
+	}
+}
+
 static void swap_entry(void* arg) {
 	intr_flags_t flags;
 	proc_t*	     need;
 	thread_t*    target;
 
 	for(;;) {
-		while(swap_target == NULL) {
+		while(swap_head == NULL) {
 			flags = _intr_save();
 
 			swap_thread->state = THREAD_WAITING;
@@ -224,8 +261,12 @@ static void swap_entry(void* arg) {
 			sched_block(flags);
 		}
 
-		target	    = swap_target;
-		swap_target = NULL;
+		flags  = _intr_save();
+		target = swap_head;
+		swap_remove(target);
+		_intr_restore(flags);
+
+		if(target->state == THREAD_DEAD || target->state == THREAD_GONE) continue;
 
 		need = target->proc;
 
@@ -273,15 +314,10 @@ static thread_t* sched_divert(thread_t* old, thread_t* next) {
 	if(need == NULL) return next;
 	if(need->group == NULL || need->group->resident == need) return next;
 
-	if(swap_target == NULL) {
-		next->state = THREAD_WAITING;
-		swap_target = next;
-	} else {
-		next->state = THREAD_READY;
-		ready_insert(next);
-	}
+	swap_enqueue(next);
 
 	if(old == swap_thread) return NULL;
+	if(swap_thread->state == THREAD_READY) ready_remove(swap_thread);
 
 	return swap_thread;
 }
@@ -337,10 +373,12 @@ void sched_kill_thread(thread_t* thread) {
 	flags = _intr_save();
 
 	if(thread->state == THREAD_READY) ready_remove(thread);
+	swap_remove(thread);
 	if(thread->waiting != NULL) waiter_unsleep_thread(thread);
 	timeout_remove(thread);
 
-	thread->state = THREAD_DEAD;
+	/* removed from every queue and not running: never resumes */
+	thread->state = THREAD_GONE;
 
 	_intr_restore(flags);
 }
@@ -465,6 +503,13 @@ void sched_preempt(thread_context_t* context) {
 		old->quantum	= SCHED_QUANTUM;
 		resched_pending = 0;
 		return;
+	}
+
+	if(old->state == THREAD_DEAD) {
+		proc_t* parent = old->proc != NULL ? old->proc->parent : NULL;
+
+		old->state = THREAD_GONE;
+		if(parent != NULL) waiter_wakeup(&parent->childwait);
 	}
 
 	if(old->proc != NULL) old->proc->uticks += ticks - last_tick;

@@ -27,8 +27,6 @@ void selrecord(struct selinfo* si, proc_t* proc) {
 void selwakeup(struct selinfo* si) {
 	intr_flags_t flags;
 
-	if(si->proc == NULL) return;
-
 	flags = spinlock_lock_irqsave(&sel_lock);
 
 	if(si->proc != NULL) {
@@ -50,7 +48,7 @@ static void select_clear(struct selinfo** rec, int nrec, proc_t* proc) {
 
 #define SEL_MAXREC (2 * FD_SETSIZE)
 
-static int select_scan(proc_t* proc, int nfds, fd_set* inr, fd_set* inw, fd_set* ine, fd_set* outr, fd_set* outw, struct selinfo** rec, int* nrec) {
+static int select_scan(proc_t* proc, int nfds, fd_set* inr, fd_set* inw, fd_set* ine, fd_set* outr, fd_set* outw, struct selinfo** rec, struct file** recfile, int* nrec) {
 	int fd;
 	int n;
 
@@ -90,6 +88,7 @@ static int select_scan(proc_t* proc, int nfds, fd_set* inr, fd_set* inw, fd_set*
 
 			if(si != NULL) {
 				selrecord(si, proc);
+				recfile[*nrec] = file_hold(fd);
 				rec[(*nrec)++] = si;
 			}
 		}
@@ -99,6 +98,7 @@ static int select_scan(proc_t* proc, int nfds, fd_set* inr, fd_set* inw, fd_set*
 
 			if(si != NULL) {
 				selrecord(si, proc);
+				recfile[*nrec] = file_hold(fd);
 				rec[(*nrec)++] = si;
 			}
 		}
@@ -123,10 +123,11 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 	proc_t*		proc = proc_current();
 	fd_set		inr, inw, ine, outr, outw;
 	struct selinfo* rec[SEL_MAXREC];
+	struct file*	recfile[SEL_MAXREC];
 	struct timeval	tv;
 	unsigned long	deadline;
 	intr_flags_t	flags;
-	int		nrec;
+	int		nrec = 0;
 	int		have_tv;
 	int		n;
 	int		error;
@@ -169,7 +170,7 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 	for(;;) {
 		flags = spinlock_lock_irqsave(&sel_lock);
 
-		n = select_scan(proc, nfds, &inr, &inw, &ine, &outr, &outw, rec, &nrec);
+		n = select_scan(proc, nfds, &inr, &inw, &ine, &outr, &outw, rec, recfile, &nrec);
 
 		if(n != 0) break;
 
@@ -191,11 +192,24 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 		select_clear(rec, nrec, proc);
 
 		spinlock_unlock_irqrestore(&sel_lock, flags);
+
+		{
+			int i;
+
+			for(i = 0; i < nrec; i++) file_drop(recfile[i]);
+		}
+		nrec = 0;
 	}
 
 	select_clear(rec, nrec, proc);
 
 	spinlock_unlock_irqrestore(&sel_lock, flags);
+
+	{
+		int i;
+
+		for(i = 0; i < nrec; i++) file_drop(recfile[i]);
+	}
 
 	if(n < 0) return n;
 

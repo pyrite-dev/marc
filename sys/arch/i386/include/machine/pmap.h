@@ -12,6 +12,7 @@ typedef struct pmap* pmap_t;
 struct pmap {
 	unsigned int* pd;
 	int	      refs;
+	struct pmap*  next;
 };
 
 pmap_t pmap_kernel(void);

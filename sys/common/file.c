@@ -110,8 +110,20 @@ static struct file* file_get(int fd) {
 	return file;
 }
 
+static void file_release(struct file* file);
+
 static void file_put(struct file* file) {
 	file->ref--;
+}
+
+struct file* file_hold(int fd) {
+	return file_get(fd);
+}
+
+void file_drop(struct file* file) {
+	if(file == NULL) return;
+	file_put(file);
+	file_release(file);
 }
 
 struct flock_key {
@@ -1527,15 +1539,22 @@ int sys_accept(int fd, struct sockaddr* addr, int* len) {
 
 	if(error != 0) return -error;
 
-	newfd = file_socket_fd(newso);
-	if(newfd < 0) return newfd;
-
-	if(addr != NULL) {
+	/* peer name before the fd is published: another thread
+	 * could close the new fd and free newso under us */
+	{
 		int fulllen = SOCKADDR_MAX;
-		int n;
+		int have    = 0;
 
-		if(newso->ops->sockname(newso, (struct sockaddr*)buf, &fulllen, 1) == 0) {
-			n = userlen < fulllen ? userlen : fulllen;
+		if(addr != NULL &&
+		   newso->ops->sockname(newso, (struct sockaddr*)buf, &fulllen, 1) == 0)
+			have = 1;
+
+		newfd = file_socket_fd(newso);
+		if(newfd < 0) return newfd;
+
+		if(have) {
+			int n = userlen < fulllen ? userlen : fulllen;
+
 			copyout(addr, buf, (size_t)n);
 			copyout(len, &fulllen, sizeof(fulllen));
 		}

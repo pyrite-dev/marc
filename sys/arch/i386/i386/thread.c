@@ -119,7 +119,7 @@ int _thread_init(thread_t* thread) {
 	thread->context.ds     = I386_SEG_KDATA;
 	thread->context.es     = I386_SEG_KDATA;
 	thread->context.fs     = I386_SEG_UDATA;
-	thread->context.gs     = 0x33; /* TLS selector */
+	thread->context.gs     = 0x33;	/* TLS selector */
 	thread->context.eflags = 0x202; /* interrupts enabled */
 
 	thread->kstack_base = (void*)kstack;
