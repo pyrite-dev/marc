@@ -1,0 +1,6 @@
+external/libarchive/cpio/cmdline.c
+external/libarchive/cpio/cpio.c
+external/libarchive/cpio/cpio_windows.c
+external/libarchive/libarchive_fe/err.c
+external/libarchive/libarchive_fe/line_reader.c
+external/libarchive/libarchive_fe/passphrase.c
