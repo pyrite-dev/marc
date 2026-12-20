@@ -50,27 +50,56 @@ volatile int	      m68k_probe_faulted;
 
 int _m68k_pmmu_probe(void);
 
-static unsigned int* pmap_alloc_table(void) {
-	unsigned char* raw;
-	unsigned int   addr;
+/* tables are page-aligned so a user page never shares one with the heap */
+struct pmap_table_alloc {
+	struct pmap_table_alloc* next;
+	void*			 raw;
+	unsigned int*		 table;
+};
 
-	raw = malloc(PMAP_PAGE_SIZE + 16);
+static struct pmap_table_alloc* pmap_table_allocs;
+
+static unsigned int* pmap_alloc_table(void) {
+	struct pmap_table_alloc* alloc;
+	unsigned char*		 raw;
+	unsigned int		 addr;
+
+	raw = malloc(PMAP_PAGE_SIZE * 2);
 	if(raw == NULL) return NULL;
 
-	addr = ((unsigned int)raw + 15U) & ~15U;
-	if(addr == (unsigned int)raw) addr += 16U;
+	alloc = malloc(sizeof(*alloc));
+	if(alloc == NULL) {
+		free(raw);
+		return NULL;
+	}
 
-	*(unsigned int**)(addr - 4) = (unsigned int*)raw;
+	addr = ((unsigned int)raw + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
 
 	memset((unsigned int*)addr, 0, PMAP_PAGE_SIZE);
+
+	alloc->raw   = raw;
+	alloc->table = (unsigned int*)addr;
+	alloc->next  = pmap_table_allocs;
+	pmap_table_allocs = alloc;
 
 	return (unsigned int*)addr;
 }
 
 static void pmap_free_table(unsigned int* table) {
+	struct pmap_table_alloc** link;
+
 	if(table == NULL) return;
 
-	free(*(unsigned int**)((unsigned char*)table - 4));
+	for(link = &pmap_table_allocs; *link != NULL; link = &(*link)->next) {
+		struct pmap_table_alloc* alloc = *link;
+
+		if(alloc->table != table) continue;
+
+		*link = alloc->next;
+		free(alloc->raw);
+		free(alloc);
+		return;
+	}
 }
 
 static unsigned int* pmap_table_at(unsigned int entry) {

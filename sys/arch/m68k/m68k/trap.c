@@ -138,7 +138,8 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 			return;
 		}
 
-		if(vector == 11 && m68k_user_fault(frame, SIGILL)) return;
+		if((vector == 4 || vector == 8 || vector == 10 || vector == 11) && m68k_user_fault(frame, SIGILL)) return;
+		if((vector == 5 || vector == 6 || vector == 7) && m68k_user_fault(frame, SIGFPE)) return;
 
 		kprintf("\r\n%s (vector %d) at pc 0x%x\r\n", name, vector, pc);
 	}
