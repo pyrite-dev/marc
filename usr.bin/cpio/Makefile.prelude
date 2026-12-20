@@ -1,0 +1,6 @@
+CPPFLAGS += -DHAVE_CONFIG_H -I$(TOP)/lib/libarchive -I$(TOP)/external/libarchive/libarchive_fe
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libarchive.so
+else
+LIBS += $(ROOT)/lib/libarchive.a $(ROOT)/lib/libz.a
+endif
