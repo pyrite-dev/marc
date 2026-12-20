@@ -91,16 +91,28 @@ static void proc_insert(proc_t* proc) {
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 }
 
+static int proc_threads_dead(proc_t* proc) {
+	thread_t* thread;
+
+	if(proc->thread != NULL && proc->thread->state != THREAD_GONE) return 0;
+	for(thread = proc->threads; thread != NULL; thread = thread->proc_next) {
+		if(thread->state != THREAD_GONE) return 0;
+	}
+	return 1;
+}
+
 static void proc_free(proc_t* proc) {
 	thread_t* thread;
 	thread_t* next;
 
+	sched_preempt_disable();
 	proc_hchunk_free_all(proc);
 	if(proc->group != NULL) {
 		proc_group_leave(proc);
 	} else if(proc->image != NULL) {
 		free(proc->image);
 	}
+	sched_preempt_enable();
 	if(proc->old_image != NULL) free(proc->old_image);
 	if(proc->stack != NULL) free(proc->stack);
 	if(proc->pmap != NULL && proc->pmap != pmap_kernel()) pmap_destroy(proc->pmap);
@@ -139,7 +151,7 @@ static void proc_sweep(void) {
 	for(link = &proc_list; *link != NULL;) {
 		proc_t* proc = *link;
 
-		if(proc->parent == NULL && proc->state == PROC_ZOMBIE && proc->thread != current && proc->thread->state == THREAD_DEAD) {
+		if(proc->parent == NULL && proc->state == PROC_ZOMBIE && proc->thread != current && proc->thread->state == THREAD_GONE) {
 			*link	   = proc->next;
 			proc->next = dead;
 			dead	   = proc;
@@ -260,7 +272,7 @@ void proc_exit(int status) {
 		if(child->parent == proc) {
 			child->parent = NULL;
 
-			if(child->state == PROC_ZOMBIE && child->thread->state == THREAD_DEAD && child->thread != thread) {
+			if(child->state == PROC_ZOMBIE && child->thread->state == THREAD_GONE && child->thread != thread) {
 				*link	    = child->next;
 				child->next = dead;
 				dead	    = child;
@@ -280,15 +292,12 @@ void proc_exit(int status) {
 		if(proc->thread != NULL && proc->thread != thread) sched_kill_thread(proc->thread);
 	}
 
-	spinlock_unlock_irqrestore(&proc_lock, flags);
-
-	proc_free_list(dead);
-
-	flags	      = _intr_save();
-	thread->state = THREAD_DEAD;
-
-	if(parent != NULL) waiter_wakeup(&parent->childwait);
-	if(parent != NULL) proc_post_signal(parent, SIGCHLD);
+	if(parent != NULL) {
+		waiter_wakeup(&parent->childwait);
+		signal_post_locked(parent, SIGCHLD);
+		waiter_wakeup(&parent->sigwait);
+		if(parent->thread != NULL) sched_wakeup(parent->thread);
+	}
 	if(vfork) {
 		if(parent != NULL) {
 			_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
@@ -297,7 +306,9 @@ void proc_exit(int status) {
 		waiter_wakeup(&proc->vforkwait);
 	}
 
-	_intr_restore(flags);
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	proc_free_list(dead);
 
 	thread_exit();
 
@@ -448,10 +459,10 @@ int sys_exit(int status) {
 	thread_clear_child_tid(thread);
 
 	flags = spinlock_lock_irqsave(&proc_lock);
-	if(proc->thread != NULL && proc->thread != thread && proc->thread->state != THREAD_DEAD) other = 1;
+	if(proc->thread != NULL && proc->thread != thread && proc->thread->state != THREAD_DEAD && proc->thread->state != THREAD_GONE) other = 1;
 	if(!other) {
 		for(t = proc->threads; t != NULL; t = t->proc_next) {
-			if(t != thread && t->state != THREAD_DEAD) {
+			if(t != thread && t->state != THREAD_DEAD && t->state != THREAD_GONE) {
 				other = 1;
 				break;
 			}
@@ -496,7 +507,7 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 
 			children = 1;
 
-			if(child->state == PROC_ZOMBIE) {
+			if(child->state == PROC_ZOMBIE && proc_threads_dead(child)) {
 				zombie = child;
 				break;
 			}
@@ -713,10 +724,16 @@ static void proc_group_free_chunks(proc_t* proc) {
 }
 
 void proc_group_leave(proc_t* proc) {
-	swapgroup_t* group = proc->group;
+	swapgroup_t* group;
 	proc_t*	     last;
 
-	if(group == NULL) return;
+	sched_preempt_disable();
+
+	group = proc->group;
+	if(group == NULL) {
+		sched_preempt_enable();
+		return;
+	}
 
 	proc_group_free_chunks(proc);
 
@@ -734,16 +751,22 @@ void proc_group_leave(proc_t* proc) {
 
 	if(--group->members == 0) {
 		free(group);
+		sched_preempt_enable();
 		return;
 	}
-	if(group->members != 1) return;
+	if(group->members != 1) {
+		sched_preempt_enable();
+		return;
+	}
 
 	for(last = proc_list; last != NULL; last = last->next) {
 		if(last->group == group) break;
 	}
-	if(last == NULL) return;
+	if(last == NULL) {
+		sched_preempt_enable();
+		return;
+	}
 
-	sched_preempt_disable();
 	proc_swap_to(last);
 
 	while(last->memblocks != NULL) {
@@ -770,9 +793,9 @@ void proc_group_leave(proc_t* proc) {
 		last->image_mb = NULL;
 	}
 	last->group = NULL;
-	sched_preempt_enable();
 
 	free(group);
+	sched_preempt_enable();
 }
 
 void proc_swap_to(proc_t* proc) {
@@ -811,6 +834,8 @@ void proc_hchunk_free_all(proc_t* proc) {
 
 	while((chunk = proc->hchunks) != NULL) {
 		proc->hchunks = chunk->next;
+		/* drop user PTEs before the heap memory is reused */
+		if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, chunk->base, chunk->size);
 		free(chunk->base);
 	}
 }
@@ -1062,6 +1087,8 @@ int sys_fork(struct iregs* iregs) {
 		return -ENOMEM;
 	}
 
+	sched_preempt_disable();
+
 	forming = parent->group == NULL;
 
 	if(forming) {
@@ -1124,8 +1151,6 @@ int sys_fork(struct iregs* iregs) {
 		if(pmap_map_user(child->pmap, mb->block->home, mb->block->size) != 0) goto fail_child;
 	}
 
-	group->members++;
-
 	cthread->state	    = THREAD_WAITING;
 	cthread->stack_base = parent->thread->stack_base;
 	cthread->stack_size = parent->thread->stack_size;
@@ -1144,6 +1169,9 @@ int sys_fork(struct iregs* iregs) {
 	if(cthread->kstack_base != NULL)
 		cthread->context.sp = ((unsigned int)cthread->kstack_base + cthread->kstack_size) & ~3U;
 #endif
+
+	/* past the last failure path: count the child only here */
+	group->members++;
 
 	child->parent	= parent;
 	child->thread	= cthread;
@@ -1183,6 +1211,8 @@ int sys_fork(struct iregs* iregs) {
 	proc_insert(child);
 
 	sched_add(cthread);
+
+	sched_preempt_enable();
 
 	return child->pid;
 
@@ -1224,6 +1254,7 @@ fail_form:
 fail:
 	free(cthread);
 	free(child);
+	sched_preempt_enable();
 	return -ENOMEM;
 }
 
@@ -1649,23 +1680,19 @@ int sys_kill(pid_t pid, int sig) {
 
 		found = 1;
 
-		if(sig != 0) signal_post_locked(target, sig);
+		if(sig != 0) {
+			signal_post_locked(target, sig);
+			if(target->thread != NULL) {
+				waiter_wakeup(&target->sigwait);
+				waiter_wakeup(&target->stopwait);
+				sched_wakeup(target->thread);
+			}
+		}
 	}
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	if(!found) return -ESRCH;
-
-	if(sig != 0) {
-		for(target = proc_list; target != NULL; target = target->next) {
-			if(!kill_match(self, target, pid)) continue;
-			if(target->thread == NULL) continue;
-
-			waiter_wakeup(&target->sigwait);
-			waiter_wakeup(&target->stopwait);
-			sched_wakeup(target->thread);
-		}
-	}
 
 	return 0;
 }
@@ -1995,10 +2022,10 @@ void proc_post_signal(proc_t* proc, int sig) {
 	stopped = proc->state == PROC_STOPPED;
 	signal_post_locked(proc, sig);
 
-	spinlock_unlock_irqrestore(&proc_lock, flags);
-
 	waiter_wakeup(&proc->sigwait);
 	if(stopped) waiter_wakeup(&proc->stopwait);
+
+	spinlock_unlock_irqrestore(&proc_lock, flags);
 }
 
 void proc_post_signal_group(pid_t pgid, int sig) {
@@ -2010,18 +2037,17 @@ void proc_post_signal_group(pid_t pgid, int sig) {
 	flags = spinlock_lock_irqsave(&proc_lock);
 
 	for(target = proc_list; target != NULL; target = target->next) {
-		if(target->pgid == pgid) signal_post_locked(target, sig);
+		if(target->pgid != pgid) continue;
+
+		signal_post_locked(target, sig);
+		if(target->thread != NULL) {
+			waiter_wakeup(&target->sigwait);
+			waiter_wakeup(&target->stopwait);
+			sched_wakeup(target->thread);
+		}
 	}
 
 	spinlock_unlock_irqrestore(&proc_lock, flags);
-
-	for(target = proc_list; target != NULL; target = target->next) {
-		if(target->pgid != pgid || target->thread == NULL) continue;
-
-		waiter_wakeup(&target->sigwait);
-		waiter_wakeup(&target->stopwait);
-		sched_wakeup(target->thread);
-	}
 }
 
 static void proc_exit_signal(int sig) {
@@ -2049,12 +2075,12 @@ static void proc_stop(int sig) {
 	proc->stop_reported = 0;
 	parent		    = proc->parent;
 
-	spinlock_unlock_irqrestore(&proc_lock, flags);
-
-	if(parent != NULL) waiter_wakeup(&parent->childwait);
-	if(parent != NULL) proc_post_signal(parent, SIGCHLD);
-
-	flags = spinlock_lock_irqsave(&proc_lock);
+	if(parent != NULL) {
+		waiter_wakeup(&parent->childwait);
+		signal_post_locked(parent, SIGCHLD);
+		waiter_wakeup(&parent->sigwait);
+		if(parent->thread != NULL) sched_wakeup(parent->thread);
+	}
 
 	while(proc->state == PROC_STOPPED && !(proc->sig_pending & (1U << SIGKILL))) waiter_sleep(&proc->stopwait, &proc_lock, flags);
 

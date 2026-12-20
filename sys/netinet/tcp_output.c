@@ -1,4 +1,6 @@
 #include <sys/types.h>
+#include <sys/cons.h>
+#include <sys/panic.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <netinet/in.h>
@@ -21,9 +23,17 @@ static void arm_rxt(struct tcpcb* tp) {
 }
 
 void tcp_output(struct tcpcb* tp) {
-	struct inpcb* inp     = tp->t_inpcb;
-	int	      sendack = (tp->t_flags & TF_ACKNOW) != 0;
+	struct inpcb* inp = tp->t_inpcb;
+	int	      sendack;
 	int	      guard;
+
+	if(((unsigned long)inp & 3) != 0 || (unsigned long)inp >= 0x40000000UL ||
+	   inp->inp_tcb != tp) {
+		kprintf("tcp_output corrupt: tp 0x%lx inp 0x%lx state %d\r\n",
+			(unsigned long)tp, (unsigned long)inp, tp->t_state);
+		panic("tcp_output corrupt");
+	}
+	sendack = (tp->t_flags & TF_ACKNOW) != 0;
 
 	tp->t_flags &= ~(TF_ACKNOW | TF_DELACK);
 	tp->t_delacktime = 0;

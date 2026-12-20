@@ -212,8 +212,9 @@ int inet_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
 		before	 = uio->uio_resid;
 		error	 = uiomove(m->m_data, seg, uio);
 		m->m_len = (int)(before - uio->uio_resid);
-		n -= (size_t)m->m_len;
-		if(m->m_len == 0) m_free(m);
+		seg	 = (size_t)m->m_len;
+		n -= seg;
+		if(seg == 0) m_free(m);
 		else {
 			*tail = m;
 			tail  = &m->m_next;
@@ -222,7 +223,7 @@ int inet_chain_from_uio(struct uio* uio, size_t n, struct mbuf** result) {
 			*result = head;
 			return error;
 		}
-		if(m->m_len == 0) break;
+		if(seg == 0) break;
 	}
 	if(head != NULL) {
 		struct mbuf* m;
@@ -421,8 +422,25 @@ static int inet_accept(struct socket* so, struct socket** result, int nonblock) 
 		return EINVAL;
 	}
 	for(;;) {
-		struct socket* qso  = inp->inp_queue;
-		struct inpcb*  qinp = qso != NULL ? inp_of(qso) : NULL;
+		struct socket* qso;
+		struct inpcb*  qinp;
+
+		/* RST after ESTABLISHED leaves a CLOSED child queued
+		 * forever, eating backlog; reap it here */
+		while(inp->inp_queue != NULL &&
+		      inp_of(inp->inp_queue)->inp_tcb->t_state == TCPS_CLOSED) {
+			struct socket* dead = inp->inp_queue;
+			struct inpcb*  dinp = inp_of(dead);
+
+			inp->inp_queue	 = dinp->inp_nextq != NULL ? dinp->inp_nextq->inp_socket : NULL;
+			dinp->inp_nextq	 = NULL;
+			dinp->inp_parent = NULL;
+			inp->inp_qlen--;
+			inet_close_socket_locked(dead);
+		}
+
+		qso  = inp->inp_queue;
+		qinp = qso != NULL ? inp_of(qso) : NULL;
 
 		/* find first established */
 		while(qinp != NULL && qinp->inp_tcb->t_state != TCPS_ESTABLISHED &&

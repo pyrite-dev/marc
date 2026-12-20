@@ -297,11 +297,14 @@ int socket_unlink_path(const char* path) {
 		if(strcmp(un_of(p)->path, canon) == 0) break;
 	}
 
+	if(p != NULL) socket_ref(p);
+
 	spinlock_unlock_irqrestore(&un_reg_lock, flags);
 
 	if(p == NULL) return ENOENT;
 
 	un_unregister(p);
+	socket_release(p);
 
 	return 0;
 }

@@ -7,12 +7,12 @@
 #include <stddef.h>
 #include <string.h>
 
-#define IDT_VECTORS  256
-#define PIC_IRQ_BASE 0x20
-#define SYSCALL_GATE 0x80
-#define GATE_INTR_32 0x8e /* present, ring 0, 32-bit interrupt gate */
-#define GATE_USER_32 0xee /* present, ring 3, 32-bit interrupt gate */
-#define GATE_TASK    0x85 /* present, ring 0, task gate */
+#define IDT_VECTORS	256
+#define PIC_IRQ_BASE	0x20
+#define SYSCALL_GATE	0x80
+#define GATE_INTR_32	0x8e /* present, ring 0, 32-bit interrupt gate */
+#define GATE_USER_32	0xee /* present, ring 3, 32-bit interrupt gate */
+#define GATE_TASK	0x85 /* present, ring 0, task gate */
 #define I386_SEG_DF_TSS 0x38
 
 struct i386_desc {
@@ -73,7 +73,7 @@ extern void* i386_idt_stubs[IDT_VECTORS];
 extern void  _syscall_entry(void);
 extern char  _int_stack[]; /* trap.s, 16384 bytes */
 #define INT_STACK_TOP ((unsigned int)_int_stack + 16384)
-extern void  _double_fault_entry(void);
+extern void _double_fault_entry(void);
 
 static unsigned long long i386_seg_desc(unsigned int base, unsigned int limit, unsigned char access) {
 	unsigned long long d = 0;
@@ -168,17 +168,17 @@ void _intr_init(void) {
 	memset(&i386_df_tss, 0, sizeof(i386_df_tss));
 	memset(i386_df_tss.iomap_bitmap, 0xff, sizeof(i386_df_tss.iomap_bitmap));
 	i386_df_tss.esp0   = INT_STACK_TOP;
-	i386_df_tss.ss0    = I386_SEG_KDATA;
-	i386_df_tss.cr3    = (unsigned int)pmap_kernel()->pd;
-	i386_df_tss.eip    = (unsigned int)_double_fault_entry;
+	i386_df_tss.ss0	   = I386_SEG_KDATA;
+	i386_df_tss.cr3	   = (unsigned int)pmap_kernel()->pd;
+	i386_df_tss.eip	   = (unsigned int)_double_fault_entry;
 	i386_df_tss.eflags = 0x2;
-	i386_df_tss.esp    = (unsigned int)(i386_df_stack + sizeof(i386_df_stack));
-	i386_df_tss.es     = I386_SEG_KDATA;
-	i386_df_tss.cs     = I386_SEG_KCODE;
-	i386_df_tss.ss     = I386_SEG_KDATA;
-	i386_df_tss.ds     = I386_SEG_KDATA;
-	i386_df_tss.fs     = I386_SEG_UDATA;
-	i386_df_tss.gs     = 0x33;
+	i386_df_tss.esp	   = (unsigned int)(i386_df_stack + sizeof(i386_df_stack));
+	i386_df_tss.es	   = I386_SEG_KDATA;
+	i386_df_tss.cs	   = I386_SEG_KCODE;
+	i386_df_tss.ss	   = I386_SEG_KDATA;
+	i386_df_tss.ds	   = I386_SEG_KDATA;
+	i386_df_tss.fs	   = I386_SEG_UDATA;
+	i386_df_tss.gs	   = 0x33;
 	i386_df_tss.iomap  = offsetof(struct i386_tss, iomap_bitmap);
 
 	desc.limit = sizeof(i386_gdt) - 1;

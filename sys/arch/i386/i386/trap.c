@@ -8,6 +8,8 @@
 #include <sys/vm86.h>
 
 #include <machine/syscall.h>
+#include <machine/pmap.h>
+#include <sys/thread.h>
 
 #define VECTOR_IRQ_FIRST 0x20
 #define VECTOR_IRQ_LAST	 0x2f
@@ -46,6 +48,14 @@ static const char* exception_names[] = {
     "security",
     "reserved",
 };
+
+static unsigned int i386_get_cr3(void) {
+	unsigned int value;
+
+	__asm__ __volatile__("mov %%cr3, %0" : "=r"(value));
+
+	return value;
+}
 
 static unsigned int i386_get_cr2(void) {
 	unsigned int value;
@@ -94,6 +104,27 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		}
 
 		kprintf("\r\npage fault at 0x%x, eip 0x%x, cs 0x%x, eflags 0x%x\r\n", address, iregs->eip, iregs->cs, iregs->eflags);
+		kprintf("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\r\n", iregs->eax, iregs->ebx, iregs->ecx, iregs->edx);
+		kprintf("esi 0x%x edi 0x%x ebp 0x%x esp 0x%x usp 0x%x\r\n", iregs->esi, iregs->edi, iregs->ebp, iregs->esp, iregs->usp);
+		kprintf("ss 0x%x ds 0x%x es 0x%x fs 0x%x gs 0x%x\r\n", iregs->ss, iregs->ds, iregs->es, iregs->fs, iregs->gs);
+		{
+			proc_t*	  proc	 = proc_current();
+			thread_t* thread = thread_current();
+			pmap_t	  pmap	 = pmap_current();
+
+			kprintf("cr3 0x%x active_pmap 0x%x pd 0x%x kernel_pmap 0x%x\r\n", i386_get_cr3(), (unsigned int)pmap, pmap != NULL ? (unsigned int)pmap->pd : 0, (unsigned int)pmap_kernel());
+			kprintf("proc 0x%x pid %d proc_pmap 0x%x thread 0x%x uaccess_active %d\r\n", (unsigned int)proc, proc != NULL ? (int)proc->pid : -1, proc != NULL ? (unsigned int)proc->pmap : 0, (unsigned int)thread, thread != NULL ? thread->uaccess_active : -1);
+			{
+				unsigned int pdi  = address >> 22;
+				unsigned int pti  = (address >> 12) & 1023;
+				unsigned int pde  = pmap != NULL && pmap->pd != NULL ? pmap->pd[pdi] : 0;
+				unsigned int kpde = pmap_kernel()->pd[pdi];
+				unsigned int pte  = (pde & 1) ? ((unsigned int*)(pde & ~0xfffU))[pti] : 0;
+				unsigned int kpte = (kpde & 1) ? ((unsigned int*)(kpde & ~0xfffU))[pti] : 0;
+
+				kprintf("pde 0x%x pte 0x%x kernel_pde 0x%x kernel_pte 0x%x\r\n", pde, pte, kpde, kpte);
+			}
+		}
 		panic("page fault");
 	}
 

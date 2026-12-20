@@ -146,8 +146,8 @@ static int vbe_set_bank(struct vbe_softc* softc, int bank) {
 static int vbe_write(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len) {
 	struct vbe_softc* softc = fb->softc;
 
+	if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
 	if(softc->lfb_base != 0) {
-		if(offset > softc->fb_size || len > softc->fb_size - offset) return -1;
 
 		memcpy((void*)(softc->lfb_base + offset), data, len);
 		return 0;
@@ -263,10 +263,10 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 		softc->fb_size	= fb_size;
 	}
 
-	softc->transport.width		 = info.x_resolution;
-	softc->transport.height		 = info.y_resolution;
-	softc->transport.pitch		 = info.bytes_per_scanline;
-	softc->transport.bpp		 = info.bits_per_pixel;
+	softc->transport.width	= info.x_resolution;
+	softc->transport.height = info.y_resolution;
+	softc->transport.pitch	= info.bytes_per_scanline;
+	softc->transport.bpp	= info.bits_per_pixel;
 	/* mask fields are only defined for direct color modes */
 	if(info.bits_per_pixel >= 16) {
 		softc->transport.red_mask_size	 = info.red_mask_size;
@@ -276,9 +276,9 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 		softc->transport.blue_mask_size	 = info.blue_mask_size;
 		softc->transport.blue_mask_pos	 = info.blue_mask_pos;
 	}
-	softc->transport.cell_h		 = 16;
-	softc->transport.write		 = vbe_write;
-	softc->transport.read		 = vbe_read;
+	softc->transport.cell_h = 16;
+	softc->transport.write	= vbe_write;
+	softc->transport.read	= vbe_read;
 	/* no copy: framebuffer reads are uncached and slow; fbcons redraws */
 	softc->transport.copy	     = NULL;
 	softc->transport.set_palette = vbe_set_palette;

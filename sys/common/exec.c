@@ -1,5 +1,6 @@
 #include <sys/exec.h>
 #include <sys/proc.h>
+#include <sys/sched.h>
 #include <sys/errno.h>
 #include <sys/file.h>
 #include <sys/types.h>
@@ -410,9 +411,10 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	file_close_cloexec(proc);
 
+	sched_preempt_disable();
 	proc_hchunk_free_all(proc);
-
 	if(proc->group != NULL) proc_group_leave(proc);
+	sched_preempt_enable();
 
 	if(proc->old_image != NULL) free(proc->old_image);
 	proc->old_image = NULL;
