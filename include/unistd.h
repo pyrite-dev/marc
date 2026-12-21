@@ -54,6 +54,8 @@ int	     setgid(gid_t gid);
 int	     seteuid(uid_t uid);
 int	     setegid(gid_t gid);
 int	     chown(const char* path, uid_t uid, gid_t gid);
+int	     getentropy(void* buf, size_t len);
+int	     lchown(const char* path, uid_t uid, gid_t gid);
 int	     fchown(int fd, uid_t uid, gid_t gid);
 pid_t	     vfork(void);
 unsigned int sleep(unsigned int seconds);

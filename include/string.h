@@ -58,3 +58,7 @@ void bzero(void* s, size_t n);
 __END_EXTERN_C__
 
 #endif
+
+char* strtok_r(char* s, const char* delim, char** saveptr);
+
+char* strcasestr(const char* haystack, const char* needle);

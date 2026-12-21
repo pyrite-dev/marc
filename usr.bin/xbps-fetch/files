@@ -1,0 +1,2 @@
+external/xbps/bin/xbps-fetch/main.c
+external/xbps/bin/xbps-fetch/../xbps-install/fetch_cb.c

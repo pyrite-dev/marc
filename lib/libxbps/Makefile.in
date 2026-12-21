@@ -1,0 +1,10 @@
+$(ROOT)/lib/libxbps.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)
+
+$(ROOT)/usr/include/xbps.h: $(TOP)/lib/libxbps/include/xbps.h
+	cp $< $@
+
+$(ROOT)/usr/include/xbps/.installed: $(wildcard $(TOP)/external/xbps/include/xbps/*.h)
+	mkdir -p $(ROOT)/usr/include/xbps
+	cp $(TOP)/external/xbps/include/xbps/*.h $(ROOT)/usr/include/xbps/
+	touch $@

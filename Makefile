@@ -56,7 +56,7 @@ depend:
 	chmod 1777 $(ROOT)/tmp
 	./tools/config.pl sys/mach/$(MACH)/conf/$(CONFIG)
 	$(INHERIT) ./tools/mkmake.sh all > $(OBJ)/Makefile
-	for i in kernel libc libm libterm libcurses libutil libtelnet libz libarchive csu floppy hdd cdrom include pcc; do \
+	for i in kernel libc libm libterm libcurses libutil libtelnet libz libzstd libarchive libcrypto libssl libxbps csu floppy hdd cdrom include pcc; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
 	$(INHERIT) ./tools/mkmake.sh bin
@@ -70,8 +70,8 @@ depend:
 	echo $(INHERIT) | tr ' ' '\n' >> $(OBJ)/Makefile.config
 
 copy:
-	cp -rf etc/* compile/etc/
-	cp -rf usr.share/* compile/usr/share/
+	cp -rf etc/* $(ROOT)/etc/
+	cp -rf usr.share/* $(ROOT)/usr/share/
 	cp lib/linker.ld $(ROOT)/lib/
 	if [ "x$(RELOC)" = "x-r" ]; then cp lib/linker.reloc.ld $(ROOT)/lib/linker.ld ; fi
 

@@ -53,6 +53,7 @@ size_t	   strftime(char* s, size_t max, const char* format, const struct tm* tm)
 int	   nanosleep(const struct timespec* req, struct timespec* rem);
 int	   timespec_get(struct timespec* ts, int base);
 char*	   strptime(const char* s, const char* format, struct tm* tm);
+int	   clock_gettime(clockid_t clock_id, struct timespec* tp);
 
 void tzset(void);
 

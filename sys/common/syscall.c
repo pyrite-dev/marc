@@ -107,6 +107,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_set_thread_area((unsigned int)args->arg1);
 	case SYS_get_thread_area:
 		return sys_get_thread_area();
+	case SYS_lchown:
+		return sys_lchown((const char*)args->arg1, (uid_t)args->arg2, (gid_t)args->arg3);
+	case SYS_futimens:
+		return sys_futimens((int)args->arg1, (const struct timespec*)args->arg2);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:
@@ -169,6 +173,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_fchdir((int)args->arg1);
 	case SYS_utimes:
 		return sys_utimes((const char*)args->arg1, (const struct timeval*)args->arg2);
+	case SYS_lutimes:
+		return sys_lutimes((const char*)args->arg1, (const struct timeval*)args->arg2);
 	case SYS_chflags:
 		return sys_chflags((const char*)args->arg1, (u_long)args->arg2);
 	case SYS_fchflags:

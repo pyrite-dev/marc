@@ -1,0 +1,7 @@
+external/xbps/bin/xbps-pkgdb/main.c
+external/xbps/bin/xbps-pkgdb/check.c
+external/xbps/bin/xbps-pkgdb/check_pkg_files.c
+external/xbps/bin/xbps-pkgdb/check_pkg_alternatives.c
+external/xbps/bin/xbps-pkgdb/check_pkg_rundeps.c
+external/xbps/bin/xbps-pkgdb/check_pkg_symlinks.c
+external/xbps/bin/xbps-pkgdb/check_pkg_unneeded.c

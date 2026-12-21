@@ -1,9 +1,0 @@
-CPPFLAGS += -I$(TOP)/external/pkg_install/dist/lib
-CPPFLAGS += -I$(TOP)/external/pkg_install/lib
-CPPFLAGS += -I$(TOP)/external/pkg_install/compat/include
-CPPFLAGS += -DHAVE_CONFIG_H -DNETBSD
-CPPFLAGS += -DOPSYS_NAME='"Marc"'
-CPPFLAGS += -DPKGSRC_MACHINE_ARCH='"$(ARCH)"'
-CPPFLAGS += -DPREFIX='"/usr/pkg"'
-CPPFLAGS += -DSYSCONFDIR='"/etc"'
-CPPFLAGS += -DBINDIR='"/usr/sbin"'

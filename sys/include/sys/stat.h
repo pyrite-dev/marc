@@ -23,6 +23,9 @@ struct stat {
 #define st_atime st_atimespec.tv_sec
 #define st_mtime st_mtimespec.tv_sec
 #define st_ctime st_ctimespec.tv_sec
+#define st_atim st_atimespec
+#define st_mtim st_mtimespec
+#define st_ctim st_ctimespec
 };
 
 #define S_IFMT	 0170000
@@ -97,6 +100,7 @@ int    fchmod(int fd, mode_t mode);
 int    fchmodat(int dirfd, const char* path, mode_t mode, int flags);
 int    fchownat(int dirfd, const char* path, uid_t uid, gid_t gid, int flags);
 int    utimensat(int dirfd, const char* path, const struct timespec times[2], int flags);
+int    futimens(int fd, const struct timespec times[2]);
 
 __END_EXTERN_C__
 

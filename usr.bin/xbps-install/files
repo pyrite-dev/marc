@@ -1,0 +1,6 @@
+external/xbps/bin/xbps-install/main.c
+external/xbps/bin/xbps-install/transaction.c
+external/xbps/bin/xbps-install/question.c
+external/xbps/bin/xbps-install/fetch_cb.c
+external/xbps/bin/xbps-install/state_cb.c
+external/xbps/bin/xbps-install/util.c

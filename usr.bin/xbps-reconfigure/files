@@ -1,0 +1,2 @@
+external/xbps/bin/xbps-reconfigure/main.c
+external/xbps/bin/xbps-reconfigure/find-deps.c

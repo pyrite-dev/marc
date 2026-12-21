@@ -1,0 +1,6 @@
+external/xbps/bin/xbps-rindex/main.c
+external/xbps/bin/xbps-rindex/index-add.c
+external/xbps/bin/xbps-rindex/index-clean.c
+external/xbps/bin/xbps-rindex/remove-obsoletes.c
+external/xbps/bin/xbps-rindex/repoflush.c
+external/xbps/bin/xbps-rindex/sign.c

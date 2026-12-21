@@ -21,6 +21,9 @@
 #define INADDR_BROADCAST 0xffffffff
 #define INADDR_NONE	 0xffffffff
 
+typedef u_int32_t      in_addr_t;
+typedef unsigned short in_port_t;
+
 struct in_addr {
 	u_int32_t s_addr; /* network byte order */
 };
@@ -45,6 +48,14 @@ struct sockaddr_in6 {
 	struct in6_addr sin6_addr;
 	u_int32_t	sin6_scope_id;
 };
+
+#define IN6_IS_ADDR_V4MAPPED(a) \
+	((a)->s6_addr[0] == 0 && (a)->s6_addr[1] == 0 && \
+	 (a)->s6_addr[2] == 0 && (a)->s6_addr[3] == 0 && \
+	 (a)->s6_addr[4] == 0 && (a)->s6_addr[5] == 0 && \
+	 (a)->s6_addr[6] == 0 && (a)->s6_addr[7] == 0 && \
+	 (a)->s6_addr[8] == 0 && (a)->s6_addr[9] == 0 && \
+	 (a)->s6_addr[10] == 0xff && (a)->s6_addr[11] == 0xff)
 
 #define htons(x) htobs(x)
 #define ntohs(x) btohs(x)

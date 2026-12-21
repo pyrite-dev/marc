@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <fcntl.h>
 
 #include <sys/socket.h>
 #include <sys/syscall.h>
@@ -14,7 +15,23 @@ static int sockret(int r) {
 }
 
 int socket(int domain, int type, int protocol) {
-	return sockret(_syscall(SYS_socket, domain, type, protocol, 0, 0));
+	int flags = 0;
+	int fd;
+
+	if(type & SOCK_NONBLOCK) flags |= O_NONBLOCK;
+	if(type & SOCK_CLOEXEC) flags |= FD_CLOEXEC;
+	type &= ~(SOCK_NONBLOCK | SOCK_CLOEXEC);
+
+	fd = sockret(_syscall(SYS_socket, domain, type, protocol, 0, 0));
+	if(fd < 0) return fd;
+
+	if(flags & O_NONBLOCK) {
+		int fl = fcntl(fd, F_GETFL, 0);
+		if(fl >= 0) fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+	}
+	if(flags & FD_CLOEXEC) fcntl(fd, F_SETFD, FD_CLOEXEC);
+
+	return fd;
 }
 
 int bind(int fd, const struct sockaddr* addr, socklen_t len) {

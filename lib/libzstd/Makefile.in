@@ -1,0 +1,11 @@
+$(ROOT)/lib/libzstd.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)
+
+$(ROOT)/usr/include/zstd.h: $(TOP)/external/zstd/lib/zstd.h
+	cp $< $@
+
+$(ROOT)/usr/include/zstd_errors.h: $(TOP)/external/zstd/lib/zstd_errors.h
+	cp $< $@
+
+$(ROOT)/usr/include/zdict.h: $(TOP)/external/zstd/lib/zdict.h
+	cp $< $@

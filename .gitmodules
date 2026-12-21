@@ -16,3 +16,12 @@
 [submodule "external/doomgeneric"]
 	path = external/doomgeneric
 	url = https://github.com/ozkl/doomgeneric
+[submodule "external/xbps"]
+	path = external/xbps
+	url = https://github.com/void-linux/xbps
+[submodule "external/libressl"]
+	path = external/libressl
+	url = https://github.com/libressl/portable
+[submodule "external/zstd"]
+	path = external/zstd
+	url = https://github.com/meta/zstd

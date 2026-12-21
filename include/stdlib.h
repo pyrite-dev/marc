@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 
 #include <stddef.h>
+#include <stdint.h>
 
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
@@ -78,6 +79,10 @@ int	    unsetenv(const char* name);
 char*	    getbsize(int* headerlenp, long* blocksizep);
 char*	    realpath(const char* path, char* resolved);
 
+unsigned int arc4random(void);
+void	     arc4random_buf(void* buf, size_t n);
+unsigned int arc4random_uniform(unsigned int upper_bound);
+
 int  rand(void);
 void srand(unsigned int seed);
 
@@ -110,6 +115,16 @@ size_t mbstowcs(wchar_t* pwcs, const char* s, size_t n);
 int    mbtowc(wchar_t* pwc, const char* s, size_t n);
 int    wctomb(char* s, wchar_t wc);
 size_t wcstombs(char* s, const wchar_t* pwcs, size_t n);
+
+#define HN_DECIMAL      0x01
+#define HN_NOSPACE      0x02
+#define HN_B            0x04
+#define HN_DIVISOR_1000 0x08
+#define HN_GETSCALE     0x10
+#define HN_AUTOSCALE    0x20
+
+int humanize_number(char* buf, size_t len, int64_t bytes,
+    const char* suffix, int scale, int flags);
 
 __END_EXTERN_C__
 

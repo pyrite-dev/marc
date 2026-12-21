@@ -18,6 +18,8 @@
 #define SOCK_STREAM 1
 #define SOCK_DGRAM  2
 #define SOCK_RAW    3
+#define SOCK_NONBLOCK 0x100
+#define SOCK_CLOEXEC  0x200
 
 #define SOL_SOCKET 0xffff
 
@@ -62,6 +64,12 @@ struct sockaddr {
 	unsigned char sa_len;
 	sa_family_t   sa_family;
 	char	      sa_data[14];
+};
+
+struct sockaddr_storage {
+	unsigned char ss_len;
+	sa_family_t   ss_family;
+	char	      __ss_pad[126];
 };
 
 struct selinfo;

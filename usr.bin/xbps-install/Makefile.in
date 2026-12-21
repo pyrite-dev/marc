@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/man/man1/xbps-install.1: $(TOP)/external/xbps/bin/xbps-install/xbps-install.1
+	cp $< $@

@@ -772,3 +772,10 @@ int pthread_setspecific(pthread_key_t key, const void* value) {
 
 	return used ? 0 : EINVAL;
 }
+
+int pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void)) {
+	(void)prepare;
+	(void)parent;
+	(void)child;
+	return 0;
+}

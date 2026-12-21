@@ -1,0 +1,5 @@
+external/xbps/bin/xbps-remove/main.c
+external/xbps/bin/xbps-remove/clean-cache.c
+external/xbps/bin/xbps-remove/../xbps-install/question.c
+external/xbps/bin/xbps-remove/../xbps-install/util.c
+external/xbps/bin/xbps-remove/../xbps-install/transaction.c

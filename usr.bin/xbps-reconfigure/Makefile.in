@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/man/man1/xbps-reconfigure.1: $(TOP)/external/xbps/bin/xbps-reconfigure/xbps-reconfigure.1
+	cp $< $@

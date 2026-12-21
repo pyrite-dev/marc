@@ -1,20 +1,22 @@
 #!/bin/sh
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S" -or -name "*.y" -or -name "*.l"'
+OBJDIR="${OBJ:-compile/usr/obj}"
+ROOTDIR="${ROOT:-compile}"
 
-if grep -q "^PCCSTAGE" compile/usr/obj/Makefile.config 2>/dev/null; then
+if grep -q "^PCCSTAGE" "$OBJDIR/Makefile.config" 2>/dev/null; then
 	PCCSTAGE=1
 	export PCCSTAGE
 fi
 
 SHARED=1
-if grep -q "^NOSHARED" compile/usr/obj/Makefile.config 2>/dev/null; then
+if grep -q "^NOSHARED" "$OBJDIR/Makefile.config" 2>/dev/null; then
 	SHARED=0
 fi
 export SHARED
 
 if [ "$1" = "all" ]; then
 	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec"
-	LIBS="libc libm libterm libutil libtelnet libz libarchive csu"
+	LIBS="libc libm libterm libutil libtelnet libz libzstd libarchive libcrypto libssl libxbps csu"
 
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
@@ -42,12 +44,18 @@ if [ "$1" = "all" ]; then
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
 	if [ "$SHARED" = "1" ]; then
-		echo "libm libterm libutil libtelnet libz: libc"
+		echo "libm libterm libutil libtelnet libz libzstd: libc"
 		echo "libcurses: libterm libc"
-		echo "libarchive: libz libc"
+		echo "libarchive: libz libzstd libc"
+		echo "libcrypto: libc"
+		echo "libssl: libcrypto libc"
+		echo "libxbps: libarchive libz libssl libcrypto libc"
 		echo ""
 	else
-		echo "libarchive: libz"
+		echo "libarchive: libz libzstd"
+		echo "libcrypto:"
+		echo "libssl: libcrypto"
+		echo "libxbps: libarchive libz libssl libcrypto"
 		echo ""
 	fi
 	echo "floppy: world"
@@ -85,7 +93,7 @@ if [ "$1" = "all" ]; then
 	done
 	echo "	\$(MAKE) -f Makefile.include clean"
 elif [ "$1" = "kernel" ]; then
-	mkdir -p compile/usr/obj/sys
+	mkdir -p "$OBJDIR/sys"
 	./tools/prelude.sh sys "\$(KERNEL)" sys/mach/$MACH
 	(
 		eval find \
@@ -96,9 +104,9 @@ elif [ "$1" = "kernel" ]; then
 			sys/netinet \
 			-maxdepth 1 $MATCH
 		ls -d lib/csu/arch/$ARCH/crt0.*
-		ls -d compile/usr/obj/sys/*.c
+		ls -d "$OBJDIR"/sys/*.c
 	) | ./tools/makedep.sh sys
-	cat compile/usr/obj/files.kernel
+	cat "$OBJDIR/files.kernel"
 	echo "REQS += \$(ROOT)/lib/libc.a"
 	if [ "$PCCSTAGE" != "1" ]; then
 		echo "REQS += \$(shell \$(CC) -print-libgcc-file-name)"
@@ -108,8 +116,8 @@ elif [ "$1" = "kernel" ]; then
 		cat sys/mach/$MACH/Makefile.in
 	fi
 	cat sys/Makefile.in
-elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" -o "$1" = "libz" -o "$1" = "libarchive" ]; then
-	mkdir -p compile/usr/obj/lib/$1
+elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" -o "$1" = "libz" -o "$1" = "libzstd" -o "$1" = "libarchive" -o "$1" = "libcrypto" -o "$1" = "libssl" -o "$1" = "libxbps" ]; then
+	mkdir -p "$OBJDIR/lib/$1"
 	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
 	SRCS="$(
 		if [ -f lib/$1/files ]; then
@@ -137,14 +145,14 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 	fi
 
 	if [ "$SHARED" = "1" ]; then
-		mkdir -p compile/usr/obj/lib/$1-pic
+		mkdir -p "$OBJDIR/lib/$1-pic"
 		PICFLAGS="-fPIC"
-		if grep -q '^CC *=.*pcc' compile/usr/obj/Makefile.config 2>/dev/null; then
+		if grep -q '^CC *=.*pcc' "$OBJDIR/Makefile.config" 2>/dev/null; then
 			# PIC in PCC i386 is currently broken and kernel
 			# panics the system. Link with 32-bit text
 			# relocations instead.
 			PICFLAGS=""
-		elif grep -q "m68000" compile/usr/obj/Makefile.config 2>/dev/null; then
+		elif grep -q "m68000" "$OBJDIR/Makefile.config" 2>/dev/null; then
 			# 68000 PIC uses 16-bit GOT offsets. Large shared
 			# objects such as libc.so cannot fit in one GOT, so
 			# link them with 32-bit text relocations instead.
@@ -156,14 +164,23 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		libc)
 			SHLIB_DEPS=""
 			;;
-		libm|libterm|libutil|libtelnet|libz)
+		libm|libterm|libutil|libtelnet|libz|libzstd)
 			SHLIB_DEPS="\$(ROOT)/lib/libc.so"
 			;;
 		libcurses)
 			SHLIB_DEPS="\$(ROOT)/lib/libterm.so \$(ROOT)/lib/libc.so"
 			;;
 		libarchive)
-			SHLIB_DEPS="\$(ROOT)/lib/libz.so \$(ROOT)/lib/libc.so"
+			SHLIB_DEPS="\$(ROOT)/lib/libz.so \$(ROOT)/lib/libzstd.so \$(ROOT)/lib/libc.so"
+			;;
+		libcrypto)
+			SHLIB_DEPS="\$(ROOT)/lib/libc.so"
+			;;
+		libssl)
+			SHLIB_DEPS="\$(ROOT)/lib/libcrypto.so \$(ROOT)/lib/libc.so"
+			;;
+		libxbps)
+			SHLIB_DEPS="\$(ROOT)/lib/libarchive.so \$(ROOT)/lib/libz.so \$(ROOT)/lib/libssl.so \$(ROOT)/lib/libcrypto.so \$(ROOT)/lib/libc.so"
 			;;
 		esac
 
@@ -180,14 +197,14 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		echo ""
 	fi
 elif [ "$1" = "csu" ]; then
-	mkdir -p compile/usr/obj/lib/csu
+	mkdir -p "$OBJDIR/lib/csu"
 	./tools/prelude.sh lib/csu "\$(ROOT)/lib/crt0.o"
 	(
 		ls -d lib/csu/arch/$ARCH/crt0.*
 	) | ./tools/makedep.sh lib/csu
 	cat lib/csu/Makefile.in
 elif [ "$1" = "floppy" ]; then
-	mkdir -p compile/usr/obj/floppy
+	mkdir -p "$OBJDIR/floppy"
 	./tools/prelude.sh sys/mach/$MACH/floppy "\$(FLOPPY)"
 	echo ".PHONY: \$(FLOPPY)"
 	if [ -f sys/mach/$MACH/floppy/files ]; then
@@ -197,7 +214,7 @@ elif [ "$1" = "floppy" ]; then
 		cat sys/mach/$MACH/floppy/Makefile.in
 	fi
 elif [ "$1" = "hdd" ]; then
-	mkdir -p compile/usr/obj/hdd
+	mkdir -p "$OBJDIR/hdd"
 	./tools/prelude.sh sys/mach/$MACH/hdd "\$(HDD)"
 	echo ".PHONY: \$(HDD)"
 	if [ -f sys/mach/$MACH/hdd/files ]; then
@@ -207,7 +224,7 @@ elif [ "$1" = "hdd" ]; then
 		cat sys/mach/$MACH/hdd/Makefile.in
 	fi
 elif [ "$1" = "cdrom" ]; then
-	mkdir -p compile/usr/obj/cdrom
+	mkdir -p "$OBJDIR/cdrom"
 	./tools/prelude.sh sys/mach/$MACH/hdd "\$(CDROM)"
 	echo ".PHONY: \$(CDROM)"
 	if [ -f sys/mach/$MACH/cdrom/files ]; then
@@ -235,7 +252,7 @@ elif [ "$1" = "include" ]; then
 	echo "	find \$(ROOT)/usr/include -name dummy | xargs rm -f"
 	echo ""
 	echo "clean:"
-	echo "	rm -rf \$(TOP)/compile/usr/include"
+	echo "	rm -rf \$(ROOT)/usr/include"
 elif [ "$1" = "pcc" ]; then
 	cat tools/Makefile.pcc
 elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
@@ -258,16 +275,16 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 			fi
 		fi
 		if [ "$i" = "usr.libexec/ld.so" ] && [ "$SHARED" != "1" ]; then
-			rm -f compile/usr/obj/Makefile.`echo $i | tr / .`
+			rm -f "$OBJDIR/Makefile.`echo $i | tr / .`"
 			continue
 		fi
 		if [ "$i" = "usr.bin/dltest" ] && [ "$SHARED" != "1" ]; then
-			rm -f compile/usr/obj/Makefile.`echo $i | tr / .`
+			rm -f "$OBJDIR/Makefile.`echo $i | tr / .`"
 			continue
 		fi
-		mkdir -p compile/usr/obj/$i
+		mkdir -p "$OBJDIR/$i"
 		output="`echo $i | sed 's/\./\//'`"
-		mkdir -p compile/`dirname $output`
+		mkdir -p "$ROOTDIR/`dirname $output`"
 		(
 			./tools/prelude.sh $i "\$(ROOT)/$output"
 			(
@@ -293,6 +310,6 @@ elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o
 			if [ -f $i/Makefile.in ]; then
 				cat $i/Makefile.in
 			fi
-		) > compile/usr/obj/Makefile.`echo $i | tr / .`
+		) > "$OBJDIR/Makefile.`echo $i | tr / .`"
 	done
 fi

@@ -1,0 +1,7 @@
+$(ROOT)/lib/libcrypto.a: $(OBJS)
+	$(AR) $(ARFLAGS) $@ $(OBJS)
+
+$(ROOT)/usr/include/openssl/.installed: $(wildcard $(TOP)/external/libressl/include/openssl/*.h)
+	mkdir -p $(ROOT)/usr/include/openssl
+	cp $(TOP)/external/libressl/include/openssl/*.h $(ROOT)/usr/include/openssl/
+	touch $@

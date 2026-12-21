@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/man/man1/xbps-uhelper.1: $(TOP)/external/xbps/bin/xbps-uhelper/xbps-uhelper.1
+	cp $< $@

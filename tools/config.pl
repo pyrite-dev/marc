@@ -34,6 +34,9 @@ my $os_date = ctime(time());
 
 $os_date =~ s/\r?\n$//;
 
+my $rootdir = $ENV{ROOT} || "compile";
+my $objdir = $ENV{OBJ} || "compile/usr/obj";
+
 open(IN, "<", "sys/include/sys/device.h");
 while(my $l = <IN>){
 	$l =~ s/\r?\n//g;
@@ -196,11 +199,11 @@ if(!grep /^mainbus$/, @devices){
 	die;
 }
 
-mkdir("compile/usr");
-mkdir("compile/usr/obj");
-mkdir("compile/usr/obj/sys");
+mkdir("$rootdir/usr");
+mkdir($objdir);
+mkdir("$objdir/sys");
 
-open(MKCFG, ">", "compile/usr/obj/Makefile.config");
+open(MKCFG, ">", "$objdir/Makefile.config");
 foreach my $makeoption (sort { $a cmp $b } keys(%makeoptions)){
 	print(MKCFG "$makeoption = $makeoptions{$makeoption}\n");
 }
@@ -218,13 +221,13 @@ if(grep(/^EXEC_ELF_REL$/, keys(%options))){
 }
 close(MKCFG);
 
-open(FILES, ">", "compile/usr/obj/files.kernel");
+open(FILES, ">", "$objdir/files.kernel");
 close(FILES);
 foreach my $file (@files){
-	system("echo \"$file\" | ./tools/makedep.sh sys >> compile/usr/obj/files.kernel");
+	system("echo \"$file\" | ./tools/makedep.sh sys >> $objdir/files.kernel");
 }
 
-open(IOCONF, ">", "compile/usr/obj/sys/ioconf.c");
+open(IOCONF, ">", "$objdir/sys/ioconf.c");
 print(IOCONF "#include <sys/device.h>\n");
 print(IOCONF "#include <sys/types.h>\n");
 print(IOCONF "\n");
@@ -259,7 +262,7 @@ print(IOCONF "	}\n");
 print(IOCONF "};\n");
 close(IOCONF);
 
-open(OSINFO, ">", "compile/usr/obj/sys/osinfo.c");
+open(OSINFO, ">", "$objdir/sys/osinfo.c");
 print(OSINFO "#include <sys/osinfo.h>\n");
 print(OSINFO "\n");
 print(OSINFO "const char* os_ident = \"$ident\";\n");

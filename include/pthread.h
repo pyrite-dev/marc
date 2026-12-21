@@ -89,6 +89,7 @@ pthread_t pthread_self(void);
 int	  pthread_equal(pthread_t t1, pthread_t t2);
 int	  pthread_cancel(pthread_t thread);
 int	  pthread_kill(pthread_t thread, int sig);
+int	  pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void));
 
 int pthread_attr_init(pthread_attr_t* attr);
 int pthread_attr_destroy(pthread_attr_t* attr);

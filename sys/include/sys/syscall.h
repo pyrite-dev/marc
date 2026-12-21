@@ -114,6 +114,9 @@
 #define SYS_exit_group	    107
 #define SYS_set_thread_area 108
 #define SYS_get_thread_area 109
+#define SYS_lchown 110
+#define SYS_futimens 111
+#define SYS_lutimes 112
 
 #define HALLOC_UNIT 4096
 

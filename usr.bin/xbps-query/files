@@ -1,0 +1,7 @@
+external/xbps/bin/xbps-query/main.c
+external/xbps/bin/xbps-query/list.c
+external/xbps/bin/xbps-query/show-deps.c
+external/xbps/bin/xbps-query/show-info-files.c
+external/xbps/bin/xbps-query/ownedby.c
+external/xbps/bin/xbps-query/search.c
+external/xbps/bin/xbps-query/../xbps-install/util.c

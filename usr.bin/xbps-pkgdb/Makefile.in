@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/man/man1/xbps-pkgdb.1: $(TOP)/external/xbps/bin/xbps-pkgdb/xbps-pkgdb.1
+	cp $< $@

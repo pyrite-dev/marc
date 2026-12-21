@@ -2308,10 +2308,15 @@ int sys_umount(const char* path) {
 }
 
 int vnode_stat(struct vnode* vnode, struct stat* stat) {
-	if(vnode->ops != NULL && vnode->ops->getattr != NULL) return vnode->ops->getattr(vnode, stat);
+	if(vnode->ops != NULL && vnode->ops->getattr != NULL) {
+		int error = vnode->ops->getattr(vnode, stat);
+		if(error == 0 && stat->st_blksize == 0) stat->st_blksize = 4096;
+		return error;
+	}
 
 	memset(stat, 0, sizeof(*stat));
 
+	stat->st_blksize = 4096;
 	stat->st_nlink = 1;
 
 	switch(vnode->type) {
@@ -2895,6 +2900,29 @@ int sys_chown(const char* path, uid_t uid, gid_t gid) {
 	return -error;
 }
 
+int sys_lchown(const char* path, uid_t uid, gid_t gid) {
+	char	      name[128];
+	struct vnode* vnode;
+	int	      which;
+	int	      error;
+
+	which = 0;
+	if(uid != (uid_t)-1) which |= VNODE_SATTR_UID;
+	if(gid != (gid_t)-1) which |= VNODE_SATTR_GID;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_flags(name, &vnode, VFS_NOFOLLOW);
+	if(error != 0) return -error;
+
+	if(which != 0) error = file_setattr(vnode, 0, uid, gid, 0, 0, 0, which);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
 int sys_fchown(int fd, uid_t uid, gid_t gid) {
 	struct file* file = file_get(fd);
 	int	     which;
@@ -2942,6 +2970,65 @@ int sys_utimes(const char* path, const struct timeval* times) {
 	error = file_setattr(vnode, 0, 0, 0, ktimes[0].tv_sec, ktimes[1].tv_sec, 0, VNODE_SATTR_ATIME | VNODE_SATTR_MTIME);
 
 	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_lutimes(const char* path, const struct timeval* times) {
+	char	       name[128];
+	struct timeval ktimes[2];
+	struct vnode*  vnode;
+	int	       error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	if(times == NULL) {
+		microtime(&ktimes[0]);
+		ktimes[1] = ktimes[0];
+	} else {
+		error = copyin(ktimes, times, sizeof(ktimes));
+		if(error != 0) return -error;
+	}
+
+	error = vfs_lookup_flags(name, &vnode, VFS_NOFOLLOW);
+	if(error != 0) return -error;
+
+	error = file_setattr(vnode, 0, 0, 0, ktimes[0].tv_sec, ktimes[1].tv_sec, 0, VNODE_SATTR_ATIME | VNODE_SATTR_MTIME);
+
+	vnode_put(vnode);
+
+	return -error;
+}
+
+int sys_futimens(int fd, const struct timespec* times) {
+	struct file* file;
+	struct timespec ktimes[2];
+	int error;
+	int which;
+
+	if(times != NULL) {
+		error = copyin(ktimes, times, sizeof(ktimes));
+		if(error != 0) return -error;
+	} else {
+		struct timeval tv;
+		microtime(&tv);
+		ktimes[0].tv_sec = tv.tv_sec;
+		ktimes[0].tv_nsec = tv.tv_usec * 1000;
+		ktimes[1] = ktimes[0];
+	}
+
+	file = file_get(fd);
+	if(file == NULL) return -EBADF;
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	which = VNODE_SATTR_ATIME | VNODE_SATTR_MTIME;
+	error = file_setattr(file->vnode, 0, 0, 0, ktimes[0].tv_sec, ktimes[1].tv_sec, 0, which);
+
+	file_put(file);
 
 	return -error;
 }

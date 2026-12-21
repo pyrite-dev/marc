@@ -1,0 +1,24 @@
+CPPFLAGS += -D_DEFAULT_SOURCE -D_GNU_SOURCE
+CPPFLAGS += -I$(TOP)/lib/libxbps/include -I$(TOP)/external/xbps/include
+CPPFLAGS += -I$(TOP)/external/xbps/lib/fetch
+CPPFLAGS += -I$(TOP)/external/xbps/lib/portableproplib
+CPPFLAGS += -I$(TOP)/external/xbps/lib/portableproplib/prop
+CPPFLAGS += -DXBPS_SYSCONF_PATH=\"/etc/xbps.d\"
+CPPFLAGS += -DXBPS_SYSDEFCONF_PATH=\"/usr/share/xbps.d\"
+CPPFLAGS += -DXBPS_VERSION=\"0.60.7\"
+CPPFLAGS += -DXBPS_META_PATH=\"/var/db/xbps\"
+CPPFLAGS += '-DUNUSED=__attribute__((__unused__))'
+CPPFLAGS += -DHAVE_VASPRINTF -DHAVE_STRLCPY -DHAVE_STRLCAT
+CPPFLAGS += -DHAVE_CLOCK_GETTIME
+CFLAGS += -std=gnu99
+ifneq (,$(findstring pcc,$(CC)))
+CPPFLAGS += '-DHASH_FUNCTION(keyptr,keylen,hashv)=HASH_BER(keyptr,keylen,hashv)'
+else
+CFLAGS += -fno-strict-aliasing
+endif
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libxbps.so $(ROOT)/lib/libarchive.so $(ROOT)/lib/libz.so $(ROOT)/lib/libssl.so $(ROOT)/lib/libcrypto.so
+else
+LIBS += $(ROOT)/lib/libxbps.a $(ROOT)/lib/libarchive.a $(ROOT)/lib/libz.a $(ROOT)/lib/libssl.a $(ROOT)/lib/libcrypto.a
+endif
+TARGETS += $(ROOT)/usr/share/man/man1/xbps-query.1

@@ -1,0 +1,2 @@
+$(ROOT)/usr/share/man/man1/xbps-checkvers.1: $(TOP)/external/xbps/bin/xbps-checkvers/xbps-checkvers.1
+	cp $< $@

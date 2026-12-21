@@ -25,6 +25,10 @@ while read i; do
 		INPUT="$i"
 		OUTPUT="\$(OBJ)/$1/`echo "$i" | cut -d/ -f2- | sed 's/\//_/g' | sed 's/\./_/g'`.o"
 		;;
+	/*)
+		INPUT="$i"
+		OUTPUT="\$(OBJ)/$1/`echo "$i" | sed 's/\//_/g' | sed 's/\./_/g'`.o"
+		;;
 	*)
 		INPUT="\$(TOP)/$i"
 		OUTPUT="\$(OBJ)/$1/`echo "$i" | sed 's/\//_/g' | sed 's/\./_/g'`.o"

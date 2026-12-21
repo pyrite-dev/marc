@@ -40,6 +40,7 @@ int sys_gettimeofday(struct timeval* tv, void* tzp);
 
 int gettimeofday(struct timeval* tv, void* tzp);
 int utimes(const char* path, const struct timeval* times);
+int lutimes(const char* path, const struct timeval* times);
 
 __END_EXTERN_C__
 

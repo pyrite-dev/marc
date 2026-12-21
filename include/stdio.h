@@ -9,6 +9,7 @@
 #include <stdarg.h>
 
 #define EOF (-1)
+#define P_tmpdir "/tmp"
 
 #define BUFSIZ	     1024
 #define FILENAME_MAX 1024

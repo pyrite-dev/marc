@@ -1,0 +1,16 @@
+CPPFLAGS += -I$(TOP)/external/zstd/lib
+CPPFLAGS += -DXXH_NAMESPACE=ZSTD_ -DDEBUGLEVEL=0 -DZSTD_LEGACY_SUPPORT=0 -DZSTD_DISABLE_ASM
+# Space-optimized configuration (see ZSTD_LIB_MINIFY in external/zstd/lib/libzstd.mk).
+CPPFLAGS += -DHUF_FORCE_DECOMPRESS_X1 -DZSTD_FORCE_DECOMPRESS_SEQUENCES_SHORT
+CPPFLAGS += -DZSTD_NO_INLINE -DZSTD_STRIP_ERROR_STRINGS -DDYNAMIC_BMI2=0 -DNDEBUG
+# -Os must come after the global -O2 to take effect.
+$(ROOT)/lib/libzstd.a $(ROOT)/lib/libzstd.so: CFLAGS += -Os -fomit-frame-pointer
+TARGETS += $(ROOT)/usr/include/zstd.h $(ROOT)/usr/include/zstd_errors.h $(ROOT)/usr/include/zdict.h
+ifneq (,$(findstring pcc,$(CC)))
+# PCC crashes compiling zstd, so build this library with the host gcc in
+# 32-bit mode; it targets the same i386 SysV ABI that Marc uses.
+CC = gcc -m32
+CFLAGS += -march=i386 -mno-sse -mno-mmx -mno-sse2
+CFLAGS += -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables
+CPPFLAGS += -nostdinc -idirafter $(shell gcc -print-file-name=include)
+endif

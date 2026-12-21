@@ -1,5 +1,0 @@
-external/pkg_install/dist/create/build.c
-external/pkg_install/dist/create/main.c
-external/pkg_install/dist/create/perform.c
-external/pkg_install/dist/create/pl.c
-external/pkg_install/dist/create/util.c

@@ -70,6 +70,8 @@
 
 /* libc functions available on Marc. */
 #define HAVE_CHOWN	  1
+#define HAVE_LCHOWN	  1
+#define HAVE_ARC4RANDOM_BUF 1
 #define HAVE_CTIME_R	  1
 #define HAVE_FCHDIR	  1
 #define HAVE_FCHMOD	  1
@@ -117,6 +119,7 @@
 #define HAVE_UNLINKAT	  1
 #define HAVE_UNSETENV	  1
 #define HAVE_UTIMES	  1
+#define HAVE_LUTIMES	  1
 #define HAVE_VFORK	  1
 #define HAVE_VPRINTF	  1
 #define HAVE_WAITPID	  1
@@ -151,5 +154,9 @@
 /* zlib is provided by external/zlib. */
 #define HAVE_LIBZ   1
 #define HAVE_ZLIB_H 1
+
+/* zstd is provided by external/zstd. */
+#define HAVE_LIBZSTD 1
+#define HAVE_ZSTD_H  1
 
 #endif

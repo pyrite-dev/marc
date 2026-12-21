@@ -1,7 +1,7 @@
-CPPFLAGS += -DHAVE_CONFIG_H -I$(TOP)/lib/libarchive -I$(TOP)/external/libarchive/libarchive -I$(TOP)/external/zlib
+CPPFLAGS += -DHAVE_CONFIG_H -I$(TOP)/lib/libarchive -I$(TOP)/external/libarchive/libarchive -I$(TOP)/external/zlib -I$(TOP)/external/zstd/lib
 TARGETS += $(ROOT)/usr/include/archive.h $(ROOT)/usr/include/archive_entry.h
 ifeq ($(SHARED),1)
-LIBS += $(ROOT)/lib/libz.so
+LIBS += $(ROOT)/lib/libz.so $(ROOT)/lib/libzstd.so
 else
-LIBS += $(ROOT)/lib/libz.a
+LIBS += $(ROOT)/lib/libz.a $(ROOT)/lib/libzstd.a
 endif
