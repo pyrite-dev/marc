@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/Clock: $(TOP)/usr.X11/bin/oclock/Clock-col.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/oclock/Clock-col.ad $@
+
+clean: clean-x11-oclock
+.PHONY: clean-x11-oclock
+clean-x11-oclock:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Clock

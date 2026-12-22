@@ -1,0 +1,22 @@
+$(OBJ)/lib/x11.libX11/ks_tables.h: $(TOP)/usr.X11/include/X11/keysymdef.h $(TOP)/usr.X11/lib/libX11/util/makekeys.c
+	mkdir -p $(OBJ)/lib/x11.libX11
+	cc -std=c89 -o $(OBJ)/lib/x11.libX11/makekeys $(TOP)/usr.X11/lib/libX11/util/makekeys.c
+	$(OBJ)/lib/x11.libX11/makekeys < $(TOP)/usr.X11/include/X11/keysymdef.h > $@
+	rm -f $(OBJ)/lib/x11.libX11/makekeys
+
+$(ROOT)/usr/X11/lib/XErrorDB: $(TOP)/usr.X11/lib/libX11/XErrorDB
+	mkdir -p $(ROOT)/usr/X11/lib
+	cp $(TOP)/usr.X11/lib/libX11/XErrorDB $@
+
+$(ROOT)/usr/X11/lib/XKeysymDB: $(TOP)/usr.X11/lib/libX11/XKeysymDB
+	mkdir -p $(ROOT)/usr/X11/lib
+	cp $(TOP)/usr.X11/lib/libX11/XKeysymDB $@
+
+$(ROOT)/usr/X11/lib/Xcms.txt: $(TOP)/usr.X11/lib/libX11/Xcms.txt
+	mkdir -p $(ROOT)/usr/X11/lib
+	cp $(TOP)/usr.X11/lib/libX11/Xcms.txt $@
+
+clean: clean-x11-libx11-db
+.PHONY: clean-x11-libx11-db
+clean-x11-libx11-db:
+	rm -f $(ROOT)/usr/X11/lib/XErrorDB $(ROOT)/usr/X11/lib/XKeysymDB $(ROOT)/usr/X11/lib/Xcms.txt

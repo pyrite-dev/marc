@@ -1,0 +1,5 @@
+CPPFLAGS += -I$(OBJ)/lib/x11.libXt
+CPPFLAGS += -DERRORDB=\"/usr/X11/lib/XtErrorDB\"
+CPPFLAGS += -DXFILESEARCHPATHDEFAULT=\"/usr/X11/lib/app-defaults/%N%C%S:/usr/X11/lib/app-defaults/%N%S:/usr/X11/lib/%L/%T/%N%C%S:/usr/X11/lib/%l/%T/%N%C%S:/usr/X11/lib/%T/%N%C%S:/usr/X11/lib/%L/%T/%N%S:/usr/X11/lib/%l/%T/%N%S:/usr/X11/lib/%T/%N%S\"
+PREREQS += $(OBJ)/lib/x11.libXt/StringDefs.c
+TARGETS += $(ROOT)/usr/X11/include/X11/StringDefs.h

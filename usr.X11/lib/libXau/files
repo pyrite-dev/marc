@@ -1,0 +1,8 @@
+usr.X11/lib/libXau/AuDispose.c
+usr.X11/lib/libXau/AuFileName.c
+usr.X11/lib/libXau/AuGetAddr.c
+usr.X11/lib/libXau/AuGetBest.c
+usr.X11/lib/libXau/AuLock.c
+usr.X11/lib/libXau/AuRead.c
+usr.X11/lib/libXau/AuUnlock.c
+usr.X11/lib/libXau/AuWrite.c

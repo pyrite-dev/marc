@@ -525,13 +525,7 @@ glob3(Char* pathbuf, Char* pathend, Char* pattern, Char* restpattern, glob_t* pg
 	int	       err;
 	char	       buf[MAXPATHLEN];
 
-	/*
-	 * The readdirfunc declaration can't be prototyped, because it is
-	 * assigned, below, to two functions which are prototyped in glob.h
-	 * and dirent.h as taking pointers to differently typed opaque
-	 * structures.
-	 */
-	struct dirent* (*readdirfunc)();
+	struct dirent* (*readdirfunc)(void* dir);
 
 	*pathend = EOS;
 	errno	 = 0;
@@ -553,7 +547,7 @@ glob3(Char* pathbuf, Char* pathend, Char* pattern, Char* restpattern, glob_t* pg
 	if(pglob->gl_flags & GLOB_ALTDIRFUNC)
 		readdirfunc = pglob->gl_readdir;
 	else
-		readdirfunc = readdir;
+		readdirfunc = (struct dirent * (*)(void*)) readdir;
 	while((dp = (*readdirfunc)(dirp))) {
 		u_char* sc;
 		Char*	dc;

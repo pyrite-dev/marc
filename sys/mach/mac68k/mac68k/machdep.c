@@ -57,6 +57,11 @@ void machdep_init(void) {
 
 		pmap_bootstrap();
 
+		if(mac68k_machine.model == MAC68K_MODEL_II && m68k_cpu == M68K_CPU_68030) {
+			mac68k_machine.cpu  = M68K_CPU_68030;
+			mac68k_machine.name = ((unsigned int)MAC_SCRNBASE >> 28) == 0xE ? "Macintosh SE/30" : "Macintosh IIx/IIcx";
+		}
+
 		if(pmap_mmu_present()) {
 			int error = 0;
 

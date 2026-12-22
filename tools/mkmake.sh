@@ -12,27 +12,36 @@ if grep -q "^NOSHARED" compile/usr/obj/Makefile.config 2>/dev/null; then
 fi
 export SHARED
 
+LIBS="`cat Makefile | grep ^LIBS_TARGETS | cut -d= -f2`"
+X11LIBS="`cat Makefile | grep ^X11LIBS_TARGETS | cut -d= -f2`"
+
+is_x11lib=false
+case "$1" in
+x11.*)
+	is_x11lib=true
+	;;
+esac
+
 if [ "$1" = "all" ]; then
-	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec"
-	LIBS="libc libm libterm libutil libtelnet libz libarchive csu"
+	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec usr.X11.bin"
 
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
-	echo ".PHONY: $LIBS"
+	echo ".PHONY: $LIBS $X11LIBS"
 	echo ".PHONY: floppy hdd cdrom"
 	echo ".PHONY: $PROGS include clean"
 	echo ""
 	if [ "$PCCSTAGE" = "1" ]; then
 		echo ".PHONY: pccstage"
 		echo ""
-		echo "world: pccstage kernel $LIBS $PROGS"
-		echo "kernel $LIBS $PROGS: pccstage"
+		echo "world: pccstage kernel $LIBS $PROGS $X11LIBS"
+		echo "kernel $LIBS $PROGS $X11LIBS: pccstage"
 		echo ""
 		echo "pccstage:"
 		echo "	\$(MAKE) -f Makefile.pcc"
 		echo ""
 	else
-		echo "world: kernel $LIBS $PROGS"
+		echo "world: kernel $LIBS $PROGS $X11LIBS"
 		echo ""
 	fi
 	echo "kernel: libc csu include"
@@ -41,15 +50,41 @@ if [ "$1" = "all" ]; then
 	echo "$LIBS: include"
 	echo "	\$(MAKE) -f Makefile.\$@"
 	echo ""
-	if [ "$SHARED" = "1" ]; then
-		echo "libm libterm libutil libtelnet libz: libc"
-		echo "libcurses: libterm libc"
-		echo "libarchive: libz libc"
-		echo ""
-	else
-		echo "libarchive: libz"
-		echo ""
-	fi
+	echo "libm libterm libutil libtelnet libz: libc"
+	echo "libcurses: libterm libc"
+	echo "libarchive: libz libc"
+	echo ""
+	echo "$X11LIBS: libc include"
+	echo "	\$(MAKE) -f Makefile.\$@"
+	echo ""
+	for dep in \
+		"x11.libX11 x11.libXau" \
+		"x11.libXt x11.libX11" \
+		"x11.libXext x11.libX11" \
+		"x11.libXi x11.libXext x11.libX11" \
+		"x11.libXtst x11.libXext x11.libX11" \
+		"x11.libXmu x11.libXt x11.libXext x11.libX11" \
+		"x11.libXaw x11.libXmu x11.libXt x11.libXext x11.libX11" \
+		"x11.liboldX x11.libX11" \
+		"x11.libXpm x11.libX11"; do
+		set -- $dep
+		target=$1
+		shift
+		case " $X11LIBS " in
+		*" $target "*)
+			deps=""
+			for d in "$@"; do
+				case " $X11LIBS " in
+				*" $d "*) deps="$deps $d" ;;
+				esac
+			done
+			if [ -n "$deps" ]; then
+				echo "$target:$deps"
+			fi
+			;;
+		esac
+	done
+	echo ""
 	echo "floppy: world"
 	echo "	\$(MAKE) -f Makefile.floppy"
 	echo ""
@@ -61,15 +96,18 @@ if [ "$1" = "all" ]; then
 	echo ""
 	echo "$PROGS: $LIBS include"
 	echo "	for i in Makefile.\$@.*; do \\"
+	echo "		[ -f \$\$i ] || continue ; \\"
 	echo "		\$(MAKE) -f \$\$i || exit 1 ; \\"
 	echo "	done"
+	echo ""
+	echo "usr.X11.bin: $X11LIBS"
 	echo ""
 	echo "include:"
 	echo "	\$(MAKE) -f Makefile.include"
 	echo ""
 	echo "clean:"
 	echo "	\$(MAKE) -f Makefile.kernel clean"
-	for i in $LIBS; do
+	for i in $LIBS $X11LIBS; do
 	echo "	\$(MAKE) -f Makefile.$i clean"
 	done
 	echo "	\$(MAKE) -f Makefile.floppy clean"
@@ -80,6 +118,7 @@ if [ "$1" = "all" ]; then
 	fi
 	for i in $PROGS; do
 	echo "	for i in Makefile.$i.*; do \\"
+	echo "		[ -f \$\$i ] || continue ; \\"
 	echo "		\$(MAKE) -f \$\$i clean || exit 1 ; \\"
 	echo "	done"
 	done
@@ -108,31 +147,48 @@ elif [ "$1" = "kernel" ]; then
 		cat sys/mach/$MACH/Makefile.in
 	fi
 	cat sys/Makefile.in
-elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" -o "$1" = "libz" -o "$1" = "libarchive" ]; then
+elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" -o "$1" = "libutil" -o "$1" = "libtelnet" -o "$1" = "libz" -o "$1" = "libarchive" ] || $is_x11lib; then
+	# NOTE: Makefile.rules can be used instead of Makefile.in if you want to keep the default "ar" rule
+
+	LIBNAME="$1"
+	LIBSRC="lib/$1"
+	LIBOUT="lib"
+
+	case "$1" in
+	x11.*)
+		LIBNAME="`echo $1 | cut -d. -f2`"
+		LIBSRC="usr.X11/lib/$LIBNAME"
+		LIBOUT="usr/X11/lib"
+		;;
+	esac
+
 	mkdir -p compile/usr/obj/lib/$1
-	./tools/prelude.sh lib/$1 "\$(ROOT)/lib/$1.a"
+	./tools/prelude.sh $LIBSRC "\$(ROOT)/$LIBOUT/$LIBNAME.a"
 	SRCS="$(
-		if [ -f lib/$1/files ]; then
-			cat lib/$1/files
+		if [ -f $LIBSRC/files ]; then
+			cat $LIBSRC/files
 		else
-			FILES="`ls -d lib/$1/* | grep -v Makefile | grep -v arch`"
+			FILES="`ls -d $LIBSRC/* | grep -v Makefile | grep -v arch`"
 
 			eval find \
 				$FILES \
 				$MATCH
 
-			if [ -d lib/$1/arch/$ARCH ]; then
+			if [ -d $LIBSRC/arch/$ARCH ]; then
 				eval find \
-					lib/$1/arch/$ARCH \
+					$LIBSRC/arch/$ARCH \
 					$MATCH
 			fi
 		fi
 	)"
 	printf '%s\n' "$SRCS" | ./tools/makedep.sh lib/$1
-	if [ -f lib/$1/Makefile.in ]; then
-		cat lib/$1/Makefile.in
+	if [ -f $LIBSRC/Makefile.rules ]; then
+		cat $LIBSRC/Makefile.rules
+	fi
+	if [ -f $LIBSRC/Makefile.in ]; then
+		cat $LIBSRC/Makefile.in
 	else
-		echo "\$(ROOT)/lib/$1.a: \$(OBJS)"
+		echo "\$(ROOT)/$LIBOUT/$LIBNAME.a: \$(OBJS)"
 		echo "	\$(AR) \$(ARFLAGS) \$@ \$(OBJS)"
 	fi
 
@@ -165,19 +221,42 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		libarchive)
 			SHLIB_DEPS="\$(ROOT)/lib/libz.so \$(ROOT)/lib/libc.so"
 			;;
+		x11.libXau|x11.libXdmcp)
+			SHLIB_DEPS="\$(ROOT)/lib/libc.so"
+			;;
+		x11.libX11)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXau.so \$(ROOT)/lib/libc.so"
+			;;
+		x11.libXt|x11.libXext|x11.liboldX|x11.libXpm)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+			;;
+		x11.libXi|x11.libXtst)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+			;;
+		x11.libXmu)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libXt.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+			;;
+		x11.libXaw)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libXmu.so \$(ROOT)/usr/X11/lib/libXt.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+			;;
+		*)
+			SHLIB_DEPS=""
+			;;
 		esac
 
 		echo ""
-		echo "TARGETS += \$(ROOT)/lib/$1.so"
-		echo "all: \$(ROOT)/lib/$1.so"
-		echo "\$(ROOT)/lib/$1.so: \$(PICOBJS) $SHLIB_DEPS"
-		echo "	\$(LD) -rpath-link \$(ROOT)/lib -shared --hash-style=sysv -soname $1.so -o \$@ \$(PICOBJS) --no-as-needed $SHLIB_DEPS \$(LIBGCC) && chmod 755 \$@"
+		echo "TARGETS += \$(ROOT)/$LIBOUT/$LIBNAME.so"
+		echo "all: \$(ROOT)/$LIBOUT/$LIBNAME.so"
+		echo "\$(ROOT)/$LIBOUT/$LIBNAME.so: \$(PICOBJS) $SHLIB_DEPS"
+		echo "	\$(LD) -rpath-link \$(ROOT)/lib -rpath-link \$(ROOT)/usr/X11/lib -shared --hash-style=sysv -soname $LIBNAME.so -o \$@ \$(PICOBJS) --no-as-needed $SHLIB_DEPS \$(LIBGCC) && chmod 755 \$@"
 		echo ""
 		echo "clean: clean-$1-so"
 		echo ".PHONY: clean-$1-so"
 		echo "clean-$1-so:"
-		echo "	rm -f \$(ROOT)/lib/$1.so \$(PICOBJS)"
+		echo "	rm -f \$(ROOT)/$LIBOUT/$LIBNAME.so \$(PICOBJS)"
 		echo ""
+
+		echo "LIBS += \$(ROOT)/$LIBOUT/$LIBNAME.a $SHLIB_DEPS" | sed 's/\.so/.a/g' > compile/usr/obj/Makefile.static.$1
 	fi
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
@@ -225,10 +304,27 @@ elif [ "$1" = "include" ]; then
 	echo "include:"
 	echo "	rm -rf \$(ROOT)/usr/include"
 	echo "	mkdir -p \$(ROOT)/usr/include"
+	echo "	rm -rf \$(ROOT)/usr/X11/include"
+	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11"
+	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xaw"
+	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xmu"
+	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/extensions"
 	echo "	cp -rf \$(TOP)/sys/arch/\$(ARCH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rf \$(TOP)/include/* \$(ROOT)/usr/include/"
+	echo "	cp -rf \$(TOP)/usr.X11/include/* \$(ROOT)/usr/X11/include/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libX11/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXt/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXau/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXdmcp/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/liboldX/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXpm/*.h \$(ROOT)/usr/X11/include/X11/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXaw/*.h \$(ROOT)/usr/X11/include/X11/Xaw/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXmu/*.h \$(ROOT)/usr/X11/include/X11/Xmu/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXext/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXi/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
+	echo "	cp -rf \$(TOP)/usr.X11/lib/libXtst/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	if [ "$PCCSTAGE" != "1" -a "$ARCH" != "i960" -a "$ARCH" != "i386" ]; then
 		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	fi
@@ -238,9 +334,19 @@ elif [ "$1" = "include" ]; then
 	echo "	rm -rf \$(TOP)/compile/usr/include"
 elif [ "$1" = "pcc" ]; then
 	cat tools/Makefile.pcc
-elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" ]; then
+elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" -o "$1" = "usr.X11.bin" ]; then
+	PROGROOT=$1
+	if [ "$1" = "usr.X11.bin" ]; then
+		PROGROOT=usr.X11/bin
+	fi
+	if [ ! -d "$PROGROOT" ]; then
+		rm -f compile/usr/obj/Makefile.$1.*
+		exit 0
+	fi
+	rm -f compile/usr/obj/Makefile.$1.*
 	PROGDIRS=""
-	for i in $1/*; do
+	for i in $PROGROOT/*; do
+		[ -e "$i" ] || continue
 		if [ -d "$i" ] && [ ! -f "$i/files" ] && [ ! -f "$i/Makefile.prelude" ] && [ ! -f "$i/Makefile.in" ] && [ -z "`ls $i/*.c $i/*.s $i/*.S $i/*.y $i/*.l 2>/dev/null`" ]; then
 			for j in $i/*; do
 				if [ -d "$j" ]; then

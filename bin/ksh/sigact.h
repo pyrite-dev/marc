@@ -43,7 +43,7 @@ typedef int sigset_t;
 #endif
 
 struct sigaction {
-	void (*sa_handler)();
+	void (*sa_handler)(int);
 	sigset_t sa_mask;
 	int	 sa_flags;
 };

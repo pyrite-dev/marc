@@ -923,6 +923,8 @@ int file_poll(int fd, int events, int* ready) {
 		*ready = klog_poll(events);
 	} else if((DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
 		*ready = pty_poll(file->dev, events);
+	} else if(!file->is_block && cdev_lookup(DEVICE_MAJOR(file->dev)) != NULL && cdev_lookup(DEVICE_MAJOR(file->dev))->poll != NULL) {
+		*ready = cdev_lookup(DEVICE_MAJOR(file->dev))->poll(file->dev, events);
 	} else {
 		*ready = events;
 	}
@@ -950,6 +952,8 @@ struct selinfo* file_selinfo(int fd, int write) {
 		if(!write) si = klog_selinfo();
 	} else if(!file->is_block && (DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
 		si = pty_selinfo(file->dev, write);
+	} else if(!file->is_block && cdev_lookup(DEVICE_MAJOR(file->dev)) != NULL && cdev_lookup(DEVICE_MAJOR(file->dev))->selinfo != NULL) {
+		si = cdev_lookup(DEVICE_MAJOR(file->dev))->selinfo(file->dev, write);
 	}
 
 	file_put(file);

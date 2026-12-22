@@ -9,5 +9,6 @@ int rand(void) {
 	x ^= x >> 17;
 	x ^= x << 5;
 
-	return (_seed = x);
+	_seed = x;
+	return (x & RAND_MAX);
 }

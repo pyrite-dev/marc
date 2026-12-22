@@ -42,6 +42,9 @@ struct _iobuf {
 #define _IO_COOKIE  0x10
 #define _IO_DYNAMIC 0x20
 
+#define L_tmpnam 1024
+#define P_tmpdir "/tmp/"
+
 __BEGIN_EXTERN_C__
 
 extern FILE  _iob[];
@@ -124,6 +127,7 @@ void setlinebuf(FILE* stream);
 void perror(const char* s);
 
 FILE* tmpfile(void);
+char* tmpnam(char* s);
 
 int getw(FILE* fp);
 int putw(int w, FILE* fp);

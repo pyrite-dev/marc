@@ -1155,6 +1155,8 @@ static int un_size(struct socket* so) {
 	intr_flags_t  flags = spinlock_lock_irqsave(&un->lock);
 	int	      count = (int)un->rcv.sb_cc;
 
+	if(un_is_dgram(so) && un->rcv.sb_mb != NULL) count = un->rcv.sb_mb->m_pkthdr.len;
+
 	spinlock_unlock_irqrestore(&un->lock, flags);
 
 	return count;

@@ -4,7 +4,7 @@ machine	i386
 ident	GENERIC
 
 makeoptions CC="$(OBJ)/pcc/bin/pcc"
-makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin -std=gnu99"
+makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin"
 makeoptions PCCSTAGE="1"
 
 makeoptions AS="as"

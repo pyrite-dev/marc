@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XClock: $(TOP)/usr.X11/bin/xclock/XClock.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xclock/XClock.ad $@
+
+clean: clean-x11-xclock
+.PHONY: clean-x11-xclock
+clean-x11-xclock:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XClock

@@ -79,6 +79,10 @@ void thread_exit(void);
 void thread_start(thread_t* thread);
 
 int _thread_init(thread_t* thread);
+
+int _clone_context(thread_t* thread, struct iregs* iregs, void* stack);
+
+void _tls_activate(unsigned int base);
 #endif
 
 __END_EXTERN_C__

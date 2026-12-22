@@ -2,7 +2,9 @@
 #include <sys/fb.h>
 #include <sys/major.h>
 #include <sys/errno.h>
+#include <sys/spinlock.h>
 #include <sys/ioctl.h>
+#include <sys/fcntl.h>
 
 #include "../dev/fb.h"
 
@@ -14,6 +16,10 @@
 struct fb_entry {
 	struct device*	     fb;
 	struct fb_transport* transport;
+	int		     writer;
+	void (*cons_suspend)(void* arg, int suspend);
+	void*	   cons_arg;
+	spinlock_t lock;
 };
 
 static struct fb_entry fb_entries[FB_MAX];
@@ -26,9 +32,21 @@ void fb_register(struct device* fb, struct fb_transport* transport) {
 
 	fb_entries[fb_count].fb	       = fb;
 	fb_entries[fb_count].transport = transport;
+	spinlock_init(&fb_entries[fb_count].lock);
 	snprintf(name, sizeof(name), "fb%d", fb_count);
 	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_FB, (unsigned int)fb_count), fb, name);
 	fb_count++;
+}
+
+void fb_cons_register(struct device* fb, void (*suspend)(void* arg, int suspend), void* arg) {
+	int i;
+
+	for(i = 0; i < fb_count; i++) {
+		if(fb_entries[i].fb != fb) continue;
+		fb_entries[i].cons_suspend = suspend;
+		fb_entries[i].cons_arg	   = arg;
+		return;
+	}
 }
 
 static struct fb_entry* fb_lookup(dev_t dev) {
@@ -44,10 +62,32 @@ static unsigned int fb_size(struct fb_transport* transport) {
 }
 
 static int fb_open(dev_t dev, int flags, int mode) {
-	return fb_lookup(dev) == NULL ? ENXIO : 0;
+	struct fb_entry* entry = fb_lookup(dev);
+	intr_flags_t	 irq;
+
+	if(entry == NULL) return ENXIO;
+	if((flags & O_ACCMODE) == O_RDONLY) return 0;
+	irq = spinlock_lock_irqsave(&entry->lock);
+	if(entry->writer) {
+		spinlock_unlock_irqrestore(&entry->lock, irq);
+		return EBUSY;
+	}
+	entry->writer = 1;
+	spinlock_unlock_irqrestore(&entry->lock, irq);
+	if(entry->cons_suspend != NULL) entry->cons_suspend(entry->cons_arg, 1);
+	return 0;
 }
 
 static int fb_close(dev_t dev, int flags, int mode) {
+	struct fb_entry* entry = fb_lookup(dev);
+	intr_flags_t	 irq;
+
+	if(entry == NULL) return ENXIO;
+	if((flags & O_ACCMODE) == O_RDONLY) return 0;
+	irq	      = spinlock_lock_irqsave(&entry->lock);
+	entry->writer = 0;
+	spinlock_unlock_irqrestore(&entry->lock, irq);
+	if(entry->cons_suspend != NULL) entry->cons_suspend(entry->cons_arg, 0);
 	return 0;
 }
 

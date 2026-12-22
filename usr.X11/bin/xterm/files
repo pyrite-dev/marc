@@ -1,0 +1,15 @@
+usr.X11/bin/xterm/TekPrsTbl.c
+usr.X11/bin/xterm/Tekproc.c
+usr.X11/bin/xterm/VTPrsTbl.c
+usr.X11/bin/xterm/button.c
+usr.X11/bin/xterm/charproc.c
+usr.X11/bin/xterm/cursor.c
+usr.X11/bin/xterm/data.c
+usr.X11/bin/xterm/input.c
+usr.X11/bin/xterm/main.c
+usr.X11/bin/xterm/menu.c
+usr.X11/bin/xterm/misc.c
+usr.X11/bin/xterm/screen.c
+usr.X11/bin/xterm/scrollbar.c
+usr.X11/bin/xterm/tabs.c
+usr.X11/bin/xterm/util.c

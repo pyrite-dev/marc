@@ -63,7 +63,7 @@ int _thread_init(thread_t* thread) {
 		thread->context.sr  = 0x0000; /* user mode, interrupt priority mask 0 */
 	}
 
-	thread->context.pc = (unsigned int)thread->entry;
+	thread->context.pc  = (unsigned int)thread->entry;
 	thread->kstack_base = (void*)kstack;
 	thread->kstack_size = KERNEL_STACK_SIZE;
 

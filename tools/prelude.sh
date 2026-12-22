@@ -12,8 +12,12 @@ if [ -f "$3/Makefile.prelude" ]; then
 	cat $3/Makefile.prelude
 fi
 echo "OBJPROJ = \$(OBJ)/$1"
-echo 'CPPFLAGS += -I$(ROOT)/usr/include'
-echo 'CFLAGS += -O2'
+echo 'CPPFLAGS += -I$(ROOT)/usr/include -I$(ROOT)/usr/X11/include'
+if [ "$ARCH" = "i960" -o "$PCCSTAGE" = "1" ]; then
+	echo 'CFLAGS += -O2 -std=gnu9x'
+else
+	echo 'CFLAGS += -O2 -std=gnu90'
+fi
 if [ "$PCCSTAGE" = "1" ]; then
 	LIBGCC=""
 else
@@ -23,7 +27,7 @@ echo "LIBGCC = $LIBGCC"
 if [ "$SHARED" != "1" ]; then
 	echo 'CLINK = $(LD) $(RELOC) -T $(ROOT)/lib/linker.ld -o $@ $(OBJS) $(ROOT)/lib/crt0.o --start-group $(LIBS) $(ROOT)/lib/libutil.a $(ROOT)/lib/libm.a $(ROOT)/lib/libc.a $(LIBGCC) --end-group && chmod +x $@ $(CLINK_ADD)'
 else
-	echo 'CLINK = $(LD) -rpath-link $(ROOT)/lib -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --as-needed $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) $(CLINK_LIBS) && chmod +x $@ $(CLINK_ADD)'
+	echo 'CLINK = $(LD) -rpath-link $(ROOT)/lib -rpath-link $(ROOT)/usr/X11/lib -pie --dynamic-linker /usr/libexec/ld.so --export-dynamic --hash-style=sysv -o $@ $(OBJS) $(ROOT)/lib/crt0.o --as-needed $(LIBS) $(ROOT)/lib/libutil.so $(ROOT)/lib/libm.so $(ROOT)/lib/libc.so $(LIBGCC) $(CLINK_LIBS) && chmod +x $@ $(CLINK_ADD)'
 fi
 echo ".PHONY: all clean"
 echo ""

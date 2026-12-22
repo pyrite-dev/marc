@@ -9,7 +9,9 @@
 #include <sys/thread.h>
 #include <sys/syscall.h>
 #include <sys/select.h>
+#include <sys/panic.h>
 #include <sys/proc.h>
+#include <sys/rtc.h>
 #include <sys/vfs.h>
 #include <net/if.h>
 #include <sys/inet_glue.h>

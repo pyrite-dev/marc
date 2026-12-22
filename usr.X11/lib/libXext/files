@@ -1,0 +1,6 @@
+usr.X11/lib/libXext/globals.c
+usr.X11/lib/libXext/extutil.c
+usr.X11/lib/libXext/XMultibuf.c
+usr.X11/lib/libXext/XShape.c
+usr.X11/lib/libXext/MITMisc.c
+usr.X11/lib/libXext/XTestExt1.c

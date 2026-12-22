@@ -21,7 +21,7 @@
 static volatile unsigned int intr_depth;
 
 extern volatile unsigned int m68k_probe_recover_pc;
-extern volatile int	      m68k_probe_faulted;
+extern volatile int	     m68k_probe_faulted;
 
 static int m68k_user_fault(struct iregs* frame, int sig) {
 	proc_t*	  proc;

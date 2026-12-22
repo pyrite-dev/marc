@@ -1,0 +1,43 @@
+FONTDIR = $(ROOT)/usr/X11/lib/fonts/misc
+FONTSRC = $(TOP)/usr.X11/bin/X/fonts
+FONTGLUE = $(OBJPROJ)/fontglue
+
+$(ROOT)/usr/X11/bin/startx: $(TOP)/usr.X11/bin/X/startx.sh
+	cp $(TOP)/usr.X11/bin/X/startx.sh $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/bin/Xsession: $(TOP)/usr.X11/bin/X/Xsession.sh
+	cp $(TOP)/usr.X11/bin/X/Xsession.sh $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/bin/X: $(FONTDIR)/cursor.pcf $(FONTDIR)/6x13.pcf $(FONTDIR)/fonts.dir $(FONTDIR)/fonts.alias $(ROOT)/usr/X11/lib/rgb.txt
+
+$(FONTGLUE)/bdftopcf: $(FONTSRC)/clients/bdftopcf.c
+	mkdir -p $(FONTGLUE)/X11 $(FONTGLUE)/server/include
+	cp $(TOP)/usr.X11/bin/X/include/servermd.h $(FONTGLUE)/server/include/
+	printf '#include <stdlib.h>\n#include <string.h>\nunsigned long *Xalloc(unsigned long);\nunsigned long *Xrealloc(unsigned char *, unsigned long);\nvoid Xfree(unsigned char *);\n' > $(FONTGLUE)/decls.h
+	cc -std=c89 -w -include $(FONTGLUE)/decls.h -I$(FONTGLUE) -I$(TOP)/usr.X11/bin/X/include -I$(FONTSRC)/include -I$(TOP)/usr.X11/include -o $@ $(FONTSRC)/clients/bdftopcf.c $(FONTSRC)/bitmap/bdfread.c $(FONTSRC)/bitmap/bdfutils.c $(FONTSRC)/bitmap/pcfwrite.c $(FONTSRC)/bitmap/bitmaputils.c $(FONTSRC)/bitmap/bitmap.c $(FONTSRC)/bitmap/fontink.c $(FONTSRC)/fontfile/defaults.c $(FONTSRC)/util/*.c
+
+$(FONTDIR)/cursor.pcf: $(FONTGLUE)/bdftopcf $(FONTSRC)/bdf/misc/cursor.bdf
+	mkdir -p $(FONTDIR)
+	$(FONTGLUE)/bdftopcf -o $@ $(FONTSRC)/bdf/misc/cursor.bdf
+
+$(FONTDIR)/6x13.pcf: $(FONTGLUE)/bdftopcf $(FONTSRC)/bdf/misc/6x13.bdf
+	mkdir -p $(FONTDIR)
+	$(FONTGLUE)/bdftopcf -o $@ $(FONTSRC)/bdf/misc/6x13.bdf
+
+$(FONTDIR)/fonts.dir: $(FONTDIR)/cursor.pcf $(FONTDIR)/6x13.pcf
+	printf '2\ncursor.pcf cursor\n6x13.pcf -misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso8859-1\n' > $@
+
+$(FONTDIR)/fonts.alias: $(FONTSRC)/bdf/misc/fonts.alias
+	mkdir -p $(FONTDIR)
+	cp $(FONTSRC)/bdf/misc/fonts.alias $@
+
+$(ROOT)/usr/X11/lib/rgb.txt: $(TOP)/usr.X11/bin/X/rgb.txt
+	mkdir -p $(ROOT)/usr/X11/lib
+	cp $(TOP)/usr.X11/bin/X/rgb.txt $@
+
+clean: clean-x11-fonts
+.PHONY: clean-x11-fonts
+clean-x11-fonts:
+	rm -rf $(FONTGLUE) $(FONTDIR)

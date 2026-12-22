@@ -1,0 +1,1 @@
+CPPFLAGS += -I$(TOP)/usr.X11/lib/libX11 -I$(TOP)/usr.X11/lib/libXext -I$(TOP)/usr.X11/include/X11

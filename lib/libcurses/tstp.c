@@ -91,7 +91,7 @@ void __stop_signal_handler(int signo) {
 	(void)sigprocmask(SIG_SETMASK, &oset, NULL);
 }
 
-static void (*otstpfn)() = SIG_DFL;
+static sig_t otstpfn = SIG_DFL;
 
 /*
  * Set the TSTP handler.

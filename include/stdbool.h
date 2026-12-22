@@ -1,5 +1,5 @@
-#ifndef _STDBOOL_H_
-#define _STDBOOL_H_
+#ifndef __STDBOOL_H__
+#define __STDBOOL_H__
 
 #ifndef __bool_true_false_are_defined
 #ifndef __cplusplus
