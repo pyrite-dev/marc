@@ -1,5 +1,5 @@
 $(HDD):
 	$(TOP)/tools/mkfs.sh
 	$(TOP)/tools/mkfs2.sh $(ROOT)/fs.img $(HDD_IMAGE_SIZE)
-	$(TOP)/tools/mkdisk.sh $(ROOT)/fs.img $(HDD)
+	$(TOP)/tools/mkmbr.sh $(ROOT)/fs.img $(HDD)
 	rm -rf fs $(ROOT)/fs.img
