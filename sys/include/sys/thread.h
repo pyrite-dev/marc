@@ -66,6 +66,8 @@ struct thread {
 	/* FPU/SSE state (16-byte aligned) */
 	void* fpu_state;
 	void* fpu_state_raw;
+
+	int in_swapq; /* at end: trap.s hardcodes kstack offsets */
 };
 
 __BEGIN_EXTERN_C__

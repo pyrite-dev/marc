@@ -114,6 +114,8 @@
 #define SYS_exit_group	    107
 #define SYS_set_thread_area 108
 #define SYS_get_thread_area 109
+#define SYS_swapon	    110
+#define SYS_swapoff	    111
 
 #define HALLOC_UNIT 4096
 

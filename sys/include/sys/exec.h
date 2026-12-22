@@ -20,6 +20,7 @@ struct exec_ctx {
 	unsigned int  phnum;
 	unsigned int  phentsize;
 	int	      dynamic;
+	int	      slot; /* raw is a reserved swap slot home */
 };
 
 __BEGIN_EXTERN_C__

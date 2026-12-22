@@ -7,6 +7,7 @@
 #include <sys/uio.h>
 #include <sys/errno.h>
 #include <sys/major.h>
+#include <sys/swap.h>
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -185,10 +186,19 @@ static dev_t diskdev_register_raw(struct device* device, struct disk* disk) {
 	return cdev_register_device(DEVICE_MAKE(disk->cdev_major, DEVICE_MINOR_ANY), device, rdevname);
 }
 
-static int diskdev_part_register(void* cookie, unsigned int start, unsigned int nsectors) {
+static int diskdev_part_register(void* cookie, unsigned int start, unsigned int nsectors, unsigned int type) {
 	struct disk* disk = (struct disk*)cookie;
+	dev_t	     dev;
 
-	return diskdev_partition_init(disk, NULL, start, nsectors) == DEVICE_ERROR ? -1 : 0;
+	dev = diskdev_partition_init(disk, NULL, start, nsectors);
+	if(dev == DEVICE_ERROR) return -1;
+	if(type == 0x82 && !disk->readonly) {
+		char path[40];
+
+		snprintf(path, sizeof(path), "/dev/%s", bdev_device_name(dev));
+		swap_add_slice(dev, path);
+	}
+	return 0;
 }
 
 dev_t diskdev_init(struct device* device, const char* name, const struct disk_ops* ops, unsigned int nsectors, int bdev_major, int cdev_major, int readonly) {

@@ -11,6 +11,8 @@
 #include <sys/wait.h>
 #include <sys/resource.h>
 #include <sys/clone.h>
+#include <sys/swap.h>
+#include <sys/mutex.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -21,14 +23,55 @@
 #define PROC_STACK_SIZE KSTACK_SIZE
 
 static spinlock_t   proc_lock;
+static mutex_t	    swap_lock;
 static proc_t*	    proc_list;
 static pid_t	    proc_nextpid;
 static unsigned int proc_nexttid;
 
-static void signal_post_locked(proc_t* proc, int sig);
+static void    signal_post_locked(proc_t* proc, int sig);
+static void    proc_free(proc_t* proc);
+static proc_t* swap_deferred;
+
+void proc_swap_ref(proc_t* proc) {
+	intr_flags_t flags;
+
+	if(proc == NULL) return;
+	flags = spinlock_lock_irqsave(&proc_lock);
+	proc->swap_ref++;
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+}
+
+void proc_swap_unref(proc_t* proc) {
+	proc_t*	     dead = NULL;
+	proc_t**     link;
+	intr_flags_t flags;
+
+	if(proc == NULL) return;
+	flags = spinlock_lock_irqsave(&proc_lock);
+	if(proc->swap_ref > 0) proc->swap_ref--;
+	for(link = &swap_deferred; *link != NULL;) {
+		proc_t* deferred = *link;
+
+		if(deferred->swap_ref == 0) {
+			*link	       = deferred->next;
+			deferred->next = dead;
+			dead	       = deferred;
+		} else {
+			link = &deferred->next;
+		}
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+	while(dead != NULL) {
+		proc_t* next = dead->next;
+
+		proc_free(dead);
+		dead = next;
+	}
+}
 
 void proc_init(void) {
 	spinlock_init(&proc_lock);
+	mutex_init(&swap_lock);
 
 	proc_list    = NULL;
 	proc_nextpid = 1;
@@ -102,8 +145,18 @@ static int proc_threads_dead(proc_t* proc) {
 }
 
 static void proc_free(proc_t* proc) {
-	thread_t* thread;
-	thread_t* next;
+	thread_t*    thread;
+	thread_t*    next;
+	intr_flags_t flags;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+	if(proc->swap_ref > 0) {
+		proc->next    = swap_deferred;
+		swap_deferred = proc;
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+		return;
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	sched_preempt_disable();
 	proc_hchunk_free_all(proc);
@@ -639,6 +692,47 @@ static swapblock_t* group_block_new(swapgroup_t* group, void* home, size_t size,
 	return block;
 }
 
+typedef struct swapslot {
+	struct swapslot* next;
+	swapgroup_t*	 group;
+	swapblock_t*	 owner_block;
+	void*		 home;
+	size_t		 size;
+	proc_t*		 owner;
+	proc_t*		 occupant;
+	int		 reserved;
+	swapblock_t*	 pending_block;
+	memblock_t*	 pending_mb;
+} swapslot_t;
+
+static swapslot_t* swap_slots;
+static int	   swap_slot_is_occupant(proc_t* proc, void* home);
+
+static void swap_slot_remove_block(swapblock_t* block) {
+	swapslot_t** link;
+
+	for(link = &swap_slots; *link != NULL;) {
+		if((*link)->owner_block == block) {
+			swapslot_t* slot = *link;
+
+			*link = slot->next;
+			free(slot);
+		} else
+			link = &(*link)->next;
+	}
+}
+
+static void swap_slot_clear_occupant(void* home) {
+	swapslot_t* slot;
+
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->home == home) {
+			slot->occupant = NULL;
+			slot->reserved = 0;
+		}
+	}
+}
+
 static void group_block_drop(swapgroup_t* group, swapblock_t* block) {
 	swapblock_t** link;
 
@@ -649,6 +743,7 @@ static void group_block_drop(swapgroup_t* group, swapblock_t* block) {
 		}
 	}
 
+	swap_slot_remove_block(block);
 	free(block);
 }
 
@@ -664,7 +759,12 @@ static void group_block_release(swapgroup_t* group, swapblock_t* block) {
 		}
 	}
 
-	free(block->home);
+	if(block->borrowed) {
+		swap_slot_clear_occupant(block->home);
+	} else {
+		swap_slot_remove_block(block);
+		free(block->home);
+	}
 	free(block);
 }
 
@@ -674,7 +774,10 @@ static memblock_t* memblock_new(swapblock_t* block) {
 	mb = malloc(sizeof(*mb));
 	if(mb == NULL) return NULL;
 
-	mb->arena = NULL;
+	mb->arena    = NULL;
+	mb->swap_be  = NULL;
+	mb->swap_off = -1;
+	mb->swap_tmp = 0;
 
 	mb->block = block;
 	mb->next  = NULL;
@@ -686,6 +789,7 @@ static void memblock_free(memblock_t* mb) {
 	if(mb == NULL) return;
 
 	free(mb->arena);
+	if(mb->swap_off >= 0) swap_extent_free(mb->swap_be, mb->swap_off, mb->block->size);
 	free(mb);
 }
 
@@ -695,6 +799,7 @@ static int proc_group_add_chunk(proc_t* proc, hchunk_t* chunk) {
 
 	block = group_block_new(proc->group, chunk->base, chunk->size, 1);
 	if(block == NULL) return -1;
+	if(swap_slot_is_occupant(proc, chunk->base)) block->borrowed = 1;
 
 	mb = memblock_new(block);
 	if(mb == NULL) {
@@ -717,6 +822,640 @@ static void proc_group_free_chunks(proc_t* proc) {
 		group_block_release(proc->group, mb->block);
 		memblock_free(mb);
 	}
+}
+
+void proc_swap_pin(proc_t* proc, int pin) {
+	if(proc == NULL) return;
+	if(pin) proc->swap_pinned++;
+	else if(proc->swap_pinned > 0)
+		proc->swap_pinned--;
+}
+
+static int memblock_has_copy(memblock_t* mb) {
+	return mb->arena != NULL || mb->swap_off >= 0;
+}
+
+static void memblock_drop_copy(memblock_t* mb) {
+	free(mb->arena);
+	mb->arena = NULL;
+	if(mb->swap_off >= 0) swap_extent_free(mb->swap_be, mb->swap_off, mb->block->size);
+	mb->swap_be  = NULL;
+	mb->swap_off = -1;
+	mb->swap_tmp = 0;
+}
+
+static int memblock_store2(memblock_t* mb, size_t* disk_bytes, int force_disk) {
+	int error;
+
+	if(memblock_has_copy(mb)) return 0;
+	mb->swap_tmp = 1;
+	if(swap_enabled() && (force_disk || swap_low_memory())) {
+		error = swap_extent_alloc(mb->block->size, &mb->swap_be, &mb->swap_off);
+		if(error == 0) {
+			error = swap_extent_write(mb->swap_be, mb->swap_off, mb->block->home, mb->block->size);
+			if(error == 0) {
+				*disk_bytes += mb->block->size;
+				return 0;
+			}
+			swap_extent_free(mb->swap_be, mb->swap_off, mb->block->size);
+			mb->swap_be  = NULL;
+			mb->swap_off = -1;
+		}
+	}
+	if(force_disk) {
+		mb->swap_tmp = 0;
+		return -1;
+	}
+	mb->arena = malloc(mb->block->size);
+	if(mb->arena != NULL) {
+		memcpy(mb->arena, mb->block->home, mb->block->size);
+		return 0;
+	}
+	if(swap_enabled()) {
+		error = swap_extent_alloc(mb->block->size, &mb->swap_be, &mb->swap_off);
+		if(error == 0) {
+			error = swap_extent_write(mb->swap_be, mb->swap_off, mb->block->home, mb->block->size);
+			if(error == 0) {
+				*disk_bytes += mb->block->size;
+				return 0;
+			}
+			swap_extent_free(mb->swap_be, mb->swap_off, mb->block->size);
+			mb->swap_be  = NULL;
+			mb->swap_off = -1;
+		}
+	}
+	mb->swap_tmp = 0;
+	return -1;
+}
+
+static int memblock_store(memblock_t* mb, size_t* disk_bytes) {
+	return memblock_store2(mb, disk_bytes, 0);
+}
+
+static int memblock_load(memblock_t* mb, size_t* disk_bytes) {
+	int error;
+
+	if(mb->swap_off >= 0) {
+		error = swap_extent_read(mb->swap_be, mb->swap_off, mb->block->home, mb->block->size);
+		if(error != 0) return -1;
+		*disk_bytes += mb->block->size;
+		memblock_drop_copy(mb);
+		return 0;
+	}
+	if(mb->arena != NULL) {
+		memcpy(mb->block->home, mb->arena, mb->block->size);
+		memblock_drop_copy(mb);
+	}
+	return 0;
+}
+
+static void proc_rollback_store(proc_t* proc) {
+	memblock_t* mb;
+
+	if(proc->image_mb != NULL && proc->image_mb->swap_tmp) memblock_drop_copy(proc->image_mb);
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		if(mb->swap_tmp) memblock_drop_copy(mb);
+	}
+}
+
+static void proc_clear_tmp(proc_t* proc) {
+	memblock_t* mb;
+
+	if(proc->image_mb != NULL) proc->image_mb->swap_tmp = 0;
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) mb->swap_tmp = 0;
+}
+
+static int proc_swap_to_locked(proc_t* proc) {
+	swapgroup_t* group;
+	proc_t*	     resident;
+	memblock_t*  mb;
+	size_t	     disk_bytes = 0;
+
+	group = proc->group;
+	if(group == NULL) {
+		proc->swap_state = SWAP_RESIDENT;
+		return 0;
+	}
+	if(group->resident == proc && proc->swap_state == SWAP_RESIDENT) return 0;
+	if(proc->swap_state == SWAP_SWAPPING_OUT || proc->swap_state == SWAP_SWAPPING_IN) return -1;
+
+	resident = group->resident;
+	if(resident != NULL && resident != proc && resident->swap_pinned > 0) return -1;
+	{
+		swapslot_t* slot;
+
+		for(slot = swap_slots; slot != NULL; slot = slot->next) {
+			if(slot->group == group && slot->reserved && slot->occupant != proc) return -1;
+		}
+	}
+	if(resident != NULL && resident != proc) {
+		if(resident->swap_state == SWAP_SWAPPING_OUT || resident->swap_state == SWAP_SWAPPING_IN) return -1;
+		proc_swap_ref(resident);
+		resident->swap_state = SWAP_SWAPPING_OUT;
+		if((resident->image_mb != NULL && memblock_store(resident->image_mb, &disk_bytes) != 0)) goto out_fail;
+		for(mb = resident->memblocks; mb != NULL; mb = mb->next) {
+			if(memblock_store(mb, &disk_bytes) != 0) goto out_fail;
+		}
+		proc_clear_tmp(resident);
+		resident->swap_state = SWAP_SWAPPED;
+		group->resident	     = NULL;
+		if(disk_bytes > 0) {
+			swap_stat_out(disk_bytes);
+		}
+		proc_swap_unref(resident);
+		disk_bytes = 0;
+	}
+
+	proc->swap_state = SWAP_SWAPPING_IN;
+	if(proc->image_mb != NULL && memblock_load(proc->image_mb, &disk_bytes) != 0) goto in_fail;
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		if(memblock_load(mb, &disk_bytes) != 0) goto in_fail;
+	}
+	group->resident	 = proc;
+	proc->swap_state = SWAP_RESIDENT;
+	if(disk_bytes > 0) {
+		swap_stat_in(disk_bytes);
+	}
+	return 0;
+
+out_fail:
+	proc_rollback_store(resident);
+	resident->swap_state = SWAP_RESIDENT;
+	swap_stat_fail();
+	proc_swap_unref(resident);
+	return -1;
+
+in_fail:
+	proc->swap_state = SWAP_SWAPPED;
+	swap_stat_fail();
+	return -1;
+}
+
+int proc_swap_to(proc_t* proc) {
+	int error;
+
+	mutex_lock(&swap_lock);
+	error = proc_swap_to_locked(proc);
+	mutex_unlock(&swap_lock);
+	return error;
+}
+
+static int proc_swap_evictable(proc_t* proc) {
+	proc_t* scan;
+
+	if(proc->pid == 1 || proc->swap_pinned > 0) return 0;
+	if(proc->state == PROC_ZOMBIE) return 0;
+	if(proc->vfork) return 0;
+	if(proc->threads != NULL) return 0;
+	if(proc->thread == NULL) return 0;
+	if(proc->thread->state == THREAD_DEAD || proc->thread->state == THREAD_GONE) return 0;
+	if(proc->thread->futex_addr != 0 || proc->thread->clear_child_tid != NULL) return 0;
+	if(proc->state != PROC_STOPPED && proc->thread->state != THREAD_WAITING) return 0;
+	for(scan = proc_list; scan != NULL; scan = scan->next) {
+		if(scan->vfork && scan->parent == proc) return 0;
+	}
+	return 1;
+}
+
+static size_t proc_evict_arena_locked(proc_t* proc) {
+	memblock_t* mb;
+	size_t	    freed      = 0;
+	size_t	    disk_bytes = 0;
+
+	if(proc->swap_state != SWAP_SWAPPED) return 0;
+	proc->swap_state = SWAP_SWAPPING_OUT;
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		struct swap_backend* be;
+		long		     off;
+
+		if(mb->arena == NULL) continue;
+		if(swap_extent_alloc(mb->block->size, &be, &off) != 0) continue;
+		if(swap_extent_write(be, off, mb->arena, mb->block->size) != 0) {
+			swap_extent_free(be, off, mb->block->size);
+			swap_stat_fail();
+			continue;
+		}
+		free(mb->arena);
+		mb->arena    = NULL;
+		mb->swap_be  = be;
+		mb->swap_off = off;
+		freed += mb->block->size;
+		disk_bytes += mb->block->size;
+	}
+	if(proc->image_mb != NULL && proc->image_mb->arena != NULL) {
+		struct swap_backend* be;
+		long		     off;
+		memblock_t*	     imb = proc->image_mb;
+
+		if(swap_extent_alloc(imb->block->size, &be, &off) == 0) {
+			if(swap_extent_write(be, off, imb->arena, imb->block->size) == 0) {
+				free(imb->arena);
+				imb->arena    = NULL;
+				imb->swap_be  = be;
+				imb->swap_off = off;
+				freed += imb->block->size;
+				disk_bytes += imb->block->size;
+			} else {
+				swap_extent_free(be, off, imb->block->size);
+				swap_stat_fail();
+			}
+		}
+	}
+	proc->swap_state = SWAP_SWAPPED;
+	if(disk_bytes > 0) {
+		swap_stat_evict(disk_bytes);
+	}
+	return freed;
+}
+
+static proc_t* proc_oldest_arena_holder(void) {
+	proc_t*	     best = NULL;
+	proc_t*	     proc;
+	intr_flags_t flags;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+	for(proc = proc_list; proc != NULL; proc = proc->next) {
+		memblock_t* mb;
+		int	    has_arena = 0;
+
+		if(proc->group == NULL || proc->swap_state != SWAP_SWAPPED) continue;
+		if(!proc_swap_evictable(proc)) continue;
+		if(proc->image_mb != NULL && proc->image_mb->arena != NULL) has_arena = 1;
+		for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+			if(mb->arena != NULL) has_arena = 1;
+		}
+		if(!has_arena) continue;
+		if(best == NULL || (long)(proc->swap_last_run - best->swap_last_run) < 0) best = proc;
+	}
+	if(best != NULL) best->swap_ref++;
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+	return best;
+}
+
+static proc_t* proc_pressure_singleton(void) {
+	proc_t*	     best = NULL;
+	proc_t*	     proc;
+	intr_flags_t flags;
+
+	flags = spinlock_lock_irqsave(&proc_lock);
+	for(proc = proc_list; proc != NULL; proc = proc->next) {
+		if(proc->group != NULL || proc->image == NULL) continue;
+		if(proc->swap_state != SWAP_RESIDENT) continue;
+		if(!proc_swap_evictable(proc)) continue;
+		if(best == NULL || (long)(proc->swap_last_run - best->swap_last_run) < 0) best = proc;
+	}
+	if(best != NULL) best->swap_ref++;
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+	return best;
+}
+
+static size_t proc_evict_singleton_locked(proc_t* proc) {
+	swapgroup_t* group;
+	swapblock_t* block;
+	memblock_t*  mb;
+	hchunk_t*    chunk;
+	size_t	     disk_bytes = 0;
+	size_t	     total	= 0;
+
+	if(proc->group != NULL || proc->image == NULL) return 0;
+	group = malloc(sizeof(*group));
+	if(group == NULL) return 0;
+	memset(group, 0, sizeof(*group));
+	group->members	= 1;
+	group->resident = NULL;
+
+	block = group_block_new(group, proc->image, proc->image_size, 1);
+	if(block == NULL) goto fail;
+	proc->image_mb = memblock_new(block);
+	if(proc->image_mb == NULL) goto fail;
+	for(chunk = proc->hchunks; chunk != NULL; chunk = chunk->next) {
+		block = group_block_new(group, chunk->base, chunk->size, 1);
+		if(block == NULL) goto fail;
+		mb = memblock_new(block);
+		if(mb == NULL) goto fail;
+		mb->next	= proc->memblocks;
+		proc->memblocks = mb;
+	}
+
+	proc->group	 = group;
+	proc->swap_state = SWAP_SWAPPING_OUT;
+	if(memblock_store2(proc->image_mb, &disk_bytes, 1) != 0) goto fail_store;
+	proc->image_mb->swap_tmp = 0;
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		if(memblock_store2(mb, &disk_bytes, 1) != 0) goto fail_store;
+		mb->swap_tmp = 0;
+	}
+	if(disk_bytes == 0) goto fail_store;
+
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
+		swapslot_t* slot = malloc(sizeof(*slot));
+
+		if(slot == NULL) continue;
+		slot->group	  = group;
+		slot->owner_block = mb->block;
+		slot->home	  = mb->block->home;
+		slot->size	  = mb->block->size;
+		slot->owner	  = proc;
+		slot->occupant	  = NULL;
+		slot->reserved	  = 0;
+		slot->next	  = swap_slots;
+		swap_slots	  = slot;
+		total += mb->block->size;
+	}
+	{
+		swapslot_t* slot = malloc(sizeof(*slot));
+
+		if(slot != NULL) {
+			slot->group	  = group;
+			slot->owner_block = proc->image_mb->block;
+			slot->home	  = proc->image_mb->block->home;
+			slot->size	  = proc->image_mb->block->size;
+			slot->owner	  = proc;
+			slot->occupant	  = NULL;
+			slot->reserved	  = 0;
+			slot->next	  = swap_slots;
+			swap_slots	  = slot;
+			total += proc->image_mb->block->size;
+		}
+	}
+	proc->hchunks	 = NULL;
+	proc->swap_state = SWAP_SWAPPED;
+	swap_stat_evict(disk_bytes);
+	return total;
+
+fail_store:
+	proc_rollback_store(proc);
+	if(proc->image_mb != NULL) memblock_drop_copy(proc->image_mb);
+	for(mb = proc->memblocks; mb != NULL; mb = mb->next) memblock_drop_copy(mb);
+	proc->group	 = NULL;
+	proc->swap_state = SWAP_RESIDENT;
+fail:
+	while((mb = proc->memblocks) != NULL) {
+		proc->memblocks = mb->next;
+		group_block_drop(group, mb->block);
+		memblock_free(mb);
+	}
+	if(proc->image_mb != NULL) {
+		group_block_drop(group, proc->image_mb->block);
+		memblock_free(proc->image_mb);
+		proc->image_mb = NULL;
+	}
+	while(group->blocks != NULL) group_block_drop(group, group->blocks);
+	free(group);
+	return 0;
+}
+
+static void swap_slot_split(swapslot_t* slot, size_t size) {
+	swapslot_t* rest;
+
+	if(slot->size <= size + 16384) return;
+	rest = malloc(sizeof(*rest));
+	if(rest == NULL) return;
+	*rest		    = *slot;
+	rest->home	    = (char*)slot->home + size;
+	rest->size	    = slot->size - size;
+	rest->occupant	    = NULL;
+	rest->reserved	    = 0;
+	rest->pending_block = NULL;
+	rest->pending_mb    = NULL;
+	rest->next	    = swap_slots;
+	swap_slots	    = rest;
+	slot->size	    = size;
+}
+
+static swapslot_t* swap_slot_find(proc_t* proc, size_t size, int allow_other_group) {
+	swapslot_t* slot;
+	swapslot_t* best = NULL;
+
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->occupant != NULL || slot->reserved) continue;
+		if(slot->owner == proc) continue;
+		if(slot->owner->swap_state != SWAP_SWAPPED) continue;
+		if(slot->group->resident != NULL && slot->group->resident != proc) continue;
+		if(!allow_other_group && proc->group != NULL && proc->group != slot->group) continue;
+		if(slot->size < size) continue;
+		if(best == NULL || slot->size < best->size) best = slot;
+	}
+	return best;
+}
+
+void* proc_swap_slot_reserve(proc_t* proc, size_t size) {
+	swapslot_t* slot;
+	void*	    home = NULL;
+
+	if(proc == NULL || !swap_enabled()) return NULL;
+	mutex_lock(&swap_lock);
+	slot = swap_slot_find(proc, size, 1);
+	if(slot != NULL) {
+		slot->pending_block = group_block_new(slot->group, slot->home, size, 1);
+		if(slot->pending_block != NULL) {
+			slot->pending_block->borrowed = 1;
+			slot->pending_mb	      = memblock_new(slot->pending_block);
+		}
+		if(slot->pending_mb == NULL) {
+			if(slot->pending_block != NULL) group_block_drop(slot->group, slot->pending_block);
+			slot->pending_block = NULL;
+			slot		    = NULL;
+		} else {
+			swap_slot_split(slot, size);
+			slot->occupant = proc;
+			slot->reserved = 1;
+			home	       = slot->home;
+		}
+	}
+	mutex_unlock(&swap_lock);
+	return home;
+}
+
+void proc_swap_slot_release(proc_t* proc, void* home) {
+	swapslot_t* slot;
+
+	mutex_lock(&swap_lock);
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->home == home && slot->occupant == proc && slot->reserved) {
+			if(slot->pending_mb != NULL) memblock_free(slot->pending_mb);
+			if(slot->pending_block != NULL) group_block_drop(slot->group, slot->pending_block);
+			slot->pending_mb    = NULL;
+			slot->pending_block = NULL;
+			slot->occupant	    = NULL;
+			slot->reserved	    = 0;
+		}
+	}
+	mutex_unlock(&swap_lock);
+}
+
+int proc_swap_slot_commit_exec(proc_t* proc, void* home, size_t size) {
+	swapslot_t*  slot;
+	swapblock_t* block;
+	memblock_t*  mb;
+
+	mutex_lock(&swap_lock);
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->home == home && slot->occupant == proc && slot->reserved) break;
+	}
+	if(slot == NULL) {
+		mutex_unlock(&swap_lock);
+		return -1;
+	}
+	block = slot->pending_block;
+	mb    = slot->pending_mb;
+	if(block == NULL || mb == NULL) goto fail;
+	slot->pending_block = NULL;
+	slot->pending_mb    = NULL;
+	proc->group	    = slot->group;
+	proc->image_mb	    = mb;
+	slot->group->members++;
+	slot->group->dissolve_pending = 0;
+	slot->group->resident	      = proc;
+	proc->swap_state	      = SWAP_RESIDENT;
+	slot->reserved		      = 0;
+	mutex_unlock(&swap_lock);
+	return 0;
+
+fail:
+	slot->occupant = NULL;
+	slot->reserved = 0;
+	mutex_unlock(&swap_lock);
+	return -1;
+}
+
+int proc_swap_pressure(void) {
+	size_t total = 0;
+	int    first = 1;
+
+	if(!swap_enabled()) return 0;
+	proc_swap_pin(proc_current(), 1);
+	mutex_lock(&swap_lock);
+	while(first || swap_low_memory()) {
+		proc_t* victim;
+		size_t	freed;
+
+		first  = 0;
+		victim = proc_oldest_arena_holder();
+		if(victim == NULL) break;
+		freed = proc_evict_arena_locked(victim);
+		proc_swap_unref(victim);
+		if(freed == 0) break;
+		total += freed;
+	}
+	if(total == 0) {
+		proc_t* victim = proc_pressure_singleton();
+
+		if(victim != NULL) {
+			total = proc_evict_singleton_locked(victim);
+			proc_swap_unref(victim);
+		}
+	}
+	mutex_unlock(&swap_lock);
+	proc_swap_pin(proc_current(), 0);
+	return (int)total;
+}
+
+static void proc_group_dissolve_locked(proc_t* last) {
+	swapgroup_t* group = last->group;
+
+	if(group == NULL || group->members != 1) return;
+	last->swap_state = SWAP_SWAPPING_IN;
+	while(last->memblocks != NULL) {
+		memblock_t* mb	  = last->memblocks;
+		hchunk_t*   chunk = (hchunk_t*)mb->block->home;
+		hchunk_t*   scan;
+
+		last->memblocks = mb->next;
+		for(scan = last->hchunks; scan != NULL; scan = scan->next) {
+			if(scan == chunk) break;
+		}
+		if(scan == NULL) {
+			chunk->base   = mb->block->home;
+			chunk->size   = mb->block->size;
+			chunk->next   = last->hchunks;
+			last->hchunks = chunk;
+		}
+		group_block_drop(group, mb->block);
+		memblock_free(mb);
+	}
+	if(last->image_mb != NULL) {
+		group_block_drop(group, last->image_mb->block);
+		memblock_free(last->image_mb);
+		last->image_mb = NULL;
+	}
+	last->group	 = NULL;
+	last->swap_state = SWAP_RESIDENT;
+	free(group);
+}
+
+int proc_swap_service(void) {
+	proc_t*	     proc;
+	proc_t*	     candidate = NULL;
+	intr_flags_t flags;
+	int	     pending = 0;
+
+	mutex_lock(&swap_lock);
+	flags = spinlock_lock_irqsave(&proc_lock);
+	for(proc = proc_list; proc != NULL; proc = proc->next) {
+		swapgroup_t* group = proc->group;
+
+		if(group == NULL || !group->dissolve_pending || group->members != 1) continue;
+		if(proc->state == PROC_ZOMBIE) continue;
+		candidate = proc;
+		candidate->swap_ref++;
+		break;
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	if(candidate != NULL && candidate->swap_pinned > 0) {
+		proc_swap_unref(candidate);
+		mutex_unlock(&swap_lock);
+		return -1;
+	}
+	if(candidate != NULL) {
+		swapgroup_t* group = candidate->group;
+
+		if(group != NULL && group->dissolve_pending && group->members == 1 && group->resident != candidate) {
+			if(proc_swap_to_locked(candidate) != 0) pending = 1;
+		}
+		group = candidate->group;
+		if(!pending && group != NULL && group->dissolve_pending && group->members == 1) {
+			if(candidate->state != PROC_STOPPED && (candidate->thread == NULL || candidate->thread->state != THREAD_WAITING)) {
+				pending = 1;
+			} else {
+				proc_group_dissolve_locked(candidate);
+				proc_swap_unref(candidate);
+				mutex_unlock(&swap_lock);
+				return 1;
+			}
+		}
+		proc_swap_unref(candidate);
+		if(pending) {
+			mutex_unlock(&swap_lock);
+			return -1;
+		}
+	}
+	if(swap_enabled() && swap_low_memory()) {
+		proc_t* victim = proc_oldest_arena_holder();
+
+		if(victim != NULL) {
+			size_t freed = proc_evict_arena_locked(victim);
+
+			proc_swap_unref(victim);
+			if(freed > 0) {
+				mutex_unlock(&swap_lock);
+				return 1;
+			}
+		}
+		victim = swap_slots == NULL ? proc_pressure_singleton() : NULL;
+		if(victim != NULL) {
+			size_t freed = proc_evict_singleton_locked(victim);
+
+			proc_swap_unref(victim);
+			if(freed > 0) {
+				mutex_unlock(&swap_lock);
+				return 1;
+			}
+		}
+	}
+	mutex_unlock(&swap_lock);
+	return 0;
 }
 
 void proc_group_leave(proc_t* proc) {
@@ -744,6 +1483,7 @@ void proc_group_leave(proc_t* proc) {
 	proc->group	 = NULL;
 	proc->image	 = NULL;
 	proc->image_size = 0;
+	proc->swap_state = SWAP_RESIDENT;
 
 	if(--group->members == 0) {
 		free(group);
@@ -755,88 +1495,12 @@ void proc_group_leave(proc_t* proc) {
 		return;
 	}
 
+	group->dissolve_pending = 1;
 	for(last = proc_list; last != NULL; last = last->next) {
 		if(last->group == group) break;
 	}
-	if(last == NULL) {
-		sched_preempt_enable();
-		return;
-	}
-
-	proc_swap_to(last);
-
-	while(last->memblocks != NULL) {
-		memblock_t* mb	  = last->memblocks;
-		hchunk_t*   chunk = (hchunk_t*)mb->block->home;
-		hchunk_t*   scan;
-
-		last->memblocks = mb->next;
-		for(scan = last->hchunks; scan != NULL; scan = scan->next) {
-			if(scan == chunk) break;
-		}
-		if(scan == NULL) {
-			chunk->base   = mb->block->home;
-			chunk->size   = mb->block->size;
-			chunk->next   = last->hchunks;
-			last->hchunks = chunk;
-		}
-		group_block_drop(group, mb->block);
-		memblock_free(mb);
-	}
-	if(last->image_mb != NULL) {
-		group_block_drop(group, last->image_mb->block);
-		memblock_free(last->image_mb);
-		last->image_mb = NULL;
-	}
-	last->group = NULL;
-
-	free(group);
 	sched_preempt_enable();
-}
-
-int proc_swap_to(proc_t* proc) {
-	swapgroup_t* group;
-	proc_t*	     resident;
-	memblock_t*  mb;
-
-	group = proc->group;
-
-	if(group == NULL) return 0;
-	if(group->resident == proc) return 0;
-
-	resident = group->resident;
-
-	if(resident != NULL) {
-		if(resident->image_mb != NULL && resident->image_mb->arena == NULL) {
-			resident->image_mb->arena = malloc(resident->image_mb->block->size);
-			if(resident->image_mb->arena == NULL) return -1;
-		}
-
-		for(mb = resident->memblocks; mb != NULL; mb = mb->next) {
-			if(mb->arena == NULL) mb->arena = malloc(mb->block->size);
-			if(mb->arena == NULL) return -1;
-		}
-
-		if(resident->image_mb != NULL) memcpy(resident->image_mb->arena, resident->image_mb->block->home, resident->image_mb->block->size);
-
-		for(mb = resident->memblocks; mb != NULL; mb = mb->next) memcpy(mb->arena, mb->block->home, mb->block->size);
-	}
-
-	if(proc->image_mb != NULL && proc->image_mb->arena != NULL) {
-		memcpy(proc->image_mb->block->home, proc->image_mb->arena, proc->image_mb->block->size);
-		free(proc->image_mb->arena);
-		proc->image_mb->arena = NULL;
-	}
-
-	for(mb = proc->memblocks; mb != NULL; mb = mb->next) {
-		if(mb->arena == NULL) continue;
-		memcpy(mb->block->home, mb->arena, mb->block->size);
-		free(mb->arena);
-		mb->arena = NULL;
-	}
-
-	group->resident = proc;
-	return 0;
+	sched_swap_wakeup();
 }
 
 void proc_hchunk_free_all(proc_t* proc) {
@@ -856,6 +1520,55 @@ void proc_hchunk_free_all(proc_t* proc) {
 	}
 }
 
+static int swap_slot_is_occupant(proc_t* proc, void* home) {
+	swapslot_t* slot;
+
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->home == home && slot->occupant == proc && !slot->reserved) return 1;
+	}
+	return 0;
+}
+
+static void* proc_swap_slot_halloc(proc_t* proc, size_t size) {
+	swapslot_t* slot;
+	void*	    home = NULL;
+
+	if(proc == NULL || !swap_enabled()) return NULL;
+	mutex_lock(&swap_lock);
+	slot = swap_slot_find(proc, size, 0);
+	if(slot != NULL) {
+		if(proc->group == NULL) {
+			proc->group = slot->group;
+			slot->group->members++;
+			slot->group->dissolve_pending = 0;
+			slot->group->resident	      = proc;
+			proc->swap_state	      = SWAP_RESIDENT;
+		}
+		swap_slot_split(slot, size);
+		slot->occupant = proc;
+		slot->reserved = 0;
+		home	       = slot->home;
+	}
+	mutex_unlock(&swap_lock);
+	return home;
+}
+
+static void proc_swap_slot_halloc_fail(proc_t* proc, void* base) {
+	swapslot_t* slot;
+	int	    was_slot = 0;
+
+	mutex_lock(&swap_lock);
+	for(slot = swap_slots; slot != NULL; slot = slot->next) {
+		if(slot->home == base && slot->occupant == proc) {
+			slot->occupant = NULL;
+			slot->reserved = 0;
+			was_slot       = 1;
+		}
+	}
+	mutex_unlock(&swap_lock);
+	if(!was_slot) free(base);
+}
+
 void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 	hchunk_t* chunk;
 	char*	  base;
@@ -865,8 +1578,18 @@ void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 
 	granted = (size + HALLOC_UNIT - 1) & ~(size_t)(HALLOC_UNIT - 1);
 
+	base = NULL;
+	proc_swap_pin(proc, 1);
 	base = malloc(sizeof(hchunk_t) + granted);
-	if(base == NULL) return NULL;
+	while(base == NULL && proc_swap_pressure() > 0) {
+		base = malloc(sizeof(hchunk_t) + granted);
+		if(base == NULL) base = proc_swap_slot_halloc(proc, sizeof(hchunk_t) + granted);
+	}
+	if(base == NULL) base = proc_swap_slot_halloc(proc, sizeof(hchunk_t) + granted);
+	if(base == NULL) {
+		proc_swap_pin(proc, 0);
+		return NULL;
+	}
 
 	memset(base + sizeof(hchunk_t), 0, granted);
 
@@ -878,18 +1601,35 @@ void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 
 	if(proc->pmap != pmap_kernel() && pmap_map_user(proc->pmap, base, chunk->size) != 0) {
 		proc->hchunks = chunk->next;
-		free(base);
+		proc_swap_slot_halloc_fail(proc, base);
+		proc_swap_pin(proc, 0);
 		return NULL;
 	}
 
+	if(proc->group != NULL && proc->image_mb == NULL) {
+		swapblock_t* block = group_block_new(proc->group, proc->image, proc->image_size, 1);
+		memblock_t*  mb	   = block != NULL ? memblock_new(block) : NULL;
+
+		if(mb == NULL) {
+			if(block != NULL) group_block_drop(proc->group, block);
+			if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, base, chunk->size);
+			proc->hchunks = chunk->next;
+			proc_swap_slot_halloc_fail(proc, base);
+			proc_swap_pin(proc, 0);
+			return NULL;
+		}
+		proc->image_mb = mb;
+	}
 	if(proc->group != NULL && proc_group_add_chunk(proc, chunk) != 0) {
 		if(proc->pmap != pmap_kernel()) pmap_unmap_user(proc->pmap, base, chunk->size);
 
 		proc->hchunks = chunk->next;
-		free(base);
+		proc_swap_slot_halloc_fail(proc, base);
+		proc_swap_pin(proc, 0);
 		return NULL;
 	}
 
+	proc_swap_pin(proc, 0);
 	return base + sizeof(hchunk_t);
 }
 
@@ -993,6 +1733,7 @@ int sys_vfork(struct iregs* iregs) {
 	cthread = malloc(sizeof(*cthread));
 	if(cthread == NULL) {
 		free(child);
+		proc_swap_pin(parent, 0);
 		return -ENOMEM;
 	}
 	memset(cthread, 0, sizeof(*cthread));
@@ -1087,12 +1828,16 @@ int sys_fork(struct iregs* iregs) {
 	if(parent == NULL) return -ESRCH;
 	if(parent->image == NULL) return -ENOSYS;
 
+	if(swap_enabled() && swap_low_memory()) proc_swap_pressure();
+	proc_swap_pin(parent, 1);
+
 	child = proc_alloc();
 	if(child == NULL) return -ENOMEM;
 
 	cthread = malloc(sizeof(*cthread));
 	if(cthread == NULL) {
 		free(child);
+		proc_swap_pin(parent, 0);
 		return -ENOMEM;
 	}
 	memset(cthread, 0, sizeof(*cthread));
@@ -1100,10 +1845,9 @@ int sys_fork(struct iregs* iregs) {
 	if(_thread_fpu_inherit(cthread, thread_current()) != 0) {
 		free(cthread);
 		free(child);
+		proc_swap_pin(parent, 0);
 		return -ENOMEM;
 	}
-
-	sched_preempt_disable();
 
 	forming = parent->group == NULL;
 
@@ -1142,10 +1886,16 @@ int sys_fork(struct iregs* iregs) {
 	block		= parent->image_mb->block;
 	child->image_mb = memblock_new(block);
 	if(child->image_mb == NULL) goto fail_child;
-	child->image_mb->arena = malloc(block->size);
-	if(child->image_mb->arena == NULL) goto fail_child;
 	block->refs++;
-	memcpy(child->image_mb->arena, block->home, block->size);
+	{
+		size_t disk_bytes = 0;
+
+		if(memblock_store(child->image_mb, &disk_bytes) != 0) goto fail_child;
+		child->image_mb->swap_tmp = 0;
+		if(disk_bytes > 0) {
+			swap_stat_out(disk_bytes);
+		}
+	}
 
 	mblink = &child->memblocks;
 	for(mb = parent->memblocks; mb != NULL; mb = mb->next) {
@@ -1153,17 +1903,18 @@ int sys_fork(struct iregs* iregs) {
 
 		if(nmb == NULL) goto fail_child;
 
-		nmb->arena = malloc(mb->block->size);
-		if(nmb->arena == NULL) {
-			memblock_free(nmb);
-			goto fail_child;
-		}
-
 		mb->block->refs++;
-		memcpy(nmb->arena, mb->block->home, mb->block->size);
-
 		*mblink = nmb;
 		mblink	= &nmb->next;
+		{
+			size_t disk_bytes = 0;
+
+			if(memblock_store(nmb, &disk_bytes) != 0) goto fail_child;
+			nmb->swap_tmp = 0;
+			if(disk_bytes > 0) {
+				swap_stat_out(disk_bytes);
+			}
+		}
 	}
 
 	child->pmap = pmap_create();
@@ -1196,6 +1947,8 @@ int sys_fork(struct iregs* iregs) {
 
 	/* past the last failure path: count the child only here */
 	group->members++;
+	group->dissolve_pending = 0;
+	child->swap_state	= SWAP_SWAPPED;
 
 	child->parent	= parent;
 	child->thread	= cthread;
@@ -1232,11 +1985,13 @@ int sys_fork(struct iregs* iregs) {
 	strcpy(child->login_name, parent->login_name);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
+	sched_preempt_disable();
 	proc_insert(child);
 
 	sched_add(cthread);
 
 	sched_preempt_enable();
+	proc_swap_pin(parent, 0);
 
 	return child->pid;
 
@@ -1278,7 +2033,7 @@ fail_form:
 fail:
 	free(cthread);
 	free(child);
-	sched_preempt_enable();
+	proc_swap_pin(parent, 0);
 	return -ENOMEM;
 }
 

@@ -25,6 +25,11 @@ typedef struct memblock	 memblock_t;
 #define PROC_ZOMBIE  1
 #define PROC_STOPPED 2
 
+#define SWAP_RESIDENT	  0 /* home contents are current */
+#define SWAP_SWAPPING_OUT 1
+#define SWAP_SWAPPED	  2 /* contents in arena and/or swap extents */
+#define SWAP_SWAPPING_IN  3
+
 struct file;
 struct rusage;
 
@@ -71,9 +76,13 @@ struct proc {
 	void*	  old_image;
 	void*	  stack;
 
-	swapgroup_t* group;
-	memblock_t*  memblocks;
-	memblock_t*  image_mb;
+	swapgroup_t*  group;
+	memblock_t*   memblocks;
+	memblock_t*   image_mb;
+	int	      swap_state;
+	int	      swap_pinned;
+	int	      swap_ref;
+	unsigned long swap_last_run;
 
 	mode_t umask;
 
@@ -121,18 +130,25 @@ struct swapblock {
 	void*	     home;
 	size_t	     size;
 	int	     refs;
+	int	     borrowed; /* home owned by a slot, not freed here */
 };
 
+struct swap_backend;
+
 struct memblock {
-	memblock_t*  next;
-	swapblock_t* block;
-	void*	     arena;
+	memblock_t*	     next;
+	swapblock_t*	     block;
+	void*		     arena;
+	struct swap_backend* swap_be;
+	long		     swap_off; /* -1: no extent */
+	int		     swap_tmp;
 };
 
 struct swapgroup {
 	swapblock_t* blocks;
 	int	     members;
 	proc_t*	     resident;
+	int	     dissolve_pending;
 };
 
 __BEGIN_EXTERN_C__

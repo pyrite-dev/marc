@@ -4,6 +4,7 @@
 #include <sys/proc.h>
 #include <sys/time.h>
 #include <sys/waiter.h>
+#include <sys/swap.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -47,6 +48,7 @@ int thread_init(thread_t* thread, void* stack, size_t stack_size, void (*entry)(
 
 	thread->sched_prev = NULL;
 	thread->sched_next = NULL;
+	thread->in_swapq   = 0;
 
 	thread->tnext = NULL;
 	thread->twhen = 0;
@@ -122,11 +124,22 @@ static void ready_remove(thread_t* thread) {
 	thread->sched_next = NULL;
 }
 
+static int thread_needs_swap(thread_t* thread) {
+	proc_t* need = thread->proc;
+
+	if(need == NULL) return 0;
+	if(need->vfork && need->parent != NULL && need->parent->group != NULL) need = need->parent;
+	if(need->group == NULL) return 0;
+	return !(need->group->resident == need && need->swap_state == SWAP_RESIDENT);
+}
+
 static thread_t* ready_get(void) {
 	thread_t* thread;
 
-	thread = ready_head;
-
+	for(thread = ready_head; thread != NULL; thread = thread->sched_next) {
+		if(!thread_needs_swap(thread)) break;
+	}
+	if(thread == NULL) thread = ready_head;
 	if(thread != NULL) ready_remove(thread);
 
 	return thread;
@@ -170,7 +183,7 @@ void sched_add(thread_t* thread) {
 
 	flags = _intr_save();
 
-	if(thread->state == THREAD_DEAD || thread->state == THREAD_GONE || thread->state == THREAD_READY || thread->state == THREAD_RUNNING) {
+	if(thread->in_swapq || thread->state == THREAD_DEAD || thread->state == THREAD_GONE || thread->state == THREAD_READY || thread->state == THREAD_RUNNING) {
 		_intr_restore(flags);
 		return;
 	}
@@ -213,6 +226,7 @@ static void ready_insert_head(thread_t* thread) {
 }
 
 static void swap_enqueue(thread_t* thread) {
+	thread->in_swapq   = 1;
 	thread->state	   = THREAD_WAITING;
 	thread->sched_prev = swap_tail;
 	thread->sched_next = NULL;
@@ -243,21 +257,36 @@ static void swap_remove(thread_t* thread) {
 		}
 		thread->sched_prev = NULL;
 		thread->sched_next = NULL;
+		thread->in_swapq   = 0;
 		return;
 	}
+}
+
+void sched_swap_wakeup(void) {
+	if(swap_thread != NULL && swap_thread->state == THREAD_WAITING) sched_wakeup(swap_thread);
 }
 
 static void swap_entry(void* arg) {
 	intr_flags_t flags;
 	proc_t*	     need;
 	thread_t*    target;
+	int	     service;
+	int	     fail_sleep = 10;
 
 	for(;;) {
 		while(swap_head == NULL) {
+			service = proc_swap_service();
+			if(service > 0) continue;
+			if(swap_enabled() || service < 0) {
+				sched_sleep_until(ticks + (service < 0 ? 10 : 50));
+				continue;
+			}
 			flags = _intr_save();
-
+			if(swap_head != NULL) {
+				_intr_restore(flags);
+				continue;
+			}
 			swap_thread->state = THREAD_WAITING;
-
 			sched_block(flags);
 		}
 
@@ -275,17 +304,19 @@ static void swap_entry(void* arg) {
 		if(need != NULL) {
 			int error;
 
-			sched_preempt_disable();
+			proc_swap_ref(need);
 			error = proc_swap_to(need);
-			sched_preempt_enable();
-
 			if(error != 0) {
+				proc_swap_unref(need);
+				proc_swap_pressure();
 				flags = _intr_save();
 				swap_enqueue(target);
 				_intr_restore(flags);
-				sched_sleep_until(ticks + 10);
+				sched_sleep_until(ticks + fail_sleep);
+				if(fail_sleep < 200) fail_sleep *= 2;
 				continue;
 			}
+			fail_sleep = 10;
 		}
 
 		flags = _intr_save();
@@ -301,6 +332,7 @@ static void swap_entry(void* arg) {
 		}
 
 		_intr_restore(flags);
+		if(need != NULL) proc_swap_unref(need);
 	}
 }
 
@@ -322,7 +354,8 @@ static thread_t* sched_divert(thread_t* old, thread_t* next) {
 	need = sched_need(next);
 
 	if(need == NULL) return next;
-	if(need->group == NULL || need->group->resident == need) return next;
+	if(need->group == NULL) return next;
+	if(need->group->resident == need && need->swap_state == SWAP_RESIDENT) return next;
 
 	swap_enqueue(next);
 
@@ -475,6 +508,7 @@ void sched_preempt(thread_context_t* context) {
 
 		next->state   = THREAD_RUNNING;
 		next->quantum = SCHED_QUANTUM;
+		if(next->proc != NULL) next->proc->swap_last_run = ticks;
 
 		current_thread	= next;
 		resched_pending = 0;
@@ -525,8 +559,9 @@ void sched_preempt(thread_context_t* context) {
 	if(old->proc != NULL) old->proc->uticks += ticks - last_tick;
 	last_tick = ticks;
 
-	next->state	= THREAD_RUNNING;
-	next->quantum	= SCHED_QUANTUM;
+	next->state   = THREAD_RUNNING;
+	next->quantum = SCHED_QUANTUM;
+	if(next->proc != NULL) next->proc->swap_last_run = ticks;
 	current_thread	= next;
 	resched_pending = 0;
 
@@ -548,7 +583,7 @@ void sched_wakeup(thread_t* thread) {
 
 	flags = _intr_save();
 
-	if(thread->state == THREAD_WAITING) {
+	if(thread->state == THREAD_WAITING && !thread->in_swapq) {
 		thread->state	= THREAD_READY;
 		thread->quantum = SCHED_QUANTUM;
 

@@ -380,7 +380,8 @@ FUNC_NAME(cfb8LineSS1Rect)(DrawablePtr pDrawable, GCPtr pGC, int mode,
 #if UNROLL >= 8
 					CASE(4)
 					CASE(5)
-					CASE(6) CASE(7)
+					CASE(6)
+					CASE(7)
 #endif
 #if UNROLL >= 12
 					    CASE(8) CASE(9) CASE(10) CASE(11)
