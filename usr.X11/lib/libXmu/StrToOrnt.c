@@ -29,14 +29,14 @@ void
 XmuCvtStringToOrientation(XrmValuePtr args, Cardinal *num_args,
 			  XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
-    (void)num_args;
     static XtOrientation orient;
     static	XrmQuark  XtQEhorizontal;
     static	XrmQuark  XtQEvertical;
     static	int	  haveQuarks = 0;
     XrmQuark	q;
     char	lowerName[1000];
+    (void)args;
+    (void)num_args;
 
     if (!haveQuarks) {
 	XtQEhorizontal = XrmPermStringToQuark(XtEhorizontal);

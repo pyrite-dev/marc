@@ -753,8 +753,8 @@ SendExposureEvent(XEvent *event, Widget widget, XtPerDisplay pd)
 static Bool
 CheckExposureEvent(Display *disp, XEvent *event, char *arg)
 {
-    (void)disp;
     CheckExposeInfo * info = ((CheckExposeInfo *) arg);
+    (void)disp;
 
     if ( (info->type1 == event->type) || (info->type2 == event->type)) {
 	if (!info->maximal && info->non_matching) return FALSE;

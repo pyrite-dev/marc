@@ -192,6 +192,42 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		echo "	\$(AR) \$(ARFLAGS) \$@ \$(OBJS)"
 	fi
 
+	case "$1" in
+	libc)
+		SHLIB_DEPS=""
+		;;
+	libm|libterm|libutil|libtelnet|libz)
+		SHLIB_DEPS="\$(ROOT)/lib/libc.so"
+		;;
+	libcurses)
+		SHLIB_DEPS="\$(ROOT)/lib/libterm.so \$(ROOT)/lib/libc.so"
+		;;
+	libarchive)
+		SHLIB_DEPS="\$(ROOT)/lib/libz.so \$(ROOT)/lib/libc.so"
+		;;
+	x11.libXau|x11.libXdmcp)
+		SHLIB_DEPS="\$(ROOT)/lib/libc.so"
+		;;
+	x11.libX11)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXau.so \$(ROOT)/lib/libc.so"
+		;;
+	x11.libXt|x11.libXext|x11.liboldX|x11.libXpm)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+		;;
+	x11.libXi|x11.libXtst)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+		;;
+	x11.libXmu)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libXt.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+		;;
+	x11.libXaw)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libXmu.so \$(ROOT)/usr/X11/lib/libXt.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+		;;
+	*)
+		SHLIB_DEPS=""
+		;;
+	esac
+
 	if [ "$SHARED" = "1" ]; then
 		mkdir -p compile/usr/obj/lib/$1-pic
 		PICFLAGS="-fPIC"
@@ -255,9 +291,9 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		echo "clean-$1-so:"
 		echo "	rm -f \$(ROOT)/$LIBOUT/$LIBNAME.so \$(PICOBJS)"
 		echo ""
-
-		echo "LIBS += \$(ROOT)/$LIBOUT/$LIBNAME.a $SHLIB_DEPS" | sed 's/\.so/.a/g' > compile/usr/obj/Makefile.static.$1
 	fi
+	
+	echo "LIBS += \$(ROOT)/$LIBOUT/$LIBNAME.a $SHLIB_DEPS" | sed 's/\.so/.a/g' > compile/usr/obj/Makefile.static.$1
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
 	./tools/prelude.sh lib/csu "\$(ROOT)/lib/crt0.o"

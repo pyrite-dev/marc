@@ -24,8 +24,6 @@ void
 XmuCvtStringToJustify(XrmValuePtr args, Cardinal *num_args,
 		      XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
-    (void)num_args;
     static XtJustify	e;
     static XrmQuark	XrmQEleft;
     static XrmQuark	XrmQEcenter;
@@ -34,6 +32,8 @@ XmuCvtStringToJustify(XrmValuePtr args, Cardinal *num_args,
     XrmQuark    q;
     char	*s = (char *) fromVal->addr;
     char        lowerName[1000];
+    (void)args;
+    (void)num_args;
 
     if (s == NULL) return;
 

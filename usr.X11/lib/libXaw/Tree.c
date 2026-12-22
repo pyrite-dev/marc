@@ -513,9 +513,9 @@ static void ConstraintDestroy(Widget w)
 static XtGeometryResult GeometryManager(Widget w, XtWidgetGeometry *request,
 					XtWidgetGeometry *reply)
 {
-    (void) reply;
-
     TreeWidget tw = (TreeWidget) w->core.parent;
+
+    (void) reply;
 
     /*
      * No position changes allowed!.

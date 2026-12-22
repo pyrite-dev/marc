@@ -166,13 +166,13 @@ static void
 CvtStringToScrollMode(XrmValuePtr args, Cardinal *num_args,
 		XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-  (void)args;
-  (void)num_args;
   static XawTextScrollMode scrollMode;
   static  XrmQuark  QScrollNever, QScrollAlways, QScrollWhenNeeded;
   XrmQuark    q;
   char        lowerName[BUFSIZ];
   static Boolean inited = FALSE;
+  (void)args;
+  (void)num_args;
     
   if ( !inited ) {
     QScrollNever      = XrmPermStringToQuark(XtEtextScrollNever);
@@ -200,13 +200,13 @@ static void
 CvtStringToWrapMode(XrmValuePtr args, Cardinal *num_args,
 		XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-  (void)args;
-  (void)num_args;
   static XawTextWrapMode wrapMode;
   static  XrmQuark QWrapNever, QWrapLine, QWrapWord;
   XrmQuark    q;
   char        lowerName[BUFSIZ];
   static Boolean inited = FALSE;
+  (void)args;
+  (void)num_args;
     
   if ( !inited ) {
     QWrapNever = XrmPermStringToQuark(XtEtextWrapNever);
@@ -234,13 +234,13 @@ static void
 CvtStringToResizeMode(XrmValuePtr args, Cardinal *num_args,
 		XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-  (void)args;
-  (void)num_args;
   static XawTextResizeMode resizeMode;
   static  XrmQuark  QResizeNever, QResizeWidth, QResizeHeight, QResizeBoth;
   XrmQuark    q;
   char        lowerName[BUFSIZ];
   static Boolean inited = FALSE;
+  (void)args;
+  (void)num_args;
     
   if ( !inited ) {
     QResizeNever      = XrmPermStringToQuark(XtEtextResizeNever);
@@ -444,11 +444,11 @@ DestroyHScrollBar(TextWidget ctx)
 static void
 Initialize(Widget request, Widget new, ArgList args, Cardinal *num_args)
 {
+  TextWidget ctx = (TextWidget) new;
+  char error_buf[BUFSIZ];
   (void)request;
   (void)args;
   (void)num_args;
-  TextWidget ctx = (TextWidget) new;
-  char error_buf[BUFSIZ];
 
   ctx->text.lt.lines = 0;
   ctx->text.lt.info = NULL;
@@ -542,9 +542,9 @@ Realize(Widget w, Mask *valueMask, XSetWindowAttributes *attributes)
 static void UnrealizeScrollbars(Widget widget, XtPointer client,
 		XtPointer call)
 {
+    TextWidget ctx = (TextWidget) widget;
     (void)client;
     (void)call;
-    TextWidget ctx = (TextWidget) widget;
     
     if (ctx->text.hbar)
 	XtUnrealizeWidget(ctx->text.hbar);
@@ -1107,11 +1107,11 @@ _XawTextVScroll(TextWidget ctx, int n)
 static void
 HScroll(Widget w, XtPointer closure, XtPointer callData)
 {
-  (void)w;
   TextWidget ctx = (TextWidget) closure;
   Widget tw = (Widget) ctx;
   Position old_left, pixels = (Position)(long) callData;
   XRectangle rect, t_rect;
+  (void)w;
   
   _XawTextPrepareToUpdate(ctx);
 
@@ -1263,9 +1263,9 @@ UpdateTextInLine(TextWidget ctx, int line, Position left, Position right)
 static void
 VScroll(Widget w, XtPointer closure, XtPointer callData)
 {
-  (void)w;
   TextWidget ctx = (TextWidget)closure;
   int height, lines = (int)(long) callData;
+  (void)w;
 
   height = ctx->core.height - VMargins(ctx);
   if (height < 1)
@@ -1292,11 +1292,11 @@ VScroll(Widget w, XtPointer closure, XtPointer callData)
 static void
 VJump(Widget w, XtPointer closure, XtPointer callData)
 {
-  (void)w;
   float * percent = (float *) callData;
   TextWidget ctx = (TextWidget)closure;
   XawTextPosition position, old_top, old_bot;
   XawTextLineTable * lt = &(ctx->text.lt);
+  (void)w;
 
   _XawTextPrepareToUpdate(ctx);
   old_top = lt->top;
@@ -2341,10 +2341,10 @@ UpdateTextInRectangle(TextWidget ctx, XRectangle *rect)
 static void
 ProcessExposeRegion(Widget w, XEvent *event, Region region)
 {
-    (void)region;
     TextWidget ctx = (TextWidget) w;
     XRectangle expose, cursor;
     Boolean need_to_draw;
+    (void)region;
     
     if (event->type == Expose) {
 	expose.x = event->xexpose.x;
@@ -2591,11 +2591,11 @@ static Boolean
 SetValues(Widget current, Widget request, Widget new, ArgList args,
 		Cardinal *num_args)
 {
-  (void)request;
   TextWidget oldtw = (TextWidget) current;
   TextWidget newtw = (TextWidget) new;
   Boolean    redisplay = FALSE;
   Boolean    display_caret = newtw->text.display_caret;
+  (void)request;
 
 
   newtw->text.display_caret = oldtw->text.display_caret;

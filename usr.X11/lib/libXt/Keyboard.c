@@ -616,8 +616,6 @@ static void AddFocusHandler(Widget widget, Widget descendant, XtPerWidgetInput p
 /* ARGSUSED */
 static void QueryEventMask(Widget widget, XtPointer client_data, XEvent *event, Boolean *cont)
 {
-    (void)event;
-    (void)cont;
     /* widget was once the target of an XtSetKeyboardFocus but
      * was unrealized at the time.   Make sure ancestor still wants
      * focus set here then install the handler now that we know the
@@ -626,6 +624,8 @@ static void QueryEventMask(Widget widget, XtPointer client_data, XEvent *event, 
     Widget ancestor = (Widget)client_data;
     XtPerWidgetInput pwi = _XtGetPerWidgetInput(ancestor, FALSE);
     Widget target = pwi->queryEventDescendant;
+    (void)event;
+    (void)cont;
 
     /* use of 'target' is non-standard hackery; allows focus to non-widget */
     if (pwi && (pwi->focusKid == target)) {

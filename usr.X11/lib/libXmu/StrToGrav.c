@@ -57,12 +57,12 @@ static struct _namepair {
 void XmuCvtStringToGravity (XrmValuePtr args, Cardinal *num_args,
 			    XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
     static Boolean haveQuarks = FALSE;
     char lowerName[40];
     XrmQuark q;
     char *s;
     struct _namepair *np;
+    (void)args;
 
     if (*num_args != 0)
         XtWarningMsg("wrongParameters","cvtStringToGravity","XtToolkitError",

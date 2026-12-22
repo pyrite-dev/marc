@@ -234,8 +234,8 @@ static int _DoCallbacks(Display *dpy, XExtCodes *codes)
 {
     CallbackRec *h;
     DisplayEntry *prev;
-    (void) codes;
     DisplayEntry *de = _FindDisplayEntry (dpy, &prev);
+    (void) codes;
 
     if (!de) return 0;
 

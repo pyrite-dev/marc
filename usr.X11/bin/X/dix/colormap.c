@@ -92,10 +92,10 @@ static int   TellNoMap(WindowPtr pwin, Colormap* pmid);
 /* ID of server as client */
 #define SERVER_ID 0
 
-typedef struct _colorResource {
+struct _colorResource {
 	Colormap mid;
 	int	 client;
-} colorResource;
+};
 
 /* Invariants:
  * refcnt == 0 means entry is empty
