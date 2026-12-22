@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XTerm: $(TOP)/usr.X11/bin/xterm/XTerm.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xterm/XTerm.ad $@
+
+clean: clean-x11-xterm
+.PHONY: clean-x11-xterm
+clean-x11-xterm:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XTerm

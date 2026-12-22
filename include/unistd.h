@@ -42,6 +42,7 @@ pid_t	     getpid(void);
 pid_t	     getppid(void);
 int	     setpgid(pid_t pid, pid_t pgid);
 pid_t	     getpgid(pid_t pid);
+int	     setpgrp(pid_t pid, pid_t pgid);
 pid_t	     getpgrp(void);
 uid_t	     getuid(void);
 uid_t	     geteuid(void);

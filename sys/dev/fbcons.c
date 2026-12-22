@@ -8,6 +8,7 @@
 #include <sys/errno.h>
 #include <sys/font.h>
 #include <sys/time.h>
+#include <sys/fbdev.h>
 
 #include "fb.h"
 #include "vt100.h"
@@ -47,7 +48,10 @@ struct fbcons_softc {
 	int		cursor_y;
 	int		cursor_shown;
 	int		defer_flush;
+	int		suspended; /* fb grabbed by userland (X) */
 };
+
+static void fbcons_clear(struct fbcons_softc* softc);
 
 static unsigned int fbcons_pack(struct fb_transport* transport, int r, int g, int b) {
 	if(transport->bpp == 1) return (r || g || b) ? 1 : 0;
@@ -215,6 +219,8 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 static void fbcons_flush_locked(struct fbcons_softc* softc) {
 	int x, y;
+
+	if(softc->suspended) return;
 	int old_cursor_shown, old_cursor_x, old_cursor_y;
 	int cursor_moved, old_cursor_erased, new_cursor_drawn = 0;
 	int scroll_delta   = 0;
@@ -332,6 +338,34 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 		softc->cursor_y	    = softc->vt.y;
 		softc->cursor_shown = 1;
 	}
+}
+
+static void fbcons_suspend(void* arg, int suspend) {
+	struct fbcons_softc* softc = arg;
+	intr_flags_t	     flags;
+	int		     i;
+
+	flags = spinlock_lock_irqsave(&softc->lock);
+	if(suspend) {
+		softc->suspended = 1;
+		spinlock_unlock_irqrestore(&softc->lock, flags);
+		return;
+	}
+	softc->suspended = 0;
+	/* screen was overwritten while grabbed: full redraw */
+	if(softc->transport->bpp == 8 && softc->transport->set_palette != NULL && softc->transport->palette == NULL) {
+		for(i = 0; i < 16; i++) softc->transport->set_palette(softc->fb, i, fbcons_rgb[i][0], fbcons_rgb[i][1], fbcons_rgb[i][2]);
+	}
+	fbcons_clear(softc);
+	memset(softc->prev, 0xff, sizeof(unsigned short) * (size_t)softc->vt.cols * (size_t)softc->vt.rows);
+	for(i = 0; i < (int)(sizeof(softc->vt.dirty) / sizeof(softc->vt.dirty[0])); i++) softc->vt.dirty[i] = ~0U;
+	softc->cursor_shown = 0;
+	{
+		int top, bottom, delta;
+		vt100_scroll_take(&softc->vt, &top, &bottom, &delta);
+	}
+	fbcons_flush_locked(softc);
+	spinlock_unlock_irqrestore(&softc->lock, flags);
 }
 
 static void fbcons_putc(struct tty* tty, int c) {
@@ -452,8 +486,9 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 
 	memset(softc, 0, sizeof(*softc));
 
-	softc->fb	       = parent;
-	softc->transport       = parent->softc;
+	softc->fb	 = parent;
+	softc->transport = parent->softc;
+	fb_cons_register(parent, fbcons_suspend, softc);
 	softc->bytes_per_pixel = softc->transport->bpp / 8;
 	softc->cell_bytes      = softc->transport->bpp < 8 ? softc->transport->bpp
 							   : FBCONS_CELL_W * softc->bytes_per_pixel;

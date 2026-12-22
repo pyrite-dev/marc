@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XLogo: $(TOP)/usr.X11/bin/xlogo/XLogo-co.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xlogo/XLogo-co.ad $@
+
+clean: clean-x11-xlogo
+.PHONY: clean-x11-xlogo
+clean-x11-xlogo:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XLogo

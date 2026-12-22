@@ -128,5 +128,5 @@ void mac68k_identify(void) {
 	}
 
 	mac68k_machine = *model;
-	m68k_cpu       = model->cpu; /* FIXME: we probably shouldn't determine the cpu by the mac model */
+	m68k_cpu       = model->cpu;
 }

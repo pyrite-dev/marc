@@ -1,0 +1,14 @@
+$(OBJ)/lib/x11.libXt/StringDefs.c: $(TOP)/usr.X11/lib/libXt/util/string.list $(TOP)/usr.X11/lib/libXt/util/makestrs.c
+	mkdir -p $(OBJ)/lib/x11.libXt
+	cc -std=c89 -I$(TOP)/usr.X11/include -o $(OBJ)/lib/x11.libXt/makestrs $(TOP)/usr.X11/lib/libXt/util/makestrs.c
+	cd $(OBJ)/lib/x11.libXt && ./makestrs < $(TOP)/usr.X11/lib/libXt/util/string.list > StringDefs.c
+	rm -f $(OBJ)/lib/x11.libXt/makestrs
+
+$(ROOT)/usr/X11/include/X11/StringDefs.h: $(OBJ)/lib/x11.libXt/StringDefs.c
+	mkdir -p $(ROOT)/usr/X11/include/X11
+	cp $(OBJ)/lib/x11.libXt/StringDefs.h $@
+
+clean: clean-x11-stringdefs
+.PHONY: clean-x11-stringdefs
+clean-x11-stringdefs:
+	rm -f $(OBJ)/lib/x11.libXt/StringDefs.c $(OBJ)/lib/x11.libXt/StringDefs.h $(OBJ)/lib/x11.libXt/ShellStr.h $(ROOT)/usr/X11/include/X11/StringDefs.h

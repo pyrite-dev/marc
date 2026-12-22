@@ -22,7 +22,7 @@ MARK m__ch(
     long cnt,
     int	 cmd /* command: either ',' or ';' */
 ) {
-	MARK (*tmp)();
+	MARK (*tmp)(MARK, long, int);
 
 	if(!prevfwdfn) {
 		msg("No previous f, F, t, or T command");

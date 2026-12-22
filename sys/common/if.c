@@ -3,7 +3,7 @@
 #include <sys/mbuf.h>
 #include <net/if.h>
 
-#include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 struct ifnet* ifnet;

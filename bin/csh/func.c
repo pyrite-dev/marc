@@ -1171,7 +1171,7 @@ setlim(struct limits* lp, Char hard, RLIM_TYPE limit) {
 void dosuspend(Char** v, struct command* t) {
 	int ctpgrp;
 
-	void (*old)();
+	void (*old)(int);
 
 	if(loginsh)
 		stderror(ERR_SUSPLOG);

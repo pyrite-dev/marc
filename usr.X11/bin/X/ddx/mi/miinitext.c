@@ -1,0 +1,89 @@
+/***********************************************************
+Copyright 1987 by Digital Equipment Corporation, Maynard, Massachusetts,
+and the Massachusetts Institute of Technology, Cambridge, Massachusetts.
+
+			All Rights Reserved
+
+Permission to use, copy, modify, and distribute this software and its
+documentation for any purpose and without fee is hereby granted,
+provided that the above copyright notice appear in all copies and that
+both that copyright notice and this permission notice appear in
+supporting documentation, and that the names of Digital or MIT not be
+used in advertising or publicity pertaining to distribution of the
+software without specific, written prior permission.
+
+DIGITAL DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING
+ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL
+DIGITAL BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR
+ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
+SOFTWARE.
+
+******************************************************************/
+/* $XConsortium: miinitext.c,v 1.15.1.1 92/09/09 15:34:45 rws Exp $ */
+
+#ifdef BEZIER
+extern void BezierExtensionInit(void);
+#endif
+#ifdef XTESTEXT1
+extern void XTestExtension1Init(void);
+#endif
+#ifdef SHAPE
+extern void ShapeExtensionInit(void);
+#endif
+#ifdef MITSHM
+extern void ShmExtensionInit(void);
+#endif
+#ifdef PEXEXT
+extern void PexExtensionInit(void);
+#endif
+#ifdef MULTIBUFFER
+extern void MultibufferExtensionInit(void);
+#endif
+#ifdef XINPUT
+extern void XInputExtensionInit(void);
+#endif
+#ifdef XTEST
+extern void XTestExtensionInit(void);
+#endif
+#ifdef MITMISC
+extern void MITMiscExtensionInit(void);
+#endif
+#ifdef XIDLE
+extern void XIdleExtensionInit(void);
+#endif
+
+/*ARGSUSED*/
+void InitExtensions(int argc, char* argv[]) {
+#ifdef BEZIER
+	BezierExtensionInit();
+#endif
+#ifdef XTESTEXT1
+	XTestExtension1Init();
+#endif
+#ifdef SHAPE
+	ShapeExtensionInit();
+#endif
+#ifdef MITSHM
+	ShmExtensionInit();
+#endif
+#ifdef PEXEXT
+	PexExtensionInit();
+#endif
+#ifdef MULTIBUFFER
+	MultibufferExtensionInit();
+#endif
+#ifdef XINPUT
+	XInputExtensionInit();
+#endif
+#ifdef XTEST
+	XTestExtensionInit();
+#endif
+#ifdef MITMISC
+	MITMiscExtensionInit();
+#endif
+#ifdef XIDLE
+	XIdleExtensionInit();
+#endif
+}

@@ -102,8 +102,10 @@ struct message {
  * in lex.c
  */
 struct cmd {
-	char* c_name;	 /* Name of command */
-	int (*c_func)(); /* Implementor of the command */
+	char* c_name;	      /* Name of command */
+	int (*c_func)(void*); /* Implementor; arg type by c_argtype below */
+	/* exact types: MSGLIST/NDMLIST int (*)(int*), STRLIST
+	 * int (*)(char*), RAWLIST int (*)(char**), NOLIST int (*)(int) */
 	short c_argtype; /* Type of arglist (see below) */
 	short c_msgflag; /* Required flags of messages */
 	short c_msgmask; /* Relevant flags of messages */

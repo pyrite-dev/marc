@@ -51,7 +51,7 @@ static Area aedit;
 #define KNULL 4
 
 struct x_ftab {
-	int (*xf_func)();
+	int (*xf_func)(int);
 	char* xf_name;
 	char  xf_db_tab;
 	char  xf_db_char;
@@ -72,7 +72,7 @@ static int    x_prefix1 = CTRL('['), x_prefix2 = CTRL('X');
 static char** x_histp;	  /* history position */
 static char** x_nextcmdp; /* for newline-and-next */
 static char*  xmp;	  /* mark pointer */
-static int (*x_last_command)();
+static int (*x_last_command)(int);
 static struct x_ftab const* (*x_tab)[X_TABSZ] = NULL; /* key definition */
 static char* (*x_atab)[X_TABSZ]		      = NULL; /* macro definitions */
 #define KILLSIZE 20

@@ -365,7 +365,7 @@ int execute(char linebuf[], int contxt) {
 			printf("No applicable messages\n");
 			break;
 		}
-		e = (*com->c_func)(msgvec);
+		e = (*(int (*)(int*))com->c_func)(msgvec);
 		break;
 
 	case NDMLIST:
@@ -379,7 +379,7 @@ int execute(char linebuf[], int contxt) {
 		}
 		if(getmsglist(cp, msgvec, com->c_msgflag) < 0)
 			break;
-		e = (*com->c_func)(msgvec);
+		e = (*(int (*)(int*))com->c_func)(msgvec);
 		break;
 
 	case STRLIST:
@@ -389,7 +389,7 @@ int execute(char linebuf[], int contxt) {
 		 */
 		while(isspace(*cp))
 			cp++;
-		e = (*com->c_func)(cp);
+		e = (*(int (*)(char*))com->c_func)(cp);
 		break;
 
 	case RAWLIST:
@@ -409,7 +409,7 @@ int execute(char linebuf[], int contxt) {
 			       com->c_name, com->c_maxargs);
 			break;
 		}
-		e = (*com->c_func)(arglist);
+		e = (*(int (*)(char**))com->c_func)(arglist);
 		break;
 
 	case NOLIST:
@@ -417,7 +417,7 @@ int execute(char linebuf[], int contxt) {
 		 * Just the constant zero, for exiting,
 		 * eg.
 		 */
-		e = (*com->c_func)(0);
+		e = (*(int (*)(int))com->c_func)(0);
 		break;
 
 	default:

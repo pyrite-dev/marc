@@ -1,0 +1,16 @@
+usr.X11/bin/twm/add_window.c
+usr.X11/bin/twm/cursor.c
+$(OBJ)/usr.X11/bin/twm/deftwmrc.c
+usr.X11/bin/twm/events.c
+usr.X11/bin/twm/gc.c
+usr.X11/bin/twm/gram.y
+usr.X11/bin/twm/iconmgr.c
+usr.X11/bin/twm/icons.c
+usr.X11/bin/twm/lex.l
+usr.X11/bin/twm/list.c
+usr.X11/bin/twm/menus.c
+usr.X11/bin/twm/parse.c
+usr.X11/bin/twm/resize.c
+usr.X11/bin/twm/twm.c
+usr.X11/bin/twm/util.c
+usr.X11/bin/twm/version.c

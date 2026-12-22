@@ -574,8 +574,13 @@ int j_reapchld(void) {
 			sigchld_caught = 0;
 			break;
 		}
-		if(pid <= 0)   /* return if would block (0) ... */
-			break; /* ... or no children or interrupted (-1) */
+		if(pid <= 0) { /* would block (0) or interrupted (-1) */
+			/* j_waitj fakes the count in non-monitor mode;
+			 * consume it or j_notify blocks in wait() */
+			if(!flag[FMONITOR] && sigchld_caught > 0)
+				sigchld_caught--;
+			break;
+		}
 		(void)times(&t1);
 
 		_TRACE(5, ("j_reapchld: looking for pid==%d", pid));

@@ -4,6 +4,15 @@
 #include <sys/io.h>
 #include <sys/tty.h>
 #include <sys/ttydev.h>
+#include <sys/cdev.h>
+#include <sys/major.h>
+#include <sys/errno.h>
+#include <sys/fcntl.h>
+#include <sys/ioctl.h>
+#include <sys/proc.h>
+#include <sys/select.h>
+#include <sys/spinlock.h>
+#include <sys/waiter.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,6 +33,12 @@
 #define PCKBD_CMD_WRITE_CONFIG 0x60
 #define PCKBD_CMD_DISABLE_KBD  0xad
 #define PCKBD_CMD_ENABLE_KBD   0xae
+#define PCKBD_CMD_DISABLE_AUX  0xa7
+#define PCKBD_CMD_ENABLE_AUX   0xa8
+#define PCKBD_CMD_WRITE_AUX    0xd4
+
+#define PCKBD_MOUSE_SET_DEFAULTS 0xf6
+#define PCKBD_MOUSE_ENABLE	 0xf4
 
 #define PCKBD_CONFIG_IRQ1	 0x01
 #define PCKBD_CONFIG_IRQ12	 0x02
@@ -67,7 +82,26 @@ struct pckbd_softc {
 	unsigned short command_port;
 
 	unsigned int vector;
+	unsigned int aux_vector;
 	unsigned int scancode_set;
+
+	unsigned char  aux_queue[256];
+	unsigned int   aux_head;
+	unsigned int   aux_tail;
+	unsigned int   aux_count;
+	unsigned int   aux_open;
+	spinlock_t     aux_lock;
+	waiter_t       aux_rwait;
+	struct selinfo aux_sel;
+
+	unsigned char  kbd_queue[256];
+	unsigned int   kbd_head;
+	unsigned int   kbd_tail;
+	unsigned int   kbd_count;
+	unsigned int   kbd_open;
+	spinlock_t     kbd_lock;
+	waiter_t       kbd_rwait;
+	struct selinfo kbd_sel;
 
 	struct pckbd_state state;
 };
@@ -295,6 +329,22 @@ static int pckbd_keyboard_command_data(struct pckbd_softc* softc, unsigned char 
 	return data == PCKBD_KBD_ACK ? 0 : -1;
 }
 
+static int pckbd_aux_command(struct pckbd_softc* softc, unsigned char command) {
+	unsigned char response;
+	int	      i;
+
+	for(i = 0; i < 3; i++) {
+		if(pckbd_write_command(softc, PCKBD_CMD_WRITE_AUX) != 0) return -1;
+		if(pckbd_write_data(softc, command) != 0) return -1;
+		if(pckbd_read_data(softc, &response) != 0) return -1;
+
+		if(response == PCKBD_KBD_ACK) return 0;
+		if(response != PCKBD_KBD_RESEND) return -1;
+	}
+
+	return -1;
+}
+
 static void pckbd_init(struct pckbd_softc* softc) {
 	unsigned char config;
 
@@ -302,8 +352,8 @@ static void pckbd_init(struct pckbd_softc* softc) {
 	pckbd_flush(softc);
 
 	if(pckbd_write_command(softc, PCKBD_CMD_READ_CONFIG) == 0 && pckbd_read_data(softc, &config) == 0) {
-		config |= PCKBD_CONFIG_IRQ1 | PCKBD_CONFIG_DISABLE_AUX | PCKBD_CONFIG_TRANSLATE;
-		config &= ~(PCKBD_CONFIG_IRQ12 | PCKBD_CONFIG_DISABLE_KBD);
+		config |= PCKBD_CONFIG_IRQ1 | PCKBD_CONFIG_IRQ12 | PCKBD_CONFIG_TRANSLATE;
+		config &= ~(PCKBD_CONFIG_DISABLE_AUX | PCKBD_CONFIG_DISABLE_KBD);
 
 		pckbd_write_command(softc, PCKBD_CMD_WRITE_CONFIG);
 		pckbd_write_data(softc, config);
@@ -319,12 +369,17 @@ static void pckbd_init(struct pckbd_softc* softc) {
 
 	pckbd_keyboard_command(softc, PCKBD_KBD_ENABLE);
 	pckbd_flush(softc);
+
+	pckbd_write_command(softc, PCKBD_CMD_ENABLE_AUX);
+	pckbd_aux_command(softc, PCKBD_MOUSE_SET_DEFAULTS);
+	pckbd_aux_command(softc, PCKBD_MOUSE_ENABLE);
+	pckbd_flush(softc);
 }
 
 static void pckbd_emit(struct pckbd_softc* softc, const char* string) {
 	struct tty* tty = ttydev_console();
 
-	if(tty == NULL) return;
+	if(tty == NULL || softc->kbd_open) return;
 
 	while(*string != 0) tty_input(tty, (unsigned char)*string++, 0);
 }
@@ -367,7 +422,7 @@ static int pckbd_control(int c) {
 static void pckbd_character(struct pckbd_softc* softc, int c) {
 	struct tty* tty = ttydev_console();
 
-	if(tty == NULL || c < 0) return;
+	if(tty == NULL || c < 0 || softc->kbd_open) return;
 
 	if(softc->state.alt && !softc->state.ctrl && c != 0x1b) tty_input(tty, 0x1b, 0);
 
@@ -861,12 +916,48 @@ static void pckbd_input_set2(struct pckbd_softc* softc, unsigned char data) {
 	}
 }
 
+static void pckbd_kbd_input(struct pckbd_softc* softc, unsigned char data) {
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&softc->kbd_lock);
+
+	if(softc->kbd_count < sizeof(softc->kbd_queue)) {
+		softc->kbd_queue[softc->kbd_tail] = data;
+		softc->kbd_tail			  = (softc->kbd_tail + 1) % sizeof(softc->kbd_queue);
+		softc->kbd_count++;
+	}
+
+	spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+
+	waiter_wakeup(&softc->kbd_rwait);
+	selwakeup(&softc->kbd_sel);
+}
+
 static void pckbd_input(struct pckbd_softc* softc, unsigned char data) {
+	if(softc->kbd_open) pckbd_kbd_input(softc, data);
+
 	if(softc->scancode_set == 2) {
 		pckbd_input_set2(softc, data);
 	} else {
 		pckbd_input_set1(softc, data);
 	}
+}
+
+static void pckbd_aux_input(struct pckbd_softc* softc, unsigned char data) {
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&softc->aux_lock);
+
+	if(softc->aux_count < sizeof(softc->aux_queue)) {
+		softc->aux_queue[softc->aux_tail] = data;
+		softc->aux_tail			  = (softc->aux_tail + 1) % sizeof(softc->aux_queue);
+		softc->aux_count++;
+	}
+
+	spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+
+	waiter_wakeup(&softc->aux_rwait);
+	selwakeup(&softc->aux_sel);
 }
 
 static void pckbd_intr(unsigned int vector, struct iregs* iregs, void* arg) {
@@ -875,6 +966,9 @@ static void pckbd_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 	unsigned char	    data;
 	int		    i;
 
+	(void)vector;
+	(void)iregs;
+
 	for(i = 0; i < 32; i++) {
 		status = inb(softc->command_port);
 
@@ -882,11 +976,291 @@ static void pckbd_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 
 		data = inb(softc->data_port);
 
-		if(status & (PCKBD_STATUS_AUX | PCKBD_STATUS_TIMEOUT | PCKBD_STATUS_PARITY)) continue;
+		if(status & (PCKBD_STATUS_TIMEOUT | PCKBD_STATUS_PARITY)) continue;
 
-		pckbd_input(softc, data);
+		if(status & PCKBD_STATUS_AUX) {
+			pckbd_aux_input(softc, data);
+		} else {
+			pckbd_input(softc, data);
+		}
 	}
 }
+
+static struct pckbd_softc* pckbd_from_dev(dev_t dev) {
+	struct device* device = cdev_lookup_device(dev);
+
+	if(device == NULL) return NULL;
+
+	return device->softc;
+}
+
+static int pckbd_aux_open(dev_t dev, int flags, int mode) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	intr_flags_t	    irq;
+
+	(void)flags;
+	(void)mode;
+
+	if(softc == NULL) return ENXIO;
+
+	irq = spinlock_lock_irqsave(&softc->aux_lock);
+
+	if(softc->aux_open != 0) {
+		spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+		return EBUSY;
+	}
+
+	softc->aux_open	 = 1;
+	softc->aux_head	 = 0;
+	softc->aux_tail	 = 0;
+	softc->aux_count = 0;
+
+	spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+
+	return 0;
+}
+
+static int pckbd_aux_close(dev_t dev, int flags, int mode) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	intr_flags_t	    irq;
+
+	(void)flags;
+	(void)mode;
+
+	if(softc == NULL) return ENXIO;
+
+	irq		= spinlock_lock_irqsave(&softc->aux_lock);
+	softc->aux_open = 0;
+	spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+
+	return 0;
+}
+
+static int pckbd_aux_read(dev_t dev, struct uio* uio, int flags) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	unsigned char	    buf[256];
+	intr_flags_t	    irq;
+	size_t		    n;
+	size_t		    i;
+
+	if(softc == NULL) return ENXIO;
+
+	irq = spinlock_lock_irqsave(&softc->aux_lock);
+
+	while(softc->aux_count == 0) {
+		if(flags & O_NONBLOCK) {
+			spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+			return EWOULDBLOCK;
+		}
+
+		waiter_sleep(&softc->aux_rwait, &softc->aux_lock, irq);
+
+		if(signal_pending_eintr(proc_current())) {
+			spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+			return EINTR;
+		}
+	}
+
+	n = uio->uio_resid;
+	if(n > softc->aux_count) n = softc->aux_count;
+	if(n > sizeof(buf)) n = sizeof(buf);
+
+	for(i = 0; i < n; i++) {
+		buf[i]		= softc->aux_queue[softc->aux_head];
+		softc->aux_head = (softc->aux_head + 1) % sizeof(softc->aux_queue);
+		softc->aux_count--;
+	}
+
+	spinlock_unlock_irqrestore(&softc->aux_lock, irq);
+
+	return uiomove(buf, n, uio);
+}
+
+static int pckbd_aux_write(dev_t dev, struct uio* uio, int flags) {
+	(void)dev;
+	(void)uio;
+	(void)flags;
+
+	return EINVAL;
+}
+
+static int pckbd_aux_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+
+	(void)flags;
+
+	if(softc == NULL) return ENXIO;
+
+	if(cmd == FIONREAD) {
+		*(int*)data = (int)softc->aux_count;
+		return 0;
+	}
+
+	return ENOTTY;
+}
+
+static int pckbd_aux_poll(dev_t dev, int events) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	int		    ready = 0;
+
+	if(softc == NULL) return events;
+
+	if((events & SEL_READ) && softc->aux_count > 0) ready |= SEL_READ;
+	if(events & SEL_WRITE) ready |= SEL_WRITE;
+
+	return ready;
+}
+
+static struct selinfo* pckbd_aux_selinfo(dev_t dev, int write) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+
+	if(softc == NULL || write) return NULL;
+
+	return &softc->aux_sel;
+}
+
+static struct cdevsw pckbd_aux_cdevsw = {
+    pckbd_aux_open,
+    pckbd_aux_close,
+    pckbd_aux_read,
+    pckbd_aux_write,
+    pckbd_aux_ioctl,
+    pckbd_aux_poll,
+    pckbd_aux_selinfo};
+
+static int pckbd_kbd_open(dev_t dev, int flags, int mode) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	intr_flags_t	    irq;
+
+	(void)flags;
+	(void)mode;
+
+	if(softc == NULL) return ENXIO;
+
+	irq = spinlock_lock_irqsave(&softc->kbd_lock);
+
+	if(softc->kbd_open != 0) {
+		spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+		return EBUSY;
+	}
+
+	softc->kbd_open	 = 1;
+	softc->kbd_head	 = 0;
+	softc->kbd_tail	 = 0;
+	softc->kbd_count = 0;
+
+	spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+
+	return 0;
+}
+
+static int pckbd_kbd_close(dev_t dev, int flags, int mode) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	intr_flags_t	    irq;
+
+	(void)flags;
+	(void)mode;
+
+	if(softc == NULL) return ENXIO;
+
+	irq		= spinlock_lock_irqsave(&softc->kbd_lock);
+	softc->kbd_open = 0;
+	spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+
+	return 0;
+}
+
+static int pckbd_kbd_read(dev_t dev, struct uio* uio, int flags) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	unsigned char	    buf[256];
+	intr_flags_t	    irq;
+	size_t		    n;
+	size_t		    i;
+
+	if(softc == NULL) return ENXIO;
+
+	irq = spinlock_lock_irqsave(&softc->kbd_lock);
+
+	while(softc->kbd_count == 0) {
+		if(flags & O_NONBLOCK) {
+			spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+			return EWOULDBLOCK;
+		}
+
+		waiter_sleep(&softc->kbd_rwait, &softc->kbd_lock, irq);
+
+		if(signal_pending_eintr(proc_current())) {
+			spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+			return EINTR;
+		}
+	}
+
+	n = uio->uio_resid;
+	if(n > softc->kbd_count) n = softc->kbd_count;
+	if(n > sizeof(buf)) n = sizeof(buf);
+
+	for(i = 0; i < n; i++) {
+		buf[i]		= softc->kbd_queue[softc->kbd_head];
+		softc->kbd_head = (softc->kbd_head + 1) % sizeof(softc->kbd_queue);
+		softc->kbd_count--;
+	}
+
+	spinlock_unlock_irqrestore(&softc->kbd_lock, irq);
+
+	return uiomove(buf, n, uio);
+}
+
+static int pckbd_kbd_write(dev_t dev, struct uio* uio, int flags) {
+	(void)dev;
+	(void)uio;
+	(void)flags;
+
+	return EINVAL;
+}
+
+static int pckbd_kbd_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+
+	(void)flags;
+
+	if(softc == NULL) return ENXIO;
+
+	if(cmd == FIONREAD) {
+		*(int*)data = (int)softc->kbd_count;
+		return 0;
+	}
+
+	return ENOTTY;
+}
+
+static int pckbd_kbd_poll(dev_t dev, int events) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+	int		    ready = 0;
+
+	if(softc == NULL) return events;
+
+	if((events & SEL_READ) && softc->kbd_count > 0) ready |= SEL_READ;
+	if(events & SEL_WRITE) ready |= SEL_WRITE;
+
+	return ready;
+}
+
+static struct selinfo* pckbd_kbd_selinfo(dev_t dev, int write) {
+	struct pckbd_softc* softc = pckbd_from_dev(dev);
+
+	if(softc == NULL || write) return NULL;
+
+	return &softc->kbd_sel;
+}
+
+static struct cdevsw pckbd_kbd_cdevsw = {
+    pckbd_kbd_open,
+    pckbd_kbd_close,
+    pckbd_kbd_read,
+    pckbd_kbd_write,
+    pckbd_kbd_ioctl,
+    pckbd_kbd_poll,
+    pckbd_kbd_selinfo};
 
 static int pckbd_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
@@ -922,7 +1296,28 @@ static int pckbd_attach(struct device* parent, struct device* self, struct devic
 
 	softc->vector = vector;
 
+	vector = _intr_vector(12);
+	if(vector < 0) {
+		free(softc);
+		self->softc = NULL;
+		return -1;
+	}
+
+	softc->aux_vector = vector;
+
+	spinlock_init(&softc->aux_lock);
+	waiter_init(&softc->aux_rwait);
+	softc->aux_sel.proc = NULL;
+	spinlock_init(&softc->kbd_lock);
+	waiter_init(&softc->kbd_rwait);
+	softc->kbd_sel.proc = NULL;
+
 	pckbd_init(softc);
+
+	cdev_register(CDEV_MAJOR_PSAUX, &pckbd_aux_cdevsw);
+	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0), self, "psaux");
+	cdev_register(CDEV_MAJOR_PCKBD, &pckbd_kbd_cdevsw);
+	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PCKBD, 0), self, "pckbd");
 
 	return 0;
 }
@@ -932,6 +1327,8 @@ static void pckbd_enable_ints(struct device* self) {
 
 	intr_register(softc->vector, pckbd_intr, self);
 	intr_enable(softc->vector);
+	intr_register(softc->aux_vector, pckbd_intr, self);
+	intr_enable(softc->aux_vector);
 }
 
 static void pckbd_detach(struct device* self) {
@@ -941,7 +1338,13 @@ static void pckbd_detach(struct device* self) {
 
 	intr_disable(softc->vector);
 	intr_unregister(softc->vector);
+	intr_disable(softc->aux_vector);
+	intr_unregister(softc->aux_vector);
 
+	cdev_unregister_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0));
+	cdev_unregister_device(DEVICE_MAKE(CDEV_MAJOR_PCKBD, 0));
+
+	pckbd_write_command(softc, PCKBD_CMD_DISABLE_AUX);
 	pckbd_write_command(softc, PCKBD_CMD_DISABLE_KBD);
 
 	free(softc);

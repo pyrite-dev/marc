@@ -15,4 +15,4 @@
 	url = https://github.com/libarchive/libarchive
 [submodule "external/doomgeneric"]
 	path = external/doomgeneric
-	url = https://github.com/ozkl/doomgeneric
+	url = https://forgejo.nishi.boats/pyrite-dev/doomgeneric

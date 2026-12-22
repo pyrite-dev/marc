@@ -6,7 +6,7 @@ machine	i386
 ident	GCC
 
 makeoptions CC="gcc"
-makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin -std=gnu90"
+makeoptions CFLAGS="-m32 -march=i386 -ffreestanding -fno-pic -fno-stack-protector -fno-builtin"
 
 makeoptions AS="as"
 makeoptions ASFLAGS="--32"

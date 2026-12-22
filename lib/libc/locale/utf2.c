@@ -39,7 +39,7 @@
 rune_t _UTF2_sgetrune(const char*, size_t, char const**);
 int    _UTF2_sputrune(rune_t, char*, size_t, char**);
 
-static _utf_count[16] = {
+static int _utf_count[16] = {
     1,
     1,
     1,

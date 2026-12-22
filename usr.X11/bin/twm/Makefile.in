@@ -1,0 +1,14 @@
+$(ROOT)/usr/X11/bin/twm: $(ROOT)/usr/X11/lib/twm/system.twmrc
+
+$(ROOT)/usr/X11/lib/twm/system.twmrc: $(TOP)/usr.X11/bin/twm/system.twmrc
+	mkdir -p $(ROOT)/usr/X11/lib/twm
+	cp $(TOP)/usr.X11/bin/twm/system.twmrc $@
+
+$(OBJ)/usr.X11/bin/twm/deftwmrc.c: $(TOP)/usr.X11/bin/twm/system.twmrc
+	mkdir -p $(OBJ)/usr.X11/bin/twm
+	{ echo 'char *defTwmrc[] = {'; sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/.*/ "&",/' $<; echo '0 };'; } > $@
+
+clean: clean-x11-twm
+.PHONY: clean-x11-twm
+clean-x11-twm:
+	rm -f $(OBJ)/usr.X11/bin/twm/deftwmrc.c $(ROOT)/usr/X11/lib/twm/system.twmrc

@@ -1,0 +1,6 @@
+CPPFLAGS += -DUNIXCONN -DTCPCONN -DX_LOCALE -I$(TOP)/usr.X11/lib/libX11 -I$(OBJ)/lib/x11.libX11
+CPPFLAGS += -DERRORDB=\"/usr/X11/lib/XErrorDB\" -DKEYSYMDB=\"/usr/X11/lib/XKeysymDB\"
+CPPFLAGS += -DXCMSDB=\"/usr/X11/lib/Xcms.txt\" -DXNLSPATHDEFAULT=\"/usr/X11/lib/nls\"
+
+TARGETS += $(OBJ)/lib/x11.libX11/ks_tables.h
+TARGETS += $(ROOT)/usr/X11/lib/XErrorDB $(ROOT)/usr/X11/lib/XKeysymDB $(ROOT)/usr/X11/lib/Xcms.txt

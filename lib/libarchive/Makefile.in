@@ -1,8 +1,0 @@
-$(ROOT)/lib/libarchive.a: $(OBJS)
-	$(AR) $(ARFLAGS) $@ $(OBJS)
-
-$(ROOT)/usr/include/archive.h: $(TOP)/external/libarchive/libarchive/archive.h
-	cp $< $@
-
-$(ROOT)/usr/include/archive_entry.h: $(TOP)/external/libarchive/libarchive/archive_entry.h
-	cp $< $@

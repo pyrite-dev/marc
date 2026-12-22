@@ -3,6 +3,8 @@
 #include <errno.h>
 #include <unistd.h>
 
+#include <sys/stat.h>
+
 char* mkdtemp(char* tmpl) {
 	static const char letters[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 	size_t		  len;

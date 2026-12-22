@@ -1,0 +1,9 @@
+CPPFLAGS += -I$(TOP)/usr.X11/bin/X/include -I$(TOP)/usr.X11/bin/X/fonts/include -I$(TOP)/usr.X11/bin/X/ddx/mi -I$(TOP)/usr.X11/bin/X/ddx/mfb -I$(TOP)/usr.X11/bin/X/ddx/cfb -I$(TOP)/usr.X11/bin/X/extensions -I$(TOP)/usr.X11/include/X11 -I$(TOP)/usr.X11/lib/libXau -I$(TOP)/usr.X11/lib/libXdmcp
+CPPFLAGS += -DMARC -DUNIXCONN -DTCPCONN -DSHAPE -DMULTIBUFFER -DMITMISC
+TARGETS += $(ROOT)/usr/X11/bin/startx $(ROOT)/usr/X11/bin/Xsession
+CPPFLAGS += -DCOMPILEDDEFAULTFONTPATH='"/usr/X11/lib/fonts/misc/"' -DRGB_DB='"/usr/X11/lib/rgb"'
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libXau.so
+else
+include $(OBJ)/Makefile.static.x11.libXau
+endif

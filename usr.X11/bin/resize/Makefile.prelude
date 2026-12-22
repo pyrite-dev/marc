@@ -1,0 +1,5 @@
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/lib/libterm.so
+else
+include $(OBJ)/Makefile.static.libterm
+endif

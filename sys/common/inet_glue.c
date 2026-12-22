@@ -905,6 +905,8 @@ static int inet_size(struct socket* so) {
 	intr_flags_t  flags = spinlock_lock_irqsave(&net_lock);
 	int	      n	    = (int)inp->inp_rcv.sb_cc;
 
+	if((so->type == SOCK_DGRAM || so->type == SOCK_RAW) && inp->inp_rcv.sb_mb != NULL) n = inp->inp_rcv.sb_mb->m_pkthdr.len;
+
 	spinlock_unlock_irqrestore(&net_lock, flags);
 	return n;
 }

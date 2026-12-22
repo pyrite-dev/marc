@@ -623,8 +623,12 @@ static int ldso_apply_one(struct link_map* map, unsigned int offset, unsigned in
 					S = (unsigned int)map->base + sym->value;
 				else if(ELF32_ST_BIND(sym->info) == STB_WEAK)
 					S = 0;
-				else
+				else {
+					ldso_write("ld.so: unresolved ");
+					ldso_write(map->strtab + sym->name);
+					ldso_write("\n");
 					return -1;
+				}
 			}
 		}
 	}
@@ -925,6 +929,9 @@ static struct link_map* ldso_load_dep(struct link_map* requester, const char* na
 	map = ldso_try_dir("/usr/lib/", name, len);
 	if(map != 0) return map;
 
+	map = ldso_try_dir("/usr/X11/lib/", name, len);
+	if(map != 0) return map;
+
 	return ldso_try_dir("/usr/pkg/lib/", name, len);
 }
 
@@ -946,7 +953,12 @@ static int ldso_load_needed(struct link_map* map) {
 
 		name = map->strtab + off;
 		dep  = ldso_load_dep(map, name);
-		if(dep == 0) return -1;
+		if(dep == 0) {
+			ldso_write("ld.so: cannot load ");
+			ldso_write(name);
+			ldso_write("\n");
+			return -1;
+		}
 
 		for(j = 0; j < map->nneeded; j++) {
 			if(map->needed[j] == dep) break;
@@ -1083,7 +1095,12 @@ static struct link_map* ldso_load(const char* path) {
 	linked = 1;
 
 	if(ldso_load_needed(map) != 0) goto out;
-	if(ldso_reloc_map(map) != 0) goto out;
+	if(ldso_reloc_map(map) != 0) {
+		ldso_write("ld.so: relocations failed for ");
+		ldso_write(path);
+		ldso_write("\n");
+		goto out;
+	}
 
 	error = 0;
 

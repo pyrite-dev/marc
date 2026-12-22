@@ -1657,7 +1657,7 @@ void savecolor(
 /* temporarily suspend elvis */
 /*ARGSUSED*/
 void cmd_suspend(MARK frommark, MARK tomark, CMD cmd, int bang, char* extra) {
-	SIGTYPE (*func)(); /* stores the previous setting of SIGTSTP */
+	SIGTYPE (*func)(int); /* stores the previous setting of SIGTSTP */
 
 #if ANY_UNIX
 	/* the Bourne shell can't handle ^Z, but BASH can. */

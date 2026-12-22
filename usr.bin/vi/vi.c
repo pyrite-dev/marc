@@ -11,7 +11,7 @@
 #include "vi.h"
 
 /* This array describes what each key does */
-#define NO_FUNC (MARK(*)())0
+#define NO_FUNC (MARK(*)(MARK, long, int, int))0
 
 #define NO_ARGS	       0
 #define CURSOR	       1
@@ -37,8 +37,10 @@ static int keymodes[] = {0, WHEN_REP1, WHEN_CUT, WHEN_MARK, WHEN_CHAR};
 #endif
 
 static struct keystru {
-	MARK (*func)(); /* the function to run */
-	uchar args;	/* description of the args needed */
+	MARK (*func)(MARK, long, int, int); /* function to run; exact
+					     * signature varies by args class,
+					     * cast at call sites */
+	uchar args;			    /* description of the args needed */
 #ifndef NO_VISIBLE
 	short flags;
 #else
@@ -48,81 +50,81 @@ static struct keystru {
     {
 	/* NUL not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #ifndef NO_EXTENSIONS
-	/* ^A  find cursor word */ {m_wsrch, KEYWORD, MVMT | NREL | VIZ},
+	/* ^A  find cursor word */ {(MARK(*)(MARK, long, int, int))m_wsrch, KEYWORD, MVMT | NREL | VIZ},
 #else
 	/* ^A  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/* ^B  page backward	*/ {m_scroll, CURSOR, FRNT | VIZ},
+	/* ^B  page backward	*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, FRNT | VIZ},
 	/* ^C  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^D  scroll dn 1/2page*/ {m_scroll, CURSOR, NCOL | VIZ},
-	/* ^E  scroll up	*/ {m_scroll, CURSOR, NCOL | VIZ},
-	/* ^F  page forward	*/ {m_scroll, CURSOR, FRNT | VIZ},
-	/* ^G  show file status	*/ {v_status, NO_ARGS, NO_FLAGS},
-	/* ^H  move left, like h*/ {m_left, CURSOR, MVMT | VIZ},
+	/* ^D  scroll dn 1/2page*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, NCOL | VIZ},
+	/* ^E  scroll up	*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, NCOL | VIZ},
+	/* ^F  page forward	*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, FRNT | VIZ},
+	/* ^G  show file status	*/ {(MARK(*)(MARK, long, int, int))v_status, NO_ARGS, NO_FLAGS},
+	/* ^H  move left, like h*/ {(MARK(*)(MARK, long, int, int))m_left, CURSOR, MVMT | VIZ},
 	/* ^I  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^J  move down	*/ {m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL},
+	/* ^J  move down	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL},
 	/* ^K  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^L  redraw screen	*/ {v_redraw, NO_ARGS, NO_FLAGS | VIZ},
-	/* ^M  mv front next ln */ {m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
-	/* ^N  move down	*/ {m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL | NCOL},
+	/* ^L  redraw screen	*/ {(MARK(*)(MARK, long, int, int))v_redraw, NO_ARGS, NO_FLAGS | VIZ},
+	/* ^M  mv front next ln */ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
+	/* ^N  move down	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL | NCOL},
 	/* ^O  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^P  move up		*/ {m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL | NCOL},
+	/* ^P  move up		*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | LNMD | VIZ | INCL | NCOL},
 	/* ^Q  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^R  redraw screen	*/ {v_redraw, NO_ARGS, NO_FLAGS | VIZ},
+	/* ^R  redraw screen	*/ {(MARK(*)(MARK, long, int, int))v_redraw, NO_ARGS, NO_FLAGS | VIZ},
 	/* ^S  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #ifndef NO_TAGSTACK
-	/* ^T  pop tagstack	*/ {v_pop, CURSOR, NO_FLAGS},
+	/* ^T  pop tagstack	*/ {(MARK(*)(MARK, long, int, int))v_pop, CURSOR, NO_FLAGS},
 #else
 	/* ^T  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/* ^U  scroll up 1/2page*/ {m_scroll, CURSOR, NCOL | VIZ},
+	/* ^U  scroll up 1/2page*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, NCOL | VIZ},
 	/* ^V  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 	/* ^W  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^X  move to phys col	*/ {m_tocol, CURSOR, MVMT | NREL | VIZ},
-	/* ^Y  scroll down	*/ {m_scroll, CURSOR, NCOL | VIZ},
+	/* ^X  move to phys col	*/ {(MARK(*)(MARK, long, int, int))m_tocol, CURSOR, MVMT | NREL | VIZ},
+	/* ^Y  scroll down	*/ {(MARK(*)(MARK, long, int, int))m_scroll, CURSOR, NCOL | VIZ},
 #ifdef SIGTSTP
-	/* ^Z  suspend elvis	*/ {v_suspend, NO_ARGS, NO_FLAGS},
+	/* ^Z  suspend elvis	*/ {(MARK(*)(MARK, long, int, int))v_suspend, NO_ARGS, NO_FLAGS},
 #else
 	/* ^Z  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
 	/* ESC not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 	/* ^\  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/* ^]  keyword is tag	*/ {v_tag, KEYWORD, NO_FLAGS},
-	/* ^^  previous file	*/ {v_switch, CURSOR, FRNT},
-	/* ^_  move to row	*/ {m_row, CURSOR, MVMT | NCOL | INCL | VIZ},
-	/* SPC move right,like l*/ {m_right, CURSOR, MVMT | INCL | VIZ},
-	/*  !  run thru filter	*/ {v_filter, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
-	/*  "  select cut buffer*/ {v_selcut, C_K_CUT, PTMV | VIZ},
+	/* ^]  keyword is tag	*/ {(MARK(*)(MARK, long, int, int))v_tag, KEYWORD, NO_FLAGS},
+	/* ^^  previous file	*/ {(MARK(*)(MARK, long, int, int))v_switch, CURSOR, FRNT},
+	/* ^_  move to row	*/ {(MARK(*)(MARK, long, int, int))m_row, CURSOR, MVMT | NCOL | INCL | VIZ},
+	/* SPC move right,like l*/ {(MARK(*)(MARK, long, int, int))m_right, CURSOR, MVMT | INCL | VIZ},
+	/*  !  run thru filter	*/ {(MARK(*)(MARK, long, int, int))v_filter, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
+	/*  "  select cut buffer*/ {(MARK(*)(MARK, long, int, int))v_selcut, C_K_CUT, PTMV | VIZ},
 #ifndef NO_EXTENSIONS
-	/*  #  increment number	*/ {v_increment, KEYWORD, SDOT},
+	/*  #  increment number	*/ {(MARK(*)(MARK, long, int, int))v_increment, KEYWORD, SDOT},
 #else
 	/*  #  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  $  move to rear	*/ {m_rear, CURSOR, MVMT | INCL | VIZ},
-	/*  %  move to match	*/ {m_match, CURSOR, MVMT | INCL | VIZ},
-	/*  &  repeat subst	*/ {v_again, CURSOR_MOVED, SDOT | NCOL | LNMD | INCL},
-	/*  '  move to a mark	*/ {m_tomark, C_C_K_MARK, MVMT | FRNT | NREL | LNMD | INCL | VIZ},
+	/*  $  move to rear	*/ {(MARK(*)(MARK, long, int, int))m_rear, CURSOR, MVMT | INCL | VIZ},
+	/*  %  move to match	*/ {(MARK(*)(MARK, long, int, int))m_match, CURSOR, MVMT | INCL | VIZ},
+	/*  &  repeat subst	*/ {(MARK(*)(MARK, long, int, int))v_again, CURSOR_MOVED, SDOT | NCOL | LNMD | INCL},
+	/*  '  move to a mark	*/ {(MARK(*)(MARK, long, int, int))m_tomark, C_C_K_MARK, MVMT | FRNT | NREL | LNMD | INCL | VIZ},
 #ifndef NO_SENTENCE
-	/*  (  mv back sentence	*/ {m_sentence, CURSOR, MVMT | VIZ},
-	/*  )  mv fwd sentence	*/ {m_sentence, CURSOR, MVMT | VIZ},
+	/*  (  mv back sentence	*/ {(MARK(*)(MARK, long, int, int))m_sentence, CURSOR, MVMT | VIZ},
+	/*  )  mv fwd sentence	*/ {(MARK(*)(MARK, long, int, int))m_sentence, CURSOR, MVMT | VIZ},
 #else
 	/*  (  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 	/*  )  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
 #ifndef NO_ERRLIST
-	/*  *  errlist		*/ {v_errlist, CURSOR, FRNT | NREL},
+	/*  *  errlist		*/ {(MARK(*)(MARK, long, int, int))v_errlist, CURSOR, FRNT | NREL},
 #else
 	/*  *  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  +  mv front next ln */ {m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
+	/*  +  mv front next ln */ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
 #ifndef NO_CHARSEARCH
-	/*  ,  reverse [fFtT] cmd*/ {m__ch, CURSOR, MVMT | INCL | VIZ},
+	/*  ,  reverse [fFtT] cmd*/ {(MARK(*)(MARK, long, int, int))m__ch, CURSOR, MVMT | INCL | VIZ},
 #else
 	/*  ,  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  -  mv front prev ln	*/ {m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
+	/*  -  mv front prev ln	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | FRNT | LNMD | VIZ | INCL},
 	/*  .  special...	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/*  /  forward search	*/ {m_fsrch, CURSOR_TEXT, MVMT | NREL | VIZ},
+	/*  /  forward search	*/ {(MARK(*)(MARK, long, int, int))m_fsrch, CURSOR_TEXT, MVMT | NREL | VIZ},
 	/*  0  part of count?	*/ {NO_FUNC, ZERO, MVMT | PTMV | VIZ},
 	/*  1  part of count	*/ {NO_FUNC, DIGIT, PTMV | VIZ},
 	/*  2  part of count	*/ {NO_FUNC, DIGIT, PTMV | VIZ},
@@ -133,117 +135,116 @@ static struct keystru {
 	/*  7  part of count	*/ {NO_FUNC, DIGIT, PTMV | VIZ},
 	/*  8  part of count	*/ {NO_FUNC, DIGIT, PTMV | VIZ},
 	/*  9  part of count	*/ {NO_FUNC, DIGIT, PTMV | VIZ},
-	/*  :  run single EX cmd*/ {v_1ex, CURSOR_TEXT, NO_FLAGS | VIZ},
+	/*  :  run single EX cmd*/ {(MARK(*)(MARK, long, int, int))v_1ex, CURSOR_TEXT, NO_FLAGS | VIZ},
 #ifndef NO_CHARSEARCH
-	/*  ;  repeat [fFtT] cmd*/ {m__ch, CURSOR, MVMT | INCL | VIZ},
+	/*  ;  repeat [fFtT] cmd*/ {(MARK(*)(MARK, long, int, int))m__ch, CURSOR, MVMT | INCL | VIZ},
 #else
 	/*  ;  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS | VIZ},
 #endif
-	/*  <  shift text left	*/ {v_lshift, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
-	/*  =  preset filter	*/ {v_reformat, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
-	/*  >  shift text right	*/ {v_rshift, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
-	/*  ?  backward search	*/ {m_bsrch, CURSOR_TEXT, MVMT | NREL | VIZ},
+	/*  <  shift text left	*/ {(MARK(*)(MARK, long, int, int))v_lshift, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
+	/*  =  preset filter	*/ {(MARK(*)(MARK, long, int, int))v_reformat, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
+	/*  >  shift text right	*/ {(MARK(*)(MARK, long, int, int))v_rshift, CURSOR_MOVED, SDOT | FRNT | LNMD | INCL | VIZ},
+	/*  ?  backward search	*/ {(MARK(*)(MARK, long, int, int))m_bsrch, CURSOR_TEXT, MVMT | NREL | VIZ},
 #ifndef NO_AT
-	/*  @  execute a cutbuf */ {v_at, C_C_K_CUT, NO_FLAGS},
+	/*  @  execute a cutbuf */ {(MARK(*)(MARK, long, int, int))v_at, C_C_K_CUT, NO_FLAGS},
 #else
 	/*  @  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  A  append at EOL	*/ {v_insert, CURSOR, SDOT},
-	/*  B  move back Word	*/ {m_bword, CURSOR, MVMT | VIZ},
-	/*  C  change to EOL	*/ {v_change, CURSOR_EOL, SDOT},
-	/*  D  delete to EOL	*/ {v_delete, CURSOR_EOL, SDOT},
-	/*  E  move end of Word	*/ {m_eword, CURSOR, MVMT | INCL | VIZ},
+	/*  A  append at EOL	*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  B  move back Word	*/ {(MARK(*)(MARK, long, int, int))m_bword, CURSOR, MVMT | VIZ},
+	/*  C  change to EOL	*/ {(MARK(*)(MARK, long, int, int))v_change, CURSOR_EOL, SDOT},
+	/*  D  delete to EOL	*/ {(MARK(*)(MARK, long, int, int))v_delete, CURSOR_EOL, SDOT},
+	/*  E  move end of Word	*/ {(MARK(*)(MARK, long, int, int))m_eword, CURSOR, MVMT | INCL | VIZ},
 #ifndef NO_CHARSEARCH
-	/*  F  move bk to char	*/ {m_Fch, C_C_K_CHAR, MVMT | INCL | VIZ},
+	/*  F  move bk to char	*/ {(MARK(*)(MARK, long, int, int))m_Fch, C_C_K_CHAR, MVMT | INCL | VIZ},
 #else
 	/*  F  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  G  move to line #	*/ {m_updnto, CURSOR, MVMT | NREL | LNMD | FRNT | INCL | VIZ},
-	/*  H  move to row	*/ {m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
-	/*  I  insert at front	*/ {v_insert, CURSOR, SDOT},
-	/*  J  join lines	*/ {v_join, CURSOR, SDOT},
+	/*  G  move to line #	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | NREL | LNMD | FRNT | INCL | VIZ},
+	/*  H  move to row	*/ {(MARK(*)(MARK, long, int, int))m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
+	/*  I  insert at front	*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  J  join lines	*/ {(MARK(*)(MARK, long, int, int))v_join, CURSOR, SDOT},
 #ifndef NO_EXTENSIONS
-	/*  K  look up keyword	*/ {v_keyword, KEYWORD, NO_FLAGS},
+	/*  K  look up keyword	*/ {(MARK(*)(MARK, long, int, int))v_keyword, KEYWORD, NO_FLAGS},
 #else
 	/*  K  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  L  move to last row	*/ {m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
-	/*  M  move to mid row	*/ {m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
-	/*  N  reverse prev srch*/ {m_nsrch, CURSOR, MVMT | NREL | VIZ},
-	/*  O  insert above line*/ {v_insert, CURSOR, SDOT},
-	/*  P  paste before	*/ {v_paste, CURSOR, SDOT},
-	/*  Q  quit to EX mode	*/ {v_quit, NO_ARGS, NO_FLAGS},
-	/*  R  overtype		*/ {v_overtype, CURSOR, SDOT},
-	/*  S  change line	*/ {v_change, CURSOR_MOVED, SDOT},
+	/*  L  move to last row	*/ {(MARK(*)(MARK, long, int, int))m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
+	/*  M  move to mid row	*/ {(MARK(*)(MARK, long, int, int))m_row, CURSOR, MVMT | LNMD | FRNT | VIZ | INCL},
+	/*  N  reverse prev srch*/ {(MARK(*)(MARK, long, int, int))m_nsrch, CURSOR, MVMT | NREL | VIZ},
+	/*  O  insert above line*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  P  paste before	*/ {(MARK(*)(MARK, long, int, int))v_paste, CURSOR, SDOT},
+	/*  Q  quit to EX mode	*/ {(MARK(*)(MARK, long, int, int))v_quit, NO_ARGS, NO_FLAGS},
+	/*  R  overtype		*/ {(MARK(*)(MARK, long, int, int))v_overtype, CURSOR, SDOT},
+	/*  S  change line	*/ {(MARK(*)(MARK, long, int, int))v_change, CURSOR_MOVED, SDOT},
 #ifndef NO_CHARSEARCH
-	/*  T  move bk to char	*/ {m_Tch, C_C_K_CHAR, MVMT | INCL | VIZ},
+	/*  T  move bk to char	*/ {(MARK(*)(MARK, long, int, int))m_Tch, C_C_K_CHAR, MVMT | INCL | VIZ},
 #else
 	/*  T  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  U  undo whole line	*/ {v_undoline, CURSOR, FRNT},
+	/*  U  undo whole line	*/ {(MARK(*)(MARK, long, int, int))v_undoline, CURSOR, FRNT},
 #ifndef NO_VISIBLE
-	/*  V  start visible	*/ {v_start, CURSOR, INCL | LNMD | VIZ},
+	/*  V  start visible	*/ {(MARK(*)(MARK, long, int, int))v_start, CURSOR, INCL | LNMD | VIZ},
 #else
 	/*  V  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  W  move forward Word*/ {m_fword, CURSOR, MVMT | INCL | NWRP | VIZ},
-	/*  X  delete to left	*/ {v_xchar, CURSOR, SDOT},
-	/*  Y  yank text	*/ {v_yank, CURSOR_MOVED, NCOL},
-	/*  Z  save file & exit	*/ {v_xit, CURSOR_CNT_KEY, NO_FLAGS},
-	/*  [  move back section*/ {m_paragraph, CURSOR, MVMT | LNMD | NREL | VIZ},
+	/*  W  move forward Word*/ {(MARK(*)(MARK, long, int, int))m_fword, CURSOR, MVMT | INCL | NWRP | VIZ},
+	/*  X  delete to left	*/ {(MARK(*)(MARK, long, int, int))v_xchar, CURSOR, SDOT},
+	/*  Y  yank text	*/ {(MARK(*)(MARK, long, int, int))v_yank, CURSOR_MOVED, NCOL},
+	/*  Z  save file & exit	*/ {(MARK(*)(MARK, long, int, int))v_xit, CURSOR_CNT_KEY, NO_FLAGS},
+	/*  [  move back section*/ {(MARK(*)(MARK, long, int, int))m_paragraph, CURSOR, MVMT | LNMD | NREL | VIZ},
 #ifndef NO_POPUP
-	/*  \  pop-up menu	*/ {v_popup, CURSOR_MOVED, VIZ},
+	/*  \  pop-up menu	*/ {(MARK(*)(MARK, long, int, int))v_popup, CURSOR_MOVED, VIZ},
 #else
 	/*  \  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  ]  move fwd section */ {m_paragraph, CURSOR, MVMT | LNMD | NREL | VIZ},
-	/*  ^  move to front	*/ {m_front, CURSOR, MVMT | VIZ},
-	/*  _  current line	*/ {m_updnto, CURSOR, MVMT | LNMD | FRNT | INCL},
-	/*  `  move to mark	*/ {m_tomark, C_C_K_MARK, MVMT | NREL | VIZ},
-	/*  a  append at cursor	*/ {v_insert, CURSOR, SDOT},
-	/*  b  move back word	*/ {m_bword, CURSOR, MVMT | VIZ},
-	/*  c  change text	*/ {v_change, CURSOR_MOVED, SDOT | VIZ},
-	/*  d  delete op	*/ {v_delete, CURSOR_MOVED, SDOT | VIZ},
-	/*  e  move end word	*/ {m_eword, CURSOR, MVMT | INCL | VIZ},
+	/*  ]  move fwd section */ {(MARK(*)(MARK, long, int, int))m_paragraph, CURSOR, MVMT | LNMD | NREL | VIZ},
+	/*  ^  move to front	*/ {(MARK(*)(MARK, long, int, int))m_front, CURSOR, MVMT | VIZ},
+	/*  _  current line	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | LNMD | FRNT | INCL},
+	/*  `  move to mark	*/ {(MARK(*)(MARK, long, int, int))m_tomark, C_C_K_MARK, MVMT | NREL | VIZ},
+	/*  a  append at cursor	*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  b  move back word	*/ {(MARK(*)(MARK, long, int, int))m_bword, CURSOR, MVMT | VIZ},
+	/*  c  change text	*/ {(MARK(*)(MARK, long, int, int))v_change, CURSOR_MOVED, SDOT | VIZ},
+	/*  d  delete op	*/ {(MARK(*)(MARK, long, int, int))v_delete, CURSOR_MOVED, SDOT | VIZ},
+	/*  e  move end word	*/ {(MARK(*)(MARK, long, int, int))m_eword, CURSOR, MVMT | INCL | VIZ},
 #ifndef NO_CHARSEARCH
-	/*  f  move fwd for char*/ {m_fch, C_C_K_CHAR, MVMT | INCL | VIZ},
+	/*  f  move fwd for char*/ {(MARK(*)(MARK, long, int, int))m_fch, C_C_K_CHAR, MVMT | INCL | VIZ},
 #else
 	/*  f  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
 	/*  g  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/*  h  move left	*/ {m_left, CURSOR, MVMT | VIZ},
-	/*  i  insert at cursor	*/ {v_insert, CURSOR, SDOT},
-	/*  j  move down	*/ {m_updnto, CURSOR, MVMT | NCOL | LNMD | VIZ | INCL},
-	/*  k  move up		*/ {m_updnto, CURSOR, MVMT | NCOL | LNMD | VIZ | INCL},
-	/*  l  move right	*/ {m_right, CURSOR, MVMT | INCL | VIZ},
-	/*  m  define a mark	*/ {v_mark, C_C_K_MARK, NO_FLAGS},
-	/*  n  repeat prev srch	*/ {m_nsrch, CURSOR, MVMT | NREL | VIZ},
-	/*  o  insert below line*/ {v_insert, CURSOR, SDOT},
-	/*  p  paste after	*/ {v_paste, CURSOR, SDOT},
+	/*  h  move left	*/ {(MARK(*)(MARK, long, int, int))m_left, CURSOR, MVMT | VIZ},
+	/*  i  insert at cursor	*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  j  move down	*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | NCOL | LNMD | VIZ | INCL},
+	/*  k  move up		*/ {(MARK(*)(MARK, long, int, int))m_updnto, CURSOR, MVMT | NCOL | LNMD | VIZ | INCL},
+	/*  l  move right	*/ {(MARK(*)(MARK, long, int, int))m_right, CURSOR, MVMT | INCL | VIZ},
+	/*  m  define a mark	*/ {(MARK(*)(MARK, long, int, int))v_mark, C_C_K_MARK, NO_FLAGS},
+	/*  n  repeat prev srch	*/ {(MARK(*)(MARK, long, int, int))m_nsrch, CURSOR, MVMT | NREL | VIZ},
+	/*  o  insert below line*/ {(MARK(*)(MARK, long, int, int))v_insert, CURSOR, SDOT},
+	/*  p  paste after	*/ {(MARK(*)(MARK, long, int, int))v_paste, CURSOR, SDOT},
 	/*  q  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
-	/*  r  replace chars	*/ {v_replace, C_C_K_REP1, SDOT},
-	/*  s  subst N chars	*/ {v_subst, CURSOR, SDOT},
+	/*  r  replace chars	*/ {(MARK(*)(MARK, long, int, int))v_replace, C_C_K_REP1, SDOT},
+	/*  s  subst N chars	*/ {(MARK(*)(MARK, long, int, int))v_subst, CURSOR, SDOT},
 #ifndef NO_CHARSEARCH
-	/*  t  move fwd to char	*/ {m_tch, C_C_K_CHAR, MVMT | INCL | VIZ},
+	/*  t  move fwd to char	*/ {(MARK(*)(MARK, long, int, int))m_tch, C_C_K_CHAR, MVMT | INCL | VIZ},
 #else
 	/*  t  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  u  undo		*/ {v_undo, CURSOR, NO_FLAGS},
+	/*  u  undo		*/ {(MARK(*)(MARK, long, int, int))v_undo, CURSOR, NO_FLAGS},
 #ifndef NO_VISIBLE
-	/*  v  start visible	*/ {v_start, CURSOR, INCL | VIZ},
+	/*  v  start visible	*/ {(MARK(*)(MARK, long, int, int))v_start, CURSOR, INCL | VIZ},
 #else
 	/*  v  not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS},
 #endif
-	/*  w  move fwd word	*/ {m_fword, CURSOR, MVMT | INCL | NWRP | VIZ},
-	/*  x  delete character	*/ {v_xchar, CURSOR, SDOT},
-	/*  y  yank text	*/ {v_yank, CURSOR_MOVED, NCOL | VIZ},
-	/*  z  adjust scrn row	*/ {m_z, CURSOR_CNT_KEY, NCOL | VIZ},
-	/*  {  back paragraph	*/ {m_paragraph, CURSOR, MVMT | VIZ},
-	/*  |  move to column	*/ {m_tocol, CURSOR, MVMT | NREL | VIZ},
-	/*  }  fwd paragraph	*/ {m_paragraph, CURSOR, MVMT | VIZ},
-	/*  ~  upper/lowercase	*/ {v_ulcase, CURSOR, SDOT},
+	/*  w  move fwd word	*/ {(MARK(*)(MARK, long, int, int))m_fword, CURSOR, MVMT | INCL | NWRP | VIZ},
+	/*  x  delete character	*/ {(MARK(*)(MARK, long, int, int))v_xchar, CURSOR, SDOT},
+	/*  y  yank text	*/ {(MARK(*)(MARK, long, int, int))v_yank, CURSOR_MOVED, NCOL | VIZ},
+	/*  z  adjust scrn row	*/ {(MARK(*)(MARK, long, int, int))m_z, CURSOR_CNT_KEY, NCOL | VIZ},
+	/*  {  back paragraph	*/ {(MARK(*)(MARK, long, int, int))m_paragraph, CURSOR, MVMT | VIZ},
+	/*  |  move to column	*/ {(MARK(*)(MARK, long, int, int))m_tocol, CURSOR, MVMT | NREL | VIZ},
+	/*  }  fwd paragraph	*/ {(MARK(*)(MARK, long, int, int))m_paragraph, CURSOR, MVMT | VIZ},
+	/*  ~  upper/lowercase	*/ {(MARK(*)(MARK, long, int, int))v_ulcase, CURSOR, SDOT},
 	/* DEL not defined	*/ {NO_FUNC, NO_ARGS, NO_FLAGS}};
-
 void vi(void) {
 	REG int		    key;     /* keystroke from user */
 	long		    count;   /* numeric argument to some functions */
@@ -447,13 +448,13 @@ void vi(void) {
 			}
 
 			/* call the function */
-			tcurs = (*keyptr->func)(tptr, tcurs, count);
+			tcurs = (*(MARK(*)(char*, MARK, long))keyptr->func)(tptr, tcurs, count);
 			count = 0L;
 			break;
 
 		case NO_ARGS:
 			if(keyptr->func) {
-				(*keyptr->func)();
+				(*(MARK(*)(void))keyptr->func)();
 			} else {
 				beep();
 			}
@@ -468,7 +469,7 @@ void vi(void) {
 		case CURSOR_CNT_KEY:
 		case CURSOR_KEY:
 			if(doingdot) {
-				tcurs = (*keyptr->func)(cursor, count, dotkey2);
+				tcurs = (*(MARK(*)(MARK, long, int))keyptr->func)(cursor, count, dotkey2);
 			} else {
 				/* get a key */
 				i = getkey(KEYMODE(keyptr->args));
@@ -487,7 +488,7 @@ void vi(void) {
 				}
 
 				/* do it */
-				tcurs = (*keyptr->func)(cursor, count, i);
+				tcurs = (*(MARK(*)(MARK, long, int))keyptr->func)(cursor, count, i);
 			}
 			if((keyptr->args & ARGSMASK) == CURSOR_CNT_KEY) {
 				count = 0L;
@@ -540,7 +541,7 @@ void vi(void) {
 					refresh();
 
 					/* call the function with the text */
-					tcurs = (*keyptr->func)(cursor, text);
+					tcurs = (*(MARK(*)(MARK, char*))keyptr->func)(cursor, text);
 				} else {
 					if(exwrote || mode == MODE_COLON) {
 						redraw(MARK_UNSET, FALSE);
@@ -637,7 +638,7 @@ void vi(void) {
 			}
 
 			/* run the function */
-			tcurs = (*vikeys[prevkey].func)(range, tcurs);
+			tcurs = (*(MARK(*)(MARK, MARK))vikeys[prevkey].func)(range, tcurs);
 			if(mode == MODE_VI) {
 				(void)adjmove(cursor, cursor, FINL);
 				cursor = adjmove(cursor, tcurs, (int)(vikeys[prevkey].flags | FINL));

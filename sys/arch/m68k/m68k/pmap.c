@@ -21,16 +21,16 @@
 #define PMMU_DT_PAGE  0x1U
 #define PMMU_DT_SHORT 0x2U
 
-#define PMMU_DESC_M   0x10U /* modified */
-#define PMMU_DESC_U   0x08U /* used */
-#define PMMU_DESC_WP  0x04U /* write protected */
+#define PMMU_DESC_M  0x10U /* modified */
+#define PMMU_DESC_U  0x08U /* used */
+#define PMMU_DESC_WP 0x04U /* write protected */
 
 #define PMMU_PAGE_DESC(pa)  (((pa) & 0xffffff00U) | PMMU_DESC_M | PMMU_DESC_U | PMMU_DT_PAGE)
 #define PMMU_TABLE_DESC(pa) (((pa) & 0xfffffff0U) | PMMU_DESC_U | PMMU_DT_SHORT)
 #define PMMU_TABLE_ADDR(d)  ((d) & 0xfffffff0U)
 
 /* Root pointer attributes: lower index limit 0, short format table. */
-#define PMMU_ROOT_ATTR	 0x80000002U
+#define PMMU_ROOT_ATTR	  0x80000002U
 #define PMMU_ROOT_ATTR_SG 0x80000202U
 
 /*
@@ -39,16 +39,17 @@
  */
 #define PMMU_TC_VALUE 0x82c0aa00U
 
-static struct pmap kernel_pmap;
+static struct pmap   kernel_pmap;
 static unsigned int* kernel_root; /* SRP table */
-static unsigned int* empty_root;	 /* CRP while the kernel runs */
+static unsigned int* empty_root;  /* CRP while the kernel runs */
 static pmap_t	     active_pmap;
 static int	     pmap_hw;
 
 volatile unsigned int m68k_probe_recover_pc;
 volatile int	      m68k_probe_faulted;
+unsigned int	      m68k_probe_tc;
 
-int _m68k_pmmu_probe(void);
+int _m68k_mmu_probe(void);
 
 /* tables are page-aligned so a user page never shares one with the heap */
 struct pmap_table_alloc {
@@ -77,9 +78,9 @@ static unsigned int* pmap_alloc_table(void) {
 
 	memset((unsigned int*)addr, 0, PMAP_PAGE_SIZE);
 
-	alloc->raw   = raw;
-	alloc->table = (unsigned int*)addr;
-	alloc->next  = pmap_table_allocs;
+	alloc->raw	  = raw;
+	alloc->table	  = (unsigned int*)addr;
+	alloc->next	  = pmap_table_allocs;
 	pmap_table_allocs = alloc;
 
 	return (unsigned int*)addr;
@@ -218,8 +219,15 @@ static void pmap_load_tc(unsigned int tc) {
 	__asm__ __volatile__("moveal %0,%%a0\n\t.word 0xf010\n\t.word 0x4000" ::"a"(&tc) : "a0", "memory");
 }
 
+static void pmap_load_tt(int which, unsigned int value) {
+	if(which == 0)
+		__asm__ __volatile__("moveal %0,%%a0\n\t.word 0xf010\n\t.word 0x0800" ::"a"(&value) : "a0", "memory");
+	else
+		__asm__ __volatile__("moveal %0,%%a0\n\t.word 0xf010\n\t.word 0x0c00" ::"a"(&value) : "a0", "memory");
+}
+
 static int pmap_probe_pmmu(void) {
-	return _m68k_pmmu_probe();
+	return _m68k_mmu_probe();
 }
 
 pmap_t pmap_kernel(void) {
@@ -230,11 +238,21 @@ int pmap_mmu_present(void) {
 	return pmap_hw;
 }
 
+
 void pmap_bootstrap(void) {
+	int type;
+
 	kernel_pmap.refs = 1;
 
-	if(m68k_cpu != M68K_CPU_68020) return;
-	if(!pmap_probe_pmmu()) return;
+	if(m68k_cpu != M68K_CPU_68020 && m68k_cpu != M68K_CPU_68030) return;
+
+	type = pmap_probe_pmmu();
+	if(type == 0) return;
+
+	m68k_cpu = type == 2 ? M68K_CPU_68030 : M68K_CPU_68020;
+
+	/* The ROM's MMU is already on with its own layout: leave it alone. */
+	if(m68k_probe_tc & 0x80000000U) return;
 
 	kernel_root = pmap_alloc_table();
 	empty_root  = pmap_alloc_table();
@@ -256,6 +274,11 @@ void pmap_start(void) {
 	/* The ROM may have left the PMMU enabled with its own tree. */
 	pmap_load_tc(0);
 
+	if(m68k_cpu == M68K_CPU_68030) {
+		pmap_load_tt(0, 0);
+		pmap_load_tt(1, 0);
+	}
+
 	pmap_load_crp(empty_root);
 	pmap_load_srp(kernel_root);
 	pmap_pmmu_flush();
@@ -266,7 +289,7 @@ void pmap_start(void) {
 
 int pmap_map_kernel(unsigned int addr, size_t size) {
 	intr_flags_t flags;
-	int	      error;
+	int	     error;
 
 	if(!pmap_hw) return 0;
 
@@ -339,7 +362,7 @@ void pmap_activate(pmap_t pmap) {
 
 int pmap_map_user(pmap_t pmap, const void* addr, size_t size) {
 	intr_flags_t flags;
-	int	      error;
+	int	     error;
 
 	if(pmap == NULL || pmap == &kernel_pmap || size == 0) return 0;
 	if(!pmap_hw || pmap->root == NULL) return 0;

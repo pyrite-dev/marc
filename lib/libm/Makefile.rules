@@ -1,0 +1,5 @@
+ifeq ($(ARCH),i960)
+# gcc 2.95 ICEs (convert_move) on long double at -O2
+$(OBJ)/lib/libm/lib_libm_musl_%l_c.o: CFLAGS += -O0
+$(OBJ)/lib/libm/lib_libm_musl___rem_pio2l_c.o: CFLAGS += -O0
+endif
