@@ -313,13 +313,13 @@ static void
 CvtStringToEditMode(XrmValuePtr args, Cardinal *num_args,
 		XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-  (void)args;
-  (void)num_args;
   static XawTextEditType editType;
   static  XrmQuark  QRead, QAppend, QEdit;
   XrmQuark    q;
   char        lowerName[BUFSIZ];
   static Boolean inited = FALSE;
+  (void)args;
+  (void)num_args;
     
   if ( !inited ) {
     QRead   = XrmPermStringToQuark(XtEtextRead);

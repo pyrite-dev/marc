@@ -27,12 +27,12 @@ void
 XmuCvtStringToBackingStore (XrmValue *args, Cardinal *num_args,
 			     XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
     char	lowerString[1024];
     XrmQuark	q;
     static int	backingStoreType;
     static XrmQuark XtQEnotUseful, XtQEwhenMapped, XtQEalways, XtQEdefault;
     static int haveQuarks = 0;
+    (void)args;
 
     if (*num_args != 0)
         XtWarning("String to BackingStore conversion needs no extra arguments");

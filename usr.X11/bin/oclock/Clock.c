@@ -145,13 +145,13 @@ WidgetClass clockWidgetClass = (WidgetClass)&clockClassRec;
 /* ARGSUSED */
 static void
 Initialize(Widget greq, Widget gnew, ArgList args, Cardinal* num_args) {
-	(void)greq;
-	(void)args;
-	(void)num_args;
 	ClockWidget w = (ClockWidget)gnew;
 	XtGCMask    valuemask;
 	XGCValues   myXGCV;
 	int	    shape_event_base, shape_error_base;
+	(void)greq;
+	(void)args;
+	(void)num_args;
 
 	valuemask = GCForeground;
 
@@ -411,10 +411,10 @@ clock_to_angle(double clock) {
 /* ARGSUSED */
 static void
 new_time(XtPointer client_data, XtIntervalId* id) {
-	(void)id;
 	ClockWidget w = (ClockWidget)client_data;
 	time_t	    now;
 	struct tm*  tm;
+	(void)id;
 
 	if(!w->clock.transparent)
 		if(w->clock.polys_valid) {

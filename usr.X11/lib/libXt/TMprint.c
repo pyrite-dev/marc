@@ -653,14 +653,14 @@ void _XtDisplayInstalledAccelerators(Widget widget, XEvent *event, String *param
     Cardinal 	i;
     TMStringBufRec	sbRec, *sb = &sbRec;
     XtTranslations	xlations;
-    (void)params;
-    (void)num_params;
 #define STACKPRINTSIZE 250
     PrintRec		stackPrints[STACKPRINTSIZE];
     PrintRec		*prints;
     TMShortCard		numPrints, maxPrints;
     TMBindData	bindData = (TMBindData) eventWidget->core.tm.proc_table;
     TMComplexBindProcs	complexBindProcs;
+    (void)params;
+    (void)num_params;
 
     if ((eventWidget == NULL) ||
 	((xlations = eventWidget->core.tm.translations) == NULL) ||

@@ -105,10 +105,10 @@ static void
 _SelectionReceived(Widget w, XtPointer client_data, Atom *selection,
 		Atom *type, XtPointer value, unsigned long *length, int *format)
 {
-  (void)selection;
-  (void)format;
   TextWidget ctx = (TextWidget)w;
   XawTextBlock text;
+  (void)selection;
+  (void)format;
   
   if (*type == 0 /*XT_CONVERT_FAIL*/ || *length == 0) {
     struct _SelectionList* list = (struct _SelectionList*)client_data;
@@ -528,10 +528,10 @@ KillBackwardWord(Widget w, XEvent *event, String *p, Cardinal *n)
 static void
 KillToEndOfLine(Widget w, XEvent *event, String *p, Cardinal *n)
 {
-  (void)p;
-  (void)n;
   TextWidget ctx = (TextWidget) w;
   XawTextPosition end_of_line;
+  (void)p;
+  (void)n;
 
   StartAction(ctx, event);
   end_of_line = SrcScan(ctx->text.source, ctx->text.insertPos, XawstEOL, 
@@ -652,13 +652,13 @@ InsertNewLine(Widget w, XEvent *event, String *p, Cardinal *n)
 static void
 InsertNewLineAndIndent(Widget w, XEvent *event, String *p, Cardinal *n)
 {
-  (void)p;
-  (void)n;
   XawTextBlock text;
   XawTextPosition pos1;
   char *ptr;
   int length;
   TextWidget ctx = (TextWidget) w;
+  (void)p;
+  (void)n;
 
   StartAction(ctx, event);
   pos1 = SrcScan(ctx->text.source, ctx->text.insertPos, 
@@ -815,10 +815,10 @@ RedrawDisplay(Widget w, XEvent *event, String *p, Cardinal *n)
 static void
 TextFocusIn(Widget w, XEvent *event, String *p, Cardinal *n)
 {
+  TextWidget ctx = (TextWidget) w;
   (void)event;
   (void)p;
   (void)n;
-  TextWidget ctx = (TextWidget) w;
 
   ctx->text.hasfocus = TRUE; 
 }
@@ -827,10 +827,10 @@ TextFocusIn(Widget w, XEvent *event, String *p, Cardinal *n)
 static void
 TextFocusOut(Widget w, XEvent *event, String *p, Cardinal *n)
 {
+  TextWidget ctx = (TextWidget) w;
   (void)event;
   (void)p;
   (void)n;
-  TextWidget ctx = (TextWidget) w;
 
   ctx->text.hasfocus = FALSE;
 }
@@ -882,13 +882,13 @@ AutoFill(TextWidget ctx)
 static void
 InsertChar(Widget w, XEvent *event, String *p, Cardinal *n)
 {
-  (void)p;
-  (void)n;
   TextWidget ctx = (TextWidget) w;
   char *ptr, strbuf[BUFSIZ];
   int count, error;
   KeySym keysym;
   XawTextBlock text;
+  (void)p;
+  (void)n;
 
   if ( (text.length = XLookupString (&event->xkey, strbuf, BUFSIZ,
 			       &keysym, &compose_status)) == 0) {
@@ -1019,9 +1019,9 @@ DisplayCaret(Widget w, XEvent *event, String *params, Cardinal *num_params)
 static void
 Multiply(Widget w, XEvent *event, String *params, Cardinal *num_params)
 {
-  (void)event;
   TextWidget ctx = (TextWidget) w;
   int mult;
+  (void)event;
 
   if (*num_params != 1) {
     XtAppError(XtWidgetToApplicationContext(w), 
@@ -1215,10 +1215,10 @@ FormRegion(TextWidget ctx, XawTextPosition from, XawTextPosition to)
 static void
 FormParagraph(Widget w, XEvent *event, String *params, Cardinal *num_params)
 {
-  (void)params;
-  (void)num_params;
   TextWidget ctx = (TextWidget) w;
   XawTextPosition from, to;
+  (void)params;
+  (void)num_params;
 
   StartAction(ctx, event);
 
@@ -1247,13 +1247,13 @@ static void
 TransposeCharacters(Widget w, XEvent *event, String *params,
 		Cardinal *num_params)
 {
-  (void)params;
-  (void)num_params;
   TextWidget ctx = (TextWidget) w;
   XawTextPosition start, end;
   XawTextBlock text;
   unsigned char * buf, c;
   int i;
+  (void)params;
+  (void)num_params;
 
   StartAction(ctx, event);
 

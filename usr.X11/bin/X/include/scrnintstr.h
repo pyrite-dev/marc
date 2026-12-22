@@ -196,7 +196,10 @@ typedef struct _Screen {
 	DevUnion* devPrivates;
 } ScreenRec;
 
-typedef struct _ScreenInfo {
+#ifndef DIX_H
+typedef
+#endif
+struct _ScreenInfo {
 	int imageByteOrder;
 	int bitmapScanlineUnit;
 	int bitmapScanlinePad;
@@ -207,7 +210,11 @@ typedef struct _ScreenInfo {
 	int	  arraySize;
 	int	  numScreens;
 	ScreenPtr screens[MAXSCREENS];
-} ScreenInfo;
+}
+#ifndef DIX_H
+ScreenInfo
+#endif
+;
 
 extern ScreenInfo screenInfo;
 

@@ -31,7 +31,9 @@ SOFTWARE.
 #include "gc.h"
 #include "window.h"
 #include "screenint.h"
+#ifndef SCREENINTSTRUCT_H
 typedef struct _ScreenInfo ScreenInfo;
+#endif
 
 #define EARLIER	 -1
 #define SAMETIME 0

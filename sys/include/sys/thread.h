@@ -16,6 +16,7 @@ enum THREAD_STATE {
 #include <sys/file.h>
 #include <machine/thread.h>
 #include <machine/setjmp.h>
+#include <machine/regs.h>
 
 #include <stddef.h>
 

@@ -151,13 +151,13 @@ WidgetClass eyesWidgetClass = (WidgetClass)(void*)&eyesClassRec;
 
 static void Initialize(Widget greq, Widget gnew, ArgList args,
 		       Cardinal* num_args) {
-	(void)greq;
-	(void)args;
-	(void)num_args;
 	EyesWidget w = (EyesWidget)gnew;
 	XtGCMask   valuemask;
 	XGCValues  myXGCV;
 	int	   shape_event_base, shape_error_base;
+	(void)greq;
+	(void)args;
+	(void)num_args;
 
 	/*
 	 * set the colors if reverse video; these are the colors used:
@@ -275,9 +275,9 @@ static void Destroy(Widget gw) {
 }
 
 static void Redisplay(Widget gw, XEvent* event, Region region) {
+	EyesWidget w;
 	(void)event;
 	(void)region;
-	EyesWidget w;
 
 	w		   = (EyesWidget)gw;
 	w->eyes.pupil[0].x = -1000;
@@ -329,7 +329,6 @@ static void computePupils(TPoint mouse, TPoint pupils[2]) {
 }
 
 static void draw_it(XtPointer client_data, XtIntervalId* id) {
-	(void)id;
 	EyesWidget   w = (EyesWidget)client_data;
 	Window	     rep_root, rep_child;
 	int	     rep_rootx, rep_rooty;
@@ -340,6 +339,7 @@ static void draw_it(XtPointer client_data, XtIntervalId* id) {
 	Window	     win = XtWindow(w);
 	TPoint	     newpupil[2];
 	XPoint	     xnewpupil, xpupil;
+	(void)id;
 
 	if(XtIsRealized((Widget)w)) {
 		XQueryPointer(dpy, win, &rep_root, &rep_child,

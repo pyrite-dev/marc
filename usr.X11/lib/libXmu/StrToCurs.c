@@ -258,13 +258,13 @@ XmuCvtStringToColorCursor(Display *dpy, XrmValuePtr args, Cardinal *num_args,
 			  XrmValuePtr fromVal, XrmValuePtr toVal,
 			  XtPointer *converter_data)
 {
-    (void)converter_data;
     Cursor cursor;
     Pixel fg, bg;
     Colormap c_map;
     XColor colors[2];
     Cardinal number;
     XrmValue ret_val;
+    (void)converter_data;
 
     if (*num_args != 4) {
 	XtAppWarningMsg(XtDisplayToApplicationContext(dpy),

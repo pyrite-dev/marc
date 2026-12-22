@@ -1,1 +1,0 @@
-CPPFLAGS += -I$(OBJ)/usr.bin/awk -I$(TOP)/usr.bin/awk

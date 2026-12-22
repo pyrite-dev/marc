@@ -196,10 +196,10 @@ ClassPartInitialize(WidgetClass wc)
 static void
 Initialize(Widget request, Widget new, ArgList args, Cardinal *num_args)
 {
+  TextSinkObject sink = (TextSinkObject) new;
   (void)request;
   (void)args;
   (void)num_args;
-  TextSinkObject sink = (TextSinkObject) new;
 
   sink->text_sink.tab_count = 0; /* Initialize the tab stops. */
   sink->text_sink.tabs = NULL;
@@ -235,12 +235,12 @@ static Boolean
 SetValues(Widget current, Widget request, Widget new, ArgList args,
 	  Cardinal *num_args)
 {
-  (void)request;
-  (void)args;
-  (void)num_args;
   TextSinkObject w = (TextSinkObject) new;
   TextSinkObject old_w = (TextSinkObject) current;
   TextSinkObjectClass class = (TextSinkObjectClass) w->object.widget_class;
+  (void)request;
+  (void)args;
+  (void)num_args;
 
   if (w->text_sink.font != old_w->text_sink.font) {
     (*class->text_sink_class.SetTabs)(new, w->text_sink.tab_count, 

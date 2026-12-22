@@ -23,10 +23,10 @@ void
 XmuCvtFunctionToCallback(XrmValue *args, Cardinal *num_args,
 			 XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
-    (void)num_args;
     static XtCallbackRec callback[2]; /* K&R: initialized to NULL */
     static XtCallbackList callback_list = callback;
+    (void)args;
+    (void)num_args;
 
     callback[0].callback = *(XtCallbackProc *)fromVal->addr;
 

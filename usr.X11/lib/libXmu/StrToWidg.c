@@ -122,10 +122,10 @@ Boolean XmuNewCvtStringToWidget(Display *dpy, XrmValue *args,
 				Cardinal *num_args, XrmValue *fromVal,
 				XrmValue *toVal, XtPointer *converter_data)
 {
-    (void)converter_data;
     Widget *widgetP, parent;
     XrmName name = XrmStringToName(fromVal->addr);
     int i;
+    (void)converter_data;
 
     if (*num_args != 1)
 	XtAppWarningMsg(XtDisplayToApplicationContext(dpy),

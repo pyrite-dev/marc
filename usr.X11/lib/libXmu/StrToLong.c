@@ -32,8 +32,8 @@
 void XmuCvtStringToLong (XrmValuePtr args, Cardinal *num_args,
 			 XrmValuePtr fromVal, XrmValuePtr toVal)
 {
-    (void)args;
     static long l;
+    (void)args;
 
     if (*num_args != 0)
         XtWarningMsg("wrongParameters","cvtStringToLong","XtToolkitError",

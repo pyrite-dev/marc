@@ -1,3 +1,0 @@
-$(OBJ)/usr.bin/awk/proctab.c: $(TOP)/usr.bin/awk/maketab.c $(OBJ)/usr.bin/awk/y.tab.c
-	cc -o $(OBJ)/usr.bin/awk/maketab -I $(OBJ)/usr.bin/awk -std=c89 $(TOP)/usr.bin/awk/maketab.c
-	$(OBJ)/usr.bin/awk/maketab $(OBJ)/usr.bin/awk/y.tab.h > $@

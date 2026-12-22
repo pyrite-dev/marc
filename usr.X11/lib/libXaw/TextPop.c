@@ -207,9 +207,9 @@ _XawTextInsertFile(Widget w, XEvent *event, String *params,
 static void
 PopdownFileInsert(Widget w, XtPointer closure, XtPointer call_data)
 {
+  TextWidget ctx = (TextWidget) closure;
   (void)w;
   (void)call_data;
-  TextWidget ctx = (TextWidget) closure;
 
   XtPopdown( ctx->text.file_insert );
   (void) SetResourceByName( ctx->text.file_insert, LABEL_NAME, 
@@ -388,9 +388,9 @@ void
 _XawTextDoSearchAction(Widget w, XEvent *event, String *params,
 		Cardinal *num_params)
 {
-  (void)event;
   TextWidget tw = (TextWidget) XtParent(XtParent(XtParent(w)));
   Boolean popdown = FALSE;
+  (void)event;
 
   if ( (*num_params == 1) &&
        ((params[0][0] == 'p') || (params[0][0] == 'P')) )
@@ -412,10 +412,10 @@ void
 _XawTextPopdownSearchAction(Widget w, XEvent *event, String *params,
 		Cardinal *num_params)
 {
+  TextWidget tw = (TextWidget) XtParent(XtParent(XtParent(w)));
   (void)event;
   (void)params;
   (void)num_params;
-  TextWidget tw = (TextWidget) XtParent(XtParent(XtParent(w)));
 
   PopdownSearch(w, (XtPointer) tw->text.search, NULL);
 }
@@ -432,9 +432,9 @@ _XawTextPopdownSearchAction(Widget w, XEvent *event, String *params,
 static void
 PopdownSearch(Widget w, XtPointer closure, XtPointer call_data)
 {
+  struct SearchAndReplace * search = (struct SearchAndReplace *) closure;
   (void)w;
   (void)call_data;
-  struct SearchAndReplace * search = (struct SearchAndReplace *) closure;
 
   XtPopdown( search->search_popup );
   SetSearchLabels(search, SEARCH_LABEL_1, SEARCH_LABEL_2, FALSE);
@@ -818,9 +818,9 @@ void
 _XawTextDoReplaceAction(Widget w, XEvent *event, String *params,
 		Cardinal *num_params)
 {
-  (void)event;
   TextWidget ctx = (TextWidget) XtParent(XtParent(XtParent(w)));
   Boolean popdown = FALSE;
+  (void)event;
 
   if ( (*num_params == 1) &&
        ((params[0][0] == 'p') || (params[0][0] == 'P')) )
@@ -1004,9 +1004,9 @@ void
 _XawTextSetField(Widget w, XEvent *event, String *params,
 		Cardinal *num_params)
 {
-  (void)event;
   struct SearchAndReplace * search;
   Widget new, old;
+  (void)event;
 
   search = ((TextWidget) XtParent(XtParent(XtParent(w))))->text.search;
 

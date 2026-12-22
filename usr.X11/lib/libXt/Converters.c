@@ -570,8 +570,8 @@ Boolean XtCvtStringToCursor(Display *dpy, XrmValuePtr args, Cardinal *num_args, 
 /* ARGSUSED */
 static void FreeCursor(XtAppContext app, XrmValuePtr toVal, XtPointer closure, XrmValuePtr args, Cardinal *num_args)
 {
-    (void)closure;
     Display*	display;
+    (void)closure;
 
     if (*num_args != 1) {
      XtAppWarningMsg(app,
@@ -658,9 +658,9 @@ Boolean XtCvtIntToFloat(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmV
 /*ARGSUSED*/
 Boolean XtCvtStringToFloat(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmValuePtr fromVal, XrmValuePtr toVal, XtPointer *closure_ret)
 {
+    float f;
     (void)args;
     (void)closure_ret;
-    float f;
 
     if (*num_args != 0)
 	XtAppWarningMsg(XtDisplayToApplicationContext(dpy),
@@ -676,8 +676,8 @@ Boolean XtCvtStringToFloat(Display *dpy, XrmValuePtr args, Cardinal *num_args, X
 Boolean XtCvtStringToFont(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmValuePtr fromVal, XrmValuePtr toVal, XtPointer *closure_ret)
 {
     Font	f;
-    (void)closure_ret;
     Display*	display;
+    (void)closure_ret;
 
     if (*num_args != 1) {
 	XtAppWarningMsg(XtDisplayToApplicationContext(dpy),
@@ -773,11 +773,11 @@ Boolean XtCvtIntToFont(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmVa
 Boolean XtCvtStringToFontSet(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmValuePtr fromVal, XrmValuePtr toVal, XtPointer *closure_ret)
 {
     XFontSet  f;
-    (void)closure_ret;
     Display*  display;
     char**    missing_charset_list;
     int       missing_charset_count;
     char*     def_string;
+    (void)closure_ret;
 
     if (*num_args != 2) {
       XtAppWarningMsg(XtDisplayToApplicationContext(dpy),
@@ -907,8 +907,8 @@ Boolean
 XtCvtStringToFontStruct(Display *dpy, XrmValuePtr args, Cardinal *num_args, XrmValuePtr fromVal, XrmValuePtr toVal, XtPointer *closure_ret)
 {
     XFontStruct	    *f;
-    (void)closure_ret;
     Display*	display;
+    (void)closure_ret;
 
     if (*num_args != 1) {
      XtAppWarningMsg(XtDisplayToApplicationContext(dpy),
