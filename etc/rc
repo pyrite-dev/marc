@@ -3,7 +3,7 @@
 /sbin/swapon /swapfile 2>/dev/null
 /bin/hostname -s marc
 
-[ -x /sbin/mount ] && /sbin/mount -a
+[ -x /etc/fstab ] && /sbin/mount -a
 
 echo test | tee /test >/dev/null 2>&1
 if [ ! "$?" = "0" ]; then
