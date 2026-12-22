@@ -780,7 +780,7 @@ static void VTparse(void) {
 
 		case CASE_DECID:
 			param[0] = -1; /* Default ID parameter */
-			/* Fall through into ... */
+				       /* Fall through into ... */
 		case CASE_DA1:
 			/* DA1 */
 			if(param[0] <= 0) { /* less than means DEFAULT */
