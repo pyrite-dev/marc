@@ -1,5 +1,6 @@
 $(HDD):
 	$(TOP)/tools/mkfs.sh
+	cp $(TOP)/sys/mach/i386/etc/fstab.wd fs/etc/fstab
 	$(TOP)/tools/mkfs2.sh $(ROOT)/fs.img $(HDD_IMAGE_SIZE)
 	$(TOP)/tools/mkmbr.sh $(ROOT)/fs.img $(HDD)
 	rm -rf fs $(ROOT)/fs.img

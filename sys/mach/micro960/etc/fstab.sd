@@ -1,0 +1,2 @@
+/dev/sd0a		/				ext2	rw			0		1
+/dev/sd0b		none			swap	sw			0		0
