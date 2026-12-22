@@ -8,6 +8,7 @@
 #include <sys/uio.h>
 #include <sys/vfs.h>
 #include <sys/elf.h>
+#include <sys/swap.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -42,9 +43,37 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 	return 0;
 }
 
+static void exec_raw_free(struct exec_ctx* ctx) {
+	if(ctx->raw == NULL) return;
+	if(ctx->slot) {
+		proc_swap_slot_release(proc_current(), ctx->raw);
+		ctx->slot = 0;
+	} else {
+		free(ctx->raw);
+	}
+	ctx->raw = NULL;
+}
+
 int exec_region(struct exec_ctx* ctx, size_t span) {
 	ctx->raw_size = span + EXEC_STACK_SIZE + 15;
-	ctx->raw      = malloc(ctx->raw_size);
+	ctx->slot     = 0;
+	ctx->raw      = NULL;
+	if(swap_low_memory()) {
+		ctx->raw = proc_swap_slot_reserve(proc_current(), ctx->raw_size);
+		if(ctx->raw != NULL) ctx->slot = 1;
+	}
+	if(ctx->raw == NULL) ctx->raw = malloc(ctx->raw_size);
+	while(ctx->raw == NULL && proc_swap_pressure() > 0) {
+		ctx->raw = malloc(ctx->raw_size);
+		if(ctx->raw == NULL) {
+			ctx->raw = proc_swap_slot_reserve(proc_current(), ctx->raw_size);
+			if(ctx->raw != NULL) ctx->slot = 1;
+		}
+	}
+	if(ctx->raw == NULL) {
+		ctx->raw = proc_swap_slot_reserve(proc_current(), ctx->raw_size);
+		if(ctx->raw != NULL) ctx->slot = 1;
+	}
 	if(ctx->raw == NULL) return -ENOMEM;
 
 	ctx->base = (void*)(((paddr_t)ctx->raw + 15) & ~(paddr_t)15);
@@ -305,7 +334,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 			error = exec_script(vnode, pathbuf, sizeof(pathbuf), &argc, kargv, &argbuf, &argbytes);
 			vnode_put(vnode);
 			if(error == 0) {
-				if(ctx.raw != NULL) free(ctx.raw);
+				exec_raw_free(&ctx);
 				if(depth >= EXEC_MAX_SCRIPT_DEPTH) {
 					free(argbuf);
 					free(envbuf);
@@ -318,7 +347,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 			vnode_put(vnode);
 		}
 
-		if(ctx.raw != NULL) free(ctx.raw);
+		exec_raw_free(&ctx);
 		free(argbuf);
 		free(envbuf);
 		return error;
@@ -395,7 +424,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	new_pmap = pmap_create();
 	if(new_pmap == NULL) {
-		free(ctx.raw);
+		exec_raw_free(&ctx);
 		free(argbuf);
 		free(envbuf);
 		return -ENOMEM;
@@ -403,7 +432,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 
 	if(pmap_map_user(new_pmap, ctx.raw, ctx.raw_size) != 0) {
 		pmap_destroy(new_pmap);
-		free(ctx.raw);
+		exec_raw_free(&ctx);
 		free(argbuf);
 		free(envbuf);
 		return -ENOMEM;
@@ -415,6 +444,15 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc_hchunk_free_all(proc);
 	if(proc->group != NULL) proc_group_leave(proc);
 	sched_preempt_enable();
+
+	if(ctx.slot && proc_swap_slot_commit_exec(proc, ctx.raw, ctx.raw_size) != 0) {
+		pmap_destroy(new_pmap);
+		exec_raw_free(&ctx);
+		free(argbuf);
+		free(envbuf);
+		return -ENOMEM;
+	}
+	ctx.slot = 0;
 
 	if(proc->old_image != NULL) free(proc->old_image);
 	proc->old_image = NULL;

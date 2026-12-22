@@ -54,7 +54,7 @@ static int	      marcWidth	 = MARC_WIDTH;
 static int	      marcHeight = MARC_HEIGHT;
 static int	      marcPitch;
 static unsigned char* marcBits;
-static unsigned char* marcPrev;
+static unsigned int*  marcPrevSum; /* per-scanline checksum, not a full copy */
 static unsigned char* marcRow;
 static unsigned int   marcTable[256];
 static ColormapPtr    marcInstalledMap;
@@ -229,6 +229,18 @@ marcConvertRow(unsigned char* line) {
 	return marcWidth * (marcFb.bpp / 8);
 }
 
+static unsigned int
+marcLineSum(unsigned char* line) {
+	unsigned int sum = 2166136261u;
+	int	     i;
+
+	for(i = 0; i < marcPitch; i++) {
+		sum ^= line[i];
+		sum *= 16777619u;
+	}
+	return sum;
+}
+
 static void
 marcFlush(void) {
 	int y;
@@ -236,13 +248,13 @@ marcFlush(void) {
 	if(marcFbFd < 0 || !marcBits) return;
 	for(y = 0; y < marcHeight; y++) {
 		unsigned char* line = marcBits + y * marcPitch;
+		unsigned int   sum  = marcLineSum(line);
 		int	       n;
-		if(!marcForceFlush &&
-		   memcmp(line, marcPrev + y * marcPitch, marcPitch) == 0) continue;
+		if(!marcForceFlush && sum == marcPrevSum[y]) continue;
 		n = marcConvertRow(line);
 		if(lseek(marcFbFd, (off_t)y * marcFb.pitch, SEEK_SET) < 0) return;
 		if(write(marcFbFd, marcRow, n) != n) return;
-		memcpy(marcPrev + y * marcPitch, line, marcPitch);
+		marcPrevSum[y] = sum;
 	}
 	marcForceFlush = FALSE;
 }
@@ -311,16 +323,16 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 	(void)argc;
 	(void)argv;
 	if(!marcBits) {
-		marcPitch = (marcDepth == 24) ? marcWidth * 4 : (marcDepth == 16) ? marcWidth * 2
-							    : (marcDepth == 8)	  ? marcWidth
-										  : (marcWidth + 7) / 8;
-		marcBits  = (unsigned char*)xalloc(marcPitch * marcHeight);
-		marcPrev  = (unsigned char*)xalloc(marcPitch * marcHeight);
-		marcRow	  = (unsigned char*)xalloc(marcFbFd >= 0 ? marcFb.pitch
-								 : marcWidth * 4);
-		if(!marcBits || !marcPrev || !marcRow) return FALSE;
+		marcPitch   = (marcDepth == 24) ? marcWidth * 4 : (marcDepth == 16) ? marcWidth * 2
+							      : (marcDepth == 8)    ? marcWidth
+										    : (marcWidth + 7) / 8;
+		marcBits    = (unsigned char*)xalloc(marcPitch * marcHeight);
+		marcPrevSum = (unsigned int*)xalloc(sizeof(unsigned int) * marcHeight);
+		marcRow	    = (unsigned char*)xalloc(marcFbFd >= 0 ? marcFb.pitch
+								   : marcWidth * 4);
+		if(!marcBits || !marcPrevSum || !marcRow) return FALSE;
 		memset(marcBits, 0, marcPitch * marcHeight);
-		memset(marcPrev, 0, marcPitch * marcHeight);
+		memset(marcPrevSum, 0, sizeof(unsigned int) * marcHeight);
 	}
 	pScreen->SaveScreen = marcSaveScreen;
 	if(marcDepth > 8) {

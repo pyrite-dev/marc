@@ -69,7 +69,7 @@ static int part_try_apm(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 		if(length == 0) continue;
 		if(start > 0xffffffffULL || length > 0xffffffffULL) continue;
 
-		if(fn(cookie, (unsigned int)start, (unsigned int)length) == 0) count++;
+		if(fn(cookie, (unsigned int)start, (unsigned int)length, 0) == 0) count++;
 	}
 
 	return count;
@@ -89,7 +89,7 @@ static int part_try_mbr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 
 		if(part->type == 0) continue;
 
-		if(fn(cookie, ltohl(part->start_lba), ltohl(part->sectors)) == 0) count++;
+		if(fn(cookie, ltohl(part->start_lba), ltohl(part->sectors), part->type) == 0) count++;
 	}
 
 	return count;

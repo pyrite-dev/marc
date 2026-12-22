@@ -199,7 +199,7 @@ typedef struct _Screen {
 #ifndef DIX_H
 typedef
 #endif
-struct _ScreenInfo {
+    struct _ScreenInfo {
 	int imageByteOrder;
 	int bitmapScanlineUnit;
 	int bitmapScanlinePad;
@@ -214,7 +214,7 @@ struct _ScreenInfo {
 #ifndef DIX_H
 ScreenInfo
 #endif
-;
+    ;
 
 extern ScreenInfo screenInfo;
 

@@ -27,6 +27,7 @@ void sched_sleep_until(unsigned long deadline);
 void sched_timeout_arm(unsigned long deadline);
 void sched_timeout_disarm(void);
 
+void sched_swap_wakeup(void);
 void sched_preempt_disable(void);
 void sched_preempt_enable(void);
 
