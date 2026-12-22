@@ -238,7 +238,6 @@ int pmap_mmu_present(void) {
 	return pmap_hw;
 }
 
-
 void pmap_bootstrap(void) {
 	int type;
 

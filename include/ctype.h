@@ -111,16 +111,16 @@ __isctype(rune_t c, unsigned long f) {
 }
 #else  /* !_USE_CTYPE_INLINE_ */
 __BEGIN_EXTERN_C__
-int    __istype(rune_t, unsigned long);
-int    __isctype(rune_t, unsigned long);
+int __istype(rune_t, unsigned long);
+int __isctype(rune_t, unsigned long);
 __END_EXTERN_C__
 #endif /* _USE_CTYPE_INLINE_ */
 
 __BEGIN_EXTERN_C__
-int    toupper(rune_t);
-int    tolower(rune_t);
-int    _tolower(int);
-int    _toupper(int);
+int toupper(rune_t);
+int tolower(rune_t);
+int _tolower(int);
+int _toupper(int);
 __END_EXTERN_C__
 
 #endif /* !__CTYPE_H__ */

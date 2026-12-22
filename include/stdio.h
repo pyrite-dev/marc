@@ -45,6 +45,8 @@ struct _iobuf {
 #define L_tmpnam 1024
 #define P_tmpdir "/tmp/"
 
+#define FOPEN_MAX 20
+
 __BEGIN_EXTERN_C__
 
 extern FILE  _iob[];

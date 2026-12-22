@@ -106,25 +106,25 @@ struct adb_softc {
 	unsigned char reply[4];
 	int	      reply_len;
 
-	spinlock_t  mouse_lock;
-	waiter_t    mouse_rwait;
+	spinlock_t     mouse_lock;
+	waiter_t       mouse_rwait;
 	struct selinfo mouse_sel;
-	unsigned char mouse_queue[128];
-	unsigned int  mouse_head;
-	unsigned int  mouse_tail;
-	unsigned int  mouse_count;
-	int	      mouse_open;
-	unsigned char mouse_last[2];
-	int	      mouse_last_valid;
+	unsigned char  mouse_queue[128];
+	unsigned int   mouse_head;
+	unsigned int   mouse_tail;
+	unsigned int   mouse_count;
+	int	       mouse_open;
+	unsigned char  mouse_last[2];
+	int	       mouse_last_valid;
 
-	spinlock_t  kbd_lock;
-	waiter_t    kbd_rwait;
+	spinlock_t     kbd_lock;
+	waiter_t       kbd_rwait;
 	struct selinfo kbd_sel;
-	unsigned char kbd_queue[256];
-	unsigned int  kbd_head;
-	unsigned int  kbd_tail;
-	unsigned int  kbd_count;
-	int	      kbd_open;
+	unsigned char  kbd_queue[256];
+	unsigned int   kbd_head;
+	unsigned int   kbd_tail;
+	unsigned int   kbd_count;
+	int	       kbd_open;
 };
 
 static void adb_start(struct adb_softc* softc);
@@ -142,7 +142,7 @@ static void adb_kbd_input(struct adb_softc* softc, unsigned char data) {
 
 	if(softc->kbd_count < sizeof(softc->kbd_queue)) {
 		softc->kbd_queue[softc->kbd_tail] = data;
-		softc->kbd_tail			 = (softc->kbd_tail + 1) % sizeof(softc->kbd_queue);
+		softc->kbd_tail			  = (softc->kbd_tail + 1) % sizeof(softc->kbd_queue);
 		softc->kbd_count++;
 	}
 
@@ -203,8 +203,8 @@ static void adb_key(struct adb_softc* softc, unsigned char response) {
 
 static void adb_mouse(struct adb_softc* softc) {
 	intr_flags_t irq;
-	int	      i;
-	int	      queued = 0;
+	int	     i;
+	int	     queued = 0;
 
 	if(softc->reply_len < 2) return;
 	if(softc->reply[0] == 0xff && softc->reply[1] == 0xff) return;
@@ -216,8 +216,8 @@ static void adb_mouse(struct adb_softc* softc) {
 		return;
 	}
 
-	softc->mouse_last[0]    = softc->reply[0];
-	softc->mouse_last[1]    = softc->reply[1];
+	softc->mouse_last[0]	= softc->reply[0];
+	softc->mouse_last[1]	= softc->reply[1];
 	softc->mouse_last_valid = 1;
 
 	for(i = 0; i < 2; i++) {
@@ -335,7 +335,7 @@ static void adb_irq(void* arg, unsigned char ifr) {
 	case ADB_IDLE:
 		/* An autopoll report starts with a copy of the Talk command. */
 		if(x == ADB_TALK_R0 || x == ADB_MOUSE_R0) {
-			softc->target	  = x;
+			softc->target = x;
 			via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x10);
 			softc->timeout	  = 0;
 			softc->reply_len  = 0;
@@ -344,8 +344,8 @@ static void adb_irq(void* arg, unsigned char ifr) {
 		break;
 
 	case ADB_FIRST:
-		softc->timeout			= 0;
-		softc->autopoll_target		= softc->target;
+		softc->timeout			 = 0;
+		softc->autopoll_target		 = softc->target;
 		softc->reply[softc->reply_len++] = x;
 		via_write(softc->via, VIA_ORB, (via_read(softc->via, VIA_ORB) & ~ADB_ST_MASK) | 0x20);
 		softc->poll_state = ADB_READ;
@@ -383,7 +383,7 @@ static void adb_tick(void* arg) {
 
 	if(softc->poll_state == ADB_IDLE) {
 		if((softc->ticks & 3) == 0) {
-			softc->target = softc->autopoll_target != 0 ? softc->autopoll_target : ADB_TALK_R0;
+			softc->target	     = softc->autopoll_target != 0 ? softc->autopoll_target : ADB_TALK_R0;
 			softc->queued_target = softc->target == ADB_TALK_R0 ? ADB_MOUSE_R0 : ADB_TALK_R0;
 			adb_start(softc);
 		}
@@ -442,7 +442,7 @@ static int adb_mouse_close(dev_t dev, int flags, int mode) {
 
 	if(softc == NULL) return ENXIO;
 
-	irq		= spinlock_lock_irqsave(&softc->mouse_lock);
+	irq		  = spinlock_lock_irqsave(&softc->mouse_lock);
 	softc->mouse_open = 0;
 	spinlock_unlock_irqrestore(&softc->mouse_lock, irq);
 
@@ -479,7 +479,7 @@ static int adb_mouse_read(dev_t dev, struct uio* uio, int flags) {
 	if(n > sizeof(buf)) n = sizeof(buf);
 
 	for(i = 0; i < n; i++) {
-		buf[i]		 = softc->mouse_queue[softc->mouse_head];
+		buf[i]		  = softc->mouse_queue[softc->mouse_head];
 		softc->mouse_head = (softc->mouse_head + 1) % sizeof(softc->mouse_queue);
 		softc->mouse_count--;
 	}
@@ -557,7 +557,7 @@ static int adb_kbd_open(dev_t dev, int flags, int mode) {
 		return EBUSY;
 	}
 
-	softc->kbd_open  = 1;
+	softc->kbd_open	 = 1;
 	softc->kbd_head	 = 0;
 	softc->kbd_tail	 = 0;
 	softc->kbd_count = 0;

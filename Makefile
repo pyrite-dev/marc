@@ -82,7 +82,7 @@ copy:
 	if [ "x$(RELOC)" = "x-r" ]; then cp lib/linker.reloc.ld $(ROOT)/lib/linker.ld ; fi
 
 format:
-	clang-format --verbose -i `find sys lib include bin usr.bin sbin usr.sbin usr.libexec -name "*.c" -or -name "*.h"`
+	clang-format --verbose -i `find sys lib include bin usr.bin sbin usr.sbin usr.libexec usr.X11/bin -name "*.c" -or -name "*.h"`
 
 floppy hdd cdrom: world
 	cd $(OBJ) && $(INHERIT) $(MAKE) $@

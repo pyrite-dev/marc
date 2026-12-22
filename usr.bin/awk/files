@@ -1,0 +1,10 @@
+usr.bin/awk/b.c
+usr.bin/awk/lex.c
+usr.bin/awk/lib.c
+usr.bin/awk/main.c
+usr.bin/awk/math.c
+usr.bin/awk/parse.c
+usr.bin/awk/run.c
+usr.bin/awk/tran.c
+usr.bin/awk/awkgram.y
+$(OBJ)/usr.bin/awk/proctab.c
