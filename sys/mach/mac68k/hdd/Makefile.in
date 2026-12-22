@@ -4,5 +4,5 @@ hdd/boot_block.bin: $(OBJS)
 $(HDD): hdd/boot_block.bin
 	$(TOP)/tools/mkfs.sh
 	touch fs/cmdline
-	$(TOP)/tools/mkhdd.sh $(HDD) $(HDD_IMAGE_SIZE) \
+	$(TOP)/tools/mkapm.sh $(HDD) $(HDD_IMAGE_SIZE) \
 		$(TOP)/tools/mac_disk_header.bin hdd/boot_block.bin fs
