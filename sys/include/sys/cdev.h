@@ -18,6 +18,7 @@ struct cdevsw {
 	int (*ioctl)(dev_t dev, unsigned long cmd, void* data, int flags);
 	int (*poll)(dev_t dev, int events);
 	struct selinfo* (*selinfo)(dev_t dev, int write);
+	int (*mmap)(dev_t dev, unsigned int* phys, unsigned int* size);
 };
 
 __BEGIN_EXTERN_C__

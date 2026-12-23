@@ -68,3 +68,9 @@ int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
 	(void)pap;
 	return -1;
 }
+
+int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
+	(void)pmap;
+	(void)va;
+	return 0;
+}

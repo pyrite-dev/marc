@@ -16,6 +16,7 @@
 #include <sys/mutex.h>
 #include <sys/mman.h>
 #include <sys/vfs.h>
+#include <sys/cdev.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -1687,6 +1688,26 @@ int sys_mmap(int fd, size_t span, const struct mmap_seg* segs, int nsegs) {
 	if(error != 0) return -error;
 	vnode = file_vnode_hold(fd);
 	if(vnode == NULL) return -EBADF;
+	if(vnode->type == VNODE_CHR) {
+		struct cdevsw* sw = cdev_lookup(DEVICE_MAJOR(vnode->data.dev));
+		if(sw != NULL && sw->mmap != NULL) {
+			unsigned int phys;
+			unsigned int size;
+			int	     error = sw->mmap(vnode->data.dev, &phys, &size);
+			if(error != 0) {
+				vnode_put(vnode);
+				return -error;
+			}
+			if(span > size) {
+				vnode_put(vnode);
+				return -EINVAL;
+			}
+			base = vm_mmap_device(proc_current(), phys, span);
+			vnode_put(vnode);
+			if(base != NULL) return (int)(paddr_t)base;
+			return vm_paged_proc(proc_current()) ? -ENOMEM : -ENOSYS;
+		}
+	}
 	base = vm_mmap(proc_current(), vnode, span, ksegs, nsegs);
 	vnode_put(vnode);
 	if(base != NULL) return (int)(paddr_t)base;

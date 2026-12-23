@@ -28,6 +28,7 @@
 struct vm_page {
 	struct vm_page* next;
 	struct vm_page* all_next;
+	struct vm_page* hash_next;
 	paddr_t		pa;
 	int		refcount;
 	int		pin;
@@ -68,6 +69,7 @@ struct vm_entry {
 	struct swap_backend* swap_be;
 	long		swap_off;
 	struct vm_entry* clock_next;
+	struct vm_entry* clock_prev;
 	struct vm_region* region;
 	unsigned int	va;
 };
@@ -83,6 +85,7 @@ struct vm_region {
 	struct vnode*	  file_vnodes[8];
 	int		  nfile_vnodes;
 	struct vm_entry*  entries;
+	unsigned int	  phys_base; /* device region, 0: none */
 };
 
 struct vm_freerva {
@@ -104,15 +107,17 @@ __BEGIN_EXTERN_C__
 const char* vm_mode_name(void);
 
 void* vm_phys_alloc_page(void);
+void* vm_phys_alloc_page_pressure(void);
 void  vm_phys_free_page(void* page);
 
 int   vm_paged_proc(struct proc* proc);
 int   vm_paged_possible(void);
-int   vm_exec_setup(struct proc* proc, const void* image, size_t span, const struct vm_file_seg* segs, int nsegs);
+int   vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs);
 int   vm_image_owned(struct proc* proc);
 void* vm_halloc(struct proc* proc, size_t size);
 int   vm_hfree(struct proc* proc, void* ptr);
 void* vm_mmap(struct proc* proc, struct vnode* vnode, size_t span, const struct mmap_seg* segs, int nsegs);
+void* vm_mmap_device(struct proc* proc, unsigned int phys, size_t span);
 int   vm_munmap(struct proc* proc, void* ptr);
 void  vm_space_free(struct proc* proc);
 int   vm_fault(struct proc* proc, unsigned int va, int write);

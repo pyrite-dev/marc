@@ -30,5 +30,6 @@ int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot);
 void pmap_remove(pmap_t pmap, unsigned int va);
 int pmap_protect(pmap_t pmap, unsigned int va, int prot);
 int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap);
+int pmap_clear_referenced(pmap_t pmap, unsigned int va);
 
 #endif

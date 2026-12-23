@@ -17,6 +17,7 @@
 #include <sys/fb.h>
 #include <sys/ioctl.h>
 #include <sys/fcntl.h>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <termios.h>
 #include <sys/time.h>
@@ -54,6 +55,7 @@ static int	      marcWidth	 = MARC_WIDTH;
 static int	      marcHeight = MARC_HEIGHT;
 static int	      marcPitch;
 static unsigned char* marcBits;
+static int	      marcDirect; /* marcBits is the mapped framebuffer */
 static unsigned int*  marcPrevSum; /* per-scanline checksum, not a full copy */
 static unsigned char* marcRow;
 static unsigned int   marcTable[256];
@@ -245,6 +247,7 @@ static void
 marcFlush(void) {
 	int y;
 
+	if(marcDirect) return;
 	if(marcFbFd < 0 || !marcBits) return;
 	for(y = 0; y < marcHeight; y++) {
 		unsigned char* line = marcBits + y * marcPitch;
@@ -326,13 +329,27 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 		marcPitch   = (marcDepth == 24) ? marcWidth * 4 : (marcDepth == 16) ? marcWidth * 2
 							      : (marcDepth == 8)    ? marcWidth
 										    : (marcWidth + 7) / 8;
-		marcBits    = (unsigned char*)xalloc(marcPitch * marcHeight);
-		marcPrevSum = (unsigned int*)xalloc(sizeof(unsigned int) * marcHeight);
-		marcRow	    = (unsigned char*)xalloc(marcFbFd >= 0 ? marcFb.pitch
-								   : marcWidth * 4);
-		if(!marcBits || !marcPrevSum || !marcRow) return FALSE;
+		if(marcFbFd >= 0 && marcFb.pitch == marcPitch &&
+		   (marcDepth == marcFb.bpp || (marcDepth == 24 && marcFb.bpp == 32))) {
+			struct mmap_seg seg;
+			seg.vaddr  = 0;
+			seg.offset = 0;
+			seg.filesz = marcPitch * marcHeight;
+			seg.memsz  = marcPitch * marcHeight;
+			seg.prot   = PROT_READ | PROT_WRITE;
+			marcBits   = (unsigned char*)mmap(marcFbFd, seg.memsz, &seg, 1);
+			if(marcBits) marcDirect = 1;
+		}
+		if(!marcBits) {
+			marcBits    = (unsigned char*)xalloc(marcPitch * marcHeight);
+			marcPrevSum = (unsigned int*)xalloc(sizeof(unsigned int) * marcHeight);
+			marcRow	    = (unsigned char*)xalloc(marcFbFd >= 0 ? marcFb.pitch
+									   : marcWidth * 4);
+			if(!marcBits || !marcPrevSum || !marcRow) return FALSE;
+			memset(marcBits, 0, marcPitch * marcHeight);
+			memset(marcPrevSum, 0, sizeof(unsigned int) * marcHeight);
+		}
 		memset(marcBits, 0, marcPitch * marcHeight);
-		memset(marcPrevSum, 0, sizeof(unsigned int) * marcHeight);
 	}
 	pScreen->SaveScreen = marcSaveScreen;
 	if(marcDepth > 8) {
