@@ -911,7 +911,7 @@ void libEntry(void) {
 
 	HTLibInit(BANNER, VERSION);
 
-	HTNet_setMaxSocket(20);
+	HTNet_setMaxSocket(4);
 
 	/*
 	    HTMemoryCache_register(libMemoryCache);
