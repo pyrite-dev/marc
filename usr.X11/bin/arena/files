@@ -98,3 +98,16 @@ usr.X11/bin/arena/libwww/HTWWWStr.c
 usr.X11/bin/arena/libwww/HTWriter.c
 usr.X11/bin/arena/libwww/HTXParse.c
 usr.X11/bin/arena/libwww/SGML.c
+usr.X11/bin/arena/libpng/png.c
+usr.X11/bin/arena/libpng/pngerror.c
+usr.X11/bin/arena/libpng/pngio.c
+usr.X11/bin/arena/libpng/pngmem.c
+usr.X11/bin/arena/libpng/pngpread.c
+usr.X11/bin/arena/libpng/pngrcb.c
+usr.X11/bin/arena/libpng/pngread.c
+usr.X11/bin/arena/libpng/pngrtran.c
+usr.X11/bin/arena/libpng/pngrutil.c
+usr.X11/bin/arena/libpng/pngtrans.c
+usr.X11/bin/arena/libpng/pngwrite.c
+usr.X11/bin/arena/libpng/pngwtran.c
+usr.X11/bin/arena/libpng/pngwutil.c
