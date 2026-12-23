@@ -229,7 +229,7 @@ Function "InitFunction"
 	Module	"I"	FvwmBanner
 	Exec	"I"	xpmroot /usr/include/X11/pixmaps/fvwm.xpm &
 	Module	"I"	GoodStuff
-	Exec	"I"	exec xterm -geometry 80x64+0+0 &
+	Exec	"I"	exec xterm -geometry 80x25+0+0 &
 	Wait	"I"	xterm
 	Desk	"I"	0 2
 	Exec	"I"	exec xterm -geometry +0+0 &
