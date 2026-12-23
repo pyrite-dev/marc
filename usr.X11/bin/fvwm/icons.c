@@ -162,13 +162,13 @@ void CreateIconWindow(FvwmWindow* tmp_win, int def_x, int def_y) {
 #endif
 
 	if(tmp_win->icon_w != None) {
-		XSaveContext(dpy, tmp_win->icon_w, FvwmContext, (caddr_t)tmp_win);
+		XSaveContext(dpy, tmp_win->icon_w, FvwmContext, (void*)tmp_win);
 		XDefineCursor(dpy, tmp_win->icon_w, Scr.FvwmCursors[DEFAULT]);
 		GrabIconButtons(tmp_win, tmp_win->icon_w);
 		GrabIconKeys(tmp_win, tmp_win->icon_w);
 	}
 	if(tmp_win->icon_pixmap_w != None) {
-		XSaveContext(dpy, tmp_win->icon_pixmap_w, FvwmContext, (caddr_t)tmp_win);
+		XSaveContext(dpy, tmp_win->icon_pixmap_w, FvwmContext, (void*)tmp_win);
 		XDefineCursor(dpy, tmp_win->icon_pixmap_w, Scr.FvwmCursors[DEFAULT]);
 		GrabIconButtons(tmp_win, tmp_win->icon_pixmap_w);
 		GrabIconKeys(tmp_win, tmp_win->icon_pixmap_w);

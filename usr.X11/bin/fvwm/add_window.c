@@ -60,10 +60,10 @@ static XrmOptionDescRec table[] = {
      * to specify the desktop. I have to include dummy options that
      * are meaningless since Xrm seems to allow -w to match -workspace
      * if there would be no ambiguity. */
-    {"-workspacf", "*junk", XrmoptionSepArg, (caddr_t)NULL},
-    {"-workspace", "*desk", XrmoptionSepArg, (caddr_t)NULL},
-    {"-xrn", NULL, XrmoptionResArg, (caddr_t)NULL},
-    {"-xrm", NULL, XrmoptionResArg, (caddr_t)NULL},
+    {"-workspacf", "*junk", XrmoptionSepArg, (void*)NULL},
+    {"-workspace", "*desk", XrmoptionSepArg, (void*)NULL},
+    {"-xrn", NULL, XrmoptionResArg, (void*)NULL},
+    {"-xrm", NULL, XrmoptionResArg, (void*)NULL},
 };
 
 /***********************************************************************
@@ -480,22 +480,22 @@ FvwmWindow* AddWindow(Window w) {
 	GrabButtons(tmp_win);
 	GrabKeys(tmp_win);
 
-	XSaveContext(dpy, tmp_win->w, FvwmContext, (caddr_t)tmp_win);
-	XSaveContext(dpy, tmp_win->frame, FvwmContext, (caddr_t)tmp_win);
-	XSaveContext(dpy, tmp_win->Parent, FvwmContext, (caddr_t)tmp_win);
+	XSaveContext(dpy, tmp_win->w, FvwmContext, (void*)tmp_win);
+	XSaveContext(dpy, tmp_win->frame, FvwmContext, (void*)tmp_win);
+	XSaveContext(dpy, tmp_win->Parent, FvwmContext, (void*)tmp_win);
 	if(tmp_win->flags & TITLE) {
-		XSaveContext(dpy, tmp_win->title_w, FvwmContext, (caddr_t)tmp_win);
+		XSaveContext(dpy, tmp_win->title_w, FvwmContext, (void*)tmp_win);
 		for(i = 0; i < Scr.nr_left_buttons; i++)
-			XSaveContext(dpy, tmp_win->left_w[i], FvwmContext, (caddr_t)tmp_win);
+			XSaveContext(dpy, tmp_win->left_w[i], FvwmContext, (void*)tmp_win);
 		for(i = 0; i < Scr.nr_right_buttons; i++)
 			if(tmp_win->right_w[i] != None)
 				XSaveContext(dpy, tmp_win->right_w[i], FvwmContext,
-					     (caddr_t)tmp_win);
+					     (void*)tmp_win);
 	}
 	if(tmp_win->flags & BORDER) {
 		for(i = 0; i < 4; i++) {
-			XSaveContext(dpy, tmp_win->sides[i], FvwmContext, (caddr_t)tmp_win);
-			XSaveContext(dpy, tmp_win->corners[i], FvwmContext, (caddr_t)tmp_win);
+			XSaveContext(dpy, tmp_win->sides[i], FvwmContext, (void*)tmp_win);
+			XSaveContext(dpy, tmp_win->corners[i], FvwmContext, (void*)tmp_win);
 		}
 	}
 	RaiseWindow(tmp_win);
