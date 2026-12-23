@@ -20,6 +20,7 @@
 #define PTE_WRITE   (1U << 1)
 #define PTE_USER    (1U << 2)
 #define PTE_PCD	    (1U << 4)
+#define PTE_ACCESSED (1U << 5)
 
 struct page_alloc {
 	struct page_alloc* next;
@@ -490,6 +491,28 @@ int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
 	return 0;
 }
 
+
+int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
+	unsigned int  pdi = va >> 22;
+	unsigned int  pti = (va >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+	unsigned int* pt;
+	int	      referenced;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return 0;
+	if(va >= VM_USER_TOP) return 0;
+	if(!(pmap->pd[pdi] & PTE_PRESENT)) return 0;
+	if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) return 0;
+
+	pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+	if(!(pt[pti] & PTE_PRESENT)) return 0;
+
+	referenced = (pt[pti] & PTE_ACCESSED) != 0;
+	pt[pti] &= ~PTE_ACCESSED;
+
+	return referenced;
+}
+
 #else
 
 int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
@@ -517,6 +540,12 @@ int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
 	(void)va;
 	(void)pap;
 	return -1;
+}
+
+int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
+	(void)pmap;
+	(void)va;
+	return 0;
 }
 
 #endif

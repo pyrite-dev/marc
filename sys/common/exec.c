@@ -26,28 +26,55 @@
 #define EXEC_MAX_SCRIPT_DEPTH 4
 
 int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
-	struct iovec iov;
-	struct uio   uio;
-	int	     error;
+	while(size > 0) {
+		struct iovec iov;
+		struct uio   uio;
+		int	     error;
+		size_t	     chunk = size;
 
-	if(size == 0) return 0;
+		if(ctx->paged) {
+			size_t room = VM_PAGE_SIZE - ((unsigned int)buffer & VM_PAGE_MASK);
+			if(chunk > room) chunk = room;
+		}
 
-	iov.iov_base = exec_ptr(ctx, buffer);
-	iov.iov_len  = size;
+		iov.iov_base = exec_ptr(ctx, buffer);
+		iov.iov_len  = chunk;
 
-	error = uio_init(&uio, &iov, 1, offset, UIO_READ, UIO_SYSSPACE);
-	if(error != 0) return -error;
+		error = uio_init(&uio, &iov, 1, offset, UIO_READ, UIO_SYSSPACE);
+		if(error != 0) return -error;
 
-	error = ctx->vnode->ops->read(ctx->vnode, &uio);
-	if(error != 0) return -error;
-	if(uio.uio_resid != 0) return -EIO;
+		error = ctx->vnode->ops->read(ctx->vnode, &uio);
+		if(error != 0) return -error;
+		if(uio.uio_resid != 0) return -EIO;
+
+		buffer = (char*)buffer + chunk;
+		offset += chunk;
+		size -= chunk;
+	}
 
 	return 0;
 }
 
+void exec_write(struct exec_ctx* ctx, void* va, const void* src, size_t size) {
+	while(size > 0) {
+		size_t chunk = size;
+
+		if(ctx->paged) {
+			size_t room = VM_PAGE_SIZE - ((unsigned int)va & VM_PAGE_MASK);
+			if(chunk > room) chunk = room;
+		}
+		memcpy(exec_ptr(ctx, va), src, chunk);
+		va   = (char*)va + chunk;
+		src  = (const char*)src + chunk;
+		size -= chunk;
+	}
+}
+
 void* exec_ptr(struct exec_ctx* ctx, void* va) {
-	if(ctx->paged && (unsigned int)va >= VM_IMAGE_BASE && (unsigned int)va < VM_IMAGE_BASE + ctx->span + VM_PAGE_SIZE)
-		return (char*)ctx->raw + ((unsigned int)va - VM_IMAGE_BASE);
+	if(ctx->paged && (unsigned int)va >= VM_IMAGE_BASE && (unsigned int)va < VM_IMAGE_BASE + ctx->span + VM_PAGE_SIZE) {
+		unsigned int off = (unsigned int)va - VM_IMAGE_BASE;
+		return (char*)ctx->raw_pages[off >> VM_PAGE_SHIFT] + (off & VM_PAGE_MASK);
+	}
 	return va;
 }
 
@@ -55,6 +82,14 @@ static void exec_raw_free(struct exec_ctx* ctx) {
 	int i;
 	for(i = 0; i < ctx->nfile_segs; i++) vnode_put(ctx->file_segs[i].vnode);
 	ctx->nfile_segs = 0;
+	if(ctx->raw_pages != NULL) {
+		for(i = 0; i < ctx->raw_npages; i++) {
+			if(ctx->raw_pages[i] != 0) vm_phys_free_page((void*)ctx->raw_pages[i]);
+		}
+		free(ctx->raw_pages);
+		ctx->raw_pages = NULL;
+		ctx->raw_npages = 0;
+	}
 	if(ctx->raw == NULL) return;
 	if(ctx->slot) {
 		proc_swap_slot_release(proc_current(), ctx->raw);
@@ -67,14 +102,25 @@ static void exec_raw_free(struct exec_ctx* ctx) {
 
 int exec_region(struct exec_ctx* ctx, size_t span) {
 	if(vm_paged_possible()) {
+		int i;
+
 		ctx->paged    = 1;
 		ctx->slot     = 0;
 		ctx->span     = span;
 		ctx->raw_size = span + VM_PAGE_SIZE;
-		ctx->raw = vm_malloc_pressure(ctx->raw_size);
-		if(ctx->raw == NULL) return -ENOMEM;
+		ctx->raw_npages = (int)((ctx->raw_size + VM_PAGE_MASK) >> VM_PAGE_SHIFT);
+		ctx->raw_pages = vm_malloc_pressure(sizeof(unsigned int) * ctx->raw_npages);
+		if(ctx->raw_pages == NULL) return -ENOMEM;
+		memset(ctx->raw_pages, 0, sizeof(unsigned int) * ctx->raw_npages);
+		for(i = 0; i < ctx->raw_npages; i++) {
+			void* page = vm_phys_alloc_page_pressure();
+			if(page == NULL) {
+				exec_raw_free(ctx);
+				return -ENOMEM;
+			}
+			ctx->raw_pages[i] = (unsigned int)page;
+		}
 		ctx->base = (void*)VM_IMAGE_BASE;
-		memset(ctx->raw, 0, ctx->raw_size);
 		return 0;
 	}
 	ctx->raw_size = span + EXEC_STACK_SIZE + 15;
@@ -456,7 +502,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	old_pmap	 = proc->pmap;
 	proc->pmap	 = new_pmap;
 	if(ctx.paged) {
-		if(vm_exec_setup(proc, ctx.raw, ctx.span, ctx.file_segs, ctx.nfile_segs) != 0) panic("vm_exec_setup");
+		if(vm_exec_setup(proc, ctx.raw_pages, ctx.span, ctx.file_segs, ctx.nfile_segs) != 0) panic("vm_exec_setup");
 		exec_raw_free(&ctx);
 		proc->image	 = ctx.base;
 		proc->image_size = ctx.span;

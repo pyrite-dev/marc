@@ -28,6 +28,7 @@ struct swap_backend {
 	unsigned int	     total_extents;
 	unsigned int	     used_extents;
 	unsigned char*	     bitmap;
+	unsigned int	     hint;
 };
 
 static struct swap_backend* swap_backends;
@@ -104,16 +105,21 @@ int swap_extent_alloc(size_t size, struct swap_backend** bep, long* offp) {
 
 		if(be->total_extents - be->used_extents < need) continue;
 		for(i = 0; i < be->total_extents; i++) {
-			if(be->bitmap[i / 8] & (1 << (i % 8))) {
+			unsigned int idx = be->hint + i;
+			if(idx >= be->total_extents) idx -= be->total_extents;
+			if(idx == 0) run = 0;
+			if(be->bitmap[idx / 8] & (1 << (idx % 8))) {
 				run = 0;
 				continue;
 			}
-			if(run == 0) start = i;
+			if(run == 0) start = idx;
 			if(++run >= need) {
 				unsigned int j;
 
 				for(j = start; j < start + need; j++) be->bitmap[j / 8] |= (unsigned char)(1 << (j % 8));
 				be->used_extents += need;
+				be->hint = start + need;
+				if(be->hint >= be->total_extents) be->hint = 0;
 				*bep  = be;
 				*offp = (long)start * SWAP_EXTENT_SIZE;
 				spinlock_unlock_irqrestore(&swap_backend_lock, flags);

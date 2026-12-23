@@ -179,9 +179,20 @@ static int fb_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	}
 }
 
+static int fb_mmap(dev_t dev, unsigned int* phys, unsigned int* size) {
+	struct fb_entry* entry = fb_lookup(dev);
+	if(entry == NULL || entry->transport->phys_base == 0 || !entry->writer) return ENODEV;
+	*phys = entry->transport->phys_base;
+	*size = fb_size(entry->transport);
+	return 0;
+}
+
 struct cdevsw fb_cdevsw = {
     fb_open,
     fb_close,
     fb_read,
     fb_write,
-    fb_ioctl};
+    fb_ioctl,
+    NULL,
+    NULL,
+    fb_mmap};

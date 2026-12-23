@@ -277,6 +277,7 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 		softc->transport.blue_mask_pos	 = info.blue_mask_pos;
 	}
 	softc->transport.cell_h = 16;
+	softc->transport.phys_base = softc->lfb_base;
 	softc->transport.write	= vbe_write;
 	softc->transport.read	= vbe_read;
 	/* no copy: framebuffer reads are uncached and slow; fbcons redraws */

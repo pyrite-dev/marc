@@ -544,7 +544,7 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 	for(i = 0; i < ihdr.phnum; i++) {
 		if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
 
-		memcpy(exec_ptr(ctx, (char*)interp_base + iphdrs[i].vaddr), ifile + iphdrs[i].offset, iphdrs[i].filesz);
+		exec_write(ctx, (char*)interp_base + iphdrs[i].vaddr, ifile + iphdrs[i].offset, iphdrs[i].filesz);
 	}
 
 	if(ctx->paged) {
