@@ -1,0 +1,11 @@
+usr.X11/bin/fvwm/modules/GoodStuff/GoodStuff.c
+usr.X11/bin/fvwm/modules/GoodStuff/icons.c
+usr.X11/bin/fvwm/libs/CatString3.c
+usr.X11/bin/fvwm/libs/CopyString.c
+usr.X11/bin/fvwm/libs/GetFdWidth.c
+usr.X11/bin/fvwm/libs/ReadPacket.c
+usr.X11/bin/fvwm/libs/SendInfo.c
+usr.X11/bin/fvwm/libs/SendText.c
+usr.X11/bin/fvwm/libs/findIconFile.c
+usr.X11/bin/fvwm/libs/safemalloc.c
+usr.X11/bin/fvwm/libs/strncmp.c

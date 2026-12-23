@@ -1,0 +1,8 @@
+usr.X11/bin/fvwm/modules/FvwmBacker/FvwmBacker.c
+usr.X11/bin/fvwm/modules/FvwmBacker/Mallocs.c
+usr.X11/bin/fvwm/modules/FvwmBacker/root_bits.c
+usr.X11/bin/fvwm/libs/GetFdWidth.c
+usr.X11/bin/fvwm/libs/ReadPacket.c
+usr.X11/bin/fvwm/libs/SendInfo.c
+usr.X11/bin/fvwm/libs/safemalloc.c
+usr.X11/bin/fvwm/libs/strncmp.c

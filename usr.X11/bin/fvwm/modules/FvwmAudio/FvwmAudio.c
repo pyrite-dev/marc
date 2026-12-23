@@ -67,7 +67,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include "../../configure.h"
-#include "../../fvwm/module.h"
+#include "../../module.h"
 #include "../../version.h"
 #include "../../libs/fvwmlib.h"
 

@@ -36,7 +36,7 @@
 #include <X11/cursorfont.h>
 #include <X11/Xmu/WinUtil.h>
 
-#include "../../fvwm/module.h"
+#include "../../module.h"
 #include "FvwmScroll.h"
 #include "../../version.h"
 

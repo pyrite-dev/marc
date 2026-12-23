@@ -35,13 +35,13 @@
 #include "fvwm3.xpm"
 
 #ifdef BROKEN_SUN_HEADERS
-#include "../../fvwm/sun_headers.h"
+#include "../../sun_headers.h"
 #endif
 
 #include "../../libs/fvwmlib.h"
 
 #ifdef NEEDS_ALPHA_HEADER
-#include "../../fvwm/alpha_header.h"
+#include "../../alpha_header.h"
 #endif /* NEEDS_ALPHA_HEADER */
 
 typedef struct _XpmIcon {
@@ -91,7 +91,7 @@ int main(int argc, char** argv) {
 	fd_set		 in_fdset;
 	int		 fd_width;
 	time_t		 t;
-	struct itimerval value;
+	struct timeval value;
 	int		 fd[2];
 
 	fd_width = GetFdWidth();
@@ -182,17 +182,17 @@ int main(int argc, char** argv) {
 			exit(0);
 		}
 
-		value.it_value.tv_usec = 0;
+		value.tv_usec = 0;
 		if(t0 > 0)
-			value.it_value.tv_sec = t - t0;
+			value.tv_sec = t - t0;
 		else
-			value.it_value.tv_sec = 1;
+			value.tv_sec = 1;
 
 		if(!XPending(dpy))
 #ifdef __hpux
-			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value.it_value);
+			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value);
 #else
-			retval = select(fd_width, &in_fdset, 0, 0, &value.it_value);
+			retval = select(fd_width, &in_fdset, 0, 0, &value);
 #endif
 		if(FD_ISSET(x_fd, &in_fdset)) {
 			/* read a packet */
@@ -236,7 +236,6 @@ void RedrawWindow(void) {
  ****************************************************************************/
 void GetXPM(void) {
 	view.attributes.valuemask |= XpmReturnPixels;
-	view.attributes.valuemask |= XpmReturnExtensions;
 
 	if(XpmCreatePixmapFromData(dpy, Root, fvwm2_xpm,
 				   &view.pixmap, &view.mask,

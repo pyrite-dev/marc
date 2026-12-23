@@ -27,7 +27,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include "../../fvwm/module.h"
+#include "../../module.h"
 #include "../../libs/fvwmlib.h"
 #include "../../version.h"
 
@@ -44,11 +44,11 @@ void Loop(int* fd);
 void DeadPipe(int nonsense);
 
 #ifdef BROKEN_SUN_HEADERS
-#include "../../fvwm/sun_headers.h"
+#include "../../sun_headers.h"
 #endif
 
 #ifdef NEEDS_ALPHA_HEADER
-#include "../../fvwm/alpha_header.h"
+#include "../../alpha_header.h"
 #endif /* NEEDS_ALPHA_HEADER */
 
 /***********************************************************************
@@ -93,7 +93,7 @@ unsigned long focus_win = 0;
 void Loop(int* fd) {
 	unsigned long	 header[3], *body;
 	fd_set		 in_fdset;
-	struct itimerval value;
+	struct timeval value;
 	int		 retval;
 	int		 Raised = 0;
 
@@ -103,17 +103,17 @@ void Loop(int* fd) {
 
 		/* set up a time-out, in case no packets arrive before we have to
 		 * iconify something */
-		value.it_value.tv_usec = t_usecs;
-		value.it_value.tv_sec  = t_secs;
+		value.tv_usec = t_usecs;
+		value.tv_sec  = t_secs;
 
 #ifdef __hpux
 		if((timeout > 0) && (Raised == 0))
-			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value.it_value);
+			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value);
 		else
 			retval = select(fd_width, (int*)&in_fdset, 0, 0, NULL);
 #else
 		if((timeout > 0) && (Raised == 0))
-			retval = select(fd_width, &in_fdset, 0, 0, &value.it_value);
+			retval = select(fd_width, &in_fdset, 0, 0, &value);
 		else
 			retval = select(fd_width, &in_fdset, 0, 0, NULL);
 #endif
