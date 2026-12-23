@@ -27,7 +27,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include "../../fvwm/module.h"
+#include "../../module.h"
 
 #include "FvwmClean.h"
 #include "../../version.h"
@@ -139,7 +139,7 @@ void main(int argc, char** argv) {
 void Loop(int* fd) {
 	unsigned long	 header[3], *body;
 	fd_set		 in_fdset;
-	struct itimerval value;
+	struct timeval value;
 	int		 retval, count;
 
 	while(1) {
@@ -151,17 +151,17 @@ void Loop(int* fd) {
 
 		/* set up a time-out, in case no packets arrive before we have to
 		 * iconify something */
-		value.it_value.tv_usec = 0;
-		value.it_value.tv_sec  = next_event_time - t0;
+		value.tv_usec = 0;
+		value.tv_sec  = next_event_time - t0;
 
 #ifdef __hpux
-		if(value.it_value.tv_sec > 0)
-			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value.it_value);
+		if(value.tv_sec > 0)
+			retval = select(fd_width, (int*)&in_fdset, 0, 0, &value);
 		else
 			retval = select(fd_width, (int*)&in_fdset, 0, 0, NULL);
 #else
-		if(value.it_value.tv_sec > 0)
-			retval = select(fd_width, &in_fdset, 0, 0, &value.it_value);
+		if(value.tv_sec > 0)
+			retval = select(fd_width, &in_fdset, 0, 0, &value);
 		else
 			retval = select(fd_width, &in_fdset, 0, 0, NULL);
 #endif

@@ -1,0 +1,5 @@
+usr.X11/bin/fvwm/modules/FvwmAudio/FvwmAudio.c
+usr.X11/bin/fvwm/libs/SendText.c
+usr.X11/bin/fvwm/libs/mystrcasecmp.c
+usr.X11/bin/fvwm/libs/safemalloc.c
+usr.X11/bin/fvwm/libs/strncmp.c

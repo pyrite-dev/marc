@@ -43,7 +43,7 @@
 #endif			  /* Saul */
 #include <stdlib.h>
 
-#include "../../fvwm/module.h"
+#include "../../module.h"
 #include "../../version.h"
 #include "FvwmBacker.h"
 #include "Mallocs.h"

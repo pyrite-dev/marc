@@ -56,7 +56,7 @@
 #include <X11/Intrinsic.h>
 #include <X11/cursorfont.h>
 
-#include "../../fvwm/module.h"
+#include "../../module.h"
 #include "../../version.h"
 #include "FvwmWinList.h"
 #include "ButtonArray.h"

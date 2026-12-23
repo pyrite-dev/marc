@@ -131,5 +131,5 @@ void  IconMoveWindow(XEvent* Event, PagerWindow* t);
 void  HandleExpose(XEvent* Event);
 void  MoveStickyWindows(void);
 #ifdef BROKEN_SUN_HEADERS
-#include "../../fvwm/sun_headers.h"
+#include "../../sun_headers.h"
 #endif

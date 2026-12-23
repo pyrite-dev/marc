@@ -1,0 +1,13 @@
+usr.X11/bin/fvwm/modules/FvwmWinList/ButtonArray.c
+usr.X11/bin/fvwm/modules/FvwmWinList/Colors.c
+usr.X11/bin/fvwm/modules/FvwmWinList/FvwmWinList.c
+usr.X11/bin/fvwm/modules/FvwmWinList/List.c
+usr.X11/bin/fvwm/modules/FvwmWinList/Mallocs.c
+usr.X11/bin/fvwm/libs/CatString3.c
+usr.X11/bin/fvwm/libs/CopyString.c
+usr.X11/bin/fvwm/libs/GetFdWidth.c
+usr.X11/bin/fvwm/libs/ReadPacket.c
+usr.X11/bin/fvwm/libs/SendInfo.c
+usr.X11/bin/fvwm/libs/mystrcasecmp.c
+usr.X11/bin/fvwm/libs/safemalloc.c
+usr.X11/bin/fvwm/libs/strncmp.c

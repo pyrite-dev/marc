@@ -31,5 +31,5 @@ void list_res_name(unsigned long* body);
 void list_end(void);
 
 #ifdef BROKEN_SUN_HEADERS
-#include "../../fvwm/sun_headers.h"
+#include "../../sun_headers.h"
 #endif

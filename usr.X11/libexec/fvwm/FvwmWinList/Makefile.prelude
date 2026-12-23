@@ -1,0 +1,6 @@
+CPPFLAGS += -I$(TOP)/usr.X11/bin/fvwm -I$(TOP)/usr.X11/bin/fvwm/libs
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libXpm.so $(ROOT)/usr/X11/lib/libXext.so $(ROOT)/usr/X11/lib/libX11.so
+else
+include $(OBJ)/Makefile.static.x11.libXpm $(OBJ)/Makefile.static.x11.libXext $(OBJ)/Makefile.static.x11.libX11
+endif

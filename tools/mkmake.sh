@@ -23,7 +23,7 @@ x11.*)
 esac
 
 if [ "$1" = "all" ]; then
-	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec usr.X11.bin"
+	PROGS="bin sbin usr.bin usr.sbin usr.games usr.libexec usr.X11.bin usr.X11.libexec"
 
 	echo ".PHONY: world clean"
 	echo ".PHONY: kernel"
@@ -101,6 +101,7 @@ if [ "$1" = "all" ]; then
 	echo "	done"
 	echo ""
 	echo "usr.X11.bin: $X11LIBS"
+	echo "usr.X11.libexec: $X11LIBS"
 	echo ""
 	echo "include:"
 	echo "	\$(MAKE) -f Makefile.include"
@@ -370,10 +371,12 @@ elif [ "$1" = "include" ]; then
 	echo "	rm -rf \$(TOP)/compile/usr/include"
 elif [ "$1" = "pcc" ]; then
 	cat tools/Makefile.pcc
-elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" -o "$1" = "usr.X11.bin" ]; then
+elif [ "$1" = "bin" -o "$1" = "sbin" -o "$1" = "usr.bin" -o "$1" = "usr.sbin" -o "$1" = "usr.games" -o "$1" = "usr.libexec" -o "$1" = "usr.X11.bin" -o "$1" = "usr.X11.libexec" ]; then
 	PROGROOT=$1
 	if [ "$1" = "usr.X11.bin" ]; then
 		PROGROOT=usr.X11/bin
+	elif [ "$1" = "usr.X11.libexec" ]; then
+		PROGROOT=usr.X11/libexec
 	fi
 	if [ ! -d "$PROGROOT" ]; then
 		rm -f compile/usr/obj/Makefile.$1.*

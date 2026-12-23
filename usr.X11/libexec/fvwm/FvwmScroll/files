@@ -1,0 +1,8 @@
+usr.X11/bin/fvwm/modules/FvwmScroll/FvwmScroll.c
+usr.X11/bin/fvwm/modules/FvwmScroll/GrabWindow.c
+usr.X11/bin/fvwm/libs/CatString3.c
+usr.X11/bin/fvwm/libs/CopyString.c
+usr.X11/bin/fvwm/libs/GetFdWidth.c
+usr.X11/bin/fvwm/libs/safemalloc.c
+usr.X11/bin/fvwm/libs/sleep.c
+usr.X11/bin/fvwm/libs/strncmp.c

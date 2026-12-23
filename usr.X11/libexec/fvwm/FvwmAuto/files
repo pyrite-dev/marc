@@ -1,0 +1,5 @@
+usr.X11/bin/fvwm/modules/FvwmAuto/FvwmAuto.c
+usr.X11/bin/fvwm/libs/GetFdWidth.c
+usr.X11/bin/fvwm/libs/ReadPacket.c
+usr.X11/bin/fvwm/libs/SendInfo.c
+usr.X11/bin/fvwm/libs/safemalloc.c

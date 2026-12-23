@@ -25,6 +25,7 @@ INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_
 
 LIBS_TARGETS = libc libm libterm libcurses libutil libtelnet libz libarchive csu
 X11LIBS_TARGETS = x11.libX11 x11.libXt x11.libXau x11.libXaw x11.libXdmcp x11.libXmu x11.libXext x11.liboldX x11.libXi x11.libXtst x11.libXpm
+PROGS_TARGETS = bin sbin usr.bin usr.sbin usr.games usr.libexec usr.X11.bin usr.X11.libexec
 
 -include $(OBJ)/Makefile.config
 
@@ -49,6 +50,7 @@ depend:
 		mkdir -p $(ROOT)/usr/share/man/man$$i ; \
 	done
 	mkdir -p $(ROOT)/usr/X11/bin
+	mkdir -p $(ROOT)/usr/X11/libexec
 	mkdir -p $(ROOT)/usr/X11/lib
 	mkdir -p $(ROOT)/var/run
 	mkdir -p $(ROOT)/var/log
@@ -64,13 +66,9 @@ depend:
 	for i in kernel $(LIBS_TARGETS) $(X11LIBS_TARGETS) floppy hdd cdrom include pcc; do \
 		$(INHERIT) ./tools/mkmake.sh $$i > $(OBJ)/Makefile.$$i ; \
 	done
-	$(INHERIT) ./tools/mkmake.sh bin
-	$(INHERIT) ./tools/mkmake.sh sbin
-	$(INHERIT) ./tools/mkmake.sh usr.bin
-	$(INHERIT) ./tools/mkmake.sh usr.sbin
-	$(INHERIT) ./tools/mkmake.sh usr.games
-	$(INHERIT) ./tools/mkmake.sh usr.libexec
-	$(INHERIT) ./tools/mkmake.sh usr.X11.bin
+	for i in $(PROGS_TARGETS); do \
+		$(INHERIT) ./tools/mkmake.sh $$i ; \
+	done
 	$(INHERIT) $(MAKE) copy
 	echo "# build-time config follows" >> $(OBJ)/Makefile.config
 	echo $(INHERIT) | tr ' ' '\n' >> $(OBJ)/Makefile.config

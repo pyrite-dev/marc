@@ -1,4 +1,4 @@
-#define FVWMDIR "/usr/X11/lib/fvwm"
+#define FVWMDIR "/usr/X11/libexec/fvwm"
 /* #define FVWMDIR        "/local/homes/dsp/nation/modules"*/
 #define FVWM_ICONDIR "/usr/X11/include/X11/bitmaps:/usr/X11/include/X11/pixmaps"
 #define FVWMRC	     "/usr/X11/lib/fvwm/system.fvwmrc"

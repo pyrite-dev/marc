@@ -21,7 +21,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <stdlib.h>
-#include "../../fvwm/module.h"
+#include "../../module.h"
 
 #include "FvwmDebug.h"
 #include "../../version.h"
