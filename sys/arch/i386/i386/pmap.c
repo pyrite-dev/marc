@@ -2,6 +2,7 @@
 #include <machine/param.h>
 
 #include <sys/panic.h>
+#include <sys/vm.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -42,6 +43,9 @@ static void invlpg(unsigned int addr) {
 }
 
 static void* pmap_alloc_page(void) {
+#if VM_PAGED_POSSIBLE
+	return vm_phys_alloc_page();
+#else
 	struct page_alloc* alloc;
 	unsigned int	   raw;
 	unsigned int	   page;
@@ -65,9 +69,13 @@ static void* pmap_alloc_page(void) {
 	page_allocs = alloc;
 
 	return (void*)page;
+#endif
 }
 
 static void pmap_free_page(void* page) {
+#if VM_PAGED_POSSIBLE
+	vm_phys_free_page(page);
+#else
 	struct page_alloc** link;
 
 	for(link = &page_allocs; *link != NULL; link = &(*link)->next) {
@@ -80,6 +88,7 @@ static void pmap_free_page(void* page) {
 		free(alloc);
 		return;
 	}
+#endif
 }
 
 static int pmap_map_identity(pmap_t pmap, unsigned int start, unsigned int end, unsigned int flags) {
@@ -363,3 +372,143 @@ int pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write) {
 
 	return 1;
 }
+
+int pmap_mmu_present(void) {
+	return 1;
+}
+
+#if VM_PAGED_POSSIBLE
+static unsigned int* pmap_private_pt(pmap_t pmap, unsigned int pdi) {
+	unsigned int* pt;
+
+	if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) {
+		pt = pmap_alloc_page();
+		if(pt == NULL) return NULL;
+
+		if(kernel_pd[pdi] & PTE_PRESENT) {
+			memcpy(pt, (void*)(kernel_pd[pdi] & ~PAGE_MASK), PAGE_SIZE);
+		}
+
+		pmap->pd[pdi] = (unsigned int)pt | PTE_PRESENT | PTE_WRITE | PTE_USER;
+	}
+
+	if(!(pmap->pd[pdi] & PTE_PRESENT)) return NULL;
+
+	return (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+}
+
+int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
+	unsigned int  pdi = va >> 22;
+	unsigned int  pti = (va >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+	unsigned int* pt;
+	unsigned int  flags = PTE_PRESENT | PTE_USER;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return -1;
+	if(va >= VM_USER_TOP) return -1;
+	if(prot & VM_PROT_WRITE) flags |= PTE_WRITE;
+
+	pt = pmap_private_pt(pmap, pdi);
+	if(pt == NULL) return -1;
+
+	pt[pti] = (pa & ~PAGE_MASK) | flags;
+
+	if(pmap == active_pmap) invlpg(va & ~PAGE_MASK);
+
+	return 0;
+}
+
+void pmap_remove(pmap_t pmap, unsigned int va) {
+	unsigned int  pdi = va >> 22;
+	unsigned int  pti = (va >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+	unsigned int* pt;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return;
+	if(va >= VM_USER_TOP) return;
+	if(!(pmap->pd[pdi] & PTE_PRESENT)) return;
+	if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) return;
+
+	pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+	if(kernel_pd[pdi] & PTE_PRESENT) {
+		unsigned int* kpt = (unsigned int*)(kernel_pd[pdi] & ~PAGE_MASK);
+
+		pt[pti] = kpt[pti];
+	} else {
+		pt[pti] = 0;
+	}
+
+	if(pmap == active_pmap) invlpg(va & ~PAGE_MASK);
+}
+
+int pmap_protect(pmap_t pmap, unsigned int va, int prot) {
+	unsigned int  pdi = va >> 22;
+	unsigned int  pti = (va >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+	unsigned int* pt;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return -1;
+	if(va >= VM_USER_TOP) return -1;
+	if(!(pmap->pd[pdi] & PTE_PRESENT)) return -1;
+	if((pmap->pd[pdi] & ~PAGE_MASK) == (kernel_pd[pdi] & ~PAGE_MASK)) return -1;
+
+	pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+	if(!(pt[pti] & PTE_PRESENT)) return -1;
+
+	if(prot & VM_PROT_WRITE) {
+		pt[pti] |= PTE_WRITE;
+	} else {
+		pt[pti] &= ~PTE_WRITE;
+	}
+
+	if(pmap == active_pmap) invlpg(va & ~PAGE_MASK);
+
+	return 0;
+}
+
+int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
+	unsigned int  pdi = va >> 22;
+	unsigned int  pti = (va >> PAGE_SHIFT) & (PT_ENTRIES - 1);
+	unsigned int* pt;
+
+	if(pmap == NULL || pap == NULL) return -1;
+	if(!(pmap->pd[pdi] & PTE_PRESENT)) return -1;
+
+	pt = (unsigned int*)(pmap->pd[pdi] & ~PAGE_MASK);
+
+	if(!(pt[pti] & PTE_PRESENT)) return -1;
+
+	*pap = (pt[pti] & ~PAGE_MASK) | (va & PAGE_MASK);
+
+	return 0;
+}
+
+#else
+
+int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
+	(void)pmap;
+	(void)va;
+	(void)pa;
+	(void)prot;
+	return -1;
+}
+
+void pmap_remove(pmap_t pmap, unsigned int va) {
+	(void)pmap;
+	(void)va;
+}
+
+int pmap_protect(pmap_t pmap, unsigned int va, int prot) {
+	(void)pmap;
+	(void)va;
+	(void)prot;
+	return -1;
+}
+
+int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
+	(void)pmap;
+	(void)va;
+	(void)pap;
+	return -1;
+}
+
+#endif

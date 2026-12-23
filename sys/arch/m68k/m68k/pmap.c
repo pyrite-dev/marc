@@ -1,4 +1,5 @@
 #include <machine/pmap.h>
+#include <sys/vm.h>
 #include <machine/cpu.h>
 
 #include <sys/interrupt.h>
@@ -394,4 +395,31 @@ int pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write) {
 	if(!pmap_hw || pmap->root == NULL) return 1;
 
 	return pmap_range_ok(pmap->root, (unsigned int)addr, size);
+}
+
+int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
+	(void)pmap;
+	(void)va;
+	(void)pa;
+	(void)prot;
+	return -1;
+}
+
+void pmap_remove(pmap_t pmap, unsigned int va) {
+	(void)pmap;
+	(void)va;
+}
+
+int pmap_protect(pmap_t pmap, unsigned int va, int prot) {
+	(void)pmap;
+	(void)va;
+	(void)prot;
+	return -1;
+}
+
+int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
+	(void)pmap;
+	(void)va;
+	(void)pap;
+	return -1;
 }
