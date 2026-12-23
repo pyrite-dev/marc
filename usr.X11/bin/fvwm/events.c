@@ -99,7 +99,7 @@ void DispatchEvent() {
 
 	StashEventTime(&Event);
 
-	if(XFindContext(dpy, w, FvwmContext, (caddr_t*)&Tmp_win) == XCNOENT)
+	if(XFindContext(dpy, w, FvwmContext, (void**)&Tmp_win) == XCNOENT)
 		Tmp_win = NULL;
 	last_event_type	  = Event.type;
 	last_event_window = w;
@@ -263,7 +263,7 @@ void HandleFocusIn() {
 	while(XCheckTypedEvent(dpy, FocusIn, &d)) {
 		w = d.xany.window;
 	}
-	if(XFindContext(dpy, w, FvwmContext, (caddr_t*)&Tmp_win) == XCNOENT) {
+	if(XFindContext(dpy, w, FvwmContext, (void**)&Tmp_win) == XCNOENT) {
 		Tmp_win = NULL;
 	}
 
@@ -545,7 +545,7 @@ void HandleMapRequest() {
 	Event.xany.window = Event.xmaprequest.window;
 
 	if(XFindContext(dpy, Event.xany.window, FvwmContext,
-			(caddr_t*)&Tmp_win) == XCNOENT)
+			(void**)&Tmp_win) == XCNOENT)
 		Tmp_win = NULL;
 
 	XFlush(dpy);
@@ -684,7 +684,7 @@ void HandleUnmapNotify() {
 	if(!Tmp_win) {
 		Event.xany.window = Event.xunmap.window;
 		if(XFindContext(dpy, Event.xany.window,
-				FvwmContext, (caddr_t*)&Tmp_win) == XCNOENT)
+				FvwmContext, (void**)&Tmp_win) == XCNOENT)
 			Tmp_win = NULL;
 	}
 
@@ -1030,7 +1030,7 @@ void HandleConfigureRequest() {
 	 * be wrong
 	 */
 	Event.xany.window = cre->window; /* mash parent field */
-	if(XFindContext(dpy, cre->window, FvwmContext, (caddr_t*)&Tmp_win) ==
+	if(XFindContext(dpy, cre->window, FvwmContext, (void**)&Tmp_win) ==
 	   XCNOENT)
 		Tmp_win = NULL;
 
@@ -1082,7 +1082,7 @@ void HandleConfigureRequest() {
 
 		xwc.sibling    = (((cre->value_mask & CWSibling) &&
 				   (XFindContext(dpy, cre->above, FvwmContext,
-						 (caddr_t*)&otherwin) == XCSUCCESS))
+						 (void**)&otherwin) == XCSUCCESS))
 				      ? otherwin->frame
 				      : cre->above);
 		xwc.stack_mode = cre->detail;

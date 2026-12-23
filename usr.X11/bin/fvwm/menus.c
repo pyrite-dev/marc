@@ -395,7 +395,7 @@ int FindEntry(void) {
 		}
 	}
 	/* end a sub-menu */
-	if(XFindContext(dpy, Child, MenuContext, (caddr_t*)&actual_mr) == XCNOENT) {
+	if(XFindContext(dpy, Child, MenuContext, (void**)&actual_mr) == XCNOENT) {
 		return retval;
 	}
 
@@ -504,7 +504,7 @@ int UpdateMenu(void) {
 				XQueryPointer(dpy, Scr.Root, &JunkRoot, &JunkChild,
 					      &JunkX, &JunkY, &x, &y, &JunkMask);
 				if((XFindContext(dpy, JunkChild, MenuContext,
-						 (caddr_t*)&actual_mr) != XCNOENT) &&
+						 (void*)&actual_mr) != XCNOENT) &&
 				   (actual_mr != ActiveMenu)) {
 					done = 1;
 					break;
@@ -562,7 +562,7 @@ int UpdateMenu(void) {
 		case Expose:
 			/* grab our expose events, let the rest go through */
 			if((XFindContext(dpy, Event.xany.window, MenuContext,
-					 (caddr_t*)&actual_mr) != XCNOENT)) {
+					 (void*)&actual_mr) != XCNOENT)) {
 				PaintMenu(actual_mr, &Event);
 				done = 1;
 			}
