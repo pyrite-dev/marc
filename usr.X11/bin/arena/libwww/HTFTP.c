@@ -480,7 +480,7 @@ PRIVATE BOOL ListenSocket(HTNet* cnet, HTNet* dnet, ftp_data* data) {
 
 	/* Now we must find out who we are to tell the other guy */
 	{
-		SockA local_addr;
+		SockA	  local_addr;
 		socklen_t addr_size = sizeof(local_addr);
 		memset((void*)&local_addr, '\0', sizeof(local_addr));
 		if(getsockname(dnet->sockfd, (struct sockaddr*)&local_addr,

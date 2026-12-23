@@ -54,7 +54,7 @@ typedef enum _HTDirReadme {
 
 extern HTDirReadme HTFile_dirReadme(void);
 extern BOOL	   HTFile_setDirReadme(HTDirReadme mode);
-extern HTStream* HTFileSaveStream(HTRequest* request);
+extern HTStream*   HTFileSaveStream(HTRequest* request);
 /*
 
  */

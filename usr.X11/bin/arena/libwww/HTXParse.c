@@ -77,7 +77,7 @@ PRIVATE int HTXParse_free(HTStream* me) {
 	if(WWWTRACE) TTYPrint(TDEST, "HTXParse_free\n");
 	me->eps->finished = YES;
 	(*(me->eps->call_client))(me->eps); /* client will free buffer */
-					    /* test */
+	/* test */
 	me->eps->used	= 0;
 	me->eps->length = 0;
 	/* test end */

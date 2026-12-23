@@ -461,9 +461,9 @@ PUBLIC int HTEvent_UnRegister(SOCKET s, SockOps ops) {
 ** If the socket isn't found, the function returns NULL
 */
 PUBLIC HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp) {
-	long	     value = HASH(s);
-	RQ* rqp = 0, **rqpp = 0;
-	BOOL	     found = NO;
+	long value = HASH(s);
+	RQ * rqp = 0, **rqpp = 0;
+	BOOL found = NO;
 
 	*arp = 0; /* just too be sure */
 
@@ -492,8 +492,8 @@ PUBLIC HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp)
 ** application to actually close the socket.
 */
 PUBLIC int HTEvent_UnregisterAll(void) {
-	int	     i;
-	RQ* rqp, **rqpp;
+	int i;
+	RQ *rqp, **rqpp;
 
 	/* begin */
 	if(THD_TRACE)
@@ -894,7 +894,7 @@ PRIVATE void __ResetMaxSock(void) {
 PRIVATE int __EventUnregister(RQ* rqp, RQ** rqpp,
 			      SockOps ops) {
 	struct action_t* ap = &rqp->actions[0];
-	SOCKET			  s  = rqp->s;
+	SOCKET		 s  = rqp->s;
 
 	ap->ops &= ~ops; /* get rid of 'em */
 
