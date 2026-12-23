@@ -18,26 +18,23 @@
 #include "HTStyle.h"
 #include "HTPlain.h"
 
-#define BUFFER_SIZE 4096;	/* Tradeoff */
+#define BUFFER_SIZE 4096; /* Tradeoff */
 
-extern HTStyleSheet * styleSheet;
-
-
+extern HTStyleSheet* styleSheet;
 
 /*		HTML Object
 **		-----------
 */
 
 struct _HTStream {
-	CONST HTStreamClass *	isa;
+	CONST HTStreamClass* isa;
 
-	HText * 		text;
+	HText* text;
 };
 
 /*	Write the buffer out to the socket
 **	----------------------------------
 */
-
 
 /*_________________________________________________________________________
 **
@@ -48,39 +45,31 @@ struct _HTStream {
 **	------------------
 */
 
-PRIVATE int HTPlain_put_character (HTStream * me, char c)
-{
-    HText_appendCharacter(me->text, c);
-    return HT_OK;
+PRIVATE int HTPlain_put_character(HTStream* me, char c) {
+	HText_appendCharacter(me->text, c);
+	return HT_OK;
 }
-
 
 /*	String handling
 **	---------------
 **
 */
-PRIVATE int HTPlain_put_string (HTStream * me, CONST char * s)
-{
-    HText_appendText(me->text, s);
-    return HT_OK;
+PRIVATE int HTPlain_put_string(HTStream* me, CONST char* s) {
+	HText_appendText(me->text, s);
+	return HT_OK;
 }
 
-
-PRIVATE int HTPlain_write (HTStream * me, CONST char* b, int l)
-{
-    while (l-- > 0)
-	HText_appendCharacter(me->text, *b++);
-    return HT_OK;
+PRIVATE int HTPlain_write(HTStream* me, CONST char* b, int l) {
+	while(l-- > 0)
+		HText_appendCharacter(me->text, *b++);
+	return HT_OK;
 }
-
-
 
 /*	Flush an Plain object
 **	--------------------
 */
-PRIVATE int HTPlain_flush (HTStream * me)
-{
-    return HT_OK;
+PRIVATE int HTPlain_flush(HTStream* me) {
+	return HT_OK;
 }
 
 /*	Free an HTML object
@@ -89,58 +78,50 @@ PRIVATE int HTPlain_flush (HTStream * me)
 **	Note that the SGML parsing context is freed, but the created object is not,
 **	as it takes on an existence of its own unless explicitly freed.
 */
-PRIVATE int HTPlain_free (HTStream * me)
-{
-    if (me) {
-	HText_endAppend(me->text);
-	HT_FREE(me);
-    }
-    return HT_OK;
+PRIVATE int HTPlain_free(HTStream* me) {
+	if(me) {
+		HText_endAppend(me->text);
+		HT_FREE(me);
+	}
+	return HT_OK;
 }
 
 /*	End writing
-*/
+ */
 
-PRIVATE int HTPlain_abort (HTStream * me, HTList * e)
-{
-    HTPlain_free(me);
-    return HT_ERROR;
+PRIVATE int HTPlain_abort(HTStream* me, HTList* e) {
+	HTPlain_free(me);
+	return HT_ERROR;
 }
-
-
 
 /*		Structured Object Class
 **		-----------------------
 */
 PRIVATE CONST HTStreamClass HTPlain =
-{
-    "PlainText",
-    HTPlain_flush,
-    HTPlain_free,
-    HTPlain_abort,
-    HTPlain_put_character,
-    HTPlain_put_string,
-    HTPlain_write,
-}; 
-
+    {
+	"PlainText",
+	HTPlain_flush,
+	HTPlain_free,
+	HTPlain_abort,
+	HTPlain_put_character,
+	HTPlain_put_string,
+	HTPlain_write,
+};
 
 /*		New object
 **		----------
 */
-PUBLIC HTStream* HTPlainPresent (HTRequest *	request,
-				 void *		param,
-				 HTFormat	input_format,
-				 HTFormat	output_format,
-				 HTStream *	output_stream)
-{
-    HTStream* me;
-    if ((me = (HTStream *) HT_MALLOC(sizeof(HTStream))) == NULL)
-        HT_OUTOFMEM("HTPlain_new");
-    me->isa = &HTPlain;       
-    me->text = HText_new2(request, HTRequest_anchor(request), output_stream);
-    HText_beginAppend(me->text);
-    HText_setStyle(me->text, HTStyleNamed(styleSheet, "Example"));
-    return me;
+PUBLIC HTStream* HTPlainPresent(HTRequest* request,
+				void*	   param,
+				HTFormat   input_format,
+				HTFormat   output_format,
+				HTStream*  output_stream) {
+	HTStream* me;
+	if((me = (HTStream*)HT_MALLOC(sizeof(HTStream))) == NULL)
+		HT_OUTOFMEM("HTPlain_new");
+	me->isa	 = &HTPlain;
+	me->text = HText_new2(request, HTRequest_anchor(request), output_stream);
+	HText_beginAppend(me->text);
+	HText_setStyle(me->text, HTStyleNamed(styleSheet, "Example"));
+	return me;
 }
-
-

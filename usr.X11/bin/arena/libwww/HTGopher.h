@@ -1,6 +1,6 @@
 /*                                                                              Gopher Access
-                                      GOPHER ACCESS
-                                             
+				      GOPHER ACCESS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -9,10 +9,10 @@
 /*
 
    This module also cantains the CSO Name Server access via Gopher.
-   
+
    This module is implemented by HTGopher.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTGOPHER_H
 #define HTGOPHER_H

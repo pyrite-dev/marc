@@ -1,6 +1,6 @@
 /*                                                                   UU Encoding and Decoding
-                             ENCODING TO PRINTABLE CHARACTERS
-                                             
+			     ENCODING TO PRINTABLE CHARACTERS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -13,19 +13,18 @@
    familiar Unix uuencode format in that it maps 6 binary bits to one ASCII character (or
    more aptly, 3 binary bytes to 4 ASCII characters).  However, RFC 1113 does not use the
    same mapping to printable characters as uuencode.
-   
+
    This module is implemented by HTUU.c, and it is a part of the  W3C Reference Library.
-   
+
  */
 #ifndef HTUU_H
 #define HTUU_H
 
+extern int HTUU_encode(unsigned char* bufin, unsigned int nbytes,
+		       char* bufcoded);
 
-extern int HTUU_encode (unsigned char * bufin, unsigned int nbytes,
-                        char * bufcoded);
-
-extern int HTUU_decode (char * bufcoded, unsigned char * bufplain,
-                        int outbufsize);
+extern int HTUU_decode(char* bufcoded, unsigned char* bufplain,
+		       int outbufsize);
 
 #endif
 /*

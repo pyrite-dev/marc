@@ -1,6 +1,6 @@
 /*                                                                         Socket I/O Manager
-                      MANAGES READ AND WRITE TO AND FROM THE NETWORK
-                                             
+		      MANAGES READ AND WRITE TO AND FROM THE NETWORK
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -10,10 +10,10 @@
 
    This module defines the read and write functions to and from the network. As we are
    having reentrant function and a smarter network I/O this will get very small :-)
-   
+
    This module is implemented by HTSocket.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTSOCKET_H
 #define HTSOCKET_H
@@ -31,19 +31,19 @@ Create an Input Buffer
    parameter. The size of the buffer, INPUT_BUFFER_SIZE, is a compromise between speed and
    memory. Here it is chosen as the default TCP High Water Mark (sb_hiwat) for receiving
    data.
-   
+
  */
 #define INPUT_BUFFER_SIZE 8192
 
 typedef struct _HTInputSocket HTInputSocket;
 
-extern HTInputSocket* HTInputSocket_new (SOCKET file_number);
+extern HTInputSocket* HTInputSocket_new(SOCKET file_number);
 /*
 
 Free an Input Buffer
 
  */
-extern void HTInputSocket_free (HTInputSocket * isoc);
+extern void HTInputSocket_free(HTInputSocket* isoc);
 /*
 
 Load Data from a Socket
@@ -52,7 +52,7 @@ Load Data from a Socket
    callback function for the event loop so that a socket can be loaded using non-blocking
    I/O. The function requires an opensocket. It will typically be used in server
    applications or in a client application that can read directly from stdin.
-   
+
  */
 extern HTEventCallback HTLoadSocket;
 /*
@@ -64,29 +64,29 @@ Read Data from a Socket
    we do not use this function to read a local file on a NON-ASCII machine. The following
    type definition is to make life easier when having a state machine looking for a <CRLF>
    sequence.
-   
+
  */
 typedef enum _HTSocketEOL {
-    EOL_ERR = -1,
-    EOL_BEGIN = 0,
-    EOL_FCR,
-    EOL_FLF,
-    EOL_DOT,
-    EOL_SCR,
-    EOL_SLF
+	EOL_ERR	  = -1,
+	EOL_BEGIN = 0,
+	EOL_FCR,
+	EOL_FLF,
+	EOL_DOT,
+	EOL_SCR,
+	EOL_SLF
 } HTSocketEOL;
 
-extern FILE * HTSocket_DLLHackFopen (const char * filename, const char * mode);
-extern int HTSocketRead (HTRequest * request, HTNet * net);
+extern FILE* HTSocket_DLLHackFopen(const char* filename, const char* mode);
+extern int   HTSocketRead(HTRequest* request, HTNet* net);
 /*
 
 Read from an ANSI file Descriptor
 
    This function has replaced the HTParseFile() and HTFileCopy functions for read from an
    ANSI file descriptor.
-   
+
  */
-extern int HTFileRead   (HTRequest * request, HTNet * net, FILE * fp);
+extern int HTFileRead(HTRequest* request, HTNet* net, FILE* fp);
 /*
 
  */

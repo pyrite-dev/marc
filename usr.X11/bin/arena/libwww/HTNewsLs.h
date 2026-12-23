@@ -1,6 +1,6 @@
 /*                                                                         NEWS Group Listing
-                                   NEWS GROUP LISTINGS
-                                             
+				   NEWS GROUP LISTINGS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -9,10 +9,10 @@
 /*
 
    This module converts a NEWS group listing to a HTML object
-   
+
    This module is implemented by HTFTPDir.c, and it is a part of the W3C Reference
    Library.
-   
+
  */
 #ifndef HTNEWSLS_H
 #define HTNEWSLS_H

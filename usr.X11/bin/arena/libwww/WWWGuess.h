@@ -1,6 +1,6 @@
 /*                                          Declaration of W3C Reference Content Guess MODULE
-                    DECLARATION OF W3C REFERENCE CONTENT GUESS MODULE
-                                             
+		    DECLARATION OF W3C REFERENCE CONTENT GUESS MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -13,7 +13,7 @@
    format, and calls HTStreamStack(). This is a kind of lazy-evaluation of
    HTStreamStack(). This could be extended arbitrarily to recognize all the possible file
    formats in the world, if someone only had time to do it.
-   
+
  */
 #ifndef WWWGUESS_H
 #define WWWGUESS_H
@@ -32,7 +32,7 @@ extern "C" {
 /*
 
    End of GUESS module
-   
+
  */
 #ifdef __cplusplus
 } /* end extern C definitions */

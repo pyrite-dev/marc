@@ -1,6 +1,6 @@
 /*                             Declaration of W3C Reference Telnet, rlogin, and TN3270 MODULE
-              DECLARATION OF W3C REFERENCE TELNET, RLOGIN, AND TN3270 MODULE
-                                             
+	      DECLARATION OF W3C REFERENCE TELNET, RLOGIN, AND TN3270 MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -12,7 +12,7 @@
    used together with the core of the W3C Reference Library. It contains all Telnet,
    rlogin, and TN3270 specific modules which are required to compile and build the Telnet,
    rlogin, and TN3270 DLL.
-   
+
  */
 #ifndef WWWTELNET_H
 #define WWWTELNET_H
@@ -27,11 +27,11 @@ extern "C" {
 /*
 
  */
-#include "HTTelnet.h"                         /* TELNET client state machine */
+#include "HTTelnet.h" /* TELNET client state machine */
 /*
 
    End of TELNET module
-   
+
  */
 #ifdef __cplusplus
 } /* end extern C definitions */

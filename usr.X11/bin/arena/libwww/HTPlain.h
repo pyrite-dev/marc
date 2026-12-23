@@ -1,6 +1,6 @@
 /*                                                                 Presentation of Plain Text
-                                    PLAIN TEXT OBJECT
-                                             
+				    PLAIN TEXT OBJECT
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -10,7 +10,7 @@
 
    This module is implemented by HTPlain.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTPLAIN_H
 #define HTPLAIN_H

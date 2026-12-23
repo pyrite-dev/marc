@@ -4,7 +4,7 @@
 **	(c) COPYRIGHT MIT 1995.
 **	Please first read the full copyright statement in the file COPYRIGH.
 **
-**	This module contains the interface between the 
+**	This module contains the interface between the
 **      the XParse module and the client. The dummy function is
 **      only here so that clients that use the XParse module
 **      can overWrite it.
@@ -19,7 +19,6 @@
 #include "HTUtils.h"
 #include "HTStream.h"
 
-PUBLIC void HTCallClient (HTStream * me)
-{
-    return;
+PUBLIC void HTCallClient(HTStream* me) {
+	return;
 }

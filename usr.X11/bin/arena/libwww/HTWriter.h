@@ -1,6 +1,6 @@
 /*                                                                       Socket Writer Stream
-                          UNIX FILE DESCRIPTOR OR SOCKET WRITER
-                                             
+			  UNIX FILE DESCRIPTOR OR SOCKET WRITER
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -15,10 +15,10 @@
    applications should use the ANSI C FILE writer stream for writing to an output. Proxy
    servers will have to go through the Net Manager anyway, so this will not be a problem
    for them.
-   
+
    This module is implemented by HTWriter.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTWRITE_H
 #define HTWRITE_H
@@ -33,9 +33,9 @@ Unbuffered output
    normally we have a big buffer somewhere else in the stream chain an extra output buffer
    will often not be needed. There is also a small buffer stream that can be used if this
    is not the case.
-   
+
  */
-extern HTStream * HTWriter_new (HTNet *net, BOOL leave_open);
+extern HTStream* HTWriter_new(HTNet* net, BOOL leave_open);
 /*
 
 Buffered Output
@@ -44,19 +44,19 @@ Buffered Output
    buffer in that you can specify the total amount of bytes to be buffered. From that
    point it goes into transparent mode. If buf_size > 0 then we set up buffered output
    used for at most buf_size bytes. Otherwise we'll use nonbuffered output.
-   
+
  */
-extern HTStream * HTBufWriter_new (HTNet *net, BOOL leave_open, int buf_size);
+extern HTStream* HTBufWriter_new(HTNet* net, BOOL leave_open, int buf_size);
 /*
 
 ASCII Stream Converter
 
    If you are on a non-ASCII machine then this stream converts to ASCII before data is
    written to the socket.
-   
+
  */
 #ifdef NOT_ASCII
-extern HTStream * HTASCIIWriter (HTNet *net, BOOL leave_open);
+extern HTStream* HTASCIIWriter(HTNet* net, BOOL leave_open);
 #endif
 
 #endif

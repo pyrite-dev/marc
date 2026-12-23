@@ -1,6 +1,6 @@
 /*                                                          Telnet and Similar Access Methods
-                            TELNET AND SIMILAR ACCESS METHODS
-                                             
+			    TELNET AND SIMILAR ACCESS METHODS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -10,7 +10,7 @@
 
    This module is implemented by HTTelnet.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTTELNET_H
 #define HTTELNET_H

@@ -1,6 +1,6 @@
 /*                                                                            Guessing Stream
-                                   CONTENT-TYPE GUESSER
-                                             
+				   CONTENT-TYPE GUESSER
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -12,13 +12,13 @@
    words. The stream is a one that reads first a chunk of stuff, tries to figure out the
    format, and calls HTStreamStack(). This is a kind of lazy-evaluation of
    HTStreamStack().
-   
+
    This could be extended arbitrarily to recognize all the possible file formats in the
    world, if someone only had time to do it.
-   
+
    This module is implemented by HTGuess.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTGUESS_H
 #define HTGUESS_H
@@ -28,7 +28,7 @@
 
 extern HTConverter HTGuess_new;
 
-#endif  /* !HTGUESS_H */
+#endif /* !HTGUESS_H */
 
 /*
 
