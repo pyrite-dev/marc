@@ -1,6 +1,10 @@
 #include <stdio.h>
 
+#define Byte unsigned char
+
 #include "www.h"
+
+#undef Byte
 
 #ifdef PNG
 #include "png.h"
