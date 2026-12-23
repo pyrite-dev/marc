@@ -57,6 +57,7 @@ Remove List Elements
 extern BOOL  HTList_removeObject(HTList* me, void* oldObject);
 extern void* HTList_removeLastObject(HTList* me);
 extern void* HTList_removeFirstObject(HTList* me);
+extern void* HTList_removeObjectAt(HTList* me, int position);
 /*
 
 Size of a List

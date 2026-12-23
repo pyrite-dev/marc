@@ -152,11 +152,9 @@ PRIVATE BOOL HTDirNode_print(HTDir* dir, HTDirNode* node) {
 		HTEncoding  encoding = NULL;
 		double	    q	     = 1.0;
 		HTIconNode* icon;
-		HTHrefNode* href;
 		if(node->mode == HT_IS_FILE)
 			HTBind_getFormat(node->fname, &format, &encoding, NULL, &q);
 		icon = HTGetIcon(node->mode, format, encoding);
-		href = HTGetHref(node->fname);
 
 		/* Are we having a hot or a cold icon? */
 		if(!(dir->show & HT_DS_HOTI)) {
@@ -197,7 +195,7 @@ PRIVATE BOOL HTDirNode_print(HTDir* dir, HTDirNode* node) {
 				HT_OUTOFMEM("HTDirNode_print");
 			strcpy(full, dir->base);
 			strcat(full, escaped);
-			HTStartAnchor(target, NULL, escaped);
+			HTStartAnchor(target, NULL, full);
 			HT_FREE(escaped);
 			HT_FREE(full);
 		} else {

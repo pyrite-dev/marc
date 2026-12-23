@@ -46,7 +46,7 @@ extern int	      tileWidth, tileHeight;
 extern unsigned char* tileData;
 extern unsigned long  windowColor;
 extern unsigned long  greymap[16];
-extern debug;			   /* howcome 16/10/94 */
+extern int debug;			   /* howcome 16/10/94 */
 extern unsigned long  transparent; /* howcome 30/10/94 */
 extern BOOL	      Quiet;	   /* howcome 11/8/95 */
 extern unsigned char* gamma_table;
@@ -270,16 +270,14 @@ Byte rgb2ix(int status, int r, int g, int b, Bool blink) {
 	}
 
 	fprintf(stderr, "rgb2ix ran out of colors.. \n");
-
-	/* janet 21/07/95 function does not return value! */
-	/* return ???; */
+	return 0;
 }
 
 long rgb2color(int status, int r, int g, int b, Bool rw) {
 	return (ix2color(rgb2ix(status, r, g, b, rw)));
 }
 
-void rgbClear() {
+void rgbClear(void) {
 	int i;
 	/* janet 21/07/95: not used:    XColor xca; */
 
@@ -305,7 +303,7 @@ static int ImageOutputScanlines_1_2_4(output_image_data* output,
 	unsigned char *dp, *scan_buffer;			  /* janet 21/07/95: not used: *dy */
 	int	       cr = 0, cg = 0, cb = 0, r, g, b, row, col; /* 12-Mar-96 <herman@htbrug.hobby.nl> */
 	/*  janet 21/07/95: not used:   Color           color; */
-	int ppb, bpl, shift = 0;
+	int ppb, shift = 0;
 	int newbyte;
 
 	/* howcome added support for 1,2,4 depths */
@@ -316,7 +314,6 @@ static int ImageOutputScanlines_1_2_4(output_image_data* output,
 	}
 
 	ppb	= 8 / depth; /* pixels per byte */
-	bpl	= output->bytes_per_row;
 	newbyte = 1;
 
 	if(TRUE) {
@@ -622,9 +619,8 @@ static int ImageOutputScanlines_24(output_image_data* output,
 
 	/* janet 24/07/95: not used:    unsigned char   c; */
 	/* janet 24/07/95: not used:    int             v; */
-	int	       xpos = 0, ypos = 0, yindex; /* janet 21/07/95: not used: pass = 0 */
+	int	       xpos = 0, yindex; /* janet 21/07/95: not used: pass = 0 */
 	unsigned char *dp, *scan_buffer;	   /* janet 21/07/95: not used: *dy */
-	int	       row, col;		   /* janet 21/07/95: not used: cr, cg, cb, r, g, b */
 	/* janet 21/07/95: not used:    Color           color; */
 
 	if(TRUE) {
@@ -634,17 +630,12 @@ static int ImageOutputScanlines_24(output_image_data* output,
 			fprintf(stderr, "ImageOutputScanlines_24 %d %d\n", output->row, output->bytes_per_row);
 
 		for(yindex = 0; yindex < idata->rows; yindex++) {
-			ypos	    = yindex + output->row;
 			scan_buffer = idata->buffer + (yindex * output->width * 3);
 
 			if(IMAGE_TRACE)
 				fprintf(stderr, "ImageOutputScanlines_24: y %d scanbuffer %lx\n", yindex, scan_buffer);
 
-			col = ypos & 15;
-
 			for(xpos = 0; xpos < idata->width; ++xpos) {
-				row = xpos & 15;
-
 				/*
 						cr = scan_buffer [0+(xpos * 3)];
 						cg = scan_buffer [1+(xpos * 3)];
@@ -675,10 +666,10 @@ static int ImageOutputScanlines_24(output_image_data* output,
 static int ImageOutputScanlines_16(output_image_data* output,
 				   image_data*	      idata) {
 
-	int	       xpos = 0, ypos = 0, yindex;
+	int	       xpos = 0, yindex;
 	unsigned char *dp, *scan_buffer;
-	int	       row, col, cr, cg, cb;
-	long	       ulp;
+	int	       cr, cg, cb;
+	unsigned long  ulp;
 
 	if(TRUE) {
 		dp = output->data + output->row * output->bytes_per_row;
@@ -687,17 +678,12 @@ static int ImageOutputScanlines_16(output_image_data* output,
 			fprintf(stderr, "ImageOutputScanlines_16 %d %d\n", output->row, output->bytes_per_row);
 
 		for(yindex = 0; yindex < idata->rows; yindex++) {
-			ypos	    = yindex + output->row;
 			scan_buffer = idata->buffer + (yindex * output->width * 3);
 
 			if(IMAGE_TRACE)
 				fprintf(stderr, "ImageOutputScanlines_24: y %d scanbuffer %lx\n", yindex, scan_buffer);
 
-			col = ypos & 15;
-
 			for(xpos = 0; xpos < idata->width; ++xpos) {
-				row = xpos & 15;
-
 				/*
 						cr = scan_buffer [0+(xpos * 3)];
 						cg = scan_buffer [1+(xpos * 3)];

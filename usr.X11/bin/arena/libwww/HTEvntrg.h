@@ -138,6 +138,8 @@ Stop the Event Loop
 
  */
 extern void HTEvent_stopLoop(void);
+extern BOOL HTEvent_unregisterTimeout(void);
+extern HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp);
 /*
 
  */

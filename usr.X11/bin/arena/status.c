@@ -228,7 +228,7 @@ void DrawInSetCircle(GC gc, int x, int y, unsigned int w, unsigned int h) {
 	XDrawArc(display, win, gc, x + 1, y + 1, w - 2, h - 2, 225 << 6, 180 << 6);
 }
 
-void DisplayStatusBar() {
+void DisplayStatusBar(void) {
 	int	     x, y, r, n, active;
 	unsigned int w, h;
 	char *	     p, *s = NULL;
@@ -372,14 +372,13 @@ void DisplayStatusBar() {
 /* howcome added SelectStatus 1/8/94 */
 
 void SelectStatus(int x_in, int y_in) {
-	int x, y; /* r, n, ch, active;*/ /* janet 21/07/95: not used */
+	int x; /* r, n, ch, active;*/ /* janet 21/07/95: not used */
 	/*    unsigned int w, h; */	 /* janet 21/07/95: not used */
 	/*    char *p, *s; */		 /* janet 21/07/95: not used */
 	/*    XRectangle rect; */	 /* janet 21/07/95: not used */
 
 	if(selecting) {
 		x	   = 50;
-		y	   = win_height - 10 - charheight;
 		stopSelect = (x_in - x) / textWidth;
 		stopSelect = max(0, stopSelect);
 
@@ -561,14 +560,14 @@ if(Authorize || LabelString(&n)) /* draw cursor */
 }
 
 #ifdef SELECTION
-void ClearStatusSelection() /* howcome 2/8/94 */
+void ClearStatusSelection(void) /* howcome 2/8/94 */
 {
 	beginChr = 0;
 	endChr	 = 0;
 }
 #endif
 
-void ClearStatus() {
+void ClearStatus(void) {
 	cursor	     = 0;
 	status[0]    = '\0';
 	statusOffset = 0;
@@ -616,7 +615,7 @@ void EditChar(char c) {
 		RepairStatus(statusOffset, 1);
 	} else if(c == 127) /* DEL */
 	{
-		if(cursor < strlen(status)) {
+		if(cursor < (int)strlen(status)) {
 			strcpy(status + cursor, status + cursor + 1);
 			x1	     = LEFTMARGIN + 4 + XTextWidth(pStatusFontInfo, status, cursor);
 			x2	     = status_width - RIGHTMARGIN - 4;
@@ -722,7 +721,7 @@ void MoveStatusCursor(int key) {
 		} else
 			XBell(display, 0);
 	} else if(key == XK_Right) {
-		if(cursor < strlen(status)) {
+		if(cursor < (int)strlen(status)) {
 			++cursor;
 			x1	     = LEFTMARGIN + 3 + XTextWidth(pStatusFontInfo, status, cursor);
 			x2	     = status_width - RIGHTMARGIN - 4;
@@ -803,7 +802,7 @@ void Warn(char* args, ...) {
 	}
 }
 
-void Beep() {
+void Beep(void) {
 	XBell(display, 0);
 	XFlush(display);
 }
@@ -843,9 +842,9 @@ int StatusButtonDown(int button, int px, int py) {
 
 	if(button == Button1 && AbortButton &&
 	   x <= px &&
-	   px < x + w &&
+	   px < x + (int)w &&
 	   y <= py &&
-	   py < y + h) {
+	   py < y + (int)h) {
 		ABup = 0;
 		XSetClipRectangles(display, status_gc, 0, 0, &rect, 1, Unsorted);
 		DrawInSet(win, status_gc, x, y, w, h);
@@ -862,9 +861,9 @@ int StatusButtonDown(int button, int px, int py) {
 
 	if((button == Button2 || button == Button3) && LabelString(&n) &&
 	   x <= px &&
-	   px < x + w &&
+	   px < x + (int)w &&
 	   y <= py &&
-	   py < y + h) {
+	   py < y + (int)h) {
 		s = XFetchBytes(display, &n);
 		s = strtok(s, "\n"); /* howcome 24/5/95: remove newlines */
 		n = strlen(s);
@@ -928,9 +927,9 @@ void StatusButtonUp(int px, int py) {
 		/* check if up event occurs in button */
 
 		if(x <= px &&
-		   px < x + w &&
+		   px < x + (int)w &&
 		   y <= py &&
-		   py < y + h) {
+		   py < y + (int)h) {
 			AbortFlag = 1;
 
 			if(Authorize) /* hide password widget */

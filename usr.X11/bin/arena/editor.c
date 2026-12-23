@@ -169,7 +169,7 @@ void ForkEditor(char** b) {
 
 /* howcome 12/10/94: added support for external editing */
 
-void EditCurrentBuffer() {
+void EditCurrentBuffer(void) {
 	if(Editor) {
 		ForkEditor(&buffer);
 		buf_height = ParseHTML(&buf_width, TRUE);
@@ -299,10 +299,9 @@ void FormMoveCursor(int key)
 
 /* ------------------------------------------------- */
 
-typedef int ENTRY_POINT;
 #define MAX_CHAR_VALUE 255
 
-ENTRY_POINT EditInitialize() {
+ENTRY_POINT EditInitialize(void) {
 	/*
 	**
 	**  Non-Reentrant initialisation routine.
@@ -312,7 +311,7 @@ ENTRY_POINT EditInitialize() {
 	return TRUE; /* janet: for compiler purposes only */
 }
 
-ENTRY_POINT EditTerminate() {
+ENTRY_POINT EditTerminate(void) {
 	/*
 	**  Non-Reentrant termination routine.
 	**
@@ -385,7 +384,7 @@ ENTRY_POINT EditBufferCreate(
 
 	if(line_break_characters != NULL) {
 		for(i = 0; line_break_characters[i] != 0; i++) {
-			bt[line_break_characters[i]] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
+			bt[(unsigned char)line_break_characters[i]] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
 		}
 	} else {
 		bt['\n'] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
@@ -393,7 +392,7 @@ ENTRY_POINT EditBufferCreate(
 
 	if(word_break_characters != NULL) {
 		for(i = 0; word_break_characters[i] != 0; i++) {
-			bt[word_break_characters[i]] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
+			bt[(unsigned char)word_break_characters[i]] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
 		}
 	} else {
 		bt[' '] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
@@ -405,7 +404,7 @@ ENTRY_POINT EditBufferCreate(
 		char* old_p = content;
 
 		while(*p) {
-			if(bt[*p] & EDIT_CHARACTER_TYPE_PARA_BREAK) {
+			if(bt[(unsigned char)*p] & EDIT_CHARACTER_TYPE_PARA_BREAK) {
 
 				int	       len;
 				EditParagraph* ep = NULL;
@@ -436,7 +435,7 @@ ENTRY_POINT EditBufferCreate(
 				HTList_addObject(eb->paras, ep);
 				old_p = p + 1;
 
-			} else if(bt[*p] & EDIT_CHARACTER_TYPE_WORD_BREAK) {
+			} else if(bt[(unsigned char)*p] & EDIT_CHARACTER_TYPE_WORD_BREAK) {
 				/* add new word break */
 			}
 			p++;
@@ -662,10 +661,11 @@ ENTRY_POINT EditBufferInsert (
 
 #ifdef MAIN
 
-main() {
+int main(void) {
 	EditBuffer* eb;
 
 	EditBufferCreate(10, 10, NULL, NULL, "A test\nFor now\n", &eb);
+	return 0;
 }
 
 #endif

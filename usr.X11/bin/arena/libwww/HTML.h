@@ -145,6 +145,8 @@ extern HTNesting* HTDeleteLevel(HTNesting* old,
 extern int	  HTMLElementNumber(HTNesting* s);
 extern int	  HTMLLevel(HTNesting* s);
 extern HTNesting* HTMLAncestor(HTNesting* old, int depth);
+extern int HTML_flush(HTStructured* me);
+extern int HTML_free(HTStructured* me);
 
 #endif /* end HTML_H */
 

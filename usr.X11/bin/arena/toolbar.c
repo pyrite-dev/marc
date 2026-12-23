@@ -111,7 +111,7 @@ void SetToolBarFont(XFontStruct* pf) {
 	}
 }
 
-void DisplayToolBar() {
+void DisplayToolBar(void) {
 	char*	     s;
 	int	     x, y, r, i;
 	unsigned int w, h;
@@ -191,9 +191,9 @@ int ToolBarButtonDown(int x, int y) {
 
 	for(i = 0; i < nButtons; ++i) {
 		if(buttons[i].x <= x &&
-		   x < buttons[i].x + buttons[i].w &&
+		   x < buttons[i].x + (int)buttons[i].w &&
 		   buttons[i].y <= y &&
-		   y < buttons[i].y + buttons[i].h) {
+		   y < buttons[i].y + (int)buttons[i].h) {
 			if(busy && i > 0) {
 				Beep();
 				return VOID;
@@ -225,7 +225,7 @@ void ToolBarButtonUp(int x, int y) {
 	int	     i, x1, y1;
 	unsigned int w, h;
 	XRectangle   rect;
-	void	     PrintDoc();
+	void	     PrintDoc(void);
 
 	if(nButtonDown) {
 		--nButtonDown;
@@ -247,9 +247,9 @@ void ToolBarButtonUp(int x, int y) {
 
 	for(i = 0; i < nButtons; ++i) {
 		if(buttons[i].x <= x &&
-		   x < buttons[i].x + buttons[i].w &&
+		   x < buttons[i].x + (int)buttons[i].w &&
 		   buttons[i].y <= y &&
-		   y < buttons[i].y + buttons[i].h &&
+		   y < buttons[i].y + (int)buttons[i].h &&
 		   i == nButtonDown) {
 			if(strcmp(buttons[i].label, "Quit") == 0) {
 				/*    CloseFTP(); howcome 20/9/94 commented out due to use of library */
@@ -320,7 +320,7 @@ void ToolBarButtonUp(int x, int y) {
 
 /* write buffer to temporary file and execute printing script */
 
-void PrintDoc() {
+void PrintDoc(void) {
 	int   c;
 	FILE* fp;
 	char *tmpfile, *p, buf[256];

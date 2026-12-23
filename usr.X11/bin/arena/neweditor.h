@@ -3,8 +3,8 @@
 
 #include "types.h"
 
-extern EditorBuffer* CreateBuffer();
-extern cell*	     CreateCell();
+extern EditorBuffer* CreateBuffer(void);
+extern cell*	     CreateCell(void);
 extern void	     FreeCell(cell*);
 extern void	     FreeBuffer(EditorBuffer*);
 extern void	     SplitCell(cell*);

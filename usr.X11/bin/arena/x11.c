@@ -83,7 +83,6 @@ int GetFont(char* family_l, long px, long weight, long style, BOOL small_caps) {
 	char *weight_str, *slant_str, *condensed_str, *serif_str, *rgstry;
 	char* family;
 	/*    int i; */
-	HTList* l;
 
 	px = (int)((double)px * lens_factor);
 

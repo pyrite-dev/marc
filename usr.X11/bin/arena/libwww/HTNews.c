@@ -234,7 +234,7 @@ PRIVATE CONST HTStreamClass HTNewsStatusClass =
 	HTNewsStatus_put_string,
 	HTNewsStatus_put_block};
 
-PUBLIC HTStream* HTNewsStatus_new(HTRequest* request, news_info* news) {
+PRIVATE HTStream* HTNewsStatus_new(HTRequest* request, news_info* news) {
 	HTStream* me;
 	if((me = (HTStream*)HT_CALLOC(1, sizeof(HTStream))) == NULL)
 		HT_OUTOFMEM("HTNewsStatus_new");

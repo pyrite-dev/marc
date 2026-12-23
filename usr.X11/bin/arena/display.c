@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "www.h"
 #include "style.h"
+#include "tools.h"
 
 #define IsWhiteSpace(c) (c == ' ' || c == '\n' || c == '\t' || c == '\r')
 
@@ -584,7 +585,7 @@ void MoveVDisplay(long h) {
 /* Should these adjust window offset to ensure that nClipped == 0 ? */
 /*   (i.e. so that top line is never clipped after MoveUpLine)     */
 
-void MoveLeftLine() {
+void MoveLeftLine(void) {
 	int offset;
 
 	offset = PixelIndent - lineHeight;
@@ -599,7 +600,7 @@ void MoveLeftLine() {
 		MoveToLeft();
 }
 
-void MoveUpLine() {
+void MoveUpLine(void) {
 	long offset;
 
 	offset = PixelOffset - lineHeight;
@@ -614,7 +615,7 @@ void MoveUpLine() {
 		MoveToStart();
 }
 
-void MoveLeftPage() {
+void MoveLeftPage(void) {
 	int offset;
 
 	offset = WinWidth - lineHeight * 2;
@@ -631,7 +632,7 @@ void MoveLeftPage() {
 		MoveToLeft();
 }
 
-void MoveUpPage() {
+void MoveUpPage(void) {
 	long offset;
 
 	offset = WinHeight - lineHeight * 2;
@@ -648,7 +649,7 @@ void MoveUpPage() {
 		MoveToStart();
 }
 
-void MoveRightLine() {
+void MoveRightLine(void) {
 	int offset;
 
 	offset = PixelIndent + lineHeight;
@@ -660,7 +661,7 @@ void MoveRightLine() {
 		MoveToRight();
 }
 
-void MoveDownLine() {
+void MoveDownLine(void) {
 	long offset;
 
 	offset = PixelOffset + lineHeight;
@@ -672,7 +673,7 @@ void MoveDownLine() {
 		MoveToEnd();
 }
 
-void MoveRightPage() {
+void MoveRightPage(void) {
 	int offset;
 
 	offset = WinWidth - lineHeight * 2;
@@ -685,7 +686,7 @@ void MoveRightPage() {
 		MoveToRight();
 }
 
-void MoveDownPage() {
+void MoveDownPage(void) {
 	long offset;
 
 	offset = WinHeight - lineHeight * 2;
@@ -698,7 +699,7 @@ void MoveDownPage() {
 		MoveToEnd();
 }
 
-void MoveToLeft() {
+void MoveToLeft(void) {
 	int offset;
 
 	if(PixelIndent > 0) {
@@ -708,7 +709,7 @@ void MoveToLeft() {
 	}
 }
 
-void MoveToStart() {
+void MoveToStart(void) {
 	long offset;
 
 	if(PixelOffset > 0) {
@@ -718,7 +719,7 @@ void MoveToStart() {
 	}
 }
 
-void MoveToRight() {
+void MoveToRight(void) {
 	int offset;
 
 	offset = buf_width - WinWidth;
@@ -729,7 +730,7 @@ void MoveToRight() {
 	}
 }
 
-void MoveToEnd() {
+void MoveToEnd(void) {
 	long offset;
 
 	offset = buf_height - WinHeight;
@@ -772,7 +773,7 @@ void SlideVDisplay(int slider, int scrollExtent) {
 */
 
 void DisplayDoc(int x, int y, unsigned int w, unsigned int h) {
-	int	     line_number, c, len, x1, y1;
+	int	     c, len, x1, y1;
 	char *	     p, *r, lbuf[512];
 	XRectangle   rect;
 	int	     nClipped; /* the number of pixels hidden for this line */
@@ -820,7 +821,7 @@ void DisplayDoc(int x, int y, unsigned int w, unsigned int h) {
 
 	/* make absolutely certain we don't overwrite the scrollbar */
 
-	if(w > WinWidth)
+	if((int)w > WinWidth)
 		w = WinWidth;
 
 	/* make absolutely certain we don't overwrite the status bar */
@@ -846,7 +847,6 @@ void DisplayDoc(int x, int y, unsigned int w, unsigned int h) {
 
 	x1	    = WinLeft;
 	y1	    = WinTop - nClipped;
-	line_number = 0;
 	p	    = StartOfLine;
 
 	if(UsePaper)
@@ -985,7 +985,7 @@ void DisplayDoc(int x, int y, unsigned int w, unsigned int h) {
 	};
 }
 
-void DisplayAll() {
+void DisplayAll(void) {
 	DisplayToolBar();
 	DisplayStatusBar();
 	DisplayScrollBar();

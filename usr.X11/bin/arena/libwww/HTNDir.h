@@ -70,6 +70,7 @@ extern BOOL HTNewsDir_addElement(HTNewsDir* dir, int index, char* subject,
 
  */
 extern BOOL HTNewsDir_free(HTNewsDir* dir);
+extern BOOL HTNewsDir_setWidth(int max_width);
 /*
 
  */

@@ -62,7 +62,7 @@ extern unsigned char* tileData;
 extern unsigned long  windowColor;
 extern unsigned long  stdcmap[128]; /* 2/3/2 color maps for gifs etc */
 extern unsigned long  greymap[16];
-extern debug;			  /* howcome 16/10/94 */
+extern int debug;			  /* howcome 16/10/94 */
 extern unsigned long transparent; /* howcome 30/10/94 */
 
 static int GetDataBlock(Block* bp, unsigned char* buf);
@@ -219,7 +219,7 @@ static int nextLWZ(Block* bp) {
 	static int   table[2][(1 << MAX_LWZ_BITS)];
 	static int   firstcode, oldcode;
 	int	     code, incode;
-	register int i;
+	int i;
 
 	while((code = nextCode(bp, code_size)) >= 0) {
 		if(code == clear_code) {
@@ -1104,19 +1104,15 @@ fini:
 
 static int DoExtension(Block* bp, int label) {
 	static char buf[256];
-	char*	    str;
 
 	switch(label) {
 	case 0x01: /* Plain Text Extension */
-		str = "Plain Text Extension";
 		break;
 
 	case 0xff: /* Application Extension */
-		str = "Application Extension";
 		break;
 
 	case 0xfe: /* Comment Extension */
-		str = "Comment Extension";
 		while(GetDataBlock(bp, (unsigned char*)buf) != 0) {
 			if(showComment)
 				fprintf(stderr, "gif comment: %s\n", buf);
@@ -1124,7 +1120,6 @@ static int DoExtension(Block* bp, int label) {
 		return FALSE;
 
 	case 0xf9: /* Graphic Control Extension */
-		str = "Graphic Control Extension";
 		(void)GetDataBlock(bp, (unsigned char*)buf);
 		Gif89.disposal	= (buf[0] >> 2) & 0x7;
 		Gif89.inputFlag = (buf[0] >> 1) & 0x1;
@@ -1137,12 +1132,9 @@ static int DoExtension(Block* bp, int label) {
 		return FALSE;
 
 	default:
-		str = buf;
 		sprintf(buf, "UNKNOWN (0x%02x)", label);
 		break;
 	}
-
-	/* fprintf(stderr, "got a '%s' extension\n", str); */
 
 	while(GetDataBlock(bp, (unsigned char*)buf) != 0);
 

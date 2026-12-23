@@ -9,6 +9,8 @@
 #include <X11/StringDefs.h>
 #include <X11/Xlibint.h>
 
+Status XAllocColors(Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses);
+
 /*
      #define __USE_SLOW_WAY__ if XAllocColors hangs in the _XReply call.
      This might happen if you are using shared memory transport.
@@ -27,10 +29,10 @@ static int dummy_handle_x_errors(Display* dpy, XErrorEvent* event) {
 			  anything, but that would be ugly C, not? */
 }
 
-Status XAllocColors(register Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses) {
+Status XAllocColors(Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses) {
 	xAllocColorReply	 rep;
-	register xAllocColorReq* req;
-	int (*function)();
+	xAllocColorReq* req;
+	XErrorHandler function;
 
 	XSync(dpy, False);
 
@@ -68,7 +70,7 @@ Status XAllocColors(register Display* dpy, Colormap cmap, XColor* defs, int ndef
 
 #else
 
-Status XAllocColors(register Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses) {
+Status XAllocColors(Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses) {
 	int	      i;
 	unsigned long planeMask;
 	unsigned long pixelValue;

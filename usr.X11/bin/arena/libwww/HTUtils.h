@@ -166,6 +166,7 @@ Standard C library for malloc() etc
 
 #ifndef Mips
 #ifndef MACH	    /* Vincent.Cate@furmint.nectar.cs.cmu.edu */
+#include <stdio.h>
 #include <stdlib.h> /* ANSI */
 #endif
 #endif

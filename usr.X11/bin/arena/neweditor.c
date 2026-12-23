@@ -8,11 +8,12 @@
 */
 
 #include <stdio.h>
+#include "www.h"
 #include <string.h>
 #include <malloc.h>
 #include "types.h"
 
-EditorBuffer* CreateBuffer() {
+EditorBuffer* CreateBuffer(void) {
 	EditorBuffer* new_buffer;
 
 	new_buffer = (EditorBuffer*)malloc(sizeof(EditorBuffer));
@@ -24,9 +25,10 @@ EditorBuffer* CreateBuffer() {
 	};
 	printf("Ran out of memory in CreateBuffer\n");
 	exit(0);
+	return NULL;
 }
 
-cell* CreateCell() {
+cell* CreateCell(void) {
 	cell* new_cell;
 
 	new_cell = (cell*)malloc(sizeof(cell));
@@ -42,6 +44,7 @@ cell* CreateCell() {
 	};
 	printf("Ran out of memory in CreateCell\n");
 	exit(0);
+	return NULL;
 }
 
 void FreeCell(cell* TheCell) {
@@ -327,11 +330,12 @@ int ColNumber(EditorBuffer* buffer) {
 			buffer_cell = buffer_cell->next;
 			j	    = 0;
 		}
-		if(buffer_cell)
+		if(buffer_cell) {
 			if(*(buffer_cell->bank + j) == '\n')
 				numcol = 0;
 			else
 				numcol++;
+		}
 	};
 	return (numcol);
 }
@@ -354,11 +358,12 @@ void NextLine(EditorBuffer* buffer) {
 			buffer_cell = buffer_cell->next;
 			j	    = 0;
 		}
-		if(buffer_cell)
+		if(buffer_cell) {
 			if(*(buffer_cell->bank + j) == '\n')
 				done = 1;
 			else
 				++buffer->pos;
+		}
 	};
 	if(done) {
 		for(done = 0, k = 0; (i < buffer->size) && buffer_cell && !done; i++, j++, k++) {

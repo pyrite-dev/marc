@@ -34,6 +34,7 @@ extern HTStructured* HTMLGenerator(HTRequest* request,
 				   HTStream*  output_stream);
 
 extern HTConverter HTPlainToHTML;
+extern HTConverter HTPlainTo7BitHTML;
 
 #endif
 /*

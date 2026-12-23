@@ -9,6 +9,7 @@
 
 /* Library include files */
 #include "tcp.h"
+#include <time.h>
 #include "HTUtils.h"
 #include "HTString.h"
 #include "HTTCP.h"

@@ -269,7 +269,7 @@ PRIVATE BOOL write_cache(HTStream* me) {
 **
 */
 
-void give_parameter(HTStream* me, int p) {
+PRIVATE void give_parameter(HTStream* me, int p) {
 	PUTS(par_name[p]);
 	if(me->par_value[p]) {
 		PUTS(": ");

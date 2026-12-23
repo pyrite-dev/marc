@@ -910,7 +910,7 @@ typedef struct _StyleFlat {
 	Byte	   weight[SI_NPROPERTY];
 	Byte	   origin[SI_NPROPERTY];
 	Byte	   specificity[SI_NPROPERTY];
-	/*  Byte status[SI_NPROPERTY]; /* S_UNSET, S_INITIALIZED,  S_INFERRED, S_INHERITED */
+	/*  Byte status[SI_NPROPERTY]; S_UNSET, S_INITIALIZED, S_INFERRED, S_INHERITED */
 } StyleFlat;
 
 typedef struct _StyleSimpleSelector {
@@ -1078,12 +1078,13 @@ int	 CloneSelf(void);
 void	 Redraw(int x, int y, int w, int h);
 void	 SetBanner(char* title);
 void	 PollEvents(int block);
-void	 BackDoc();
+void	 BackDoc(void);
 int	 Exit(int); /* wm 18.Jan.95 Exit exits value, must be int not void */
-Context* NewContext();
-void	 ShowBusy();
-void	 HideBusy();
+Context* NewContext(void);
+void	 ShowBusy(void);
+void	 HideBusy(void);
 void	 SetSelection(char* s);
+void	 ParseCommandLine(char* command_line, int command_size);
 int	 GetColor(int red, int green, int blue, unsigned long* pix);
 
 /* file.c */
@@ -1102,9 +1103,9 @@ char* CurrentDirectory(void);
 #define ToolbarTop	 5
 
 #define WinTop	  (ToolBarHeight + statusHeight) /* howcome 7/10/94 */
-#define WinBottom (win_height - sbar_width)	 /* howcome 7/10/94 */
+#define WinBottom ((int)win_height - sbar_width)	 /* howcome 7/10/94 */
 
-#define WinWidth   (win_width - sbar_width)
+#define WinWidth   ((int)win_width - sbar_width)
 #define WinHeight  (WinBottom - WinTop)
 #define WinLeft	   0
 #define WinRight   (WinLeft + WinWidth)
@@ -1119,7 +1120,7 @@ void   SetFont(GC gc, int fontIndex);
 void   SetEmphFont(GC gc, XFontStruct* pFont, XFontStruct* pNormal);
 void   NewBuffer(Doc* d);
 void   DisplaySizeChanged(int all);
-void   DisplayAll();
+void   DisplayAll(void);
 Image* ProcessLoadedImage(Doc* doc);
 
 char* TextLine(char* txt);
@@ -1131,18 +1132,18 @@ int  LineLength(char* buf);
 int  DeltaTextPosition(long h);
 void MoveVDisplay(long h);
 void MoveHDisplay(int indent);
-void MoveLeftLine();
-void MoveRightLine();
-void MoveLeftPage();
-void MoveRightPage();
-void MoveToLeft();
-void MoveToRight();
-void MoveUpLine();
-void MoveDownLine();
-void MoveUpPage();
-void MoveDownPage();
-void MoveToStart();
-void MoveToEnd();
+void MoveLeftLine(void);
+void MoveRightLine(void);
+void MoveLeftPage(void);
+void MoveRightPage(void);
+void MoveToLeft(void);
+void MoveToRight(void);
+void MoveUpLine(void);
+void MoveDownLine(void);
+void MoveUpPage(void);
+void MoveDownPage(void);
+void MoveToStart(void);
+void MoveToEnd(void);
 void SlideHDisplay(int slider, int scrollExtent);
 void SlideVDisplay(int slider, int scrollExtent);
 void DisplayDoc(int x, int y, unsigned int w, unsigned int h);
@@ -1165,8 +1166,8 @@ void ScrollButtonDrag(int x, int y);
 
 void MoveHSlider(int indent, int buffer_width);
 void MoveVSlider(long offset, long buf_height);
-void DisplaySlider();
-void DisplayScrollBar();
+void DisplaySlider(void);
+void DisplayScrollBar(void);
 
 int AtStart(long offset);
 int AtEnd(long offset);
@@ -1176,13 +1177,13 @@ int AtRight(int indent);
 /* status.c */
 
 void SelectStatus(int x_in, int y_in);
-void ClearStatusSelection();
+void ClearStatusSelection(void);
 
-void HideAuthorizeWidget();
+void HideAuthorizeWidget(void);
 void ShowAbortButton(int n);
 int  StatusButtonDown(int button, int x, int y);
 void StatusButtonUp(int x, int y);
-void Beep();
+void Beep(void);
 void Announce(char* args, ...);
 void Warn(char* args, ...);
 void SetStatusWin(Window aWin);
@@ -1194,9 +1195,9 @@ void  DrawOutSet(Window aWin, GC gc, int x, int y, unsigned int w, unsigned int 
 void  DrawInSet(Window aWin, GC gc, int x, int y, unsigned int w, unsigned int h);
 void  DrawOutSetCircle(GC gc, int x, int y, unsigned int w, unsigned int h);
 void  DrawInSetCircle(GC gc, int x, int y, unsigned int w, unsigned int h);
-void  DisplayStatusBar();
+void  DisplayStatusBar(void);
 void  SetStatusString(char* s);
-void  ClearStatus();
+void  ClearStatus(void);
 void  RestoreStatusString(void);
 void  SaveStatusString(void);
 int   IsEditChar(char c);
@@ -1215,10 +1216,10 @@ void PaintVersion(int bad);
 void SetToolBarWin(Window aWin);
 void SetToolBarGC(GC aGC);
 void SetToolBarFont(XFontStruct* pf);
-void DisplayToolBar();
+void DisplayToolBar(void);
 int  ToolBarButtonDown(int x, int y);
 void ToolBarButtonUp(int x, int y);
-void PrintDoc();
+void PrintDoc(void);
 void SaveDoc(char* file);
 void DisplayExtDocument(char* buffer, long length, int type, char* path);
 
@@ -1273,7 +1274,7 @@ void DisplayExtDocument(char* buffer, long length, int type, char* path);
 
 /* window margin and indents */
 
-#define MAXMARGIN  (win_width - sbar_width - 4)
+#define MAXMARGIN  ((int)win_width - sbar_width - 4)
 #define MININDENT  0 /* 4 */
 #define NESTINDENT 5
 #define GLINDENT   30
@@ -1311,7 +1312,13 @@ typedef struct t_width {
 #define NCOLS		15
 
 int   GetWord(char*, int*, int);
-void  SwallowAttributes();
+void  SwallowAttributes(void);
+void  ParseInputAttrs(int* type, char** name, int* nlen, char** value, int* vlen, int* size, int* flags, Image** image);
+void  ParseFormAttrs(int* method, char** action, int* alen);
+int   CompoundTextWidth(char* s, int start, int len, int* space_p);
+void  PrintBeginFrame(Frame* frame);
+void  PrintFrameLength(Frame* frame);
+void  PrintEndFrame(Frame* parent, Frame* frame);
 int   GetToken(void);
 char* TitleText(char* buf);
 void  ClipToWindow(void);
@@ -1340,6 +1347,8 @@ char* FindEndComment(char* ptr);
 
 long  ParseHTML(int* width, BOOL style_parse);
 char* TopStr(Frame* frame);
+void  PostDoc(char* name, char* post);
+Byte* WhichObject(int event, int x, int y, int* type, char** start, char** end, int* dx, int* dy);
 
 /* http.c */
 
@@ -1365,7 +1374,7 @@ char* SearchRef(char* keywords);
 /* cache.c */
 
 int   CloneHistoryFile(void);
-void  SetCurrent();
+void  SetCurrent(void);
 int   ViewStack(void);
 int   PushDoc(long offset);
 char* PopDoc(long* where);
@@ -1413,7 +1422,8 @@ Visual*	       BestVisual(int class, int* depth);
 void	       PaintFace(int happy);
 void	       MakeFaces(unsigned int depth);
 void	       MakeIcons(unsigned int depth);
-Image*	       DefaultImage();
+Image*	       DefaultImage(void);
+void	       InitPaperRGB(void);
 
 /* dither.c */
 unsigned long magic2color(Byte ix);
@@ -1422,7 +1432,7 @@ long	      ix2color(int ix);
 Byte rgb2magic(int r, int g, int b);
 Byte rgb2ix(int status, int r, int g, int b, Bool rw);
 long rgb2color(int status, int r, int g, int b, Bool rw);
-void rgbClear();
+void rgbClear(void);
 
 /* gif.c */
 
@@ -1462,6 +1472,7 @@ int    QueryCacheServer(char* command, char** response);
 
 /* #define HTList_destroy HTList_delete */
 void HTList_destroy(HTList* me);
+void* HTList_removeObjectAt(HTList* me, int position);
 #if 0
 void HTAlert (CONST char * Msg);
 #endif
@@ -1472,11 +1483,12 @@ BOOL DocHTML(Doc* d);
 BOOL DocImage(Doc* d);
 BOOL DocRawText(Doc* d);
 
-void libEntry();
+void libEntry(void);
+Doc* libPostDocument(char* href, size_t hreflen, char* post, size_t postlen);
 void libExit(int pCache);
 void libEventLoop(int c, char* href);
-void libSane();
-void DisplayUrl();
+void libSane(void);
+void DisplayUrl(void);
 BOOL HTCheckPresentation(HTList* conversions, char* content_type, double quality);
 
 HTAnchor* libExpandHref(char* href, size_t hreflen);
@@ -1488,7 +1500,7 @@ void ConnectAnchorDocument(HTAnchor* anchor, HTRequest* request, BOOL terminate)
 
 /* editor.c */
 
-void EditCurrentBuffer();
+void EditCurrentBuffer(void);
 
 typedef struct s_bad_flag {
 	char* p;
@@ -1554,9 +1566,9 @@ typedef struct s_edit_view {
 	int width;
 	int height;
 
-	int (*display_line)();
-	int (*display_cursor)();
-	int (*display_scroll)();
+	int (*display_line)(void*, EditLine*);
+	int (*display_cursor)(void*);
+	int (*display_scroll)(void*);
 
 	EditBuffer* main_buffer;
 	EditBuffer* cut_section_buffer;
@@ -1582,23 +1594,30 @@ Byte  hex2byte(char c);
 
 void SetIconWin(Window aWin);
 void SetIconGC(GC aGC);
-void DisplayIcon();
-void LoadIcon();
+void DisplayIcon(void);
+void LoadIcon(void);
 
 /* history.c */
 
-History* NewHistory();
-void	 BackDoc();
-void	 ForwardDoc();
-void	 HomeDoc();
+History* NewHistory(void);
+void	 BackDoc(void);
+void	 ForwardDoc(void);
+void	 HomeDoc(void);
 void	 HistoryVerify(HTAnchor* a);
 void	 HistoryRecord(HTAnchor* a);
 void	 HistoryDelete(HTAnchor* a);
+void	 HistoryList(void);
+void	 GotoDoc(int pos);
+
+/* menu.c */
+
+void Popup(int x, int y);
+void initPopup(XFontStruct* pf);
 
 /* mailcap.c */
 
 void register_mailcap(char* mailcap);
-void register_mailcaps();
+void register_mailcaps(void);
 
 #define MAILCAPS "/etc/mailcap:/usr/etc/mailcap:/usr/local/etc/mailcap"
 
@@ -1716,10 +1735,293 @@ otherwise specified on the\ncommand line or through the WWW_HOME environment var
  colors (if you're on a color screen) come from a\nstyle sheet. You will find more style sheet examples behind \
 the\nhelp button.\n\n</BODY>\n</HTML>"
 
-/* XGetHClrs.c */
-Status XAllocColors(register Display* dpy, Colormap cmap,
-		    XColor* defs, int ndefs, Status* statuses);
+#include "HTAlert.h"
+#include "HTXParse.h"
+typedef int ENTRY_POINT;
+typedef struct math_box Box;
 
+/* XGetHClrs.c */
+Status XAllocColors(Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses);
+
+/* bridge.c */
+BOOL AHTProgress(HTRequest* request, HTAlertOpcode op, int msgnum, CONST char* dfault, void* input, HTAlertPar* reply);
+int redirection_handler(HTRequest* request, int status);
+Doc* DocNew(void);
+void DocFree(Doc* doc, Bool cut_anchor);
+void DocsFree(Doc* doc);
+HTRequest* ReqNew(BOOL Interactive);
+void ReqDel(HTRequest* oldreq);
+void ReqDelAll(void);
+int EventHandler(SOCKET s, HTRequest* req, SockOps ops);
+void HTCallClient(HTXParseStruct* eps);
+int timeout_handler(HTRequest* request);
+int terminate_handler(HTRequest* request, int status);
+
+/* display.c */
+void ForwardSkipTable(unsigned char* skip, int len, char* str);
+void BackwardSkipTable(unsigned char* skip, int len, char* str);
+
+/* dither.c */
+extern int ImageOutputInit(void* output_in, image_data* data);
+extern int ImageOutputScanlines(void* output_in, image_data* data);
+
+/* editor.c */
+char* WriteBadFlagFile(char* p);
+char* ReadBadFlagFile(char* f_name, int* r);
+ENTRY_POINT EditInitialize(void);
+ENTRY_POINT EditTerminate(void);
+void FreeEditBuffer(EditBuffer* eb);
+ENTRY_POINT EditBufferCreate( int width, int height, char* line_break_characters, char* word_break_characters, char* content, EditBuffer** eb_out) /* int (* writeahead_log) (void *user_data, edit_operation *operation), void *user_data; */;
+ENTRY_POINT EditViewCreate( EditBuffer* buffer, int width, int height, int row, int column, /* font structure ??? for time being fixed ! */ /* int (*display_line) ( void *user_data, EditLine *line), int (*display_cursor) ( void *user_data), int (*display_scroll) ( void *user_data), */ EditView** view_out);
+
+/* entities.c */
+int entity(char* name, int* len);
+void InitEntities(void);
+
+/* forms.c */
+Form* FindForm(Form* forms, char* link);
+Field* FindField(Form* form, int type, char* name, int namelen);
+int FieldCount(Form* form);
+Field* CurrentRadioButton(Form* form, char* name, int nlen);
+void HideDropDown(GC gc, Field* field);
+int ClipIntersection(GC gc, int x, int y, unsigned int width, unsigned int height);
+void PaintPopupField(Window popwin, GC gc, int indent, int baseline, Field* field);
+void PaintCursor(Window win, GC gc, int indent, int baseline, Field* field, int pos);
+void PaintFieldCursor(GC gc, unsigned long color);
+void RepairField(GC gc, int start, int width);
+void ScrollField(GC gc, int toleft, int start, int delta);
+char* WWWEncode(char* raw);
+void SubmitForm(Form* form, int method, char* action, int alen, int type, char* name, int nlen, char* value, int vlen, Image* image, int dx, int dy, char* bufpos);
+
+/* gif.c */
+size_t ReadOK(Block* bp, unsigned char* buffer, int len);
+
+/* html.c */
+char* CopyLine(char* str, unsigned int len);
+void PrintFrameData(int depth, Frame* frame);
+void PrintFrame(Frame* frame);
+void PrintObject(unsigned char* p);
+void DrawHButtonUp(int x, int y, int w, int h);
+void DrawHButtonDown(int x, int y, int w, int h);
+Byte* WhichFrameObject(int event, int indent, int x, int y, Byte* p1, Byte* p2, int* type, char** start, char** end, int* dx, int* dy);
+Byte* WhichObj(Frame* frame, int event, int x, int y, int* type, char** start, char** end, int* dx, int* dy);
+void DrawFrameAnchor(int up, int indent, Byte* start, Byte* end);
+void DrawAnchor(Frame* frame, int state);
+char* TopStrSelf(Byte* start, Byte* end);
+void DrawBorder(int border, int x, int y, unsigned int w, unsigned int h, Byte cb_ix);
+void FreeBox(box_link* box_list);
+void www_encode(char* raw);
+
+/* icon.c */
+int char64(char c);
+
+/* image.c */
+int Brightness2Voltage(int brightness);
+int V2B(int voltage);
+void build_v2b_table(void);
+int Voltage2Brightness(int voltage);
+Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bits);
+void build_gamma_table(void);
+void free_gamma_table(void);
+int AllocGreyScale(void);
+int AllocStandardColors(void);
+int SupportTrueColor(void);
+char* LoadXpmImage(Image* image, Block* bp, unsigned int depth);
+char* LoadXbmImage(Image* image, Block* bp, unsigned int depth);
+Image* ProcessProgressiveImage(Doc* doc);
+
+/* math.c */
+int TextFont(int size, int emp);
+int Space(int font);
+int divide_base(int font) /* staalesc 13/12/95 */;
+Box* NewBox(int font);
+int StretchSymbol(int font, int* up, int* down);
+void BoxFree(Box* b);
+
+/* menu.c */
+MenuRoot* NewMenuRoot(void);
+MenuItem* NewMenuItem(void);
+void printItems(MenuItem* mi);
+void RemoveOutset(Window aWin, GC gc, int x, int y, unsigned int w, unsigned int h);
+
+/* neweditor.c */
+EditorBuffer* CreateBuffer(void);
+cell* CreateCell(void);
+void FreeCell(cell* TheCell);
+void FreeBuffer(EditorBuffer* buffer);
+void SplitCell(cell* buffer_cell);
+void MergeCell(cell* origin);
+int DeleteChar(EditorBuffer* buffer, int pos);
+int InsertChar(EditorBuffer* buffer, int pos, char c);
+int InsertnChar(EditorBuffer* buffer, int pos, char* s, int size);
+int InsertString(EditorBuffer* buffer, int pos, char* s);
+int AppendChar(EditorBuffer* buffer, char c);
+int AppendnChar(EditorBuffer* buffer, char* c, int size);
+int AppendString(EditorBuffer* buffer, char* s);
+char* Buffer2Str(EditorBuffer* buffer);
+EditorBuffer* Str2Buffer(char* string);
+int LineNumber(EditorBuffer* buffer);
+int ColNumber(EditorBuffer* buffer);
+void NextLine(EditorBuffer* buffer);
+void PrevLine(EditorBuffer* buffer);
+
+/* parsecommand.c */
+char* ParseGoto(char* command_line, char* limit);
+
+/* parsehtml.c */
+Byte* MakeRoom(int len);
+void FlushAllFrames(Frame* parent, Frame* frame);
+Frame* FlushFrames(Frame* parent, Frame* frame);
+void FlushPending(Frame* frame);
+Frame* BeginFrame(Frame* parent, int style, int border, int left, int right, BG_Style* bg);
+void EndFrame(Frame* parent, Frame* frame);
+int ListCells(Frame* cells);
+void InsertCell(Frame** cells, Frame* cell);
+void FlushCells(Frame* parent, int row, Frame** cells);
+void TextLineFrame(Frame* frame);
+void EndOfLine(Frame* frame, int align);
+void PrintBullet(Frame* frame, int depth, int font, int size);
+void WrapImageIfNeeded(Frame* frame, int align, int left, int right, int width, int up, int down);
+void WrapFieldIfNeeded(Field* field, Frame* frame, int align, int left, int right);
+void PrintInputField(Frame* frame, Field* field);
+void RealPrintString(Frame* frame, unsigned int emph, int font, int delta, char* ref, char* buf, int len, int width, BOOL tight_font, Byte text_color, BG_Style* text_background);
+void PrintString(Frame* frame, unsigned int emph, int font, int delta, char* buf, int len, int width, int wrapped);
+void PrintSeqText(Frame* frame, unsigned int emph, int font, char* s, int width);
+box* CreateBox(int x, int y, int width, int height);
+void AddBox(Frame* frame, int x, int y, int width, int height);
+box* IsInBox(Frame* frame, int x, int y);
+void CopyBoxList(Frame* dest_frame, Frame* frame);
+int RightMargin(Frame* frame, int right, int voffset);
+int LeftMargin(Frame* frame, int left, int voffset);
+int Width(Frame* frame, int voffset);
+void PrintImage(Frame* frame, int delta, unsigned int emph, char* buf, Image* image, unsigned int width, unsigned int height);
+void WrapIfNeeded(Frame* frame, int align, unsigned int emph, int font, int left, int right);
+void FlushLine(int linebreak, Frame* frame, int align, unsigned int emph, int font, int left, int right);
+int RecogniseTag(void);
+void UnGetToken(void);
+int SkipSpace(void);
+void ParseBase(Frame* frame);
+void ParseLink(Frame* frame);
+void ParseTitle(int implied, Frame* frame);
+void ParseStyle(Frame* frame);
+void ParseSetUp(int implied, Frame* frame);
+void ParseFigureAttrs(char** href, int* hreflen, int* align, int* width, int* height);
+void ParseTextAreaAttrs(int* type, char** name, int* nlen, char** value, int* vlen, int* rows, int* cols, int* flags);
+void ParseCellAttrs(int* rowspan, int* colspan, int* align, int* nowrap);
+void ParseTableAttrs(int* border);
+void ParseClassAttrs(char** class_p, int* class_len_p);
+void ParseParaAttrs(int* align, char** class_p, int* class_len_p);
+void ParseBodyAttrs(char** bg_img, int* bg_len);
+Image* ParseNoteAttrs(void);
+void ParseOption(int implied, Frame* frame, Field* field, int font);
+void ParseSelect(int implied, Frame* frame, int font, int align, int left, int right);
+void ParseEmph(Frame* frame, int align, unsigned int emph, int font, int left, int right);
+void ParseHeader(Frame* frame, int align, int left, int right, int outdent);
+void ParsePara(int implied, Bool initial, Frame* frame, int palign, int tag, int left, int right);
+void ItemNumber(char* buf, int depth, int n);
+void ParsePRE(int implied, Bool initial, Frame* frame, int left, int right);
+void ParseLI(int implied, Frame* frame, int depth, int seq, int align, int left, int right);
+void ParseDT(int implied, Frame* frame, int align, int left, int right);
+void ParseDD(int implied, Frame* frame, int align, int left, int right);
+void ParseCaption(int implied, Frame* frame, int figure, int left, int right);
+void ParseAlt(int implied);
+void ParseFigure(int implied, Frame* frame, int left, int right);
+void ParseBlock(int implied, Frame* frame, int tag, int align, int font, int left, int right);
+long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int border, ColumnWidth** pwidths, int* pcol, int tag, int left, int right, BG_Style* bg);
+void DummyCell(Frame* frame, int row, Frame** cells, int border, ColumnWidth* widths, int col);
+void ParseTableRow(int implied, Frame* frame, int row, Frame** cells, int border, ColumnWidth** pwidths, int left, int right, BG_Style* bg);
+void ParseTable(int implied, Frame* frame, int left, int right);
+void ParseBody(int implied, Frame* frame, int left, int right, int margin);
+void InitBackgroundFrame(void);
+
+/* popup.c */
+void ShowLink(int x, int y);
+
+/* scrollbar.c */
+void ScrollButtonHDrag(int x, int y);
+void ScrollButtonVDrag(int x, int y);
+void DisplayLeftArrow(void);
+void DisplayUpArrow(void);
+void DisplayRightArrow(void);
+void DisplayDownArrow(void);
+
+/* status.c */
+char* LabelString(int* len);
+void RepairStatus(int x1, int moved);
+
+/* style.c */
+HTList* str2list(char* s, char* t);
+int pt2px(double pt);
+BOOL StyleGetFlag(int flag);
+void StyleSetFlag(int flag, BOOL value);
+StyleRule* NewStyleRule(void);
+StyleSelector* NewStyleSelector(void);
+StyleSimpleSelector* NewStyleSimpleSelector(void);
+StyleSheet* NewStyleSheet(void);
+StyleFlat* NewStyleFlat(void);
+StyleValue* NewStyleValue(void);
+void FreeStyleSelector(StyleSelector* selector);
+void FreeStyleRule(StyleRule* r);
+void FreeStyleSheet(StyleSheet* s);
+StyleSelector* CopySelector(StyleSelector* s);
+StyleSheet* StyleCopy(StyleSheet* s);
+int SimpleSelectorMatch(StyleSimpleSelector* r, StyleSimpleSelector* s);
+int SelectorMatch(StyleSelector* s, HTArray* style_stack);
+void StyleDeductValue(StyleValue* rule_value, StyleValue* prev_value, StyleValue* value);
+StyleFlat* StyleEval(StyleSheet* sheet, HTArray* style_stack);
+long StyleGet(StyleInternalProperty iproperty);
+void StyleSane(StyleSheet* s);
+void StyleAddRule(StyleSheet* sheet, StyleSelector* selector, HTList* values, Byte origin, Byte weight);
+void StyleAddSimpleRule(StyleSheet* sheet, int element, StyleInternalProperty iproperty, Byte type, int origin, long value);
+StyleExternalProperty str2eproperty(char* s);
+int element_enum(char* s, int* token_class_p);
+BOOL ParseColorName(const char* s, StyleType* type_p, long* value_p);
+BOOL StyleParseLength(char* s, BOOL allow_percent, StyleType* type_p, long* value_p);
+BOOL StyleParseNumber(char* s, StyleType* type_p, long* value_p);
+StyleSelector* ParseSelector(char* str, HTList* selectors);
+BG_Style* StyleGetBackground(void* value_p, char* str);
+void StyleAddValue(HTList* values, StyleType type, long value, StyleInternalProperty iproperty);
+HTList* ParseAssignment(char* s, int* weight_p);
+void StyleChew(StyleSheet* sheet, char* str, Byte origin);
+StyleSheet* StyleGetInit(void);
+void StyleParse(void);
+void StyleZoomChange(double f);
+char* StyleLoad(char* href, int hreflen, BOOL reload);
+void StyleClearDoc(void);
+void FormatElementStart(int element, char* class, int class_len);
+void FormatElementEnd(void);
+
+/* toolbar.c */
+void DisplayPSdocument(char* buffer, long length, char* path);
+
+/* tools.c */
+void* GetPointer(unsigned char** p);
+void PutPointer(unsigned char** p, void* ptr);
+
+/* www.c */
+void CatchCore(int sig);
+void CatchQuit(int sig);
+int CatchX(Display* err_dpy_p, XErrorEvent* err_event);
+void LoadFont(int idx, char* font_name, char* fall_back);
+void CalcPixelShift(void);
+int Pixel4Color(XColor* color, unsigned long* pixel);
+int Pixel4PngColor(XColor* color, unsigned long* pixel);
+int Pixel2Color(XColor* color, unsigned long* pixel);
+int Pixel2PngColor(XColor* color, unsigned long* pixel);
+int GetNamedColor(char* name, unsigned long* pix);
+int GetPngColor(int red, int green, int blue, unsigned long* pix);
+char* DetermineValue(char* prog, char* param, char* def);
+int DetermineColor(char* prog, char* param, int r, int g, int b, unsigned long* pix);
+void ButtonDown(unsigned int button, unsigned int state, int x, int y, int x_root, int y_root);
+void ButtonUp(unsigned int button, unsigned int state, int x, int y);
+void GetResources(void);
+void MakePaper(void);
+void myAlarm(int sig);
+
+/* x11.c */
+long ParseColor(const char* s);
+int myLoadFont(char* name);
+float dpi(void);
 #ifndef EXIT_SUCCESS
 #define EXIT_SUCCESS 0
 #endif

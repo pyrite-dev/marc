@@ -8,14 +8,15 @@
 extern BOOL	   StyleGetFlag(int);
 extern void	   StyleSetFlag(int, BOOL);
 extern void	   FreeStyleSheet(StyleSheet*);
-extern void	   StyleParse();
+extern void	   StyleParse(void);
 extern void	   StyleZoomChange(double);
 extern char*	   StyleLoad(char*, int, BOOL);
 extern long	   StyleGet(StyleInternalProperty);
-extern StyleSheet* StyleGetInit();
-extern void	   StyleClearDoc();
+extern StyleSheet* StyleGetInit(void);
+extern void	   StyleClearDoc(void);
 extern void	   FormatElementStart(int, char*, int);
-extern void	   FormatElementEnd();
+extern void	   FormatElementEnd(void);
 extern StyleSheet* StyleCopy(StyleSheet*);
+extern void	   StyleChew(StyleSheet*, char*, Byte);
 
 #endif /* _ARENA_STYLE_H_ */

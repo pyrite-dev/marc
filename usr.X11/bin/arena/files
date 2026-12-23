@@ -46,7 +46,6 @@ usr.X11/bin/arena/libwww/HTDNS.c
 usr.X11/bin/arena/libwww/HTDescpt.c
 usr.X11/bin/arena/libwww/HTDialog.c
 usr.X11/bin/arena/libwww/HTDir.c
-usr.X11/bin/arena/libwww/HTEPtoCl.c
 usr.X11/bin/arena/libwww/HTError.c
 usr.X11/bin/arena/libwww/HTEscape.c
 usr.X11/bin/arena/libwww/HTEvntrg.c
@@ -61,12 +60,10 @@ usr.X11/bin/arena/libwww/HTHeader.c
 usr.X11/bin/arena/libwww/HTHist.c
 usr.X11/bin/arena/libwww/HTHome.c
 usr.X11/bin/arena/libwww/HTIcons.c
-usr.X11/bin/arena/libwww/HTInit.c
 usr.X11/bin/arena/libwww/HTList.c
 usr.X11/bin/arena/libwww/HTLog.c
 usr.X11/bin/arena/libwww/HTMIME.c
 usr.X11/bin/arena/libwww/HTMIMERq.c
-usr.X11/bin/arena/libwww/HTML.c
 usr.X11/bin/arena/libwww/HTMLGen.c
 usr.X11/bin/arena/libwww/HTMLPDTD.c
 usr.X11/bin/arena/libwww/HTMemory.c
@@ -79,7 +76,6 @@ usr.X11/bin/arena/libwww/HTNews.c
 usr.X11/bin/arena/libwww/HTNewsLs.c
 usr.X11/bin/arena/libwww/HTNewsRq.c
 usr.X11/bin/arena/libwww/HTParse.c
-usr.X11/bin/arena/libwww/HTPlain.c
 usr.X11/bin/arena/libwww/HTProt.c
 usr.X11/bin/arena/libwww/HTProxy.c
 usr.X11/bin/arena/libwww/HTReqMan.c

@@ -489,6 +489,7 @@ extern void HTAnchor_setHeaderParsed(HTParentAnchor* me);
 
  */
 extern void HTAnchor_clearHeader(HTParentAnchor* me);
+extern HTMethod HTAnchor_mainLinkMethod(HTAnchor* me);
 
 #endif /* HTANCHOR_H */
 /*

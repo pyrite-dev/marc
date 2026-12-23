@@ -7,9 +7,7 @@
 
 #include "www.h"
 
-char* ParseGoto(command_line, limit)
-char *command_line, *limit;
-{
+char* ParseGoto(char* command_line, char* limit) {
 	char* curr;
 	char* url = NULL;
 	int new;
@@ -42,9 +40,7 @@ char *command_line, *limit;
 	return limit;
 }
 
-void ParseCommandLine(command_line, command_size) char* command_line;
-int  command_size;
-{
+void ParseCommandLine(char* command_line, int command_size) {
 	char *p, *end, *curr;
 
 	end  = command_line + command_size;
