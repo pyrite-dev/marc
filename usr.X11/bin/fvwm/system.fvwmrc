@@ -227,7 +227,7 @@ ButtonStyle : 4 4 50x65@1 35x35@1 65x35@1 50x65@0
 
 Function "InitFunction"
 	Module	"I"	FvwmBanner
-	Exec	"I"	xpmroot /usr/include/X11/pixmaps/fvwm.xpm &
+	Exec	"I"	xsetroot -solid "#266294"
 	Module	"I"	GoodStuff
 	Exec	"I"	exec xterm -geometry 80x25+0+0 &
 	Wait	"I"	xterm
@@ -238,7 +238,7 @@ Function "InitFunction"
 EndFunction
 
 Function "RestartFunction"
-	Exec	"I"	xsetroot -solid "#266294"      
+	Exec	"I"	xsetroot -solid "#266294"
 	Module	"I"	GoodStuff
 EndFunction
 
