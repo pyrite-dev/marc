@@ -207,6 +207,7 @@ static Bool doOpenFont(ClientPtr client, OFclosurePtr c) {
 	char *		   alias,
 	    *newname;
 	int newlen;
+	int aliasCount = 0;
 
 	if(client->clientGone) {
 		if(c->current_fpe < c->num_fpes) {
@@ -228,6 +229,11 @@ static Bool doOpenFont(ClientPtr client, OFclosurePtr c) {
 							    c->fontid, &pfont, &alias);
 
 		if(err == FontNameAlias && alias) {
+			/* cyclic aliases must not loop forever */
+			if(++aliasCount > 16) {
+				err = BadFontName;
+				break;
+			}
 			newlen	= strlen(alias);
 			newname = (char*)xrealloc(c->fontname, newlen);
 			if(!newname) {

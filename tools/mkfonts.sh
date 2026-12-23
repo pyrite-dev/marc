@@ -115,8 +115,21 @@ cmd_alias() {
 `echo "$aliases" | cut -f1`"
 	echo "$aliases" | while IFS="	" read -r a t; do
 		[ -n "$a" ] || continue
+		[ "$a" != "$t" ] ||
+			die "$1/fonts.alias: $a -> $t: self-alias"
+		echo "$names" | grep -qxF -e "$a" &&
+			die "$1/fonts.alias: $a: shadows a font of the same name"
 		echo "$known" | grep -qxF -e "$t" ||
 			die "$1/fonts.alias: $a -> $t: no such font"
+		cur=$t; n=0
+		while [ $n -lt 16 ]; do
+			echo "$names" | grep -qxF -e "$cur" && break
+			nxt=`echo "$aliases" | awk -F'\t' -v k="$cur" '$1 == k { print $2; exit }'`
+			[ -n "$nxt" ] || break
+			cur=$nxt; n=$((n + 1))
+		done
+		[ $n -lt 16 ] ||
+			die "$1/fonts.alias: $a: alias cycle"
 	done || exit 1
 	cat "$1/fonts.alias"
 }

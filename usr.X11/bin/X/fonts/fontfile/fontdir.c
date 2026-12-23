@@ -469,9 +469,17 @@ Bool FontFileAddFontFile(FontDirectoryPtr dir, char* fontName, char* fileName) {
 
 Bool FontFileAddFontAlias(FontDirectoryPtr dir, char* aliasName, char* fontName) {
 	FontEntryRec entry;
+	int	     i;
 
 	entry.name.length = strlen(aliasName);
 	CopyISOLatin1Lowered(aliasName, aliasName, entry.name.length);
+	if(strcasecmp(aliasName, fontName) == 0)
+		return TRUE;
+	for(i = 0; i < dir->nonScalable.used; i++) {
+		if(dir->nonScalable.entries[i].type == FONT_ENTRY_BITMAP &&
+		   strcmp(dir->nonScalable.entries[i].name.name, aliasName) == 0)
+			return TRUE;
+	}
 	entry.name.name	   = aliasName;
 	entry.name.ndashes = CountDashes(entry.name.name, entry.name.length);
 	entry.type	   = FONT_ENTRY_ALIAS;
