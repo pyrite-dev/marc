@@ -1,0 +1,10 @@
+$(ROOT)/usr/X11/bin/fvwm: $(ROOT)/usr/X11/lib/fvwm/system.fvwmrc
+
+$(ROOT)/usr/X11/lib/fvwm/system.fvwmrc: $(TOP)/usr.X11/bin/fvwm/system.fvwmrc
+	mkdir -p $(ROOT)/usr/X11/lib/fvwm
+	cp $(TOP)/usr.X11/bin/fvwm/system.fvwmrc $@
+
+clean: clean-x11-fvwm
+.PHONY: clean-x11-fvwm
+clean-x11-fvwm:
+	rm -f $(OBJ)/usr.X11/bin/fvwm/deffvwmrc.c $(ROOT)/usr/X11/lib/fvwm/system.fvwmrc
