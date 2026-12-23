@@ -151,7 +151,7 @@ static Bool onAnchor(int x, int y, char* label) {
 	if(CurrentDoc->show_raw)
 		return FALSE;
 
-	tag    = UNKNOWN;
+	tag = UNKNOWN;
 	(void)WhichObject(BUTTONUP, x, y, &tag, &start, &end, &dx, &dy);
 
 	if((tag == TAG_ANCHOR || tag == TAG_IMG) &&

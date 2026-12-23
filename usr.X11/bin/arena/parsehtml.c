@@ -1326,7 +1326,7 @@ void PrintImage(Frame* frame, int delta, unsigned int emph,
 
 /* check if current word forces word wrap and flush line as needed */
 void WrapIfNeeded(Frame* frame, int align, unsigned int emph, int font, int left, int right) {
-	int  WordLen, space, rightMargin;
+	int WordLen, space, rightMargin;
 
 	if(paintStartLine < 0)
 		TextLineFrame(frame); /* alters the flow margins, if a figure just ended */
@@ -2157,7 +2157,7 @@ void ParseLink(Frame* frame) {
 		}
 
 		if(n == 3 && strncasecmp(attr, "rel", n) == 0) {
-			rel    = value;
+			rel = value;
 			continue;
 		}
 	}
@@ -3828,9 +3828,9 @@ void ParsePara(int implied, Bool initial, Frame* frame, int palign, int tag, int
 			FlushLine(NOBREAK, frame, align, emph, font, left, right);
 			ParseEmph(new_frame, align, emph, font, left, right);
 			StartOfLine = StartOfWord = bufptr; /* howcome 28/10/95: added to reset buffer after math -- does it break anything? */
-							    /*	    if (Token != TAG_BR && Token !=TAG_HR)
-									    FormatElementStart(revert_tag, class, class_len);  */
-							    /* howcome 30/2/95: revert style after emph section */
+			/*	    if (Token != TAG_BR && Token !=TAG_HR)
+					FormatElementStart(revert_tag, class, class_len);  */
+			/* howcome 30/2/95: revert style after emph section */
 			continue;
 		}
 
@@ -5075,7 +5075,7 @@ void ParseBlock(int implied, Frame* frame, int tag, int align, int font, int lef
 long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int border,
 		    ColumnWidth** pwidths, int* pcol, int tag, int left, int right, BG_Style* bg) {
 	int	     align, nowrap, col, rowspan, colspan, m;
-	long	     cellTop = PixOffset, cellHeight;
+	long	     cellTop   = PixOffset, cellHeight;
 	Frame *	     cellframe = NULL, preframe;
 	ColumnWidth* widths;
 
@@ -5084,8 +5084,8 @@ long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int borde
 		return 0;
 	}
 
-	col	  = *pcol;
-	widths	  = *pwidths;
+	col    = *pcol;
+	widths = *pwidths;
 
 	align  = ALIGN_CENTER;
 	nowrap = 0;

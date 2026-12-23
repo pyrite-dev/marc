@@ -16,10 +16,10 @@
 #define PD_ENTRIES 1024
 #define PT_ENTRIES 1024
 
-#define PTE_PRESENT (1U << 0)
-#define PTE_WRITE   (1U << 1)
-#define PTE_USER    (1U << 2)
-#define PTE_PCD	    (1U << 4)
+#define PTE_PRESENT  (1U << 0)
+#define PTE_WRITE    (1U << 1)
+#define PTE_USER     (1U << 2)
+#define PTE_PCD	     (1U << 4)
 #define PTE_ACCESSED (1U << 5)
 
 struct page_alloc {
@@ -490,7 +490,6 @@ int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
 
 	return 0;
 }
-
 
 int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
 	unsigned int  pdi = va >> 22;

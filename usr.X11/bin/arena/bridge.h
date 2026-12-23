@@ -92,16 +92,16 @@ struct _HText {
 	TextAnchor*	first_anchor; /* Singly linked list */
 	TextAnchor*	last_anchor;
 	int		last_anchor_number; /* user number */
-					    /* For Internal use: */
-	HTStyle* style;			    /* Current style */
-	int	 display_on_the_fly;	    /* Lines left */
-	BOOL	 all_pages;		    /* Loop on the fly */
-	int	 top_of_screen;		    /* Line number */
-	HTLine*	 top_of_screen_line;	    /* Top */
-	HTLine*	 next_line;		    /* Bottom + 1 */
-	int	 permissible_split;	    /* in last line */
-	BOOL	 in_line_1;		    /* of paragraph */
-	BOOL	 stale;			    /* Must refresh */
+	/* For Internal use: */
+	HTStyle* style;		     /* Current style */
+	int	 display_on_the_fly; /* Lines left */
+	BOOL	 all_pages;	     /* Loop on the fly */
+	int	 top_of_screen;	     /* Line number */
+	HTLine*	 top_of_screen_line; /* Top */
+	HTLine*	 next_line;	     /* Bottom + 1 */
+	int	 permissible_split;  /* in last line */
+	BOOL	 in_line_1;	     /* of paragraph */
+	BOOL	 stale;		     /* Must refresh */
 
 	HTStream*     target;	   /* Output stream */
 	HTStreamClass targetClass; /* Output routines */

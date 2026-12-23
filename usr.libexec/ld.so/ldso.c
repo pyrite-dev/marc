@@ -882,7 +882,8 @@ static void ldso_unload_map(struct link_map* map) {
 
 	if(map->base != 0) {
 		if(map->mapped) ldso_munmap(map->base);
-		else ldso_hfree(map->base);
+		else
+			ldso_hfree(map->base);
 	}
 
 	for(i = 0; i < map->nneeded; i++) {
@@ -1152,7 +1153,8 @@ out:
 			ldso_unload_map(map);
 		} else if(image != 0) {
 			if(mapped) ldso_munmap(image);
-			else ldso_hfree(image);
+			else
+				ldso_hfree(image);
 			if(map != 0) ldso_memset(map, 0, sizeof(*map));
 		}
 	}

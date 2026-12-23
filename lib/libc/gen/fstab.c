@@ -7,8 +7,8 @@
 #define FSTAB_FIELDS 6
 #define FSTAB_LINE   1024
 
-static FILE*	     fstab_fp;
-static char	     fstab_line[FSTAB_LINE];
+static FILE*	    fstab_fp;
+static char	    fstab_line[FSTAB_LINE];
 static struct fstab fstab_entry;
 
 static char* fstab_field(char** line) {
@@ -40,13 +40,13 @@ static struct fstab* fstab_parse(char* line) {
 
 	if(n < 2) return NULL;
 
-	fstab_entry.fs_spec	  = fields[0];
-	fstab_entry.fs_file	  = fields[1];
-	fstab_entry.fs_vfstype	  = n > 2 ? fields[2] : "unknown";
-	fstab_entry.fs_mntops	  = n > 3 ? fields[3] : "rw";
-	fstab_entry.fs_freq	  = n > 4 ? atoi(fields[4]) : 0;
-	fstab_entry.fs_passno	  = n > 5 ? atoi(fields[5]) : 0;
-	fstab_entry.fs_type	  = NULL;
+	fstab_entry.fs_spec    = fields[0];
+	fstab_entry.fs_file    = fields[1];
+	fstab_entry.fs_vfstype = n > 2 ? fields[2] : "unknown";
+	fstab_entry.fs_mntops  = n > 3 ? fields[3] : "rw";
+	fstab_entry.fs_freq    = n > 4 ? atoi(fields[4]) : 0;
+	fstab_entry.fs_passno  = n > 5 ? atoi(fields[5]) : 0;
+	fstab_entry.fs_type    = NULL;
 
 	for(i = 0; i < 4; i++) {
 		static const char* types[] = {FSTAB_RW, FSTAB_RO, FSTAB_SW, FSTAB_XX};
@@ -62,7 +62,8 @@ static struct fstab* fstab_parse(char* line) {
 
 int setfsent(void) {
 	if(fstab_fp != NULL) rewind(fstab_fp);
-	else fstab_fp = fopen(FSTAB_PATH, "r");
+	else
+		fstab_fp = fopen(FSTAB_PATH, "r");
 
 	return fstab_fp != NULL;
 }

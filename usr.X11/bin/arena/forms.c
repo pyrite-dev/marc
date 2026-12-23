@@ -1026,7 +1026,7 @@ void PaintPopupField(Window popwin, GC gc, int indent, int baseline, Field* fiel
 void PaintCursor(Window win, GC gc, int indent, int baseline, Field* field, int pos) {
 	int font, x1, y2, r;
 
-	font   = field->flags & 0x0F;
+	font = field->flags & 0x0F;
 
 	field->baseline = baseline;
 	/* kludge for fields in different frames */

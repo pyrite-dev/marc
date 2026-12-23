@@ -15,7 +15,7 @@
 #define O_NOFOLLOW  0x200
 #define O_NOCTTY    0x400
 
-#define FNDELAY O_NONBLOCK
+#define FNDELAY	 O_NONBLOCK
 #define O_NDELAY O_NONBLOCK
 
 #define AT_FDCWD	    (-100)

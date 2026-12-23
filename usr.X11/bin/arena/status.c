@@ -373,9 +373,9 @@ void DisplayStatusBar(void) {
 
 void SelectStatus(int x_in, int y_in) {
 	int x; /* r, n, ch, active;*/ /* janet 21/07/95: not used */
-	/*    unsigned int w, h; */	 /* janet 21/07/95: not used */
-	/*    char *p, *s; */		 /* janet 21/07/95: not used */
-	/*    XRectangle rect; */	 /* janet 21/07/95: not used */
+	/*    unsigned int w, h; */   /* janet 21/07/95: not used */
+	/*    char *p, *s; */	      /* janet 21/07/95: not used */
+	/*    XRectangle rect; */     /* janet 21/07/95: not used */
 
 	if(selecting) {
 		x	   = 50;

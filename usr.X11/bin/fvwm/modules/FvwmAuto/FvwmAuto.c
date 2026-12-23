@@ -91,11 +91,11 @@ void main(int argc, char** argv) {
 unsigned long focus_win = 0;
 
 void Loop(int* fd) {
-	unsigned long	 header[3], *body;
-	fd_set		 in_fdset;
+	unsigned long  header[3], *body;
+	fd_set	       in_fdset;
 	struct timeval value;
-	int		 retval;
-	int		 Raised = 0;
+	int	       retval;
+	int	       Raised = 0;
 
 	while(1) {
 		FD_ZERO(&in_fdset);

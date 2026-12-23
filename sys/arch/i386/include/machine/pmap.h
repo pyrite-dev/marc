@@ -31,11 +31,11 @@ int  pmap_map_user(pmap_t pmap, const void* addr, size_t size);
 void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size);
 int  pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write);
 
-int pmap_mmu_present(void);
-int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot);
+int  pmap_mmu_present(void);
+int  pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot);
 void pmap_remove(pmap_t pmap, unsigned int va);
-int pmap_protect(pmap_t pmap, unsigned int va, int prot);
-int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap);
-int pmap_clear_referenced(pmap_t pmap, unsigned int va);
+int  pmap_protect(pmap_t pmap, unsigned int va, int prot);
+int  pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap);
+int  pmap_clear_referenced(pmap_t pmap, unsigned int va);
 
 #endif
