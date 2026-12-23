@@ -1967,7 +1967,7 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 	XGCValues    values;
 	unsigned int valuemask;
 	Pixmap	     bg_pixmap = (Pixmap)NULL;
-	XRectangle   frameRect, bgRect;
+	XRectangle   frameRect = {0, 0, 0, 0}, bgRect; /* i960 gcc 2.95 ICE workaround */
 	int	     dirtyscroll;
 
 	dirtyscroll	   = 0;
