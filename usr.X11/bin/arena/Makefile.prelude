@@ -1,6 +1,7 @@
-CPPFLAGS += -I$(TOP)/usr.X11/bin/arena/libwww
+CPPFLAGS += -I$(TOP)/usr.X11/bin/arena/libwww -I$(TOP)/usr.X11/bin/arena/libpng
 ifeq ($(SHARED),1)
-LIBS += $(ROOT)/usr/X11/lib/libX11.so
+LIBS +=$(ROOT)/lib/libz.so $(ROOT)/usr/X11/lib/libX11.so
 else
+include $(OBJ)/Makefile.static.libz
 include $(OBJ)/Makefile.static.x11.libX11
 endif

@@ -7,11 +7,12 @@
 #include <ctype.h>
 #include <math.h>
 
+#include "www.h"
+#include "www.bm"
+
 #ifdef PNG
 #include "png.h"
 #endif
-#include "www.h"
-#include "www.bm"
 
 #include "arena_png.h"
 
@@ -1714,8 +1715,6 @@ Image* ProcessProgressiveImage(Doc* doc) {
 	}
 #endif /* JPEG */
 
-#endif
-
 #ifdef PNG
 	else if(a == png_atom || a == png_exp_atom) {
 		if((data = LoadProgressivePNGImage(image, &block, depth, doc->loaded_length)) == NULL) {
@@ -1727,6 +1726,8 @@ Image* ProcessProgressiveImage(Doc* doc) {
 		}
 	}
 #endif /* PNG */
+
+#endif
 
 	else {
 		Warn("Failed to load unknown image format: %s", doc->url);
