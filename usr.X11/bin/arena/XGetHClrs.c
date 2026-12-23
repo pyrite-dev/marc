@@ -30,9 +30,9 @@ static int dummy_handle_x_errors(Display* dpy, XErrorEvent* event) {
 }
 
 Status XAllocColors(Display* dpy, Colormap cmap, XColor* defs, int ndefs, Status* statuses) {
-	xAllocColorReply	 rep;
-	xAllocColorReq* req;
-	XErrorHandler function;
+	xAllocColorReply rep;
+	xAllocColorReq*	 req;
+	XErrorHandler	 function;
 
 	XSync(dpy, False);
 

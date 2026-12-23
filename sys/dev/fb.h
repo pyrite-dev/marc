@@ -32,7 +32,7 @@ struct fb_transport {
 	const unsigned char (*palette)[3];
 	unsigned int palette_size;
 
-	int cell_h;
+	int	     cell_h;
 	unsigned int phys_base; /* 0: not directly mappable */
 
 	int (*write)(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len);

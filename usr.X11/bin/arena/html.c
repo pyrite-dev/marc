@@ -226,8 +226,8 @@ void PrintObject(unsigned char* p) {
 	tag = *p++;
 
 	if((tag & 0xF) == STRING) {
-		c1   = *p++;
-		c2   = *p++;
+		c1 = *p++;
+		c2 = *p++;
 		p++;
 
 #ifdef STYLE_COLOR
@@ -241,14 +241,14 @@ void PrintObject(unsigned char* p) {
 			color_background_ix = 255;
 #endif
 		p++;
-		c1    = *p++;
-		c2    = *p++;
-		c1    = *p++;
-		c2    = *p++;
-		len   = c1 | c2 << 8;
-		c1    = *p++;
-		c2    = *p++;
-		str   = (long)GetPointer(&p);
+		c1  = *p++;
+		c2  = *p++;
+		c1  = *p++;
+		c2  = *p++;
+		len = c1 | c2 << 8;
+		c1  = *p++;
+		c2  = *p++;
+		str = (long)GetPointer(&p);
 		p += POINTERSIZE;
 		preformatted = (tag & PRE_TEXT);
 		s	     = CopyLine((char*)str, len);
@@ -1608,8 +1608,8 @@ char* TopStrSelf(Byte* start, Byte* end) {
 				break;
 
 			case STRING:
-				c1   = *p++;
-				c2   = *p++;
+				c1 = *p++;
+				c2 = *p++;
 				p++;
 #ifdef STYLE_COLOR
 				p++; /* skip over color */
@@ -1618,13 +1618,13 @@ char* TopStrSelf(Byte* start, Byte* end) {
 				p += POINTERSIZE; /* --Spif 20-Oct-95 skip over style background */
 #endif
 				p++;
-				c1    = *p++;
-				c2    = *p++;
-				c1    = *p++;
-				c2    = *p++;
-				len   = c1 | c2 << 8;
-				c1    = *p++;
-				c2    = *p++;
+				c1  = *p++;
+				c2  = *p++;
+				c1  = *p++;
+				c2  = *p++;
+				len = c1 | c2 << 8;
+				c1  = *p++;
+				c2  = *p++;
 				p += POINTERSIZE;
 				str = (long)GetPointer(&p);
 				return (char*)str; /* return (char *)GetPointer(&p); ??? */
@@ -1768,7 +1768,7 @@ void PaintPeers(Frame* frame, int y, unsigned int h);
 void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, unsigned int h);
 
 void DisplayHTML(int x, int y, unsigned int w, unsigned int h) {
-		BG_Style*      bg_style;
+	BG_Style*      bg_style;
 	unsigned char* p;
 	GC	       gc_bg;
 	XGCValues      values;
@@ -2248,7 +2248,7 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 				c2    = *p++;
 				depth = (c1 | c2 << 8);
 
-				fnt	 = *p++; /* howcome 25/4/95 */
+				fnt = *p++; /* howcome 25/4/95 */
 				p++;
 
 #ifdef STYLE_COLOR
@@ -2751,7 +2751,7 @@ void WindowButtonUp(int shifted, int px, int py) {
 			form = FindForm(forms, action);
 			if(form != NULL) {
 				if(type == RESETBUTTON) { /* printf("reset form\n"); --Spif 12-Oct-95 */
-				};			  /* reset the whole form */
+				}; /* reset the whole form */
 
 				if(type == SUBMITBUTTON) {
 					SubmitForm(form, method, action, alen, type, name, nlen, value, vlen, image, dx, dy, bufptr);

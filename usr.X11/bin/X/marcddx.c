@@ -24,10 +24,10 @@
 #include <string.h>
 #include <errno.h>
 
-extern Bool mfbScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize, int dpix, int dpiy, int width);
-extern Bool mfbCreateDefColormap(ScreenPtr pScreen);
-extern Bool cfbScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize, int dpix, int dpiy, int width);
-extern Bool cfbCreateDefColormap(ScreenPtr pScreen);
+extern Bool	     mfbScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize, int dpix, int dpiy, int width);
+extern Bool	     mfbCreateDefColormap(ScreenPtr pScreen);
+extern Bool	     cfbScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize, int dpix, int dpiy, int width);
+extern Bool	     cfbCreateDefColormap(ScreenPtr pScreen);
 extern Bool	     cfb16ScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize, int dpix, int dpiy, int width);
 extern Bool	     cfb16CreateDefColormap(ScreenPtr pScreen);
 extern unsigned long cfb16VisualRedMask;
@@ -55,7 +55,7 @@ static int	      marcWidth	 = MARC_WIDTH;
 static int	      marcHeight = MARC_HEIGHT;
 static int	      marcPitch;
 static unsigned char* marcBits;
-static int	      marcDirect; /* marcBits is the mapped framebuffer */
+static int	      marcDirect;  /* marcBits is the mapped framebuffer */
 static unsigned int*  marcPrevSum; /* per-scanline checksum, not a full copy */
 static unsigned char* marcRow;
 static unsigned int   marcTable[256];
@@ -326,9 +326,9 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 	(void)argc;
 	(void)argv;
 	if(!marcBits) {
-		marcPitch   = (marcDepth == 24) ? marcWidth * 4 : (marcDepth == 16) ? marcWidth * 2
-							      : (marcDepth == 8)    ? marcWidth
-										    : (marcWidth + 7) / 8;
+		marcPitch = (marcDepth == 24) ? marcWidth * 4 : (marcDepth == 16) ? marcWidth * 2
+							    : (marcDepth == 8)	  ? marcWidth
+										  : (marcWidth + 7) / 8;
 		if(marcFbFd >= 0 && marcFb.pitch == marcPitch &&
 		   (marcDepth == marcFb.bpp || (marcDepth == 24 && marcFb.bpp == 32))) {
 			struct mmap_seg seg;

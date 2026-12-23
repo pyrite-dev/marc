@@ -364,7 +364,7 @@ int SimpleSelectorMatch(StyleSimpleSelector* r, StyleSimpleSelector* s) {
 
 int SelectorMatch(StyleSelector* s, HTArray* style_stack) {
 	StyleSimpleSelector* stack_el;
-	int		     pos   = style_stack->size - 1;
+	int		     pos = style_stack->size - 1;
 
 	return (SimpleSelectorMatch(&s->ss, (StyleSimpleSelector*)style_stack->data[style_stack->size - 1]));
 
@@ -570,7 +570,7 @@ long StyleGet(StyleInternalProperty iproperty) {
 		return (current_flat->value[iproperty].value);
 	else {
 		if(current_flat->value[iproperty].type == ST_PERCENT) {
-			Frame *parent_frame;
+			Frame* parent_frame;
 #if 0
 	    curr_frame = (Frame *)Pop();
 	    if(curr_frame)
@@ -2258,18 +2258,18 @@ HTList* ParseAssignment(char* s, int* weight_p) {
 */
 
 void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
-	char *		      sheet_marker, *address_marker, *rule_marker;
-	char *		      p, *s;
-	StyleSelector *	      sel = NULL, *sc = NULL;
-	int		      weight;
-	HTList *	      l, *selectors, *values;
-	StyleSelector*	      selector;
-	char		      begin_char, end_char, set_char, *tmp_char; /* used for backward compatibility --Spif 23-Nov-95 */
-	char		      str_tok_begin[2], str_tok_set[2], str_tok_end[2];
+	char *	       sheet_marker, *address_marker, *rule_marker;
+	char *	       p, *s;
+	StyleSelector *sel = NULL, *sc = NULL;
+	int	       weight;
+	HTList *       l, *selectors, *values;
+	StyleSelector* selector;
+	char	       begin_char, end_char, set_char, *tmp_char; /* used for backward compatibility --Spif 23-Nov-95 */
+	char	       str_tok_begin[2], str_tok_set[2], str_tok_end[2];
 
-	address_marker	  = NULL;
-	sheet_marker	  = NULL;
-	rule_marker	  = NULL;
+	address_marker = NULL;
+	sheet_marker   = NULL;
+	rule_marker    = NULL;
 
 	if(STYLE_TRACE & VERBOSE_TRACE)
 		fprintf(stderr, "\nStyleChew\n");
@@ -2326,7 +2326,7 @@ void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
 
 		/* now we know what elements we are addressing */
 
-		p	= str_tok(NULL, ";}", &rule_marker);
+		p = str_tok(NULL, ";}", &rule_marker);
 		do {
 			if(STYLE_TRACE)
 				if(p)

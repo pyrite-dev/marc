@@ -137,10 +137,10 @@ void main(int argc, char** argv) {
  *
  ***********************************************************************/
 void Loop(int* fd) {
-	unsigned long	 header[3], *body;
-	fd_set		 in_fdset;
+	unsigned long  header[3], *body;
+	fd_set	       in_fdset;
 	struct timeval value;
-	int		 retval, count;
+	int	       retval, count;
 
 	while(1) {
 		FD_ZERO(&in_fdset);

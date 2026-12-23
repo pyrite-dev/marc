@@ -54,10 +54,10 @@ unsigned long NameToPixel(char*, unsigned long);
 
 typedef struct
 {
-	int type;	      /* The command type. 			 */
-			      /* -1 = no command.              */
-			      /*  0 = command to be spawned 	 */
-			      /*  1 = a solid color to be set  */
+	int type; /* The command type. 			 */
+	/* -1 = no command.              */
+	/*  0 = command to be spawned 	 */
+	/*  1 = a solid color to be set  */
 	char*	      cmdStr; /* The command string (Type 0)   */
 	unsigned long solidColor;
 	/* A solid color after X parsing (Type 1) */

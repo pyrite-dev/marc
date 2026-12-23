@@ -46,7 +46,7 @@ extern int	      tileWidth, tileHeight;
 extern unsigned char* tileData;
 extern unsigned long  windowColor;
 extern unsigned long  greymap[16];
-extern int debug;			   /* howcome 16/10/94 */
+extern int	      debug;	   /* howcome 16/10/94 */
 extern unsigned long  transparent; /* howcome 30/10/94 */
 extern BOOL	      Quiet;	   /* howcome 11/8/95 */
 extern unsigned char* gamma_table;
@@ -620,7 +620,7 @@ static int ImageOutputScanlines_24(output_image_data* output,
 	/* janet 24/07/95: not used:    unsigned char   c; */
 	/* janet 24/07/95: not used:    int             v; */
 	int	       xpos = 0, yindex; /* janet 21/07/95: not used: pass = 0 */
-	unsigned char *dp, *scan_buffer;	   /* janet 21/07/95: not used: *dy */
+	unsigned char *dp, *scan_buffer; /* janet 21/07/95: not used: *dy */
 	/* janet 21/07/95: not used:    Color           color; */
 
 	if(TRUE) {

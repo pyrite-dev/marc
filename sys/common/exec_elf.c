@@ -422,7 +422,8 @@ static int elf_read_path(const char* path, unsigned char** data, size_t* size, s
 	}
 
 	if(vnodep != NULL) *vnodep = vnode;
-	else vnode_put(vnode);
+	else
+		vnode_put(vnode);
 
 	*data = buffer;
 	*size = (size_t)stat.st_size;
@@ -569,7 +570,10 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 			ctx->nfile_segs++;
 		}
 	}
-	if(interp_vnode != NULL) { vnode_put(interp_vnode); interp_vnode = NULL; }
+	if(interp_vnode != NULL) {
+		vnode_put(interp_vnode);
+		interp_vnode = NULL;
+	}
 
 	phdr_end  = hdr->phoff + (unsigned int)hdr->phnum * sizeof(struct elf32_phdr);
 	ctx->phdr = NULL;

@@ -83,16 +83,16 @@ static Atom wm_del_win;
  *
  ****************************************************************************/
 int main(int argc, char** argv) {
-	char*		 display_name = NULL;
-	int		 retval;
-	XGCValues	 gcv;
-	unsigned long	 gcm;
-	XEvent		 Event;
-	fd_set		 in_fdset;
-	int		 fd_width;
-	time_t		 t;
+	char*	       display_name = NULL;
+	int	       retval;
+	XGCValues      gcv;
+	unsigned long  gcm;
+	XEvent	       Event;
+	fd_set	       in_fdset;
+	int	       fd_width;
+	time_t	       t;
 	struct timeval value;
-	int		 fd[2];
+	int	       fd[2];
 
 	fd_width = GetFdWidth();
 

@@ -19,7 +19,7 @@ void intr_unregister(unsigned int vector);
 void intr_enable(unsigned int vector);
 void intr_disable(unsigned int vector);
 
-void intr_dispatch(unsigned int vector, struct iregs* iregs);
+void	   intr_dispatch(unsigned int vector, struct iregs* iregs);
 extern int intr_nesting;
 
 void	     _intr_init(void);

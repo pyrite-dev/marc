@@ -58,8 +58,8 @@ int main(int argc, char** argv) {
 	}
 
 	{
-		const char*	path = argv[optind];
-		struct fstab*	fs   = getfsfile(path);
+		const char*   path = argv[optind];
+		struct fstab* fs   = getfsfile(path);
 
 		if(fs == NULL) fs = getfsspec(path);
 		if(fs != NULL) path = fs->fs_file;

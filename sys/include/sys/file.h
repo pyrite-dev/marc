@@ -26,14 +26,14 @@ int flock(int fd, int operation);
 #endif
 
 #ifdef __KERNEL__
-void	     file_init(void);
-void	     file_ensure_std(void);
-void	     file_close_proc(struct proc* proc);
-struct file* file_hold(int fd);
+void	      file_init(void);
+void	      file_ensure_std(void);
+void	      file_close_proc(struct proc* proc);
+struct file*  file_hold(int fd);
 struct vnode* file_vnode_hold(int fd);
-void	     file_drop(struct file* file);
-void	     file_close_cloexec(struct proc* proc);
-void	     file_fork_proc(struct proc* parent, struct proc* child);
+void	      file_drop(struct file* file);
+void	      file_close_cloexec(struct proc* proc);
+void	      file_fork_proc(struct proc* parent, struct proc* child);
 
 int vnode_stat(struct vnode* vnode, struct stat* stat);
 

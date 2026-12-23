@@ -61,7 +61,7 @@ static void list_fstab(void) {
 int main(int argc, char** argv) {
 	const char* type = NULL;
 	const char* spec = NULL;
-	const char* dir  = NULL;
+	const char* dir	 = NULL;
 	int	    all	 = 0;
 	int	    c;
 

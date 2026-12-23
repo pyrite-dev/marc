@@ -39,15 +39,15 @@ struct vm_page {
 struct proc;
 struct swap_backend;
 
-#define VM_HALLOC_BASE 0x40000000U
-#define VM_HALLOC_TOP  0x80000000U
-#define VM_IMAGE_BASE  0x10000000U
-#define VM_STACK_TOP   0x40000000U
-#define VM_STACK_MAX   (1024 * 1024)
+#define VM_HALLOC_BASE	 0x40000000U
+#define VM_HALLOC_TOP	 0x80000000U
+#define VM_IMAGE_BASE	 0x10000000U
+#define VM_STACK_TOP	 0x40000000U
+#define VM_STACK_MAX	 (1024 * 1024)
 #define VM_REGION_HALLOC 0
-#define VM_REGION_IMAGE  1
-#define VM_REGION_STACK  2
-#define VM_REGION_MMAP   3
+#define VM_REGION_IMAGE	 1
+#define VM_REGION_STACK	 2
+#define VM_REGION_MMAP	 3
 
 struct vnode;
 struct mmap_seg;
@@ -59,19 +59,19 @@ struct vm_file_seg {
 };
 
 struct vm_entry {
-	int		state; /* 0 none, 1 resident, 2 swapped, 3 busy, 4 file */
-	int		referenced;
-	int		cow;
-	int		clean_file;
-	struct vnode*	file_vnode;
-	long		file_off;
-	unsigned int	pa;
+	int		     state; /* 0 none, 1 resident, 2 swapped, 3 busy, 4 file */
+	int		     referenced;
+	int		     cow;
+	int		     clean_file;
+	struct vnode*	     file_vnode;
+	long		     file_off;
+	unsigned int	     pa;
 	struct swap_backend* swap_be;
-	long		swap_off;
-	struct vm_entry* clock_next;
-	struct vm_entry* clock_prev;
-	struct vm_region* region;
-	unsigned int	va;
+	long		     swap_off;
+	struct vm_entry*     clock_next;
+	struct vm_entry*     clock_prev;
+	struct vm_region*    region;
+	unsigned int	     va;
 };
 
 struct vm_region {
@@ -95,9 +95,9 @@ struct vm_freerva {
 };
 
 struct vmspace {
-	int		  paged;
-	unsigned int	  bump;
-	struct vm_region* regions;
+	int		   paged;
+	unsigned int	   bump;
+	struct vm_region*  regions;
 	struct vm_freerva* freevas;
 };
 

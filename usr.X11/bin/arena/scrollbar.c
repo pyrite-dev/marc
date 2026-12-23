@@ -16,15 +16,15 @@
 void DisplayHSlider(void);
 void DisplayVSlider(void);
 
-extern Display*	    display;
-extern int	    screen;
-extern unsigned int win_width, win_height;
-extern int	    statusHeight;
-extern int	    ToolBarHeight;
-extern long	    PixelOffset;
-extern long	    buf_height;
-extern int	    buf_width, PixelIndent;
-extern int RepeatButtonDown;
+extern Display*	     display;
+extern int	     screen;
+extern unsigned int  win_width, win_height;
+extern int	     statusHeight;
+extern int	     ToolBarHeight;
+extern long	     PixelOffset;
+extern long	     buf_height;
+extern int	     buf_width, PixelIndent;
+extern int	     RepeatButtonDown;
 extern unsigned long windowTopShadow, windowBottomShadow, windowShadow, windowColor;
 extern int	     debug;
 

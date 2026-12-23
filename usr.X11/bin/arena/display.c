@@ -257,12 +257,12 @@ void NewBuffer(Doc* doc) {
 
 	background.child = NULL;
 	IsIndex		 = 0; /* clear the HTML searchable flag */
-			      /*
-				  lineHeight = 2 + pFontInfo->max_bounds.ascent + pFontInfo->max_bounds.descent;
-				  chDescent = pFontInfo->max_bounds.descent;
-				  chWidth = XTextWidth(pFontInfo, " ", 1);
-			      */
-	IdOffset = 0;	      /* howcome 10/1/95 */
+	/*
+	    lineHeight = 2 + pFontInfo->max_bounds.ascent + pFontInfo->max_bounds.descent;
+	    chDescent = pFontInfo->max_bounds.descent;
+	    chWidth = XTextWidth(pFontInfo, " ", 1);
+	*/
+	IdOffset = 0; /* howcome 10/1/95 */
 
 	/*    buf_height = DocHeight(buffer+hdrlen, &buf_width);*/
 	DocDimension(doc, &buf_width, &buf_height);
@@ -845,9 +845,9 @@ void DisplayDoc(int x, int y, unsigned int w, unsigned int h) {
 	XSetClipRectangles(display, disp_gc, 0, 0, &rect, 1, Unsorted);
 	XSetClipRectangles(display, gc_fill, 0, 0, &rect, 1, Unsorted);
 
-	x1	    = WinLeft;
-	y1	    = WinTop - nClipped;
-	p	    = StartOfLine;
+	x1 = WinLeft;
+	y1 = WinTop - nClipped;
+	p  = StartOfLine;
 
 	if(UsePaper)
 		XSetTSOrigin(display, gc_fill,

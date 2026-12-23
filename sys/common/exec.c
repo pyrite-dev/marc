@@ -64,8 +64,8 @@ void exec_write(struct exec_ctx* ctx, void* va, const void* src, size_t size) {
 			if(chunk > room) chunk = room;
 		}
 		memcpy(exec_ptr(ctx, va), src, chunk);
-		va   = (char*)va + chunk;
-		src  = (const char*)src + chunk;
+		va  = (char*)va + chunk;
+		src = (const char*)src + chunk;
 		size -= chunk;
 	}
 }
@@ -87,7 +87,7 @@ static void exec_raw_free(struct exec_ctx* ctx) {
 			if(ctx->raw_pages[i] != 0) vm_phys_free_page((void*)ctx->raw_pages[i]);
 		}
 		free(ctx->raw_pages);
-		ctx->raw_pages = NULL;
+		ctx->raw_pages	= NULL;
 		ctx->raw_npages = 0;
 	}
 	if(ctx->raw == NULL) return;
@@ -104,12 +104,12 @@ int exec_region(struct exec_ctx* ctx, size_t span) {
 	if(vm_paged_possible()) {
 		int i;
 
-		ctx->paged    = 1;
-		ctx->slot     = 0;
-		ctx->span     = span;
-		ctx->raw_size = span + VM_PAGE_SIZE;
+		ctx->paged	= 1;
+		ctx->slot	= 0;
+		ctx->span	= span;
+		ctx->raw_size	= span + VM_PAGE_SIZE;
 		ctx->raw_npages = (int)((ctx->raw_size + VM_PAGE_MASK) >> VM_PAGE_SHIFT);
-		ctx->raw_pages = vm_malloc_pressure(sizeof(unsigned int) * ctx->raw_npages);
+		ctx->raw_pages	= vm_malloc_pressure(sizeof(unsigned int) * ctx->raw_npages);
 		if(ctx->raw_pages == NULL) return -ENOMEM;
 		memset(ctx->raw_pages, 0, sizeof(unsigned int) * ctx->raw_npages);
 		for(i = 0; i < ctx->raw_npages; i++) {
@@ -430,8 +430,8 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		char*  p;
 
 		if(ctx.dynamic) {
-			unsigned int  auxv_pairs = 7;
-			unsigned int  auxbytes	 = auxv_pairs * 2 * sizeof(unsigned int);
+			unsigned int auxv_pairs = 7;
+			unsigned int auxbytes	= auxv_pairs * 2 * sizeof(unsigned int);
 
 			p = (char*)top;
 			p -= argbytes + envbytes;
@@ -444,14 +444,12 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 			p -= argv_size;
 			new_argv = (char**)p;
 
-
 		} else {
 			strings	 = (char*)top - argbytes - envbytes;
 			new_argv = (char**)((paddr_t)(strings - argv_size) & ~(paddr_t)(sizeof(char*) - 1));
 			new_envp = new_argv - (envc + 1);
 			new_auxv = NULL;
 		}
-
 	}
 
 	new_pmap = pmap_create();
@@ -499,8 +497,8 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		proc->stack	= NULL;
 	}
 
-	old_pmap	 = proc->pmap;
-	proc->pmap	 = new_pmap;
+	old_pmap   = proc->pmap;
+	proc->pmap = new_pmap;
 	if(ctx.paged) {
 		if(vm_exec_setup(proc, ctx.raw_pages, ctx.span, ctx.file_segs, ctx.nfile_segs) != 0) panic("vm_exec_setup");
 		exec_raw_free(&ctx);
@@ -545,20 +543,20 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		int   j;
 		if(ctx.dynamic) {
 			unsigned int* auxp = new_auxv;
-			*auxp++ = ELF_AT_PHDR;
-			*auxp++ = (unsigned int)(paddr_t)ctx.phdr;
-			*auxp++ = ELF_AT_PHENT;
-			*auxp++ = ctx.phentsize;
-			*auxp++ = ELF_AT_PHNUM;
-			*auxp++ = ctx.phnum;
-			*auxp++ = ELF_AT_BASE;
-			*auxp++ = (unsigned int)(paddr_t)ctx.interp_base;
-			*auxp++ = ELF_AT_ENTRY;
-			*auxp++ = (unsigned int)(paddr_t)ctx.main_entry;
-			*auxp++ = ELF_AT_PAGESZ;
-			*auxp++ = 4096;
-			*auxp++ = ELF_AT_NULL;
-			*auxp++ = 0;
+			*auxp++		   = ELF_AT_PHDR;
+			*auxp++		   = (unsigned int)(paddr_t)ctx.phdr;
+			*auxp++		   = ELF_AT_PHENT;
+			*auxp++		   = ctx.phentsize;
+			*auxp++		   = ELF_AT_PHNUM;
+			*auxp++		   = ctx.phnum;
+			*auxp++		   = ELF_AT_BASE;
+			*auxp++		   = (unsigned int)(paddr_t)ctx.interp_base;
+			*auxp++		   = ELF_AT_ENTRY;
+			*auxp++		   = (unsigned int)(paddr_t)ctx.main_entry;
+			*auxp++		   = ELF_AT_PAGESZ;
+			*auxp++		   = 4096;
+			*auxp++		   = ELF_AT_NULL;
+			*auxp++		   = 0;
 		}
 		for(j = 0; j < argc; j++) {
 			size_t len = strlen(kargv[j]) + 1;

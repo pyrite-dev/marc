@@ -73,10 +73,10 @@ struct proc {
 	void*  brk_max;
 	pmap_t pmap;
 
-	hchunk_t* hchunks;
+	hchunk_t*	hchunks;
 	struct vmspace* vmspace;
-	void*	  old_image;
-	void*	  stack;
+	void*		old_image;
+	void*		stack;
 
 	swapgroup_t*  group;
 	memblock_t*   memblocks;
@@ -170,12 +170,12 @@ int  proc_swap_to(proc_t* proc);
 void proc_group_leave(proc_t* proc);
 void proc_vfork_done(proc_t* proc);
 
-void	      _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);
-void	      _vfork_save(vfork_context_t* ctx, struct iregs* iregs);
-void	      _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx);
-int	      sys_brk(void* addr);
-int	      sys_halloc(int size);
-int	      sys_hfree(void* ptr);
+void _vfork_context(thread_context_t* ctx, struct iregs* iregs, unsigned int retval);
+void _vfork_save(vfork_context_t* ctx, struct iregs* iregs);
+void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx);
+int  sys_brk(void* addr);
+int  sys_halloc(int size);
+int  sys_hfree(void* ptr);
 struct mmap_seg;
 int	      sys_mmap(int fd, size_t span, const struct mmap_seg* segs, int nsegs);
 int	      sys_munmap(void* ptr);

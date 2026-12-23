@@ -62,8 +62,8 @@ extern unsigned char* tileData;
 extern unsigned long  windowColor;
 extern unsigned long  stdcmap[128]; /* 2/3/2 color maps for gifs etc */
 extern unsigned long  greymap[16];
-extern int debug;			  /* howcome 16/10/94 */
-extern unsigned long transparent; /* howcome 30/10/94 */
+extern int	      debug;	   /* howcome 16/10/94 */
+extern unsigned long  transparent; /* howcome 30/10/94 */
 
 static int GetDataBlock(Block* bp, unsigned char* buf);
 
@@ -216,10 +216,10 @@ static int nextCode(Block* bp, int code_size) {
 #define readLWZ(bp) ((sp > stack) ? *--sp : nextLWZ(bp))
 
 static int nextLWZ(Block* bp) {
-	static int   table[2][(1 << MAX_LWZ_BITS)];
-	static int   firstcode, oldcode;
-	int	     code, incode;
-	int i;
+	static int table[2][(1 << MAX_LWZ_BITS)];
+	static int firstcode, oldcode;
+	int	   code, incode;
+	int	   i;
 
 	while((code = nextCode(bp, code_size)) >= 0) {
 		if(code == clear_code) {

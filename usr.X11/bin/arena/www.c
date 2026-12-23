@@ -163,7 +163,6 @@ int		  ColorStyle;
 unsigned int display_width, display_height;
 double	     display_pt2px;
 
-
 void ShowBusy(void) {
 	XDefineCursor(display, win, hourglass);
 	XFlush(display);

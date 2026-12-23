@@ -266,7 +266,6 @@ struct math_box {
 	unsigned int	 emph;
 };
 
-
 static int token_code, token_len, token_width, token_above, token_font,
     token_below, token_align, token_charset, token_subcode;
 static char* token_str;
