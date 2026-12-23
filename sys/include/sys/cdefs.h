@@ -9,6 +9,10 @@
 #define __END_EXTERN_C__
 #endif
 
+#ifndef __Marc__
+#define __Marc__
+#endif
+
 #ifndef __RCSID
 #define __RCSID(x)
 #endif
