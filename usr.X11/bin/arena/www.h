@@ -11,7 +11,7 @@
 #endif
 
 #ifndef JPEG
-/* #define	JPEG */
+#define	JPEG
 #endif
 
 #ifndef STYLE_COLOR

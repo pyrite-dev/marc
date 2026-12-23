@@ -1,4 +1,4 @@
-CPPFLAGS += -I$(TOP)/usr.X11/bin/arena/libwww -I$(TOP)/usr.X11/bin/arena/libpng
+CPPFLAGS += -I$(TOP)/usr.X11/bin/arena/libwww -I$(TOP)/usr.X11/bin/arena/libpng -I$(TOP)/usr.X11/bin/arena/libjpeg
 ifeq ($(SHARED),1)
 LIBS +=$(ROOT)/lib/libz.so $(ROOT)/usr/X11/lib/libX11.so
 else

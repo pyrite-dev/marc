@@ -7,8 +7,12 @@
 #include <ctype.h>
 #include <math.h>
 
+#define Byte unsigned char
+
 #include "www.h"
 #include "www.bm"
+
+#undef Byte
 
 #ifdef PNG
 #include "png.h"
