@@ -130,6 +130,7 @@ void perror(const char* s);
 
 FILE* tmpfile(void);
 char* tmpnam(char* s);
+char* tempnam(const char* dir, const char* pfx);
 
 int getw(FILE* fp);
 int putw(int w, FILE* fp);
