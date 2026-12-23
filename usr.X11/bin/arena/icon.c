@@ -199,6 +199,7 @@ void DisplayIcon(void) {
 		       x + 2, y + 2, ICON_WIDTH - 4, ICON_HEIGHT - 4);
 
 	if(image) {
+		XSetClipMask(display, icon_gc, None);
 		XCopyArea(display, image->pixmap, win, icon_gc,
 			  0, 0, image->width, image->height,
 			  x + (ICON_WIDTH - image->width) / 2,

@@ -1,6 +1,9 @@
 #include <sys/kmem.h>
 #include <sys/types.h>
 #include <sys/spinlock.h>
+#include <sys/vm.h>
+#include <sys/interrupt.h>
+#include <sys/thread.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -123,7 +126,7 @@ static void kmem_unlock(intr_flags_t flags) {
 	if(kmem_spinlock_enabled) spinlock_unlock_irqrestore(&kmem_spinlock, flags);
 }
 
-void* kmalloc(size_t size) {
+static void* kmalloc_once(size_t size) {
 	kmem_block_t* block;
 	kmem_block_t* split;
 	size_t	      total;
@@ -179,6 +182,16 @@ void* kmalloc(size_t size) {
 	kmem_unlock(flags);
 
 	return NULL;
+}
+
+void* kmalloc(size_t size) {
+	void* ptr = kmalloc_once(size);
+
+	while(ptr == NULL && intr_nesting == 0 && thread_current() != NULL &&
+	      thread_current()->preempt == 0 && vm_pressure_relief()) {
+		ptr = kmalloc_once(size);
+	}
+	return ptr;
 }
 
 void* krealloc(void* ptr, size_t size) {

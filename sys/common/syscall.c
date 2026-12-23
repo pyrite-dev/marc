@@ -14,6 +14,7 @@
 #include <sys/vm86.h>
 #include <sys/sched.h>
 #include <sys/swap.h>
+#include <sys/mman.h>
 #include <machine/syscall.h>
 
 #include <stdio.h>
@@ -112,6 +113,10 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_swapon((const char*)args->arg1);
 	case SYS_swapoff:
 		return sys_swapoff((const char*)args->arg1);
+	case SYS_mmap:
+		return sys_mmap((int)args->arg1, (size_t)args->arg2, (const struct mmap_seg*)args->arg3, (int)args->arg4);
+	case SYS_munmap:
+		return sys_munmap((void*)args->arg1);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:

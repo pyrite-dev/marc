@@ -3,6 +3,8 @@
 
 #include <sys/panic.h>
 #include <sys/vm.h>
+#include <sys/thread.h>
+#include <sys/interrupt.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -44,18 +46,24 @@ static void invlpg(unsigned int addr) {
 
 static void* pmap_alloc_page(void) {
 #if VM_PAGED_POSSIBLE
-	return vm_phys_alloc_page();
+	void* page = vm_phys_alloc_page();
+
+	while(page == NULL && intr_nesting == 0 && thread_current() != NULL &&
+	      thread_current()->preempt == 0 && vm_pressure_relief()) {
+		page = vm_phys_alloc_page();
+	}
+	return page;
 #else
 	struct page_alloc* alloc;
 	unsigned int	   raw;
 	unsigned int	   page;
 
-	raw = (unsigned int)malloc(PAGE_SIZE * 2);
+	raw = (unsigned int)vm_malloc_pressure(PAGE_SIZE * 2);
 	if(raw == 0) return NULL;
 
 	page = (raw + PAGE_MASK) & ~PAGE_MASK;
 
-	alloc = malloc(sizeof(*alloc));
+	alloc = vm_malloc_pressure(sizeof(*alloc));
 	if(alloc == NULL) {
 		free((void*)raw);
 		return NULL;
@@ -187,7 +195,7 @@ pmap_t pmap_create(void) {
 	pmap_t	      pmap;
 	unsigned int* pd;
 
-	pmap = malloc(sizeof(*pmap));
+	pmap = vm_malloc_pressure(sizeof(*pmap));
 	if(pmap == NULL) return NULL;
 
 	pd = pmap_alloc_page();

@@ -67,6 +67,12 @@
 90:
 	movl $4, %ecx
 91:
+	movl $0, 40(%esp)	# oesp slot: hardware error code, 0 if none
+	cmpl $4, %ecx
+	jne 97f
+	movl 80(%esp), %eax
+	movl %eax, 40(%esp)
+97:
 	movl 80(%esp,%ecx), %eax	# eip
 	movl %eax, IREGS_EIP(%esp)
 	movl 84(%esp,%ecx), %eax	# cs

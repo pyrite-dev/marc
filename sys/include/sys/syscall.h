@@ -116,6 +116,8 @@
 #define SYS_get_thread_area 109
 #define SYS_swapon	    110
 #define SYS_swapoff	    111
+#define SYS_mmap	    112
+#define SYS_munmap	    113
 
 #define HALLOC_UNIT 4096
 

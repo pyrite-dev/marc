@@ -12,7 +12,10 @@
 #include <sys/resource.h>
 #include <sys/clone.h>
 #include <sys/swap.h>
+#include <sys/vm.h>
 #include <sys/mutex.h>
+#include <sys/mman.h>
+#include <sys/vfs.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -158,8 +161,12 @@ static void proc_free(proc_t* proc) {
 	}
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
-	sched_preempt_disable();
-	proc_hchunk_free_all(proc);
+	{
+		int paged_image = vm_image_owned(proc);
+		sched_preempt_disable();
+		proc_hchunk_free_all(proc);
+		if(paged_image) proc->image = NULL;
+	}
 	if(proc->group != NULL) {
 		proc_group_leave(proc);
 	} else if(proc->image != NULL) {
@@ -298,6 +305,28 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg) {
 	return proc;
 }
 
+static void vfork_restore_stack(proc_t* proc) {
+	proc_t* parent = proc->parent;
+#ifdef VFORK_SAVE_WORDS
+	int pinned;
+#endif
+
+	if(parent == NULL) return;
+#ifdef VFORK_SAVE_WORDS
+	pinned = vm_pin_range(parent, (void*)proc->vfork_thread_ctx.usp,
+			      VFORK_SAVE_WORDS * sizeof(unsigned int), 1) == 0;
+#endif
+	sched_preempt_disable();
+	pmap_activate(parent->pmap);
+	_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
+	pmap_activate(proc->pmap);
+	sched_preempt_enable();
+#ifdef VFORK_SAVE_WORDS
+	if(pinned) vm_unpin_range(parent, (void*)proc->vfork_thread_ctx.usp,
+				  VFORK_SAVE_WORDS * sizeof(unsigned int));
+#endif
+}
+
 void proc_exit(int status) {
 	thread_t*    thread = thread_current();
 	proc_t*	     proc   = thread->proc;
@@ -306,6 +335,8 @@ void proc_exit(int status) {
 	int	     vfork;
 	proc_t**     link;
 	intr_flags_t flags;
+
+	if(proc->vfork) vfork_restore_stack(proc);
 
 	file_close_proc(proc);
 
@@ -352,10 +383,7 @@ void proc_exit(int status) {
 		if(parent->thread != NULL) sched_wakeup(parent->thread);
 	}
 	if(vfork) {
-		if(parent != NULL) {
-			_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
-			parent->thread->context = proc->vfork_thread_ctx;
-		}
+		if(parent != NULL) parent->thread->context = proc->vfork_thread_ctx;
 		waiter_wakeup(&proc->vforkwait);
 	}
 
@@ -1004,6 +1032,7 @@ static int proc_swap_evictable(proc_t* proc) {
 	proc_t* scan;
 
 	if(proc->pid == 1 || proc->swap_pinned > 0) return 0;
+	if(vm_image_owned(proc)) return 0;
 	if(proc->state == PROC_ZOMBIE) return 0;
 	if(proc->vfork) return 0;
 	if(proc->threads != NULL) return 0;
@@ -1506,6 +1535,8 @@ void proc_group_leave(proc_t* proc) {
 void proc_hchunk_free_all(proc_t* proc) {
 	hchunk_t* chunk;
 
+	vm_space_free(proc);
+
 	if(proc->group != NULL) {
 		proc_group_free_chunks(proc);
 		proc->hchunks = NULL;
@@ -1576,6 +1607,8 @@ void* proc_hchunk_alloc(proc_t* proc, size_t size) {
 
 	if(proc == NULL || size == 0) return NULL;
 
+	if(vm_paged_proc(proc)) return vm_halloc(proc, size);
+
 	granted = (size + HALLOC_UNIT - 1) & ~(size_t)(HALLOC_UNIT - 1);
 
 	base = NULL;
@@ -1643,6 +1676,28 @@ int sys_halloc(int size) {
 	return base != NULL ? (int)(paddr_t)base : -ENOMEM;
 }
 
+int sys_mmap(int fd, size_t span, const struct mmap_seg* segs, int nsegs) {
+	struct mmap_seg ksegs[MMAP_MAX_SEGS];
+	struct vnode*	vnode;
+	void*		base;
+	int		error;
+
+	if(span == 0 || segs == NULL || nsegs <= 0 || nsegs > MMAP_MAX_SEGS) return -EINVAL;
+	error = copyin(ksegs, segs, sizeof(*ksegs) * (size_t)nsegs);
+	if(error != 0) return -error;
+	vnode = file_vnode_hold(fd);
+	if(vnode == NULL) return -EBADF;
+	base = vm_mmap(proc_current(), vnode, span, ksegs, nsegs);
+	vnode_put(vnode);
+	if(base != NULL) return (int)(paddr_t)base;
+	return vm_paged_proc(proc_current()) ? -ENOMEM : -ENOSYS;
+}
+
+int sys_munmap(void* ptr) {
+	if(ptr == NULL) return -EINVAL;
+	return vm_munmap(proc_current(), ptr) ? 0 : -EINVAL;
+}
+
 int sys_hfree(void* ptr) {
 	proc_t*	     proc = proc_current();
 	hchunk_t*    chunk;
@@ -1650,6 +1705,8 @@ int sys_hfree(void* ptr) {
 	memblock_t** mlink;
 
 	if(proc == NULL || ptr == NULL) return -EINVAL;
+
+	if(vm_hfree(proc, ptr)) return 0;
 
 	chunk = (hchunk_t*)((char*)ptr - sizeof(hchunk_t));
 
@@ -1698,14 +1755,13 @@ void proc_vfork_done(proc_t* proc) {
 
 	if(!proc->vfork) return;
 
+	vfork_restore_stack(proc);
+
 	sched_preempt_disable();
 
 	flags	    = spinlock_lock_irqsave(&proc_lock);
 	proc->vfork = 0;
-	if(proc->parent != NULL) {
-		_vfork_restore(&proc->vfork_ctx, &proc->vfork_thread_ctx);
-		proc->parent->thread->context = proc->vfork_thread_ctx;
-	}
+	if(proc->parent != NULL) proc->parent->thread->context = proc->vfork_thread_ctx;
 	spinlock_unlock_irqrestore(&proc_lock, flags);
 
 	waiter_wakeup(&proc->vforkwait);
@@ -1824,6 +1880,7 @@ int sys_fork(struct iregs* iregs) {
 	hchunk_t*    chunk;
 	swapblock_t* block;
 	int	     forming;
+	int	     paged;
 
 	if(parent == NULL) return -ESRCH;
 	if(parent->image == NULL) return -ENOSYS;
@@ -1849,7 +1906,9 @@ int sys_fork(struct iregs* iregs) {
 		return -ENOMEM;
 	}
 
-	forming = parent->group == NULL;
+	paged	= vm_paged_proc(parent) && vm_image_owned(parent);
+	forming = !paged && parent->group == NULL;
+	group	= NULL;
 
 	if(forming) {
 		group = malloc(sizeof(*group));
@@ -1875,13 +1934,15 @@ int sys_fork(struct iregs* iregs) {
 			mb->next	  = parent->memblocks;
 			parent->memblocks = mb;
 		}
-	} else {
+	} else if(!paged) {
 		group = parent->group;
 	}
 
 	child->group	  = group;
 	child->image	  = parent->image;
 	child->image_size = parent->image_size;
+
+	if(paged) goto paged_child;
 
 	block		= parent->image_mb->block;
 	child->image_mb = memblock_new(block);
@@ -1920,11 +1981,18 @@ int sys_fork(struct iregs* iregs) {
 	child->pmap = pmap_create();
 	if(child->pmap == NULL) goto fail_child;
 
-	if(pmap_map_user(child->pmap, child->image, child->image_size) != 0) goto fail_child;
+	if(!paged && pmap_map_user(child->pmap, child->image, child->image_size) != 0) goto fail_child;
 
 	for(mb = child->memblocks; mb != NULL; mb = mb->next) {
 		if(pmap_map_user(child->pmap, mb->block->home, mb->block->size) != 0) goto fail_child;
 	}
+
+paged_child:
+	if(child->pmap == NULL || child->pmap == pmap_kernel()) {
+		child->pmap = pmap_create();
+		if(child->pmap == NULL) goto fail_child;
+	}
+	if(vm_fork(parent, child) != 0) goto fail_child;
 
 	cthread->state	    = THREAD_WAITING;
 	cthread->stack_base = parent->thread->stack_base;
@@ -1946,9 +2014,11 @@ int sys_fork(struct iregs* iregs) {
 #endif
 
 	/* past the last failure path: count the child only here */
-	group->members++;
-	group->dissolve_pending = 0;
-	child->swap_state	= SWAP_SWAPPED;
+	if(group != NULL) {
+		group->members++;
+		group->dissolve_pending = 0;
+		child->swap_state	= SWAP_SWAPPED;
+	}
 
 	child->parent	= parent;
 	child->thread	= cthread;
@@ -1996,6 +2066,7 @@ int sys_fork(struct iregs* iregs) {
 	return child->pid;
 
 fail_child:
+	vm_space_free(child);
 	if(child->pmap != NULL && child->pmap != pmap_kernel()) {
 		pmap_destroy(child->pmap);
 		child->pmap = pmap_kernel();

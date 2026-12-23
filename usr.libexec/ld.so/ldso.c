@@ -1,6 +1,7 @@
 #include <dlfcn.h>
 #include <sys/elf.h>
 #include <sys/syscall.h>
+#include <sys/mman.h>
 
 #include <stddef.h>
 
@@ -26,6 +27,7 @@ struct link_map {
 	unsigned int span;
 	char	     name[LDSO_MAX_NAME];
 	int	     is_main;
+	int	     mapped;
 
 	char*	     tls_image;
 	unsigned int tls_filesz;
@@ -235,6 +237,35 @@ static void* ldso_halloc(unsigned int size) {
 
 static int ldso_hfree(void* ptr) {
 	return (int)_syscall(SYS_hfree, (reg_t)ptr, 0, 0, 0, 0);
+}
+
+static int ldso_munmap(void* ptr) {
+	return (int)_syscall(SYS_munmap, (reg_t)ptr, 0, 0, 0, 0);
+}
+
+static void* ldso_mmap(int fd, unsigned int span, struct elf32_phdr* phdrs, unsigned int phnum) {
+	struct mmap_seg segs[MMAP_MAX_SEGS];
+	unsigned int	n = 0;
+	unsigned int	i;
+	int		r;
+
+	for(i = 0; i < phnum; i++) {
+		if(phdrs[i].type != ELF_PT_LOAD) continue;
+		if(n >= MMAP_MAX_SEGS) return 0;
+		segs[n].vaddr  = phdrs[i].vaddr;
+		segs[n].offset = phdrs[i].offset;
+		segs[n].filesz = phdrs[i].filesz;
+		segs[n].memsz  = phdrs[i].memsz;
+		segs[n].prot   = 0;
+		if(phdrs[i].flags & 4) segs[n].prot |= PROT_READ;
+		if(phdrs[i].flags & 2) segs[n].prot |= PROT_WRITE;
+		if(phdrs[i].flags & 1) segs[n].prot |= PROT_EXEC;
+		n++;
+	}
+	if(n == 0) return 0;
+
+	r = (int)_syscall(SYS_mmap, fd, (reg_t)span, (reg_t)segs, (reg_t)n, 0);
+	return r > 0 ? (void*)r : 0;
 }
 
 static void ldso_write(const char* s) {
@@ -849,7 +880,10 @@ static void ldso_unload_map(struct link_map* map) {
 
 	ldso_unlink(map);
 
-	if(map->base != 0) ldso_hfree(map->base);
+	if(map->base != 0) {
+		if(map->mapped) ldso_munmap(map->base);
+		else ldso_hfree(map->base);
+	}
 
 	for(i = 0; i < map->nneeded; i++) {
 		struct link_map* dep = map->needed[i];
@@ -1014,6 +1048,7 @@ static struct link_map* ldso_load(const char* path) {
 	unsigned int	   i;
 	int		   fd;
 	int		   linked = 0;
+	int		   mapped = 0;
 	int		   error  = -1;
 
 	fd = ldso_open(path);
@@ -1049,14 +1084,18 @@ static struct link_map* ldso_load(const char* path) {
 
 	if(ldso_phdr_span(phdrs, eh.phnum, &span) != 0) goto out;
 
-	image = ldso_halloc(span);
-	if(image == 0) goto out;
+	image = ldso_mmap(fd, span, phdrs, eh.phnum);
+	if(image != 0) mapped = 1;
+	if(image == 0) {
+		image = ldso_halloc(span);
+		if(image == 0) goto out;
 
-	for(i = 0; i < eh.phnum; i++) {
-		if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
-		if(phdrs[i].vaddr + phdrs[i].filesz < phdrs[i].vaddr) goto out;
-		if(ldso_seek(fd, phdrs[i].offset) < 0) goto out;
-		if(ldso_read_full(fd, (char*)image + phdrs[i].vaddr, phdrs[i].filesz) != 0) goto out;
+		for(i = 0; i < eh.phnum; i++) {
+			if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
+			if(phdrs[i].vaddr + phdrs[i].filesz < phdrs[i].vaddr) goto out;
+			if(ldso_seek(fd, phdrs[i].offset) < 0) goto out;
+			if(ldso_read_full(fd, (char*)image + phdrs[i].vaddr, phdrs[i].filesz) != 0) goto out;
+		}
 	}
 
 	for(i = 0; i < eh.phnum; i++) {
@@ -1078,6 +1117,7 @@ static struct link_map* ldso_load(const char* path) {
 	map->base    = image;
 	map->span    = span;
 	map->is_main = 0;
+	map->mapped  = mapped;
 	ldso_strlcpy(map->name, path, sizeof(map->name));
 
 	if(ldso_parse_dynamic(map, dyn, nsyms_hint) != 0) goto out;
@@ -1111,7 +1151,8 @@ out:
 		if(linked) {
 			ldso_unload_map(map);
 		} else if(image != 0) {
-			ldso_hfree(image);
+			if(mapped) ldso_munmap(image);
+			else ldso_hfree(image);
 			if(map != 0) ldso_memset(map, 0, sizeof(*map));
 		}
 	}
