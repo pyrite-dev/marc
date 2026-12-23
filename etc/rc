@@ -23,8 +23,6 @@ echo -n configuring network
 /sbin/ifconfig ne0 10.0.2.15 netmask 255.255.255.0 2>/dev/null && /sbin/route add default 10.0.2.2 >/dev/null 2>&1
 echo .
 
-DISPLAY=10.0.2.2:0 arena
-
 echo -n starting network daemons:
 echo -n ' inetd'; /usr/sbin/inetd
 echo -n ' mathopd'; /usr/bin/mathopd
