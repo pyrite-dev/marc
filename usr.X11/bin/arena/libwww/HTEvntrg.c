@@ -50,7 +50,9 @@ PRIVATE fd_set all_fds;	   /* any descriptor at all */
 
 PRIVATE int HTEndLoop = 0; /* If !0 then exit event loop */
 
+#ifdef WWW_WIN_CONSOLE
 PRIVATE CONST int SecondsToWait = 5;
+#endif
 
 PRIVATE void __ResetMaxSock(void);
 PRIVATE int  __DoCallback(SOCKET, SockOps);
@@ -243,7 +245,7 @@ PUBLIC int HTEvent_RegisterTTY(SOCKET fd, HTRequest* rq, SockOps ops,
 			       HTEventCallback* cbf, HTPriority p) {
 	assert(rq != 0);
 	console_in_use = YES;
-	console_handle = (HANDLE)fd;
+	console_handle = (HANDLE)(long)fd;
 
 	if(THD_TRACE)
 		TTYPrint(TDEST,
@@ -460,7 +462,7 @@ PUBLIC int HTEvent_UnRegister(SOCKET s, SockOps ops) {
 */
 PUBLIC HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp) {
 	long	     value = HASH(s);
-	register RQ *rqp = 0, **rqpp = 0;
+	RQ* rqp = 0, **rqpp = 0;
 	BOOL	     found = NO;
 
 	*arp = 0; /* just too be sure */
@@ -491,7 +493,7 @@ PUBLIC HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp)
 */
 PUBLIC int HTEvent_UnregisterAll(void) {
 	int	     i;
-	register RQ *rqp, **rqpp;
+	RQ* rqp, **rqpp;
 
 	/* begin */
 	if(THD_TRACE)
@@ -729,20 +731,20 @@ PUBLIC int HTEvent_Loop(HTRequest* theRequest) {
 #ifndef WWW_WIN_CONSOLE
 		if(console_in_use) {
 			consoleReady = active_sockets &&
-				       FD_ISSET((SOCKET)(console_handle), &treadset);
+				       FD_ISSET((int)(long)console_handle, &treadset);
 		}
 #endif
 
 		if(console_in_use && consoleReady) {
 			if(THD_TRACE)
 				TTYPrint(TDEST, "Event Loop.. console ready, do callback\n");
-			status = __DoUserCallback((SOCKET)console_handle, FD_READ);
+			status = __DoUserCallback((SOCKET)(long)console_handle, FD_READ);
 			if(status != HT_OK)
 				return status;
 
 #ifndef WWW_WIN_CONSOLE
 			/* Remember to take out the console handle from the read set */
-			FD_CLR((SOCKET)(console_handle), &treadset);
+			FD_CLR((int)(long)console_handle, &treadset);
 #endif
 
 		} /* if console in use and it's ready */
@@ -889,11 +891,10 @@ PRIVATE void __ResetMaxSock(void) {
 	return;
 }
 
-PRIVATE int __EventUnregister(register RQ* rqp, register RQ** rqpp,
+PRIVATE int __EventUnregister(RQ* rqp, RQ** rqpp,
 			      SockOps ops) {
-	register struct action_t* ap = &rqp->actions[0];
+	struct action_t* ap = &rqp->actions[0];
 	SOCKET			  s  = rqp->s;
-	int			  rv;
 
 	ap->ops &= ~ops; /* get rid of 'em */
 
@@ -913,7 +914,7 @@ PRIVATE int __EventUnregister(register RQ* rqp, register RQ** rqpp,
 	/* if all actions are clear we are free to delete our request structure */
 	if(ap->ops == 0) {
 		if(rqp->unregister) /* requested HTEventCallback */
-			rv = ap->cbf(s, ap->rq, FD_UNREGISTER);
+			(void)ap->cbf(s, ap->rq, FD_UNREGISTER);
 		FD_CLR(rqp->s, &all_fds);
 		if(rqp->s == max_sock)
 			__ResetMaxSock();
@@ -925,7 +926,7 @@ PRIVATE int __EventUnregister(register RQ* rqp, register RQ** rqpp,
 		*rqpp = rqp->next;
 
 		/* NB we only count network sockets, NOT the console/display socket */
-		if(console_in_use && rqp->s != (SOCKET)console_handle) {
+		if(console_in_use && rqp->s != (SOCKET)(long)console_handle) {
 			if(socketsInUse-- == 0)
 				socketsInUse = 0;
 		}

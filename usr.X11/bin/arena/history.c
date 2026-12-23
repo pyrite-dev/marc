@@ -24,7 +24,7 @@ extern int  PixelIndent;
    history, but does not enable it -- then, when a document arrives,
    HistoryVerify enables it. */
 
-History* NewHistory() {
+History* NewHistory(void) {
 	History* h;
 
 	h = ((History*)calloc(sizeof(History), 1));
@@ -38,7 +38,7 @@ History* NewHistory() {
 
 /* debugging routine which prints out the current history stack */
 
-void HistoryList() {
+void HistoryList(void) {
 	HTList *  ll, *l = context->history;
 	History*  h;
 	HTAnchor* a;
@@ -76,7 +76,7 @@ void HistoryList() {
 
 /* go to home document */
 
-void HomeDoc() {
+void HomeDoc(void) {
 	if(context->home_anchor->parent->document) {
 		if(HISTORY_TRACE)
 			fprintf(stderr, "HomeDoc\n");
@@ -103,7 +103,7 @@ void HomeDoc() {
 		HistoryList();
 }
 
-void ForwardDoc() {
+void ForwardDoc(void) {
 	History*  h = NULL;
 	HTAnchor* a;
 	Doc*	  d;
@@ -180,7 +180,7 @@ void ForwardDoc() {
 		HistoryList();
 }
 
-void BackDoc() {
+void BackDoc(void) {
 	History*  h = NULL;
 	HTAnchor* a;
 	Doc*	  d;

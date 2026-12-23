@@ -72,7 +72,7 @@ void SetIconGC(GC aGC) {
 	icon_gc = aGC;
 }
 
-void LoadIcon() {
+void LoadIcon(void) {
 
 	int	     i, ii;
 	Block	     block;
@@ -175,7 +175,7 @@ void LoadIcon() {
 	icon_pixmap = pixmap;
 }
 
-void DisplayIcon() {
+void DisplayIcon(void) {
 	XRectangle   rect;
 	int	     x, y;
 	unsigned int w, h;

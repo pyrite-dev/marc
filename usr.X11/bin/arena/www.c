@@ -29,6 +29,7 @@
 #include "popup.h"
 #include "style.h"
 #include "neweditor.h"
+#include "forms.h"
 
 #ifndef XK_DeleteChar
 #define XK_DeleteChar XK_Delete
@@ -94,7 +95,7 @@ int library_trace = 0; /* howcome 20/11/94 */
 Doc*	 CurrentDoc;
 Context* context;
 
-extern float dpi();
+extern float dpi(void);
 
 /* Display and screen are used as arguments to nearly every Xlib
  * routine, so it simplifies routine calls to declare them global.
@@ -161,15 +162,14 @@ int		  ColorStyle;
 unsigned int display_width, display_height;
 double	     display_pt2px;
 
-struct itimerval itimer, old_itimer;
 
-void ShowBusy() {
+void ShowBusy(void) {
 	XDefineCursor(display, win, hourglass);
 	XFlush(display);
 	busy = 1;
 }
 
-void HideBusy() {
+void HideBusy(void) {
 	XUndefineCursor(display, win);
 	XFlush(display);
 	busy = 0;
@@ -192,18 +192,23 @@ void Pause(int delay) {
 	select(NFDBITS, 0, 0, 0, &timer);
 }
 
-void CatchCore() {
+void CatchCore(int sig) {
+	(void)sig;
 	fprintf(stderr, "CATCH_CORE %d%c\n", (int)getpid(), 7);
 	Exit(1);
 }
 
-void CatchQuit() {
+void CatchQuit(int sig) {
+	(void)sig;
 	fprintf(stderr, "CATCH_QUIT\n");
 	Exit(1);
 }
 
-void CatchX(Display* err_dpy_p, XErrorEvent* err_event) {
+int CatchX(Display* err_dpy_p, XErrorEvent* err_event) {
+	(void)err_dpy_p;
+	(void)err_event;
 	fprintf(stderr, "catchX pid %d\n", (int)getpid());
+	return 0;
 }
 
 /* howcome 4/10/94: need to clean the library cache.. */
@@ -213,6 +218,11 @@ int Exit(int i) {
 	libExit(0);
 	printf("\nThanks for using %s %s. The authors -- Dave, Hakon, Henrik \nand Yves -- can be reached at arena@w3.org. \nPlease check %s \nbefore reporting bugs.\n", BANNER, VERSION, HELP_URL);
 	exit(i);
+	return i;
+}
+
+static void CatchInt(int sig) {
+	Exit(sig);
 }
 
 /* find best visual for specified visual class */
@@ -296,7 +306,7 @@ void SetBanner(char* title) {
 		v      = (char*)calloc(v_size, sizeof(char));
 		sprintf(v, "URL=%s%cTITLE=%s", CurrentDoc->url, 0, title);
 		XChangeProperty(display, win, ARENA_LOCATION, XA_STRING, 8, PropModeReplace,
-				v, v_size);
+				(unsigned char*)v, v_size);
 		Free(v);
 	}
 	/*
@@ -327,10 +337,16 @@ void LoadFont(int idx, char* font_name, char* fall_back) {
 
 		if((Fonts[idx] = XLoadQueryFont(display, fall_back)) == NULL) {
 			(void)fprintf(stderr, "Cannot open alternate font: %s\n", fall_back);
-			Exit(1);
-		}
 
-		fprintf(stderr, "Using alternate font: %s\n", fall_back);
+			if((Fonts[idx] = XLoadQueryFont(display, "fixed")) == NULL) {
+				(void)fprintf(stderr, "Cannot open alternate font: fixed\n");
+				Exit(1);
+			}
+
+			fprintf(stderr, "Using alternate font: fixed\n");
+		} else {
+			fprintf(stderr, "Using alternate font: %s\n", fall_back);
+		}
 	}
 
 	font = Fonts[idx];
@@ -413,7 +429,7 @@ int BPixelShift(){
 }
 */
 
-void CalcPixelShift() {
+void CalcPixelShift(void) {
 	/* this needs to be called after the visual has changed */
 
 	int	 i = 0;
@@ -781,15 +797,15 @@ int GuiEvents(int s, HTRequest* rq, int f) {
 			break;
 
 		case ConfigureNotify:
-			if(win_width == event.xconfigure.width &&
-			   win_height == event.xconfigure.height)
+			if((int)win_width == event.xconfigure.width &&
+			   (int)win_height == event.xconfigure.height)
 				break;
 
 			win_width  = event.xconfigure.width;
 			win_height = event.xconfigure.height;
 
-			if((win_width < size_hints.min_width) ||
-			   (win_height < size_hints.min_height))
+			if(((int)win_width < size_hints.min_width) ||
+			   ((int)win_height < size_hints.min_height))
 				window_size = SMALL;
 			else
 				window_size = OK;
@@ -1006,7 +1022,7 @@ int GuiEvents(int s, HTRequest* rq, int f) {
 				/* XCloseDisplay(display); */
 				Exit(1);
 			}
-
+			/* fall through */
 		case MapNotify:
 			initialised = 1; /* allow status display now its safe */
 			break;
@@ -1047,7 +1063,7 @@ int GuiEvents(int s, HTRequest* rq, int f) {
 			}
 
 			if(buffer) {
-				ParseCommandLine(buffer, nitems);
+				ParseCommandLine((char*)buffer, nitems);
 			}
 		} break;
 
@@ -1074,7 +1090,7 @@ int GuiEvents(int s, HTRequest* rq, int f) {
 						event.xselectionrequest.requestor,
 						event.xselectionrequest.property,
 						event.xselectionrequest.target,
-						8, PropModeReplace, selectStr,
+						8, PropModeReplace, (unsigned char*)selectStr,
 						strlen(selectStr));
 			}
 
@@ -1216,7 +1232,7 @@ void GetResources(void) {
 	}
 }
 
-void MakePaper() {
+void MakePaper(void) {
 	XGCValues    values;
 	unsigned int valuemask;
 	Pixmap	     pixmap;
@@ -1461,11 +1477,12 @@ int CloneSelf(void) {
 	return 1;
 }
 
-Context* NewContext() {
+Context* NewContext(void) {
 	return ((Context*)calloc(sizeof(Context), 1));
 }
 
-void myAlarm() {
+void myAlarm(int sig) {
+	(void)sig;
 	fprintf(stderr, "myAlarm\n");
 }
 
@@ -1474,7 +1491,7 @@ void Push(void* item) {
 	stack += sizeof(long);
 }
 
-void* Pop() {
+void* Pop(void) {
 	if(stack == main_stack)
 		return NULL;
 
@@ -1482,7 +1499,7 @@ void* Pop() {
 	return ((void*)*stack);
 }
 
-void main(int argc, char** argv) {
+int main(int argc, char** argv) {
 	int	     x = 0, y = 0;     /* window position */
 	unsigned int border_width = 2; /* border four pixels wide */
 	char*	     window_name  = BANNER;
@@ -1493,7 +1510,6 @@ void main(int argc, char** argv) {
 	unsigned long	     valuemask;
 	XSetWindowAttributes attributes;
 	XClassHint	     class_hints;
-	mode_t		     cmask;
 
 #ifdef SIGWAITING_IGN
 	signal(SIGWAITING, SIG_IGN); /* howcome: solaris binaries receive this signal, but why? */
@@ -1501,13 +1517,13 @@ void main(int argc, char** argv) {
 	signal(SIGABRT, SIG_IGN);
 	signal(SIGPIPE, SIG_IGN);
 #if !defined __QNX__
-	signal(SIGINT, Exit); /* howcome 4/10/94: trap C-C so that we can delete cache */
+	signal(SIGINT, CatchInt); /* howcome 4/10/94: trap C-C so that we can delete cache */
 #endif
 #ifdef SIGIOT
 	signal(SIGIOT, CatchCore);
 #endif
 	/*    signal(SIGSEGV, CatchCore); */
-	cmask = umask(0000);
+	(void)umask(0000);
 
 	stack = main_stack;
 
@@ -1815,8 +1831,7 @@ void main(int argc, char** argv) {
 	}
 
 	{
-		char *	       dpy_name, *host_name, *tmp1, *tmp2;
-		int	       ok = 1;
+		char *	       dpy_name, *tmp1, *tmp2;
 		struct utsname os_info;
 
 		dpy_name = DisplayString(display);
@@ -1911,7 +1926,7 @@ void main(int argc, char** argv) {
 	charHeight = SPACING(Fonts[IDX_NORMALFONT]);
 
 	win_width  = min((92 * charWidth), (display_width * 0.9));
-	win_height = min((35 * charHeight + 7), (display_height));
+	win_height = min((35 * charHeight + 7), (int)display_height);
 
 	class	  = InputOutput; /* window class*/
 	valuemask = CWColormap | CWBorderPixel | CWBitGravity |
@@ -2055,4 +2070,5 @@ void main(int argc, char** argv) {
 #endif
 
 	libEventLoop(ConnectionNumber(display), startwith);
+	return 0;
 }

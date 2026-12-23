@@ -20,7 +20,8 @@
 #include "HTWriter.h"
 #include "HTHeader.h"
 #include "HTReqMan.h"
-#include "HTTPReq.h" /* Implements */
+#include "HTTPReq.h"
+#include "HTTPGen.h" /* Implements */
 
 #define MIME_VERSION   "MIME/1.0"
 #define PUTBLOCK(b, l) (*me->target->isa->put_block)(me->target, b, l)

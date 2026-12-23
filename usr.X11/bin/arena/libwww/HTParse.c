@@ -459,7 +459,6 @@ PUBLIC char* HTRelative(CONST char* aName, CONST char* relatedName) {
 	CONST char* p		 = aName;
 	CONST char* q		 = relatedName;
 	CONST char* after_access = 0;
-	CONST char* path	 = 0;
 	CONST char* last_slash	 = 0;
 	int	    slashes	 = 0;
 
@@ -469,7 +468,6 @@ PUBLIC char* HTRelative(CONST char* aName, CONST char* relatedName) {
 		if(*p == '/') {
 			last_slash = p;
 			slashes++;
-			if(slashes == 3) path = p;
 		}
 	}
 

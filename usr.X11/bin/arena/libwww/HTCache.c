@@ -543,7 +543,7 @@ PRIVATE int HTCache_flush(HTStream* me) {
 }
 
 PRIVATE int HTCache_putBlock(HTStream* me, CONST char* s, int l) {
-	int status = (fwrite(s, 1, l, me->fp) != l) ? HT_ERROR : HT_OK;
+	int status = (fwrite(s, 1, l, me->fp) != (size_t)l) ? HT_ERROR : HT_OK;
 	if(l > 1 && status == HT_OK)
 		(void)HTCache_flush(me);
 	return status;

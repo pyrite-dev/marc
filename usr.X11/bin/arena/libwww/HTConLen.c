@@ -76,7 +76,7 @@ PRIVATE void free_buf_all(HTStream* me) {
 	while(cur) {
 		killme = cur;
 		cur    = cur->next;
-		free_buf(cur);
+		free_buf(killme);
 	}
 	me->head = me->tail = NULL;
 }

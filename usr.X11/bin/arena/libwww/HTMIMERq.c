@@ -23,7 +23,8 @@
 #include "HTWriter.h"
 #include "HTHeader.h"
 #include "HTReqMan.h"
-#include "HTTPReq.h" /* Implements */
+#include "HTTPReq.h"
+#include "HTMIMERq.h" /* Implements */
 
 #define PUTBLOCK(b, l) (*me->target->isa->put_block)(me->target, b, l)
 

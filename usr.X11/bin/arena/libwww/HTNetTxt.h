@@ -20,6 +20,7 @@
 #define HTNETTXT_H
 
 extern HTStream* HTNetToText(HTStream* target);
+extern HTStream* HTTextToNet(HTStream* target);
 
 #endif
 /*

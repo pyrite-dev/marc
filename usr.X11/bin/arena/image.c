@@ -7,7 +7,9 @@
 #include <ctype.h>
 #include <math.h>
 
+#ifdef PNG
 #include "png.h"
+#endif
 #include "www.h"
 #include "www.bm"
 
@@ -139,15 +141,15 @@ static char warning_bits[] = {
     0xfc, 0x80, 0xff, 0x07, 0xfc, 0x80, 0xff, 0x07, 0xfc, 0x00, 0x00, 0x00, 0xfc, 0x00, 0x00,
     0x00, 0xfc};
 
-Image* DefaultImage() {
+Image* DefaultImage(void) {
 	if(default_image)
 		return default_image;
 
-	default_pixmap = XCreatePixmapFromBitmapData(display, win, www_bits,
+	default_pixmap = XCreatePixmapFromBitmapData(display, win, (char*)www_bits,
 						     www_width, www_height, textColor, transparent, depth);
 
 	default_image	      = (Image*)malloc(sizeof(Image));
-	default_image->pixmap = XCreatePixmapFromBitmapData(display, win, www_bits,
+	default_image->pixmap = XCreatePixmapFromBitmapData(display, win, (char*)www_bits,
 							    www_width, www_height, textColor, transparent, depth);
 	default_image->width  = www_width;
 	default_image->height = www_height;
@@ -185,16 +187,14 @@ int V2B(int voltage) {
 	return (int)(0.5 + exp(brightness));
 }
 
-void build_v2b_table() {
+void build_v2b_table(void) {
 	int i;
 
 	for(i = 0; i < 256; i++)
 		v2b_table[i] = V2B(i);
 }
 
-int Voltage2Brightness(voltage)
-int voltage;
-{
+int Voltage2Brightness(int voltage) {
 	return v2b_table[voltage];
 }
 
@@ -227,8 +227,8 @@ Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bit
 	if(depth == 8) {
 		p = data = (unsigned char*)malloc(size);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					byte = *s++;
@@ -245,8 +245,8 @@ Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bit
 	} else if(depth == 16) {
 		p = data = (unsigned char*)malloc(size * 2);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					byte = *s++;
@@ -264,8 +264,8 @@ Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bit
 	} else if(depth == 24) {
 		p = data = (unsigned char*)malloc(size * 4);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					byte = *s++;
@@ -292,8 +292,8 @@ Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bit
 		p = data = (unsigned char*)malloc(bpl * height);
 		newbyte	 = 1;
 
-		for(i = 0; i < height; ++i) {
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i) {
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(newbyte) {
 					*p	= 0;
 					newbyte = 0;
@@ -388,7 +388,7 @@ range(unsigned int val, unsigned int vmax) {
 	return (val > vmax) ? vmax : val;
 }
 
-void build_gamma_table() {
+void build_gamma_table(void) {
 	if(!gamma_table) {
 		int    i;
 		double file_gamma = 1.0 / 2.2;
@@ -400,7 +400,7 @@ void build_gamma_table() {
 	}
 }
 
-void free_gamma_table() {
+void free_gamma_table(void) {
 	if(gamma_table) {
 		Free(gamma_table);
 	}
@@ -494,7 +494,7 @@ int AllocStandardColors(void) {
 			}
 		} else {
 			int j;
-			for(j = 1; j < i; j++)
+			for(j = 1; j < (int)i; j++)
 				if(status[j])
 					XFreeColors(display, colormap, &colors[j].pixel, 1, 0L);
 			OwnColorMap = 1; /* --Spif 25-Oct-95 -cm flag now works */
@@ -771,7 +771,7 @@ void ReportStandardColorMaps(Atom which_map) {
 XColor paperrgb[3];
 
 /* Init paperrgb */
-void InitPaperRGB() {
+void InitPaperRGB(void) {
 	int i;
 
 	for(i = 0; i < 3; i++) {
@@ -843,15 +843,15 @@ unsigned char* CreateBackground(unsigned int width, unsigned int height, unsigne
 	srand(0x6000);
 
 	if(depth == 8) {
-		for(i = 0; i < height; ++i)
-			for(j = 0; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0; j < (int)width; ++j) {
 				/* howcome 21/9/94: rand returns different ranges on different platforms, therefore: */
 
 				*p++ = paperrgb[rand() % 3].pixel;
 			}
 	} else if(depth == 24) {
-		for(i = 0; i < height; ++i)
-			for(j = 0; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0; j < (int)width; ++j) {
 				int col, r, g, b;
 
 				col = rand() % 3;
@@ -874,8 +874,8 @@ unsigned char* CreateBackground(unsigned int width, unsigned int height, unsigne
 #endif
 			}
 	} else if(depth == 16) {
-		for(i = 0; i < height; ++i)
-			for(j = 0; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0; j < (int)width; ++j) {
 				int col, r, g, b;
 
 				col = rand() % 3;
@@ -1090,10 +1090,10 @@ char* LoadXpmImage(Image* image, Block* bp, unsigned int depth) {
 	if(depth == 8) {
 		p = data = malloc(size);
 
-		for(i = 0; i < height; ++i) {
+		for(i = 0; i < (int)height; ++i) {
 			s = FindCh(s, '"');
 
-			for(j = 0; j < width; ++j) {
+			for(j = 0; j < (int)width; ++j) {
 				c = *s++;
 				c = map[c];
 
@@ -1162,10 +1162,10 @@ char* LoadXpmImage(Image* image, Block* bp, unsigned int depth) {
 	} else if(depth == 24) {
 		p = data = malloc(size * 4);
 
-		for(i = 0; i < height; ++i) {
+		for(i = 0; i < (int)height; ++i) {
 			s = FindCh(s, '"');
 
-			for(j = 0; j < width; ++j) {
+			for(j = 0; j < (int)width; ++j) {
 				if((c = map[(unsigned char)*s++]) < 0) {
 					p = Transparent(p, j, i);
 					continue;
@@ -1183,10 +1183,10 @@ char* LoadXpmImage(Image* image, Block* bp, unsigned int depth) {
 	} else if(depth == 16) {
 		p = data = malloc(size * 2);
 
-		for(i = 0; i < height; ++i) {
+		for(i = 0; i < (int)height; ++i) {
 			s = FindCh(s, '"');
 
-			for(j = 0; j < width; ++j) {
+			for(j = 0; j < (int)width; ++j) {
 				if((c = map[(unsigned char)*s++]) < 0) {
 					p = Transparent(p, j, i);
 					continue;
@@ -1210,10 +1210,10 @@ char* LoadXpmImage(Image* image, Block* bp, unsigned int depth) {
 		p = data = (unsigned char*)malloc(bpl * height);
 		newbyte	 = 1;
 
-		for(i = 0; i < height; ++i) {
+		for(i = 0; i < (int)height; ++i) {
 			s = FindCh(s, '"');
 
-			for(j = 0; j < width; ++j) {
+			for(j = 0; j < (int)width; ++j) {
 				if(newbyte) {
 					*p	= 0;
 					newbyte = 0;
@@ -1384,8 +1384,8 @@ char* LoadXbmImage(Image* image, Block* bp, unsigned int depth) {
 	if(depth == 8) {
 		p = data = (unsigned char*)malloc(size);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					s = FindCh(s, '0');
@@ -1404,8 +1404,8 @@ char* LoadXbmImage(Image* image, Block* bp, unsigned int depth) {
 	} else if(depth == 24) {
 		p = data = (unsigned char*)malloc(size * 4);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					s = FindCh(s, '0');
@@ -1427,8 +1427,8 @@ char* LoadXbmImage(Image* image, Block* bp, unsigned int depth) {
 	} else if(depth == 16) {
 		p = data = (unsigned char*)malloc(size * 2);
 
-		for(i = 0; i < height; ++i)
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i)
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(++k > 8) /* need to read next 8 pixel values */
 				{
 					s = FindCh(s, '0');
@@ -1447,7 +1447,7 @@ char* LoadXbmImage(Image* image, Block* bp, unsigned int depth) {
 			}
 	} else if(depth == 1 || depth == 2 || depth == 4) /* howcome added support for these */
 	{
-		int ppb, bpl, shift;
+		int ppb, bpl, shift = 0;
 		int newbyte;
 
 		ppb = 8 / depth;			   /* pixels per byte */
@@ -1456,8 +1456,8 @@ char* LoadXbmImage(Image* image, Block* bp, unsigned int depth) {
 		p = data = (unsigned char*)malloc(bpl * height);
 		newbyte	 = 1;
 
-		for(i = 0; i < height; ++i) {
-			for(j = 0, k = 8; j < width; ++j) {
+		for(i = 0; i < (int)height; ++i) {
+			for(j = 0, k = 8; j < (int)width; ++j) {
 				if(newbyte) {
 					*p	= 0;
 					newbyte = 0;
@@ -1644,10 +1644,6 @@ Image* ProcessProgressiveImage(Doc* doc) {
 	XImage*	     ximage;
 	Pixmap	     pixmap;
 	GC	     drawGC;
-	HTAtom*	     a = NULL;
-
-	if(doc && doc->anchor)
-		a = HTAnchor_format(doc->anchor->parent);
 
 	image	       = (Image*)malloc(sizeof(Image));
 	image->npixels = 0;

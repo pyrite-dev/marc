@@ -143,12 +143,13 @@ Form* FindForm(Form* forms, char* link) {
 Field* FindField(Form* form, int type, char* name, int namelen) {
 	Field* field_link;
 	for(field_link = form->fields; field_link != NULL; field_link = field_link->next) {
-		if(field_link->type == type) /* check type then name... assume it's enough */
+		if(field_link->type == type) { /* check type then name... assume it's enough */
 			if(type == RADIOBUTTON) {
 				if(name == field_link->name)
 					return (field_link);
 			} else if(strncasecmp(name, field_link->name, namelen) == 0)
 				return (field_link);
+		}
 	};
 	return (NULL);
 }
@@ -443,7 +444,7 @@ void AddOption(Field* field, int flags, char* label, int len) {
 	if(field->options) {
 		last = field->options;
 		while(last->next) {
-			if(strlen(last->label) == len)
+			if((int)strlen(last->label) == len)
 				if(strncmp(last->label, label, len) == 0) {
 					if(option) /* avoid any possibility of memory leak --SPif 18/Oct/95 */
 					{
@@ -454,7 +455,7 @@ void AddOption(Field* field, int flags, char* label, int len) {
 				}; /* don't add 2 times the same option --Spif 18-Oct-95 */
 			last = last->next;
 		};
-		if(strlen(last->label) != len)
+		if((int)strlen(last->label) != len)
 			last->next = option;
 		else if(strncmp(last->label, label, len))
 			last->next = option;
@@ -623,7 +624,7 @@ int ClipIntersection(GC gc, int x, int y, unsigned int width, unsigned int heigh
 }
 
 int ClickedInDropDown(GC gc, Field* field, int indent, int event, int x, int y) {
-	int	font, baseline, bw, bh, dh, x1, y1, n;
+	int	font, baseline, bw, bh, x1, y1, n;
 	Option* option;
 
 	font = field->flags & 0x0F;
@@ -631,7 +632,6 @@ int ClickedInDropDown(GC gc, Field* field, int indent, int event, int x, int y) 
 	baseline = Abs2Win(field->baseline);
 	bw	 = field->width - field->height + 2;
 	bh	 = 6 + field->y_indent * (field->height - 4);
-	dh	 = field->height;
 	x1	 = field->frame_indent + field->x - PixelIndent;
 	y1	 = field->height + baseline - ASCENT(font) - 2;
 	n	 = field->x_indent;
@@ -681,7 +681,7 @@ int ClickedInDropDown(GC gc, Field* field, int indent, int event, int x, int y) 
 }
 
 void PaintDropDown(GC gc, Field* field, int indent) {
-	int	font, baseline, width, height, h, x1, y1, y2, n, i;
+	int	font, baseline, width, height, h, x1, y1, y2, i;
 	Option* option;
 
 	/* nasty kludge !!!! */
@@ -696,7 +696,6 @@ void PaintDropDown(GC gc, Field* field, int indent) {
 	width  = field->width - height + 2;
 	x1     = indent + field->x - PixelIndent;
 	y1     = height + baseline - ASCENT(font) - 2;
-	n      = field->x_indent;
 	h      = 6 + field->y_indent * (height - 4);
 	y2     = baseline + height;
 	option = field->options;
@@ -1025,13 +1024,10 @@ void PaintPopupField(Window popwin, GC gc, int indent, int baseline, Field* fiel
 }
 
 void PaintCursor(Window win, GC gc, int indent, int baseline, Field* field, int pos) {
-	int font, active, width, height, x1, y2, r;
+	int font, x1, y2, r;
 
-	active = field->flags & CHECKED;
 	font   = field->flags & 0x0F;
 
-	width		= field->width;
-	height		= field->height;
 	field->baseline = baseline;
 	/* kludge for fields in different frames */
 	if(indent >= 0)
@@ -1053,11 +1049,10 @@ void PaintCursor(Window win, GC gc, int indent, int baseline, Field* field, int 
 }
 
 void PaintFieldCursor(GC gc, unsigned long color) {
-	int font, width, height, x1, y2, r;
+	int font, height, x1, y2, r;
 
 	font = focus->flags & 0x0F;
 
-	width  = focus->width;
 	height = focus->height;
 	x1     = focus->x - PixelIndent - focus->x_indent;
 	y2     = focus->baseline - ASCENT(font) - 2;
@@ -1266,6 +1261,7 @@ void SubmitForm(Form* form, int method, char* action, int alen, int type,
 			case RADIOBUTTON:
 				if(!(field_link->flags & CHECKED))
 					break;
+				/* fall through */
 			case HIDDEN:
 			case TEXTFIELD:
 				if(first) {

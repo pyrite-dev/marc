@@ -511,7 +511,7 @@ PUBLIC int HTGetHostByName(HTNet* net, char* host) {
 */
 PUBLIC char* HTGetHostBySock(int soc) {
 	struct sockaddr addr;
-	int		len = sizeof(struct sockaddr);
+	socklen_t	len = sizeof(struct sockaddr);
 	struct in_addr* iaddr;
 	char*		name = NULL;
 	struct hostent* phost; /* Pointer to host -- See netdb.h */

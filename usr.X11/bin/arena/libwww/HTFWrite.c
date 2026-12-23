@@ -198,7 +198,7 @@ PRIVATE int HTFWriter_flush(HTStream* me) {
 
 PRIVATE int HTFWriter_write(HTStream* me, CONST char* s, int l) {
 	int status;
-	status = (fwrite(s, 1, l, me->fp) != l) ? HT_ERROR : HT_OK;
+	status = (fwrite(s, 1, l, me->fp) != (size_t)l) ? HT_ERROR : HT_OK;
 	if(l > 1 && status == HT_OK) (void)HTFWriter_flush(me);
 	return status;
 }

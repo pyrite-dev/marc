@@ -1,4 +1,6 @@
 #include "www.h"
+#include "style.h"
+#include "HTBInit.h"
 
 #include "WWWLib.h"  /* Global Library Include file */
 #include "WWWNews.h" /* News access module */
@@ -136,7 +138,6 @@ PUBLIC BOOL AHTProgress(HTRequest* request, HTAlertOpcode op,
 
 int redirection_handler(HTRequest* request, int status) {
 	Context*  context    = (Context*)HTRequest_context(request);
-	HTMethod  method     = HTRequest_method(request);
 	HTAnchor* new_anchor = HTRequest_redirection(request);
 
 	History* h;
@@ -188,7 +189,7 @@ int redirection_handler(HTRequest* request, int status) {
 	return HT_ERROR; /* Make sure this is the last callback in the list */
 }
 
-Doc* DocNew() {
+Doc* DocNew(void) {
 	Doc* c;
 
 	c	 = ((Doc*)calloc(sizeof(Doc), 1));
@@ -201,7 +202,7 @@ Doc* DocNew() {
 
 /* utility functions that should go elsewhere */
 
-void DisplayUrl() {
+void DisplayUrl(void) {
 	if(CurrentDoc && CurrentDoc->url) {
 		if(CurrentDoc->tag)
 			Announce("%s#%s", CurrentDoc->url, CurrentDoc->tag);
@@ -265,11 +266,12 @@ void DocFree(Doc* doc, Bool cut_anchor) {
 	if(!doc || doc->nofree || doc->state == DOC_PENDING)
 		return;
 
-	if(BRIDGE_TRACE)
+	if(BRIDGE_TRACE) {
 		if(doc->url != NULL)
 			fprintf(stderr, "DocFree: freeing %s\n", doc->url);
 		else
 			fprintf(stderr, "DocFree\n");
+	}
 
 	/*    Free (doc->href);*/
 	/*    Free (doc->url); */
@@ -345,7 +347,7 @@ void DocsFree(Doc* doc) {
 
 /* libsane is a debuging routine that checks the state of document pointers */
 
-void libSane() {
+void libSane(void) {
 }
 
 /* HTCheckPresentation is used to decide if a content type should be
@@ -410,7 +412,7 @@ void ReqDel(HTRequest* oldreq) {
 /*
 **  This function deletes the whole list of active threads.
 */
-void ReqDelAll() {
+void ReqDelAll(void) {
 	HTList* l;
 
 	if(context == NULL)
@@ -553,7 +555,7 @@ Doc* libLoadAnchor(HTAnchor* anchor, Doc* host_doc, BOOL main_doc, BOOL nofree, 
 		l = context->history;
 
 		while((h = (History*)HTList_nextObject(l))) {
-			if(h->anchor->parent == anchor) {
+			if((HTAnchor*)h->anchor->parent == anchor) {
 				doc = h->anchor->parent->document;
 				if(doc)
 					return doc;
@@ -904,7 +906,7 @@ int libMemoryCache (HTRequest * request, HTExpiresMode mode,
 
 /* libEntry is called quite early in the process */
 
-void libEntry(int c) {
+void libEntry(void) {
 	WWW_TraceFlag = library_trace; /* turn on debugging in Library */
 
 	HTLibInit(BANNER, VERSION);
@@ -1209,7 +1211,7 @@ int terminate_handler(HTRequest* request, int status) {
 			/* at this point, we should verify the history
 			   registeration done in libGetDocument */
 
-			HistoryVerify(doc->anchor);
+			HistoryVerify((HTAnchor*)doc->anchor);
 
 			/* if an external view shows an image, the content_buffer will be NULL */
 

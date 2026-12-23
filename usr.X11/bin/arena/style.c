@@ -200,25 +200,25 @@ void StyleSetFlag(int flag, BOOL value) {
 
 /* methods */
 
-StyleRule* NewStyleRule() {
+StyleRule* NewStyleRule(void) {
 	return (StyleRule*)calloc(1, sizeof(StyleRule));
 }
 
-StyleSelector* NewStyleSelector() {
+StyleSelector* NewStyleSelector(void) {
 	return (StyleSelector*)calloc(1, sizeof(StyleSelector));
 }
 
-StyleSimpleSelector* NewStyleSimpleSelector() {
+StyleSimpleSelector* NewStyleSimpleSelector(void) {
 	return (StyleSimpleSelector*)calloc(1, sizeof(StyleSimpleSelector));
 }
 
-StyleSheet* NewStyleSheet() {
+StyleSheet* NewStyleSheet(void) {
 	return (StyleSheet*)calloc(1, sizeof(StyleSheet));
 }
 
 /* NewStyleFlat allocates memory AND sets initial values. CHANGE! */
 
-StyleFlat* NewStyleFlat() {
+StyleFlat* NewStyleFlat(void) {
 	StyleFlat* sf;
 
 	sf = (StyleFlat*)calloc(1, sizeof(StyleFlat));
@@ -240,7 +240,7 @@ StyleFlat* NewStyleFlat() {
 	return sf;
 }
 
-StyleValue* NewStyleValue() {
+StyleValue* NewStyleValue(void) {
 	return (StyleValue*)calloc(1, sizeof(StyleValue));
 }
 
@@ -363,10 +363,8 @@ int SimpleSelectorMatch(StyleSimpleSelector* r, StyleSimpleSelector* s) {
 }
 
 int SelectorMatch(StyleSelector* s, HTArray* style_stack) {
-	HTArray*	     l = style_stack;
 	StyleSimpleSelector* stack_el;
 	int		     pos   = style_stack->size - 1;
-	int		     score = 0;
 
 	return (SimpleSelectorMatch(&s->ss, (StyleSimpleSelector*)style_stack->data[style_stack->size - 1]));
 
@@ -419,14 +417,11 @@ void StyleDeductValue(StyleValue* rule_value, StyleValue* prev_value, StyleValue
 */
 
 StyleFlat* StyleEval(StyleSheet* sheet, HTArray* style_stack) {
-	StyleSimpleSelector*  stack_el;
 	StyleFlat *	      last_flat = NULL, *flat = NewStyleFlat();
 	StyleRule*	      rule;
 	StyleInternalProperty i;
 	HTList*		      l;
-	BOOL		      recompute_font = FALSE, recompute_alt_font = FALSE;
-	long		      value;
-	int		      selector_score;
+	BOOL		      recompute_font = FALSE;
 
 	if(REGISTER_TRACE)
 		fprintf(stderr, "StyleEval:\n");
@@ -437,8 +432,6 @@ StyleFlat* StyleEval(StyleSheet* sheet, HTArray* style_stack) {
 		StyleSimpleSelector* last_stack_el = (StyleSimpleSelector*)style_stack->data[style_stack->size - 2];
 		last_flat			   = last_stack_el->flat;
 	}
-
-	stack_el = (StyleSimpleSelector*)style_stack->data[style_stack->size - 1];
 
 	/* copy the inherited properties from ancestor */
 
@@ -577,7 +570,7 @@ long StyleGet(StyleInternalProperty iproperty) {
 		return (current_flat->value[iproperty].value);
 	else {
 		if(current_flat->value[iproperty].type == ST_PERCENT) {
-			Frame *parent_frame, *curr_frame;
+			Frame *parent_frame;
 #if 0
 	    curr_frame = (Frame *)Pop();
 	    if(curr_frame)
@@ -754,7 +747,7 @@ StyleExternalProperty str2eproperty(char* s) {
 			return SE_BG_BLEND_DIRECTION;
 		if((l == 8) && (strcasecmp(&s[3], "style") == 0))
 			return SE_BG_STYLE;
-		if((l == 10) && (strcasecmp(&s[3], "postion") == 0))
+		if((l == 10) && (strcasecmp(&s[3], "position") == 0))
 			return SE_BG_POSITION;
 	} else if(!strncasecmp(s, "text", 4)) {
 		if((l == 9) && (strcasecmp(&s[5], "decoration") == 0))
@@ -816,6 +809,7 @@ StyleExternalProperty str2eproperty(char* s) {
 			fprintf(stderr, "Unknown style property: %s\n", s);
 		return SE_UNKNOWN;
 	}
+	return SE_UNKNOWN;
 }
 
 int element_enum(char* s, int* token_class_p) {
@@ -1688,16 +1682,14 @@ BOOL ParseColorName(const char* s, StyleType* type_p, long* value_p) {
 			*value_p = (65 << 16) | (105 << 8) | 225;
 			return True;
 		} else if(!strncasecmp("rgb(", s, 4)) {
-			sp	= s + strlen(s);
-			*sp	= ' ';
 			*type_p = ST_RGB;
 			sp	= strchr(s, '(') + 1;
 			while(*sp == ' ') sp++;
 			*value_p = (long)atoi(sp) & 255;
-			while(*sp != ' ') sp++;
+			while(*sp != ' ' && *sp != '\0') sp++;
 			while(*sp == ' ') sp++;
 			*value_p = *value_p << 8 | ((long)atoi(sp) & 255);
-			while(*sp != ' ') sp++;
+			while(*sp != ' ' && *sp != '\0') sp++;
 			while(*sp == ' ') sp++;
 			*value_p = *value_p << 8 | ((long)atoi(sp) & 255);
 			return True;
@@ -1998,7 +1990,6 @@ HTList* ParseAssignment(char* s, int* weight_p) {
 	StyleExternalProperty eproperty;
 	char*		      str;
 	char *		      elem_str, *value_str;
-	char		      first_str_tok[8], second_str_tok[8];
 	HTList*		      values = NULL;
 	StyleType	      type;
 	long		      value, valuesave;
@@ -2267,24 +2258,17 @@ HTList* ParseAssignment(char* s, int* weight_p) {
 */
 
 void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
-	char *		      sheet_marker, *address_marker, *assignment_marker, *rule_marker;
-	char *		      p, *q, *r, *s;
-	StyleExternalProperty eproperty;
+	char *		      sheet_marker, *address_marker, *rule_marker;
+	char *		      p, *s;
 	StyleSelector *	      sel = NULL, *sc = NULL;
-	int		      level;
 	int		      weight;
-	long		      value;
-	void*		      bg_save;
-	int		      bg_weight = 0;
 	HTList *	      l, *selectors, *values;
 	StyleSelector*	      selector;
 	char		      begin_char, end_char, set_char, *tmp_char; /* used for backward compatibility --Spif 23-Nov-95 */
-	char		      delim_char;
 	char		      str_tok_begin[2], str_tok_set[2], str_tok_end[2];
 
 	address_marker	  = NULL;
 	sheet_marker	  = NULL;
-	assignment_marker = NULL;
 	rule_marker	  = NULL;
 
 	if(STYLE_TRACE & VERBOSE_TRACE)
@@ -2297,7 +2281,6 @@ void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
 
 	begin_char = '{';
 	set_char   = ':';
-	delim_char = ';';
 	end_char   = '}';
 
 	*str_tok_end	 = end_char;
@@ -2344,14 +2327,12 @@ void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
 		/* now we know what elements we are addressing */
 
 		p	= str_tok(NULL, ";}", &rule_marker);
-		bg_save = NULL;
 		do {
 			if(STYLE_TRACE)
 				if(p)
 					fprintf(stderr, "(assignment) %s ", p);
-			value = (long)bg_save; /* this hack is only for keeping bg_style during the parsing of one element --Spif 23-Nov-95 */
 
-			if(values = ParseAssignment(p, &weight)) {
+			if((values = ParseAssignment(p, &weight))) {
 
 #if 0
 		if(property == S_BACKGROUND)
@@ -2424,7 +2405,7 @@ void StyleChew(StyleSheet* sheet, char* str, Byte origin) {
   StyleGetInit returns an initialized style sheet, typically the application's default
 */
 
-StyleSheet* StyleGetInit() {
+StyleSheet* StyleGetInit(void) {
 	StyleSheet* sheet = NewStyleSheet();
 
 	/* set toplevel fallback values */
@@ -2528,7 +2509,7 @@ StyleSheet* StyleGetInit() {
 	return sheet;
 }
 
-void StyleParse() {
+void StyleParse(void) {
 	if(STYLE_TRACE)
 		fprintf(stderr, "StyleParse\n");
 
@@ -2609,7 +2590,7 @@ char* StyleLoad(char* href, int hreflen, BOOL reload) {
 	return NULL;
 }
 
-void StyleClearDoc() {
+void StyleClearDoc(void) {
 	HTArray_clear(style_stack);
 	style_stack  = NULL;
 	current_flat = NULL;
@@ -2742,9 +2723,9 @@ void FormatElementStart(int element, char* class, int class_len) {
   implied/omitted tags.
 */
 
-void FormatElementEnd() {
+void FormatElementEnd(void) {
 	Frame* old_frame;
-	int    element;
+	int    element = TAG_HTML;
 
 	StyleSimpleSelector* stack_el;
 
@@ -2807,7 +2788,7 @@ void FormatElementEnd() {
 			old_frame->height = PixOffset - old_frame->offset + 2 * StyleGet(SI_PADDING_TOP); /* ???? */
 			old_frame->offset -= StyleGet(SI_PADDING_TOP);					  /* ????? */
 			PixOffset += StyleGet(SI_PADDING_TOP);						  /* ????? */
-			p = paint + old_frame->info + 9;
+			p = (char*)paint + old_frame->info + 9;
 			PushValue(p, old_frame->height & 0xFFFF);
 			PushValue(p, (old_frame->height >> 16) & 0xFFFF);
 			PrintFrameLength(old_frame);

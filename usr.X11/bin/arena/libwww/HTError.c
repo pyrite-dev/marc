@@ -196,7 +196,7 @@ PUBLIC HTSeverity HTError_severity(HTError* info) {
 }
 
 PUBLIC int HTError_index(HTError* info) {
-	return info ? info->element : -1;
+	return info ? (int)info->element : -1;
 }
 
 PUBLIC void* HTError_parameter(HTError* info, int* length) {

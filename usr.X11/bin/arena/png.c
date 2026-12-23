@@ -20,7 +20,7 @@ extern unsigned char* tileData;
 extern unsigned long  windowColor;
 extern unsigned long  stdcmap[128]; /* 2/3/2 color maps for gifs etc */
 extern unsigned long  greymap[16];
-extern debug;
+extern int debug;
 extern unsigned long  transparent;
 extern double	      Gamma;
 extern XColor	      papercols[256];

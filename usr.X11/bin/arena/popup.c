@@ -33,9 +33,8 @@ extern Doc*	CurrentDoc;
 extern char*	bufptr;
 extern Display* display;
 
-void ShowLink(x, y) int x, y;
-{
-	int    element, tag, end;
+void ShowLink(int x, int y) {
+	int    tag, end;
 	char * c, *anchor_start, *anchor_end;
 	int    dx, dy;
 	char * href, *name, *class, *ref;
@@ -53,7 +52,7 @@ void ShowLink(x, y) int x, y;
 	if(CurrentDoc->show_raw)
 		return;
 
-	element = WhichObject(BUTTONDOWN, x, y, &tag, &anchor_start, &anchor_end, &dx, &dy);
+	(void)WhichObject(BUTTONDOWN, x, y, &tag, &anchor_start, &anchor_end, &dx, &dy);
 
 	if(tag == TAG_ANCHOR) {
 		bufptr = anchor_start;

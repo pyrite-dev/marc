@@ -13,8 +13,8 @@
 
 #include "www.h"
 
-void DisplayHSlider();
-void DisplayVSlider();
+void DisplayHSlider(void);
+void DisplayVSlider(void);
 
 extern Display*	    display;
 extern int	    screen;
@@ -24,7 +24,7 @@ extern int	    ToolBarHeight;
 extern long	    PixelOffset;
 extern long	    buf_height;
 extern int	    buf_width, PixelIndent;
-extern RepeatButtonDown;
+extern int RepeatButtonDown;
 extern unsigned long windowTopShadow, windowBottomShadow, windowShadow, windowColor;
 extern int	     debug;
 
@@ -370,7 +370,7 @@ int AtRight(int indent) {
 	return (indent >= buf_width - WinWidth);
 }
 
-void DisplayLeftArrow() {
+void DisplayLeftArrow(void) {
 	int    x, y;
 	XPoint points[3];
 
@@ -413,7 +413,7 @@ void DisplayLeftArrow() {
 	XDrawLines(display, win, sb_gc, points, 2, CoordModeOrigin);
 }
 
-void DisplayUpArrow() {
+void DisplayUpArrow(void) {
 	int    x, y;
 	XPoint points[3];
 
@@ -456,15 +456,14 @@ void DisplayUpArrow() {
 	XDrawLines(display, win, sb_gc, points, 2, CoordModeOrigin);
 }
 
-void DisplayRightArrow() {
+void DisplayRightArrow(void) {
 	int	     x, y;
-	unsigned int w, h;
+	unsigned int w;
 	XPoint	     points[3];
 
 	x = WinLeft;
 	y = WinBottom;
 	w = WinWidth;
-	h = sbar_width;
 
 	points[0].x = x + w - 3;
 	points[0].y = y + sbar_width / 2;
@@ -504,14 +503,13 @@ void DisplayRightArrow() {
 	XDrawLines(display, win, sb_gc, points, 2, CoordModeOrigin);
 }
 
-void DisplayDownArrow() {
+void DisplayDownArrow(void) {
 	int	     x, y;
-	unsigned int w, h;
+	unsigned int h;
 	XPoint	     points[3];
 
 	x = WinRight;
 	y = WinTop;
-	w = sbar_width;
 	h = WinHeight;
 
 	points[0].x = x + sbar_width / 2;
@@ -552,7 +550,7 @@ void DisplayDownArrow() {
 	XDrawLines(display, win, sb_gc, points, 2, CoordModeOrigin);
 }
 
-void DisplayHSlider() {
+void DisplayHSlider(void) {
 	int	     x, y;
 	unsigned int w, h;
 
@@ -581,7 +579,7 @@ void DisplayHSlider() {
 	XFillRectangle(display, win, sb_gc, x + w - 2, y + 1, 1, h - 1);
 }
 
-void DisplayVSlider() {
+void DisplayVSlider(void) {
 	int	     x, y;
 	unsigned int w, h;
 
@@ -610,7 +608,7 @@ void DisplayVSlider() {
 	XFillRectangle(display, win, sb_gc, x + w - 2, y + 1, 1, h - 1);
 }
 
-void DisplayScrollBar() {
+void DisplayScrollBar(void) {
 	int	     x, y;
 	unsigned int w, h;
 

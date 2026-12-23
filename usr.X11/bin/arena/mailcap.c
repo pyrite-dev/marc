@@ -116,7 +116,7 @@ char *content_type, *view_command, *test_command;
 
 #endif
 
-void register_mailcaps() {
+void register_mailcaps(void) {
 	char *s, *mailcaps, *home, *file, *files;
 
 	s = getenv("MAILCAPS");
@@ -286,7 +286,7 @@ void register_mailcap(char* mailcap) {
 						 view_command, (HTConverter*)test_command,
 						 quality, 0.0, 0.0);
 				HTPresentation_add(context->conversions, content_type,
-						   view_command, (HTConverter*)test_command,
+						   view_command, test_command,
 						   quality, 0.0, 0.0);
 			}
 #if 0 

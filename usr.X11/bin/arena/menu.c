@@ -13,8 +13,6 @@ extern int	     button_x, button_y, PixelIndent;
 extern Doc*	     CurrentDoc;
 extern Context*	     context;
 extern char *	     anchor_start, *anchor_end;
-extern Byte*	     WhichObject(int event, int x, int y,
-				 int* type, char** start, char** end, int* dx, int* dy);
 
 extern int debug;
 extern int ColorStyle;
@@ -28,7 +26,7 @@ MenuRoot* mr;
 
 int itemheight, r, l;
 
-MenuRoot* NewMenuRoot() {
+MenuRoot* NewMenuRoot(void) {
 	MenuRoot* tmp;
 	tmp	      = (MenuRoot*)malloc(sizeof(MenuRoot));
 	tmp->name     = 0;
@@ -45,7 +43,7 @@ MenuRoot* NewMenuRoot() {
 	return (tmp);
 }
 
-MenuItem* NewMenuItem() {
+MenuItem* NewMenuItem(void) {
 	MenuItem* tmp;
 
 	tmp	      = (MenuItem*)malloc(sizeof(MenuItem));
@@ -77,8 +75,7 @@ static void destroyMenu(MenuRoot *mr)
 }
 #endif
 void printItems(MenuItem* mi) {
-	MenuItem* tmp;
-	tmp = mi;
+	MenuItem* tmp = mi;
 
 	if(tmp) {
 		fprintf(stderr, "item %d: %s\n", tmp->item_pos, tmp->label);
@@ -142,7 +139,6 @@ static char *findTitle(char *buf)
 
 /* is the pointer on an anchor?*/
 static Bool onAnchor(int x, int y, char* label) {
-	Byte* object;
 	char *start, *end, *href, *name;
 	int   tag, hreflen, namelen, align, ismap, dx, dy, width, height;
 
@@ -155,7 +151,7 @@ static Bool onAnchor(int x, int y, char* label) {
 		return FALSE;
 
 	tag    = UNKNOWN;
-	object = WhichObject(BUTTONUP, x, y, &tag, &start, &end, &dx, &dy);
+	(void)WhichObject(BUTTONUP, x, y, &tag, &start, &end, &dx, &dy);
 
 	if((tag == TAG_ANCHOR || tag == TAG_IMG) &&
 	   start == anchor_start && end == anchor_end) {
@@ -192,18 +188,13 @@ static void makeAnchorItem(int x, int y, char* label) {
 
 /*  make menu-items for history-popup, recursively*/
 static void makeHistoryItem(MenuItem* mi, int pos) {
-	MenuItem* tmp;
-
 	History* h;
-	Doc*	 d;
 	char *	 title, *s;
 	int	 this_one = pos;
 	int	 i, current = context->history_pos;
 
 	if(MENU_TRACE)
 		HistoryList();
-
-	tmp = mi;
 
 	title = 0;
 
@@ -313,8 +304,8 @@ static void createPopup(int x, int y, unsigned int w, unsigned int h) {
 	unsigned long	     valuemask;
 
 	/* decide whether x and y are ok or need to be modified */
-	x = (x + w > display_width ? display_width - w - 1 : x);
-	y = (y + h > display_height ? display_height - h - 1 : y);
+	x = (x + (int)w > (int)display_width ? (int)display_width - (int)w - 1 : x);
+	y = (y + (int)h > (int)display_height ? (int)display_height - (int)h - 1 : y);
 
 	mr->x = x;
 	mr->y = y;
@@ -406,7 +397,7 @@ void RemoveOutset(Window aWin, GC gc, int x, int y, unsigned int w, unsigned int
 }
 
 /*  destroy popup */
-static void unPopup() {
+static void unPopup(void) {
 	XUndefineCursor(display, pop);
 	XUnmapWindow(display, pop);
 	XDestroyWindow(display, pop);
@@ -418,19 +409,19 @@ static void executeAction(MenuItem* mi) {
 	}
 }
 
-static void warpPointer() {
+static void warpPointer(void) {
 	MenuItem* mi = mr->first;
 
-	if(mi->item_pos == context->history_pos)
+	if((int)mi->item_pos == context->history_pos)
 		XWarpPointer(display, pop, pop, mr->x, mr->y, 0, 0, mi->x, mi->y);
 	else
 		while((mi = mi->next))
-			if(mi->item_pos == context->history_pos)
+			if((int)mi->item_pos == context->history_pos)
 				XWarpPointer(display, pop, pop, mr->x, mr->y, 0, 0, mi->x, mi->y);
 }
 
 /*  events while popup active*/
-static void popupEventLoop() {
+static void popupEventLoop(void) {
 	XEvent	  e;
 	MenuItem *mi = NULL, *latest = NULL;
 	int	  i, y;
@@ -456,9 +447,9 @@ static void popupEventLoop() {
 			if(MENU_TRACE)
 				fprintf(stderr, "got motion\n");
 
-			if(e.xmotion.x > mr->x && e.xmotion.x < mr->x + mr->w &&
-			   e.xmotion.y > mr->y && e.xmotion.y < mr->y + mr->h)
-				for(i = 0, mi = mr->first; i < mr->items + 1 && mi != NULL; i++, mi = mi->next)
+			if(e.xmotion.x > mr->x && e.xmotion.x < mr->x + (int)mr->w &&
+			   e.xmotion.y > mr->y && e.xmotion.y < mr->y + (int)mr->h) {
+				for(i = 0, mi = mr->first; i < (int)mr->items + 1 && mi != NULL; i++, mi = mi->next)
 					if(e.xmotion.y > mi->y && e.xmotion.y < mi->y + itemheight)
 						if(mi->action != NO_ACTION && mi != latest) {
 
@@ -482,20 +473,19 @@ static void popupEventLoop() {
 							latest = NULL;
 						}
 					}
-		}
-
-		else if(e.type == ButtonRelease) {
+			}
+		} else if(e.type == ButtonRelease) {
 			if(MENU_TRACE)
 				fprintf(stderr, "in enless loop: buttonrelease\nbutton.x=%d\nbutton.y=%d\n"
 						"x=%d, y=%d\n",
 					e.xbutton.x_root, e.xbutton.y_root, mr->x, mr->y);
 			unPopup();
-			if(e.xbutton.x_root > mr->x && e.xbutton.x_root < mr->w + mr->x &&
-			   e.xbutton.y_root > mr->y && e.xbutton.y_root < mr->h + mr->y) {
+			if(e.xbutton.x_root > mr->x && e.xbutton.x_root < (int)mr->w + mr->x &&
+			   e.xbutton.y_root > mr->y && e.xbutton.y_root < (int)mr->h + mr->y) {
 
 				if(MENU_TRACE)
 					fprintf(stderr, "got pos\n");
-				for(i = 0, mi = mr->first; i < mr->items + 1 && mi != NULL; i++, mi = mi->next) {
+				for(i = 0, mi = mr->first; i < (int)mr->items + 1 && mi != NULL; i++, mi = mi->next) {
 
 					if(MENU_TRACE)
 						fprintf(stderr, "item: y = %d\n", mi->y);

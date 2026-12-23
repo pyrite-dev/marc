@@ -266,7 +266,6 @@ struct math_box {
 	unsigned int	 emph;
 };
 
-typedef struct math_box Box;
 
 static int token_code, token_len, token_width, token_above, token_font,
     token_below, token_align, token_charset, token_subcode;
@@ -362,7 +361,7 @@ Box* NewBox(int font) {
 /* janet 1/8/95: defined in www.h: #define IsWhite(c) (c == ' ' || c == '\t' || c == '\n' || c== '\r') */
 
 #define IsLetter(c)	  (('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z'))
-#define IsISOLetter(c)	  (IsLetter(c) || (192 <= c && c <= 255 && c != 215 && c != 247))
+#define IsISOLetter(c)	  (IsLetter(c) || ((unsigned char)c >= 192 && (unsigned char)c != 215 && (unsigned char)c != 247))
 #define IsDigit(c)	  ('0' <= c && c <= '9')
 #define IsAlphaNumeric(c) (IsLetter(c) || IsDigit(c))
 
@@ -874,7 +873,7 @@ static int GetMathToken(int size) {
 		return TAG_BOX;
 	}
 
-	if((c == '<') && (bufptr[0] == '/' && IsLetter(bufptr[1]) || IsLetter(bufptr[0])))
+	if((c == '<') && ((bufptr[0] == '/' && IsLetter(bufptr[1])) || IsLetter(bufptr[0])))
 		return GetTag();
 
 	if(DelimCode(c, size))

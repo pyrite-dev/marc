@@ -112,8 +112,6 @@ PRIVATE int MakeReplyPipe(HTStream* me, HTRequest* server, HTRequest* client) {
 	if(client->net) {
 		HTdns* cdns    = client->net->dns;
 		char*  s_class = HTDNS_serverClass(cdns);
-		int    version = HTDNS_serverVersion(cdns);
-		/* We are not using the version info for the moment */
 		if(s_class && !strcasecomp(s_class, "http")) {
 			if(STREAM_TRACE) TTYPrint(TDEST, "HTTP Reply.. Direct output\n");
 			return HT_OK;

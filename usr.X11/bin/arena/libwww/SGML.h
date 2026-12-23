@@ -115,6 +115,13 @@ Create an SGML parser
 **              The default tag starter has been processed.
 */
 
+extern int SGML_flush(HTStream* context);
+extern int SGML_free(HTStream* context);
+extern int SGML_abort(HTStream* context, HTList* e);
+extern int SGML_character(HTStream* context, char c);
+extern int SGML_string(HTStream* context, CONST char* s);
+extern int SGML_write(HTStream* context, CONST char* b, int l);
+
 extern HTStream* SGML_new(
     CONST SGML_dtd* dtd,
     HTStructured*   target);

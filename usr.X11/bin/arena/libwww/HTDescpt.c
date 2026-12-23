@@ -19,11 +19,12 @@
 #include "HTString.h"
 #include "HTFormat.h"
 #include "HTList.h"
+#include "HTDescpt.h" /* Implemented here */
 
 #define MAX_LINE_LEN 256
 
-PRIVATE char* HTDescriptionFile = ".www_descript";
-PRIVATE BOOL  HTPeekTitles	= YES;
+PUBLIC char* HTDescriptionFile = ".www_descript";
+PUBLIC BOOL  HTPeekTitles	= YES;
 
 /*
  *	Get the descriptions for files in the given directory.

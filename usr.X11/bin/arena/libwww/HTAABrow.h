@@ -173,6 +173,7 @@ Setup HTTP access authentication
 
  */
 extern BOOL HTAA_authentication(HTRequest* request);
+extern BOOL HTPasswordDialog(HTRequest* req);
 /*
 
  */

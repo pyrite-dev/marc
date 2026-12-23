@@ -216,7 +216,7 @@ void PrintFrame(Frame* frame) {
 }
 
 void PrintObject(unsigned char* p) {
-	int	     tag, emph, fnt, x1, yi, len, width;
+	int	     tag, len;
 	unsigned int c1, c2;
 
 	long	  offset, str;
@@ -228,8 +228,7 @@ void PrintObject(unsigned char* p) {
 	if((tag & 0xF) == STRING) {
 		c1   = *p++;
 		c2   = *p++;
-		emph = c1 | c2 << 8;
-		fnt  = *p++;
+		p++;
 
 #ifdef STYLE_COLOR
 		color_text_ix = *p++;
@@ -241,16 +240,14 @@ void PrintObject(unsigned char* p) {
 		else
 			color_background_ix = 255;
 #endif
-		yi    = *p++ - 128;
+		p++;
 		c1    = *p++;
 		c2    = *p++;
-		x1    = (c1 | c2 << 8); /* here */
 		c1    = *p++;
 		c2    = *p++;
 		len   = c1 | c2 << 8;
 		c1    = *p++;
 		c2    = *p++;
-		width = c1 | c2 << 8;
 		str   = (long)GetPointer(&p);
 		p += POINTERSIZE;
 		preformatted = (tag & PRE_TEXT);
@@ -656,7 +653,7 @@ Frame* FrameForward(Frame* frame, long top) {
 Frame* FrameBackward(Frame* frame, long top) {
 	long	       offset, height;
 	unsigned int   c1, c2;
-	unsigned int   width, length, size; /* janet 21/07/95: not used: len */
+	unsigned int   width, length;
 	int	       tag, indent, style, border, k, known;
 	unsigned char *p, *p1, *p2, *obj;
 	Frame *	       peer, *child;
@@ -724,7 +721,6 @@ Frame* FrameBackward(Frame* frame, long top) {
 			length = c1 | c2 << 8;
 			c1     = *p++;
 			c2     = *p++;
-			size   = c1 | c2 << 8;
 			p      = obj - (int)length; /* kludge for bug in HP92453-01 A.09.19 HP C Compiler */
 
 			/* p now points to BEGIN_FRAME tag */
@@ -739,7 +735,7 @@ Frame* FrameBackward(Frame* frame, long top) {
 			/* check if frame is one of my children, and hence already done */
 
 			for(known = 0, child = frame->child; child; child = child->next) {
-				if(child->info == p - paint) {
+				if((int)child->info == p - paint) {
 					known = 1;
 					break;
 				}
@@ -885,13 +881,12 @@ Byte* WhichFrameObject(int event, int indent, int x, int y, Byte* p1, Byte* p2,
 	unsigned int tag, len, emph;
 	unsigned int c1, c2;
 	int	     fnt, x1, y1, xi, yb, yi, y2, width, height; /* janet 21/07/95: not used: action, active */
-	int	     style, border, length;
+	int	     length;
 	long	     offset, str;
 	BG_Style*    bg_style;
 #ifdef STYLE_COLOR_BORDER
 	Byte cb_ix;
 #endif
-	int i; /* for debug only */
 
 	/*    x += PixelIndent; */ /* howcome: applied patch from dsr 18/11/94 */
 
@@ -927,8 +922,8 @@ Byte* WhichFrameObject(int event, int indent, int x, int y, Byte* p1, Byte* p2,
 			c1     = *p++;
 			c2     = *p++;
 			height |= (c1 | c2 << 8) << 16;
-			style  = *p++;
-			border = *p++;
+			p++;
+			p++;
 #ifdef STYLE_COLOR_BORDER
 			cb_ix = *p++;
 #endif
@@ -1258,7 +1253,7 @@ void DrawFrameAnchor(int up, int indent, Byte* start, Byte* end) {
 	unsigned int tag, len, emph;
 	unsigned int c1, c2;
 	int	     fnt, x1, y1, xi, y2, yi, yb, width, height; /* janet 21/07/95: not used: action*/
-	int	     style, border, length;
+	int	     length;
 	long	     offset, str;
 	BG_Style*    bg_style;
 #ifdef STYLE_COLOR_BORDER
@@ -1303,8 +1298,8 @@ void DrawFrameAnchor(int up, int indent, Byte* start, Byte* end) {
 			c1     = *p++;
 			c2     = *p++;
 			height |= (c1 | c2 << 8) << 16;
-			style  = *p++;
-			border = *p++;
+			p++;
+			p++;
 #ifdef STYLE_COLOR_BORDER
 			cb_ix = *p++;
 #endif
@@ -1521,9 +1516,9 @@ void DrawAnchor(Frame* frame, int state) {
 char* TopStrSelf(Byte* start, Byte* end) {
 	Byte*	     p;
 	char*	     s;
-	unsigned int tag, len, emph, fnt;
+	unsigned int tag, len;
 	unsigned int c1, c2;
-	int	     style, border, length, x1, y1, xi, yb, yi, width, height; /* janet 21/07/95: not used: action, y2 */
+	int	     length, y1, height;
 	long	     offset, str;
 #ifdef STYLE_COLOR_BORDER
 	Byte cb_ix;
@@ -1541,18 +1536,16 @@ char* TopStrSelf(Byte* start, Byte* end) {
 			offset |= (c1 | c2 << 8) << 16;
 			c1     = *p++;
 			c2     = *p++;
-			x1     = c1 | c2 << 8;
 			c1     = *p++;
 			c2     = *p++;
-			width  = c1 | c2 << 8;
 			c1     = *p++;
 			c2     = *p++;
 			height = c1 | c2 << 8;
 			c1     = *p++;
 			c2     = *p++;
 			height |= (c1 | c2 << 8) << 16;
-			style  = *p++;
-			border = *p++;
+			p++;
+			p++;
 #ifdef STYLE_COLOR_BORDER
 			cb_ix = *p++;
 #endif
@@ -1594,10 +1587,8 @@ char* TopStrSelf(Byte* start, Byte* end) {
 			break;
 		c1     = *p++;
 		c2     = *p++;
-		yb     = y1 + (c1 | c2 << 8);
 		c1     = *p++;
 		c2     = *p++;
-		xi     = (c1 | c2 << 8);
 		c1     = *p++;
 		c2     = *p++;
 		height = (c1 | c2 << 8);
@@ -1619,24 +1610,21 @@ char* TopStrSelf(Byte* start, Byte* end) {
 			case STRING:
 				c1   = *p++;
 				c2   = *p++;
-				emph = c1 | c2 << 8;
-				fnt  = *p++;
+				p++;
 #ifdef STYLE_COLOR
 				p++; /* skip over color */
 #endif
 #ifdef STYLE_BACKGROUND
 				p += POINTERSIZE; /* --Spif 20-Oct-95 skip over style background */
 #endif
-				yi    = *p++ - 128;
+				p++;
 				c1    = *p++;
 				c2    = *p++;
-				x1    = xi + (c1 | c2 << 8); /* here */
 				c1    = *p++;
 				c2    = *p++;
 				len   = c1 | c2 << 8;
 				c1    = *p++;
 				c2    = *p++;
-				width = c1 | c2 << 8;
 				p += POINTERSIZE;
 				str = (long)GetPointer(&p);
 				return (char*)str; /* return (char *)GetPointer(&p); ??? */
@@ -1780,8 +1768,7 @@ void PaintPeers(Frame* frame, int y, unsigned int h);
 void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, unsigned int h);
 
 void DisplayHTML(int x, int y, unsigned int w, unsigned int h) {
-	long	       count = 0;
-	BG_Style*      bg_style;
+		BG_Style*      bg_style;
 	unsigned char* p;
 	GC	       gc_bg;
 	XGCValues      values;
@@ -1794,7 +1781,7 @@ void DisplayHTML(int x, int y, unsigned int w, unsigned int h) {
 
 	/* make absolutely certain we don't overwrite the scrollbar */
 
-	if(w > WinWidth)
+	if((int)w > WinWidth)
 		w = WinWidth;
 
 	if(y < WinTop) {
@@ -1807,7 +1794,7 @@ void DisplayHTML(int x, int y, unsigned int w, unsigned int h) {
 
 	/* make absolutely certain we don't overwrite the status bar */
 
-	if(y + h > WinBottom) {
+	if(y + (int)h > WinBottom) {
 		h = WinBottom - y;
 
 		if(h <= 0)
@@ -1923,7 +1910,7 @@ void PaintSelf(Frame* frame, int y, unsigned int h) {
 
 	y1 = PixelOffset + y - WinTop; /* pixel offset for screen coord y */
 
-	if(frame->offset < y1 + h && frame->offset + frame->height > y1) {
+	if(frame->offset < y1 + (long)h && frame->offset + (long)frame->height > y1) {
 		if(frame->child)
 			PaintPeers(frame->child, y, h);
 
@@ -1968,9 +1955,9 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 	unsigned int tag, len, width;
 	unsigned int c1, c2;
 
-	int	     fnt, fnt_size, x1, y1, x2, y2, xi, yb, yi, depth, tmp; /* janet 21/07/95: not used: action, active */
+	int	     fnt, x1, y1, x2, y2, xi, yb, yi, depth, tmp; /* janet 21/07/95: not used: action, active */
 	unsigned int emph;
-	int	     style, border, length;
+	int	     border, length;
 	long	     offset, height, str;
 	BG_Style*    bg_style;
 #ifdef STYLE_COLOR_BORDER
@@ -2040,7 +2027,7 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 			c1     = *p++;
 			c2     = *p++;
 			height |= (c1 | c2 << 8) << 16;
-			style  = *p++;
+			p++;
 			border = *p++;
 #ifdef STYLE_COLOR_BORDER
 			cb_ix = *p++;
@@ -2064,8 +2051,8 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 
 						frameRect.x	 = x1;
 						frameRect.y	 = y1;
-						frameRect.width	 = (frameRect.x + width < WinLeft + WinWidth) ? width : width + x - frameRect.x;
-						frameRect.height = (frameRect.y + height < WinTop + WinHeight) ? height : height + y - frameRect.y;
+						frameRect.width	 = (frameRect.x + (int)width < WinLeft + WinWidth) ? width : width + x - frameRect.x;
+						frameRect.height = (frameRect.y + (int)height < WinTop + WinHeight) ? height : height + y - frameRect.y;
 						bg_pixmap	 = XCreatePixmap(display, RootWindow(display, screen), WinWidth + WinLeft, WinHeight + WinTop, DefaultDepth(display, screen));
 						gc_bg		 = XCreateGC(display, w, 0, NULL);
 						XCopyGC(display, gc_fill, 0xFFFF, gc_bg);
@@ -2262,7 +2249,7 @@ void PaintFrame(Window w, unsigned char* p, unsigned char* p_end, int x, int y, 
 				depth = (c1 | c2 << 8);
 
 				fnt	 = *p++; /* howcome 25/4/95 */
-				fnt_size = *p++;
+				p++;
 
 #ifdef STYLE_COLOR
 				color_text_ix = *p++;
@@ -2691,7 +2678,6 @@ void www_encode(char* raw) {
 }
 
 void WindowButtonUp(int shifted, int px, int py) {
-	Byte*  object;
 	char * start, *end, *href, *name, *link, *value, buf[16], *action;
 	int    tag, hreflen, namelen, align, ismap, dx, dy, width, height;
 	int    type, vlen, flags, size, method, alen, nlen;
@@ -2711,7 +2697,7 @@ void WindowButtonUp(int shifted, int px, int py) {
 
 	tag = UNKNOWN; /* -- avoid any pb with this --Spif 16-Oct-95 */
 
-	object = WhichObject(BUTTONUP, px, py, &tag, &start, &end, &dx, &dy);
+	(void)WhichObject(BUTTONUP, px, py, &tag, &start, &end, &dx, &dy);
 
 	if((tag == TAG_ANCHOR || tag == TAG_IMG) &&
 	   start == anchor_start && end == anchor_end) {

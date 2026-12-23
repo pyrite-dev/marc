@@ -17,6 +17,7 @@
 
 /* Library include files */
 #include "tcp.h"
+#include <pwd.h>
 #include "HTUtils.h"
 #include "HTString.h"
 #include "HTAtom.h"
@@ -835,7 +836,7 @@ PUBLIC int HTDoConnect(HTNet* net, char* url, u_short default_port) {
 */
 PUBLIC int HTDoAccept(HTNet* net) {
 	int	   status;
-	int	   size	   = sizeof(net->sock_addr);
+	socklen_t  size	   = sizeof(net->sock_addr);
 	HTRequest* request = net->request;
 	if(net->sockfd == INVSOC) {
 		if(PROT_TRACE) TTYPrint(TDEST, "HTDoAccept.. Invalid socket\n");
@@ -909,7 +910,7 @@ PUBLIC int HTDoListen(HTNet* net, u_short port, SOCKET master, int backlog) {
 #else
 			sin->sin_family = AF_INET;
 			if(master != INVSOC) {
-				int len = sizeof(SockA);
+				socklen_t len = sizeof(SockA);
 				if(getsockname(master, (struct sockaddr*)sin, &len) < 0) {
 					HTRequest_addSystemError(net->request, ERR_FATAL,
 								 socerrno, NO, "getsockname");

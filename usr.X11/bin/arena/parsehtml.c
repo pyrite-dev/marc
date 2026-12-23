@@ -463,7 +463,7 @@ void FlushCells(Frame* parent, int row, Frame** cells) {
 	frame = *cells;
 
 	while(frame) {
-		if(frame->lastrow <= row) {
+		if((int)frame->lastrow <= row) {
 			next = frame->next;
 
 			if(prev)
@@ -534,7 +534,7 @@ void EndOfLine(Frame* frame, int align) {
 				/*                w = background.width - background.rightmargin;*/
 				w = background.width - background.rightmargin - (int)StyleGet(SI_MARGIN_RIGHT); /* howcome 26/2/95 */
 
-				if(w > WinWidth - 4)
+				if((int)w > WinWidth - 4)
 					w = WinWidth - 4;
 
 				/*                w -= background.leftmargin;*/
@@ -588,7 +588,7 @@ void EndOfLine(Frame* frame, int align) {
 		else
 			len = TextLineWidth + frame->leftmargin;
 
-		if(len > frame->width)
+		if(len > (int)frame->width)
 			frame->width = len;
 
 		PixOffset += above + below;
@@ -634,13 +634,13 @@ void PrintRule(Frame* frame, int type, int left, int right, int dy) {
 		}
 	} else {
 		if(frame == &background) {
-			if(background.width - right > WinWidth - right)
+			if((int)background.width - right > WinWidth - right)
 				right += background.width - WinWidth;
 		}
 
 		right += frame->rightmargin;
 
-		if(frame->width - right > TextLineWidth)
+		if((int)frame->width - right > TextLineWidth)
 			TextLineWidth = frame->width - right;
 
 		/*
@@ -724,7 +724,7 @@ void PrintBullet(Frame* frame, int depth, int font, int size) {
 void WrapImageIfNeeded(Frame* frame, int align,
 		       int left, int right, int width, int up, int down) {
 	if(!preformatted) {
-		if(Here > left && Here + width + 2 > frame->width - frame->rightmargin - right) {
+		if(Here > left && Here + width + 2 > (int)frame->width - frame->rightmargin - right) {
 			EndOfLine(frame, align);
 
 			Here  = left;
@@ -748,7 +748,7 @@ void WrapImageIfNeeded(Frame* frame, int align,
 
 void WrapFieldIfNeeded(Field* field, Frame* frame, int align, int left, int right) {
 	if(!preformatted) {
-		if(Here > left && field->x + field->width > frame->width - frame->rightmargin - right) {
+		if(Here > left && field->x + field->width > (int)frame->width - frame->rightmargin - right) {
 			EndOfLine(frame, align);
 			Here	 = left;
 			field->x = Here;
@@ -817,12 +817,12 @@ void RealPrintString(Frame* frame, unsigned int emph, int font,
 	   specifically for the character in question */
 
 	if(tight_font) {
-		above = max(above, Fonts[font]->per_char[*buf].ascent);
+		above = max(above, Fonts[font]->per_char[(unsigned char)*buf].ascent);
 		/*
 			if (above == 0)
 			    above = max(above, ASCENT(font));
 		*/
-		below = max(below, Fonts[font]->per_char[*buf].descent);
+		below = max(below, Fonts[font]->per_char[(unsigned char)*buf].descent);
 		/*
 			if (below == 0)
 			    below = max(below, DESCENT(font));
@@ -1073,7 +1073,7 @@ int CompoundTextWidth(char* s, int start, int len, int* space_p) {
 		for(i = k = start; k < (len + start); i++, k++) {
 			width += (int)StyleGet(SI_LETTER_SPACING);
 			if(islower(s[i]))
-				width += XTextWidth(Fonts[sc_fix], &small_caps[s[i]], 1);
+				width += XTextWidth(Fonts[sc_fix], &small_caps[(unsigned char)s[i]], 1);
 			else if(s[i] == '&') {
 				for(ok = FALSE, j = i; !ok && j < (len + start); j++)
 					ok = ((s[j] == ';') || (s[j] == ' '));
@@ -1178,7 +1178,6 @@ box* CreateBox(int x, int y, int width, int height) {
 
 void AddBox(Frame* frame, int x, int y, int width, int height) {
 	box_link* new_link;
-	box*	  new_box;
 
 	if(!frame)
 		return;
@@ -1299,12 +1298,12 @@ void PrintImage(Frame* frame, int delta, unsigned int emph,
 	if(paintStartLine < 0)
 		TextLineFrame(frame);
 
-	if(Here + width > TextLineWidth)
-		TextLineWidth = Here + width;
+	if(Here + (int)width > TextLineWidth)
+		TextLineWidth = Here + (int)width;
 
 	if(prepass) /* just update min/max widths */
 	{
-		if(width > min_width)
+		if((int)width > min_width)
 			min_width = width;
 	} else {
 		p = MakeRoom(IMAGEFLEN);
@@ -1328,7 +1327,6 @@ void PrintImage(Frame* frame, int delta, unsigned int emph,
 /* check if current word forces word wrap and flush line as needed */
 void WrapIfNeeded(Frame* frame, int align, unsigned int emph, int font, int left, int right) {
 	int  WordLen, space, rightMargin;
-	long line;
 
 	if(paintStartLine < 0)
 		TextLineFrame(frame); /* alters the flow margins, if a figure just ended */
@@ -1357,7 +1355,6 @@ void WrapIfNeeded(Frame* frame, int align, unsigned int emph, int font, int left
 
 	/*    space = XTextWidth(Fonts[StyleGet(S_FONT)], " ", 1);*/ /* width of a space char */
 	/*    space = XTextWidth(Fonts[font], " ", 1);   */	     /* width of a space char */
-	line = LineSpacing[font];				     /* height of a line */
 
 	if(WordWidth > min_width) /* for tables */
 		min_width = WordWidth;
@@ -1514,7 +1511,7 @@ char* FindEndComment(char* ptr) {
 		if(!strncmp(ptr, "--", 2)) {
 			/* comment is something like "<!--fine-- wrong>" */
 
-			if(s = strchr(ptr, '>')) return s;
+			if((s = strchr(ptr, '>'))) return s;
 
 			break;
 		}
@@ -2086,11 +2083,12 @@ char* ParseValue(int* len) {
 	for(;;) {
 		c = *bufptr;
 
-		if(c == '\0')
+		if(c == '\0') {
 			if(delim)
 				return 0; /* a big and dirty hack --Spif 27-Oct-95 */
 			else
 				break;
+		}
 
 		if(delim) {
 			if(c == delim) {
@@ -2105,7 +2103,7 @@ char* ParseValue(int* len) {
 	}
 
 	if(IdAttributeFlag && value && targetId) {
-		if(strlen(targetId) == *len &&
+		if((int)strlen(targetId) == *len &&
 		   strncasecmp(value, targetId, *len) == 0) {
 			IdOffset = PixOffset;
 		}
@@ -2132,7 +2130,7 @@ void ParseBase(Frame* frame) {
 
 void ParseLink(Frame* frame) {
 	char *href = NULL, *rel = NULL;
-	int   hreflen = 0, rellen = 0;
+	int   hreflen = 0;
 	int   c, n, m;
 	char *attr, *value;
 
@@ -2160,7 +2158,6 @@ void ParseLink(Frame* frame) {
 
 		if(n == 3 && strncasecmp(attr, "rel", n) == 0) {
 			rel    = value;
-			rellen = m;
 			continue;
 		}
 	}
@@ -2880,7 +2877,7 @@ ParseParaAttrs(int* align, char** class_p, int* class_len_p) {
 }
 
 #ifndef NO_BACKGROUND_IN_HTML
-ParseBodyAttrs(char** bg_img, int* bg_len) {
+void ParseBodyAttrs(char** bg_img, int* bg_len) {
 	int   c, n, m;
 	char *attr, *attrval;
 	char* d;
@@ -3116,7 +3113,7 @@ void ParseEmph(Frame* frame, int align, unsigned int emph, int font, int left, i
 		}
 
 		if(name && targetId) {
-			if(strlen(targetId) == namelen &&
+			if((int)strlen(targetId) == namelen &&
 			   strncasecmp(name, targetId, namelen) == 0) {
 				IdOffset = PixOffset;
 			}
@@ -3856,7 +3853,7 @@ void ParsePara(int implied, Bool initial, Frame* frame, int palign, int tag, int
 		new_frame->offset -= (int)StyleGet(SI_PADDING_TOP);  /* ?? */
 		PixOffset += (int)StyleGet(SI_PADDING_TOP);	     /* ?? */
 		new_frame->indent -= (int)StyleGet(SI_PADDING_LEFT); /* ?? */
-		p = paint + new_frame->info + 1;
+		p = (char*)paint + new_frame->info + 1;
 		PushValue(p, new_frame->offset & 0xFFFF);
 		PushValue(p, (new_frame->offset >> 16) & 0xFFFF);
 		PushValue(p, new_frame->indent);
@@ -3918,7 +3915,7 @@ void ItemNumber(char* buf, int depth, int n) {
 }
 
 void ParsePRE(int implied, Bool initial, Frame* frame, int left, int right) {
-	int ch, n, emph, font, lastTokenValue; /* janet: not used: WordLen */
+	int n, emph, font, lastTokenValue; /* janet: not used: WordLen */
 
 	if(EndTag) {
 		SwallowAttributes();
@@ -3936,8 +3933,9 @@ void ParsePRE(int implied, Bool initial, Frame* frame, int left, int right) {
 			StyleRegisterHierarchical(Token, class, class_len);
 		*/
 		/*	FormatElementStart(Token, class, class_len);*/
-		font = (int)StyleGet(SI_FONT);
 	}
+
+	font = (int)StyleGet(SI_FONT);
 
 	if(initial) {
 		left = (int)StyleGet(SI_MARGIN_LEFT);
@@ -3948,7 +3946,6 @@ void ParsePRE(int implied, Bool initial, Frame* frame, int left, int right) {
 	preformatted = 1;
 	emph	     = EMPH_NORMAL;
 	/*    font = IDX_FIXEDFONT;*/
-	ch = CHWIDTH(font);
 
 	/* skip leading newline */
 
@@ -4798,7 +4795,7 @@ void ParseAlt(int implied) {
 }
 
 void ParseFigure(int implied, Frame* frame, int left, int right) {
-	int    align, font, hreflen, indent;
+	int    align, hreflen, indent;
 	char*  href;
 	Frame* figframe;
 	Image* image;
@@ -4819,7 +4816,6 @@ void ParseFigure(int implied, Frame* frame, int left, int right) {
 
 	align  = ALIGN_CENTER;
 	image  = NULL;
-	font   = IDX_NORMALFONT;
 	Here   = left;
 	indent = 0;
 
@@ -4983,7 +4979,7 @@ void ParseBlock(int implied, Frame* frame, int tag, int align, int font, int lef
 	left += (int)StyleGet(SI_MARGIN_LEFT);
 	right += (int)StyleGet(SI_MARGIN_RIGHT);
 	PixOffset += (int)StyleGet(SI_MARGIN_TOP);
-	font = (int)StyleGet(SI_FONT);
+	(void)font;
 	if(align < 0)
 		align = (int)StyleGet(SI_TEXT_ALIGN);
 
@@ -5063,7 +5059,7 @@ void ParseBlock(int implied, Frame* frame, int tag, int align, int font, int lef
 
 	if(tag == TAG_NOTE) {
 		/* ensure image ends before closing rule */
-		if(image && PixOffset < offset + image->height)
+		if(image && PixOffset < offset + (long)image->height)
 			PixOffset = offset + image->height;
 #if 0
         PrintRule(frame, GROOVE, left-indent, right, 0);
@@ -5078,9 +5074,9 @@ void ParseBlock(int implied, Frame* frame, int tag, int align, int font, int lef
 /* tag is TAG_TH or TAG_TD, col is column number starting from 1 upwards, returns cell height */
 long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int border,
 		    ColumnWidth** pwidths, int* pcol, int tag, int left, int right, BG_Style* bg) {
-	int	     align, nowrap, col, rowspan, colspan, m, font;
-	long	     cellTop, cellHeight;
-	Frame *	     cellframe = NULL, *newframes, preframe;
+	int	     align, nowrap, col, rowspan, colspan, m;
+	long	     cellTop = PixOffset, cellHeight;
+	Frame *	     cellframe = NULL, preframe;
 	ColumnWidth* widths;
 
 	if(EndTag) {
@@ -5088,7 +5084,6 @@ long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int borde
 		return 0;
 	}
 
-	newframes = NULL;
 	col	  = *pcol;
 	widths	  = *pwidths;
 
@@ -5115,7 +5110,6 @@ long ParseTableCell(int implied, Frame* frame, int row, Frame** cells, int borde
 	*pcol += colspan;
 
 	if(!prepass) {
-		font		   = (tag == TAG_TH ? IDX_H3FONT : IDX_NORMALFONT);
 		cellTop		   = PixOffset;
 		left		   = widths[col].left;
 		right		   = widths[col + colspan - 1].right;
@@ -5615,14 +5609,12 @@ draw_table:
 
 /* left and right are the indents from the current LHS, RHS respectively */
 void ParseBody(int implied, Frame* frame, int left, int right, int margin) {
-	int indent;
+	(void)margin;
 
 	if(EndTag) {
 		SwallowAttributes();
 		return;
 	}
-
-	indent = margin;
 
 	if(!implied)
 		SwallowAttributes();
@@ -5820,7 +5812,7 @@ void ParseBody(int implied, Frame* frame, int left, int right, int margin) {
 	FormatElementEnd();
 }
 
-void InitBackgroundFrame() {
+void InitBackgroundFrame(void) {
 	/* initialise background frame */
 
 	background.next	    = NULL;
@@ -5931,7 +5923,7 @@ long ParseHTML(int* width, BOOL style_parse) {
 					FormatElementStart(TAG_HTML, NULL, 0);
 					Free(quoted_name);
 				} else {
-					if(image = GetImage(bg_name, bg_len, CurrentDoc->pending_reload)) {
+					if((image = GetImage(bg_name, bg_len, CurrentDoc->pending_reload))) {
 						bg->image = image;
 						bg->flag |= SI_BACKGROUND_IMAGE;
 					}
@@ -6008,7 +6000,6 @@ long ParseHTML(int* width, BOOL style_parse) {
    have been more expensive. howcome 13/2/95 */
 
 long ParseImage(Doc* doc, int* width) {
-	int   margin;
 	Byte* p;
 
 	FormatElementStart(TAG_HTML, NULL, 0);
@@ -6022,7 +6013,6 @@ long ParseImage(Doc* doc, int* width) {
 	font = paintStartLine = -1;
 	FigureEnd = LeftMarginIndent = RightMarginIndent = 0;
 	form						 = NULL;
-	margin						 = XTextWidth(Fonts[IDX_NORMALFONT], "mmm", 2);
 
 	if(paintbufsize == 0) {
 		paintbufsize = 8192;

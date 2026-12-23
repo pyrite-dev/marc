@@ -756,6 +756,20 @@ Linux
 #define HAVE_STRERROR
 #define NO_TIMEZONE
 #endif /* linux */
+
+#ifdef __Marc__
+#include <unistd.h>
+#include <limits.h>
+#include <fcntl.h>
+#include <time.h>
+
+#define NO_ALTZONE
+#define NO_GETWD
+#define HAS_GETCWD
+#define HAVE_STRERROR
+#define NO_TIMEZONE
+#define NO_GETDOMAINNAME
+#endif /* __Marc__ */
 /*
 
 Solaris
