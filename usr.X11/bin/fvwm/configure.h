@@ -13,12 +13,12 @@
  * If you want to install it in a different directory, uncomment and
  * edit the first line */
 /* #define FVWM_BIN_DIR BINDIR=/local/homes/dsp/nation/bin/4.1.3*/
-#define FVWM_BIN_DIR BINDIR = / usr / X11 / bin
+/* #define FVWM_BIN_DIR BINDIR = /usr/X11/bin */
 /*#define FVWM_BIN_DIR*/
 
 /* Compiler over-ride for Imakefiles */
 /* Leave it as shown to get your default compiler */
-#define COMPILER CC = gcc
+/* #define COMPILER CC = gcc */
 /* #define COMPILER */
 
 /***************************************************************************
@@ -55,7 +55,7 @@
  ***************************************************************************/
 #define XPM
 /*  linker flags needed to locate and link in the Xpm library, if you use it */
-#define XPMLIBRARY -L / usr / X11 / lib - lXpm
+/* #define XPMLIBRARY -L/usr/X11/lib -lXpm */
 
 /***************************************************************************
  *#define M4

@@ -15,6 +15,8 @@ echo -n starting system logger
 /usr/sbin/syslogd
 echo .
 
+xinit /usr/X11/bin/fvwm
+
 echo -n starting local MTA
 /usr/libexec/dma -q
 echo .
