@@ -137,8 +137,8 @@ Stop the Event Loop
    have terminated. This is for the app to do
 
  */
-extern void HTEvent_stopLoop(void);
-extern BOOL HTEvent_unregisterTimeout(void);
+extern void		HTEvent_stopLoop(void);
+extern BOOL		HTEvent_unregisterTimeout(void);
 extern HTEventCallback* HTEvent_Retrieve(SOCKET s, SockOps ops, HTRequest** arp);
 /*
 

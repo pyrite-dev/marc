@@ -8,7 +8,6 @@
  * This file contains software version identification.
  */
 
+#define JVERSION "9f  14-Jan-2024"
 
-#define JVERSION	"9f  14-Jan-2024"
-
-#define JCOPYRIGHT	"Copyright (C) 2024, Thomas G. Lane, Guido Vollbeding"
+#define JCOPYRIGHT "Copyright (C) 2024, Thomas G. Lane, Guido Vollbeding"

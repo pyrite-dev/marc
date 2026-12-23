@@ -76,8 +76,8 @@ PUBLIC int HTUU_encode(unsigned char* bufin,
 /* ENC is the basic 1 character encoding function to make a char printing */
 #define ENC(c) six2pr[c]
 
-	char* outptr = bufcoded;
-	unsigned int   i;
+	char*	     outptr = bufcoded;
+	unsigned int i;
 
 	for(i = 0; i < nbytes; i += 3) {
 		*(outptr++) = ENC(*bufin >> 2);					     /* c1 */
@@ -131,10 +131,10 @@ PUBLIC int HTUU_decode(char*	      bufcoded,
 
 	static int first = 1;
 
-	int			nbytesdecoded, j;
-	char*		bufin  = bufcoded;
+	int	       nbytesdecoded, j;
+	char*	       bufin  = bufcoded;
 	unsigned char* bufout = bufplain;
-	int		nprbytes;
+	int	       nprbytes;
 
 	/* If this is the first call, initialize the mapping table.
 	 * This code should work even on non-ASCII machines.

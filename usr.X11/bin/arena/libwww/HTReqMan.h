@@ -184,9 +184,9 @@ struct _HTRequest {
 	HWND	      hwnd;   /* Windows handle for MSWindows   */
 	unsigned long winMsg; /* msg number of Windows eloop    */
 #endif			      /* WWW_WIN_ASYNC */
-	/*
-
-	 */
+			      /*
+		      
+			       */
 };
 /*
 
