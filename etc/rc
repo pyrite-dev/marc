@@ -6,7 +6,8 @@
 echo test | tee /test >/dev/null 2>&1
 if [ ! "$?" = "0" ]; then
 	# most likely this was ran from read-only filesystem
-	# TODO: mount tmpfs on /var/run and /var/log.
+	mount -t tmpfs tmpfs /var/run
+	mount -t tmpfs tmpfs /var/log
 fi
 rm -f /test
 
