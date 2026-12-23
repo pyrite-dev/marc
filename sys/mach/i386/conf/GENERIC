@@ -21,6 +21,8 @@ makeoptions STRIP="strip"
 makeoptions CPP="cpp"
 makeoptions CPPFLAGS=""
 
+options VM
+
 mainbus0	at root
 cmos0		at mainbus0
 md0		at mainbus0

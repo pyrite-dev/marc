@@ -4,6 +4,7 @@
 #include <sys/interrupt.h>
 #include <sys/osinfo.h>
 #include <sys/kmem.h>
+#include <sys/vm.h>
 #include <sys/device.h>
 #include <sys/sched.h>
 #include <sys/thread.h>
@@ -53,6 +54,7 @@ void kmain(void) {
 
 	kprintf("Marc/%s %s (%s): %s\r\n", os_machine, os_version, os_ident, os_date);
 	kprintf("Available memory = %lu KB\r\n", (unsigned long)kmem_avail / 1024);
+	kprintf("VM               = %s\r\n", vm_mode_name());
 	kprintf("\r\n");
 	kprintf("%s\r\n", copyright);
 
