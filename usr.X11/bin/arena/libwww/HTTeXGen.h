@@ -1,6 +1,6 @@
 /*                                                             HTML to Latex Converter Stream
-                                     LATEX GENERATOR
-                                             
+				     LATEX GENERATOR
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -12,10 +12,10 @@
    mostly a 1:1 translation, but as the LaTeX compiler is much more strict than a typical
    HTML converter some typographical CONSTraints are put on the translation. Only text is
    translated for the moment.
-   
+
    This module is implemented by HTTeXGen.c, and it is a part of the W3C Reference
    Library.
-   
+
  */
 #ifndef HTTEXGEN_H
 #define HTTEXGEN_H
@@ -26,7 +26,7 @@
 Conversion Module
 
    The conversion module is defined as
-   
+
  */
 extern HTConverter HTMLToTeX;
 /*

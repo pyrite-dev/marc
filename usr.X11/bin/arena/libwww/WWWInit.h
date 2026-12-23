@@ -1,6 +1,6 @@
 /*                                                        Non-Mandatory Initialization Module
-                           NON-MANDATORY INITIALIZATION MODULE
-                                             
+			   NON-MANDATORY INITIALIZATION MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -20,7 +20,7 @@
    modules and streams already implemented. However, in order to use these you need to
    initialize them. This can be done by using the files in the HTInit module. You can
    modify this module as you like to fit your particular needs.
-   
+
  */
 #ifdef __cplusplus
 extern "C" {

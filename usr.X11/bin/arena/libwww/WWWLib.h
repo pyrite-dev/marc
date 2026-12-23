@@ -1,6 +1,6 @@
 /*                                                     Include file for W3C Reference Library
-                          INCLUDE FILE FOR W3C REFERENCE LIBRARY
-                                             
+			  INCLUDE FILE FOR W3C REFERENCE LIBRARY
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -15,7 +15,7 @@
    file called WWWApp.h which contains all converters and protocol modules known to the
    Library. You can include this one if the application is to use all the functionality of
    the Library.
-   
+
  */
 #ifndef WWWLIB_H
 #define WWWLIB_H
@@ -30,13 +30,13 @@ extern "C" {
 General Utilities
 
  */
-#include "WWWUtil.h"                    /* Basic utility modules */
+#include "WWWUtil.h" /* Basic utility modules */
 /*
 
 Core Modules
 
  */
-#include "WWWCore.h"                    /* Core modules */
+#include "WWWCore.h" /* Core modules */
 /*
 
  */

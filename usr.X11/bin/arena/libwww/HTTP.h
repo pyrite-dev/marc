@@ -1,6 +1,6 @@
 /*                                                                                HTTP Access
-                     MULTI THREADED HYPERTEXT TRANFER PROTOCOL MODULE
-                                             
+		     MULTI THREADED HYPERTEXT TRANFER PROTOCOL MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -9,9 +9,9 @@
 /*
 
    This is actually a very small definition file as almost everything is set up elsewhere.
-   
+
    This module is implemented by HTTP.c, and it is a part of the W3C Reference Library.
-   
+
  */
 #ifndef HTTP_H
 #define HTTP_H
@@ -21,7 +21,7 @@
 #include "HTFormat.h"
 
 extern HTEventCallback HTLoadHTTP;
-extern HTConverter HTTPStatus_new;
+extern HTConverter     HTTPStatus_new;
 
 #endif /* HTTP_H */
 /*

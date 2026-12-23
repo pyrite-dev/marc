@@ -19,17 +19,17 @@
 #include "HTNetMan.h"
 #include "HTConLen.h"
 #include "HTAlert.h"
-#include "HTWriter.h"					 /* Implemented here */
+#include "HTWriter.h" /* Implemented here */
 
 struct _HTStream {
-	CONST HTStreamClass *	isa;
-	SOCKET			sockfd;
-	HTNet *			net;
-	char			*wptr;
-	BOOL			leave_open;
+	CONST HTStreamClass* isa;
+	SOCKET		     sockfd;
+	HTNet*		     net;
+	char*		     wptr;
+	BOOL		     leave_open;
 #ifdef NOT_ASCII
-	BOOL			make_ascii;    /* Are we writing to the net? */
-	char *			ascbuf;	    /* Buffer for TOASCII conversion */
+	BOOL  make_ascii; /* Are we writing to the net? */
+	char* ascbuf;	  /* Buffer for TOASCII conversion */
 #endif
 };
 
@@ -65,82 +65,80 @@ struct _HTStream {
 **	the  pipe  has been read, write() transfers at least
 **	{PIPE_BUF} bytes.
 */
-PRIVATE int HTWriter_write (HTStream * me, CONST char * buf, int len)
-{
-    int b_write;
-    CONST char *limit = buf+len;
-    HTRequest * request = me->net->request;
-    HTNet * net = me->net;
+PRIVATE int HTWriter_write(HTStream* me, CONST char* buf, int len) {
+	int	    b_write;
+	CONST char* limit   = buf + len;
+	HTRequest*  request = me->net->request;
+	HTNet*	    net	    = me->net;
 
 #ifdef NOT_ASCII
-    if (me->make_ascii && len && !me->ascbuf) {	      /* Generate new buffer */
-	char *orig=buf;
-	char *dest;
-	int cnt;
-	if ((me->ascbuf = (char  *) HT_MALLOC(len)) == NULL)
-	    HT_OUTOFMEM("me->ascbuf ");
-	dest = me->ascbuf;
-	for (cnt=0; cnt<len; cnt++) {
-	    *dest = TOASCII(*orig);
-	    dest++, orig++;
+	if(me->make_ascii && len && !me->ascbuf) { /* Generate new buffer */
+		char* orig = buf;
+		char* dest;
+		int   cnt;
+		if((me->ascbuf = (char*)HT_MALLOC(len)) == NULL)
+			HT_OUTOFMEM("me->ascbuf ");
+		dest = me->ascbuf;
+		for(cnt = 0; cnt < len; cnt++) {
+			*dest = TOASCII(*orig);
+			dest++, orig++;
+		}
+		me->wptr = me->ascbuf;
+		limit	 = me->ascbuf + len;
 	}
-	me->wptr = me->ascbuf;
-	limit = me->ascbuf+len;
-    }
 #else
-    if (!me->wptr)
-	me->wptr = (char *) buf;
-    else
-	len -= (me->wptr - buf);
+	if(!me->wptr)
+		me->wptr = (char*)buf;
+	else
+		len -= (me->wptr - buf);
 #endif
 
-    /* Write data to the network */
-    while (me->wptr < limit) {
-	if ((b_write = NETWRITE(me->sockfd, me->wptr, len)) < 0) {
+	/* Write data to the network */
+	while(me->wptr < limit) {
+		if((b_write = NETWRITE(me->sockfd, me->wptr, len)) < 0) {
 
 #ifdef EAGAIN
-	    if (socerrno == EAGAIN || socerrno == EWOULDBLOCK)/* POSIX, SVR4 */
+			if(socerrno == EAGAIN || socerrno == EWOULDBLOCK) /* POSIX, SVR4 */
 #else
-	    if (socerrno == EWOULDBLOCK)			      /* BSD */
+			if(socerrno == EWOULDBLOCK) /* BSD */
 #endif
-	    {
-		if (PROT_TRACE)
-		    TTYPrint(TDEST,"Write Socket WOULD BLOCK %d\n",me->sockfd);
-		HTEvent_Register(me->sockfd, request, (SockOps) FD_WRITE,
-				 net->cbf, net->priority);
-		return HT_WOULD_BLOCK;
-	    } else {
-		HTRequest_addSystemError(request,  ERR_FATAL, socerrno, NO,
-					 "NETWRITE");
-		return HT_ERROR;
-	    }
+			{
+				if(PROT_TRACE)
+					TTYPrint(TDEST, "Write Socket WOULD BLOCK %d\n", me->sockfd);
+				HTEvent_Register(me->sockfd, request, (SockOps)FD_WRITE,
+						 net->cbf, net->priority);
+				return HT_WOULD_BLOCK;
+			} else {
+				HTRequest_addSystemError(request, ERR_FATAL, socerrno, NO,
+							 "NETWRITE");
+				return HT_ERROR;
+			}
+		}
+		HTEvent_UnRegister(me->sockfd, (SockOps)FD_WRITE);
+		me->wptr += b_write;
+		len -= b_write;
+		if(PROT_TRACE)
+			TTYPrint(TDEST, "Write Socket %d bytes written to socket %d\n",
+				 b_write, me->sockfd);
+		net->bytes_written += b_write;
+		{
+			HTAlertCallback* cbf = HTAlert_find(HT_PROG_READ);
+			if(cbf) (*cbf)(request, HT_PROG_WRITE, HT_MSG_NULL, NULL, NULL, NULL);
+		}
 	}
-	HTEvent_UnRegister(me->sockfd, (SockOps) FD_WRITE);
-	me->wptr += b_write;
-	len -= b_write;
-	if (PROT_TRACE)
-	    TTYPrint(TDEST, "Write Socket %d bytes written to socket %d\n",
-		    b_write, me->sockfd);
-	net->bytes_written += b_write;
-	{
-	    HTAlertCallback *cbf = HTAlert_find(HT_PROG_READ);
-	    if (cbf) (*cbf)(request, HT_PROG_WRITE,HT_MSG_NULL,NULL,NULL,NULL);
-	}
-    }
 #ifdef NOT_ASCII
-    HT_FREE(me->ascbuf);
+	HT_FREE(me->ascbuf);
 #else
-    me->wptr = NULL;
+	me->wptr = NULL;
 #endif
-    return HT_OK;
+	return HT_OK;
 }
 
 /*	Character handling
 **	------------------
 */
-PRIVATE int HTWriter_put_character (HTStream * me, char c)
-{
-    return HTWriter_write(me, &c, 1);
+PRIVATE int HTWriter_put_character(HTStream* me, char c) {
+	return HTWriter_write(me, &c, 1);
 }
 
 /*	String handling
@@ -148,97 +146,86 @@ PRIVATE int HTWriter_put_character (HTStream * me, char c)
 **
 **	Strings must be smaller than this buffer size.
 */
-PRIVATE int HTWriter_put_string (HTStream * me, CONST char * s)
-{
-    return HTWriter_write(me, s, (int) strlen(s));
+PRIVATE int HTWriter_put_string(HTStream* me, CONST char* s) {
+	return HTWriter_write(me, s, (int)strlen(s));
 }
 
-PRIVATE int HTWriter_flush (HTStream * me)
-{
-    return HT_OK;	       /* As we don't keep any buffer in this stream */
+PRIVATE int HTWriter_flush(HTStream* me) {
+	return HT_OK; /* As we don't keep any buffer in this stream */
 }
 
-PRIVATE int HTWriter_free (HTStream * me)
-{
-    int status = HT_OK;
-    if (!me->leave_open) {
-	if (NETCLOSE(me->sockfd) < 0)
-	    status = HT_ERROR;
-    }
-    HT_FREE(me);
-    return status;
+PRIVATE int HTWriter_free(HTStream* me) {
+	int status = HT_OK;
+	if(!me->leave_open) {
+		if(NETCLOSE(me->sockfd) < 0)
+			status = HT_ERROR;
+	}
+	HT_FREE(me);
+	return status;
 }
 
-PRIVATE int HTWriter_abort (HTStream * me, HTList * e)
-{
-    if (!me->leave_open)
-	NETCLOSE(me->sockfd);
-    HT_FREE(me);
-    return HT_ERROR;
+PRIVATE int HTWriter_abort(HTStream* me, HTList* e) {
+	if(!me->leave_open)
+		NETCLOSE(me->sockfd);
+	HT_FREE(me);
+	return HT_ERROR;
 }
-
 
 /*	Structured Object Class
 **	-----------------------
 */
 PRIVATE CONST HTStreamClass HTWriter =
-{		
-    "SocketWriter",
-    HTWriter_flush,
-    HTWriter_free,
-    HTWriter_abort,
-    HTWriter_put_character,
-    HTWriter_put_string,
-    HTWriter_write
-}; 
-
+    {
+	"SocketWriter",
+	HTWriter_flush,
+	HTWriter_free,
+	HTWriter_abort,
+	HTWriter_put_character,
+	HTWriter_put_string,
+	HTWriter_write};
 
 /*	Subclass-specific Methods
 **	-------------------------
 */
-PUBLIC HTStream* HTWriter_new (HTNet *net, BOOL leave_open)
-{
-    HTStream* me;
-    if ((me = (HTStream  *) HT_CALLOC(1, sizeof(HTStream))) == NULL)
-        HT_OUTOFMEM("HTWriter_new");
-    me->isa = &HTWriter;       
-    me->leave_open = leave_open;
-    me->sockfd = net->sockfd;
-    me->net = net;
-    return me;
+PUBLIC HTStream* HTWriter_new(HTNet* net, BOOL leave_open) {
+	HTStream* me;
+	if((me = (HTStream*)HT_CALLOC(1, sizeof(HTStream))) == NULL)
+		HT_OUTOFMEM("HTWriter_new");
+	me->isa	       = &HTWriter;
+	me->leave_open = leave_open;
+	me->sockfd     = net->sockfd;
+	me->net	       = net;
+	return me;
 }
 
 /*
 **	Set up stream to write to a socket. If buf_size > 0 then we set up
-**	buffered output used for at most buf_size bytes. From that point we 
+**	buffered output used for at most buf_size bytes. From that point we
 **	switch to unbuffered mode. Otherwise we'll use nonbuffered output.
 */
-PUBLIC HTStream* HTBufWriter_new (HTNet *net, BOOL leave_open, int buf_size)
-{
-    return HTBuffer_new(HTWriter_new(net, leave_open), net->request, buf_size);
+PUBLIC HTStream* HTBufWriter_new(HTNet* net, BOOL leave_open, int buf_size) {
+	return HTBuffer_new(HTWriter_new(net, leave_open), net->request, buf_size);
 }
 
 /*	Subclass-specific Methods
 **	-------------------------
 */
 #ifdef NOT_ASCII
-PUBLIC HTStream * HTASCIIWriter (HTNet *net, BOOL leave_open)
-{
-    HTStream * me;
-    if ((me = (HTStream  *) HT_CALLOC(1, sizeof(*me))) == NULL)
-        HT_OUTOFMEM("HTASCIIWriter_new");
-    me->isa = &HTWriter;       
-    me->leave_open = leave_open;
-    me->make_ascii = YES;
-    me->sockfd = net->sockfd;
-    me->net = net;
-    return me;
+PUBLIC HTStream* HTASCIIWriter(HTNet* net, BOOL leave_open) {
+	HTStream* me;
+	if((me = (HTStream*)HT_CALLOC(1, sizeof(*me))) == NULL)
+		HT_OUTOFMEM("HTASCIIWriter_new");
+	me->isa	       = &HTWriter;
+	me->leave_open = leave_open;
+	me->make_ascii = YES;
+	me->sockfd     = net->sockfd;
+	me->net	       = net;
+	return me;
 }
 #else
 #ifdef WWW_WIN_DLL
-PUBLIC HTStream * HTASCIIWriter (HTNet *net, BOOL leave_open)
-{
-    return NULL;
+PUBLIC HTStream* HTASCIIWriter(HTNet* net, BOOL leave_open) {
+	return NULL;
 }
 #endif /* WWW_WIN_DLL */
 #endif /* NOT_ASCII */

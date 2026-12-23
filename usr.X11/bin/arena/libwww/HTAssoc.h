@@ -1,6 +1,6 @@
 /*                                                                          Association Pairs
-                      ASSOCIATION LIST FOR STORING NAME-VALUE PAIRS
-                                             
+		      ASSOCIATION LIST FOR STORING NAME-VALUE PAIRS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -9,10 +9,10 @@
 /*
 
    Lookups from association list are not case-sensitive.
-   
+
    This module is implemented by HTAssoc.c, and it is a part of the  W3C Reference
    Library.
-   
+
  */
 #ifndef HTASSOC_H
 #define HTASSOC_H
@@ -22,17 +22,17 @@
 typedef HTList HTAssocList;
 
 typedef struct {
-    char * name;
-    char * value;
+	char* name;
+	char* value;
 } HTAssoc;
 
-extern HTAssocList *HTAssocList_new (void);
-extern BOOL HTAssocList_delete  (HTAssocList * alist);
+extern HTAssocList* HTAssocList_new(void);
+extern BOOL	    HTAssocList_delete(HTAssocList* alist);
 
-extern BOOL HTAssocList_add     (HTAssocList * alist,
-                                 CONST char * name, CONST char * value);
+extern BOOL HTAssocList_add(HTAssocList* alist,
+			    CONST char* name, CONST char* value);
 
-extern char *HTAssocList_lookup (HTAssocList * alist, CONST char * name);
+extern char* HTAssocList_lookup(HTAssocList* alist, CONST char* name);
 
 #endif /* not HTASSOC_H */
 /*

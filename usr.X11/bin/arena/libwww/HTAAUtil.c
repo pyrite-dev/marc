@@ -51,9 +51,8 @@
 #include "tcp.h"
 #include "HTUtils.h"
 #include "HTString.h"
-#include "HTAAUtil.h"	/* Implemented here	*/
-#include "HTAssoc.h"	/* Assoc list		*/
-
+#include "HTAAUtil.h" /* Implemented here	*/
+#include "HTAssoc.h"  /* Assoc list		*/
 
 /* PUBLIC						HTAAScheme_enum()
 **		TRANSLATE SCHEME NAME INTO
@@ -65,28 +64,31 @@
 ** ON EXIT:
 **	returns		the enumerated constant for that scheme.
 */
-PUBLIC HTAAScheme HTAAScheme_enum (CONST char* name)
-{
-    static char *upcased = NULL;
-    char *cur;
+PUBLIC HTAAScheme HTAAScheme_enum(CONST char* name) {
+	static char* upcased = NULL;
+	char*	     cur;
 
-    if (!name) return HTAA_UNKNOWN;
+	if(!name) return HTAA_UNKNOWN;
 
-    StrAllocCopy(upcased, name);
-    cur = upcased;
-    while (*cur) {
-	*cur = TOUPPER(*cur);
-	cur++;
-    }
-    
-    if      (!strncmp(upcased, "NONE", 4))	   return HTAA_NONE;
-    else if (!strncmp(upcased, "BASIC", 5))	   return HTAA_BASIC;
-    else if (!strncmp(upcased, "PUBKEY", 6))	   return HTAA_PUBKEY;
-    else if (!strncmp(upcased, "KERBEROSV4", 10))  return HTAA_KERBEROS_V4;
-    else if (!strncmp(upcased, "KERBEROSV5", 10))  return HTAA_KERBEROS_V5;
-    else					   return HTAA_UNKNOWN;
+	StrAllocCopy(upcased, name);
+	cur = upcased;
+	while(*cur) {
+		*cur = TOUPPER(*cur);
+		cur++;
+	}
+
+	if(!strncmp(upcased, "NONE", 4)) return HTAA_NONE;
+	else if(!strncmp(upcased, "BASIC", 5))
+		return HTAA_BASIC;
+	else if(!strncmp(upcased, "PUBKEY", 6))
+		return HTAA_PUBKEY;
+	else if(!strncmp(upcased, "KERBEROSV4", 10))
+		return HTAA_KERBEROS_V4;
+	else if(!strncmp(upcased, "KERBEROSV5", 10))
+		return HTAA_KERBEROS_V5;
+	else
+		return HTAA_UNKNOWN;
 }
-
 
 /* PUBLIC						HTAAScheme_name()
 **			GET THE NAME OF A GIVEN SCHEME
@@ -98,20 +100,30 @@ PUBLIC HTAAScheme HTAAScheme_enum (CONST char* name)
 **	returns		the name of the scheme, i.e.
 **			"None", "Basic", "Pubkey", ...
 */
-PUBLIC char *HTAAScheme_name (HTAAScheme scheme)
-{
-    switch (scheme) {
-      case HTAA_NONE:		return "None";          break;
-      case HTAA_BASIC:		return "Basic";         break;
-      case HTAA_PUBKEY:		return "Pubkey";        break;
-      case HTAA_KERBEROS_V4:	return "KerberosV4";	break;
-      case HTAA_KERBEROS_V5:	return "KerberosV5";	break;
-      case HTAA_UNKNOWN:	return "UNKNOWN";       break;
-      default:			return "THIS-IS-A-BUG";
-    }
+PUBLIC char* HTAAScheme_name(HTAAScheme scheme) {
+	switch(scheme) {
+	case HTAA_NONE:
+		return "None";
+		break;
+	case HTAA_BASIC:
+		return "Basic";
+		break;
+	case HTAA_PUBKEY:
+		return "Pubkey";
+		break;
+	case HTAA_KERBEROS_V4:
+		return "KerberosV4";
+		break;
+	case HTAA_KERBEROS_V5:
+		return "KerberosV5";
+		break;
+	case HTAA_UNKNOWN:
+		return "UNKNOWN";
+		break;
+	default:
+		return "THIS-IS-A-BUG";
+	}
 }
-
-
 
 /* PUBLIC						HTAA_templateMatch()
 **		STRING COMPARISON FUNCTION FOR FILE NAMES
@@ -135,36 +147,36 @@ PUBLIC char *HTAAScheme_name (HTAAScheme scheme)
 **	returns		YES, if filename matches the template.
 **			NO, otherwise.
 */
-PUBLIC BOOL HTAA_templateMatch (CONST char * tmplate, 
-				     CONST char * filename)
-{
-    CONST char *p = tmplate;
-    CONST char *q = filename;
-    int m;
+PUBLIC BOOL HTAA_templateMatch(CONST char* tmplate,
+			       CONST char* filename) {
+	CONST char* p = tmplate;
+	CONST char* q = filename;
+	int	    m;
 
-    if (!tmplate || !filename) {
-	if (PROT_TRACE)
-	    TTYPrint(TDEST, "HTAA_templateMatch: invalid param: %s is NULL!!\n",
-		    (tmplate ? "filename" : "template"));
-	return NO;
-    }
-
-    for( ; *p  &&  *q  &&  *p == *q; p++, q++)	/* Find first mismatch */
-	; /* do nothing else */
-
-    if (!*p && !*q)	return YES;	/* Equally long equal strings */
-    else if ('*' == *p) {		/* Wildcard */
-	p++;				/* Skip wildcard character */
-	m = strlen(q) - strlen(p);	/* Amount to match to wildcard */
-	if (m < 0) return NO;		/* No match, filename too short */
-	else {			/* Skip the matched characters and compare */
-	    if (strcmp(p, q+m))	return NO;	/* Tail mismatch */
-	    else                return YES;	/* Tail match */
+	if(!tmplate || !filename) {
+		if(PROT_TRACE)
+			TTYPrint(TDEST, "HTAA_templateMatch: invalid param: %s is NULL!!\n",
+				 (tmplate ? "filename" : "template"));
+		return NO;
 	}
-    }	/* if wildcard */
-    else		return NO;	/* Length or character mismatch */
-}    
 
+	for(; *p && *q && *p == *q; p++, q++) /* Find first mismatch */
+		;			      /* do nothing else */
+
+	if(!*p && !*q) return YES;			/* Equally long equal strings */
+	else if('*' == *p) {				/* Wildcard */
+		p++;					/* Skip wildcard character */
+		m = strlen(q) - strlen(p);		/* Amount to match to wildcard */
+		if(m < 0) return NO;			/* No match, filename too short */
+		else {					/* Skip the matched characters and compare */
+			if(strcmp(p, q + m)) return NO; /* Tail mismatch */
+			else
+				return YES; /* Tail match */
+		}
+	} /* if wildcard */
+	else
+		return NO; /* Length or character mismatch */
+}
 
 /* PUBLIC					HTAA_templateCaseMatch()
 **		STRING COMPARISON FUNCTION FOR FILE NAMES
@@ -172,7 +184,7 @@ PUBLIC BOOL HTAA_templateMatch (CONST char * tmplate,
 ** NOTE:
 **	This is essentially the same code as in HTAA_templateMatch, but
 **	it compares case insensitive (for VMS). Reason for this routine
-**	is that HTAA_templateMatch gets called from several places, also 
+**	is that HTAA_templateMatch gets called from several places, also
 **	there where a case sensitive match is needed, so one cannot just
 **	change the HTAA_templateMatch routine for VMS.
 **
@@ -188,37 +200,37 @@ PUBLIC BOOL HTAA_templateMatch (CONST char * tmplate,
 **	returns		YES, if filename matches the template.
 **			NO, otherwise.
 */
-PUBLIC BOOL HTAA_templateCaseMatch (CONST char * tmplate, 
-			        	 CONST char * filename)
-{
-    CONST char *p = tmplate;
-    CONST char *q = filename;
-    int m;
+PUBLIC BOOL HTAA_templateCaseMatch(CONST char* tmplate,
+				   CONST char* filename) {
+	CONST char* p = tmplate;
+	CONST char* q = filename;
+	int	    m;
 
-    if (!tmplate || !filename) {
-	if (PROT_TRACE)
-	    TTYPrint(TDEST,
-		    "HTAA_templateCaseMatch: invalid param: %s is NULL!!\n",
-		    (tmplate ? "filename" : "template"));
-	return NO;
-    }
-
-    for( ; *p  &&  *q  &&  TOUPPER(*p) == TOUPPER(*q); p++, q++) /* Find first mismatch */
-	; /* do nothing else */
-
-    if (!*p && !*q)	return YES;	/* Equally long equal strings */
-    else if ('*' == *p) {		/* Wildcard */
-	p++;				/* Skip wildcard character */
-	m = strlen(q) - strlen(p);	/* Amount to match to wildcard */
-	if (m < 0) return NO;		/* No match, filename too short */
-	else {			/* Skip the matched characters and compare */
-	    if (strcasecomp(p, q+m))	return NO;	/* Tail mismatch */
-	    else                return YES;	/* Tail match */
+	if(!tmplate || !filename) {
+		if(PROT_TRACE)
+			TTYPrint(TDEST,
+				 "HTAA_templateCaseMatch: invalid param: %s is NULL!!\n",
+				 (tmplate ? "filename" : "template"));
+		return NO;
 	}
-    }	/* if wildcard */
-    else		return NO;	/* Length or character mismatch */
-}    
 
+	for(; *p && *q && TOUPPER(*p) == TOUPPER(*q); p++, q++) /* Find first mismatch */
+		;						/* do nothing else */
+
+	if(!*p && !*q) return YES;			     /* Equally long equal strings */
+	else if('*' == *p) {				     /* Wildcard */
+		p++;					     /* Skip wildcard character */
+		m = strlen(q) - strlen(p);		     /* Amount to match to wildcard */
+		if(m < 0) return NO;			     /* No match, filename too short */
+		else {					     /* Skip the matched characters and compare */
+			if(strcasecomp(p, q + m)) return NO; /* Tail mismatch */
+			else
+				return YES; /* Tail match */
+		}
+	} /* if wildcard */
+	else
+		return NO; /* Length or character mismatch */
+}
 
 /* PUBLIC					HTAA_makeProtectionTemplate()
 **		CREATE A PROTECTION TEMPLATE FOR THE FILES
@@ -239,41 +251,42 @@ PUBLIC BOOL HTAA_templateCaseMatch (CONST char * tmplate,
 **				being a comment marker here,
 **				there really isn't any space.
 */
-PUBLIC char *HTAA_makeProtectionTemplate (CONST char * docname)
-{
-    char *tmplate = NULL;
-    char *slash = NULL;
+PUBLIC char* HTAA_makeProtectionTemplate(CONST char* docname) {
+	char* tmplate = NULL;
+	char* slash   = NULL;
 
-    if (docname) {
-	StrAllocCopy(tmplate, docname);
-	slash = strrchr(tmplate, '/');
-	if (slash) slash++;
-	else slash = tmplate;
-	*slash = (char)0;
-	StrAllocCat(tmplate, "*");
-    }
-    else StrAllocCopy(tmplate, "*");
+	if(docname) {
+		StrAllocCopy(tmplate, docname);
+		slash = strrchr(tmplate, '/');
+		if(slash) slash++;
+		else
+			slash = tmplate;
+		*slash = (char)0;
+		StrAllocCat(tmplate, "*");
+	} else
+		StrAllocCopy(tmplate, "*");
 
-    if (PROT_TRACE)
-	TTYPrint(TDEST, "make_template: made template `%s' for file `%s'\n",
-		tmplate, docname);
+	if(PROT_TRACE)
+		TTYPrint(TDEST, "make_template: made template `%s' for file `%s'\n",
+			 tmplate, docname);
 
-    return tmplate;
+	return tmplate;
 }
-
-
-
 
 /*
 ** Skip leading whitespace from *s forward
 */
-#define SKIPWS(s) while (*s==' ' || *s=='\t') s++;
+#define SKIPWS(s) \
+	while(*s == ' ' || *s == '\t') s++;
 
 /*
 ** Kill trailing whitespace starting from *(s-1) backwords
 */
-#define KILLWS(s) {char *c=s-1; while (*c==' ' || *c=='\t') *(c--)=(char)0;}
-
+#define KILLWS(s) \
+	{ \
+		char* c = s - 1; \
+		while(*c == ' ' || *c == '\t') *(c--) = (char)0; \
+	}
 
 /* PUBLIC						HTAA_parseArgList()
 **		PARSE AN ARGUMENT LIST GIVEN IN A HEADER FIELD
@@ -301,63 +314,54 @@ PUBLIC char *HTAA_makeProtectionTemplate (CONST char * docname)
 **		the number of order number of that item. E.g.
 **		"1" for the first, etc.
 */
-PUBLIC HTAssocList *HTAA_parseArgList (char * str)
-{
-    HTAssocList *assoc_list = HTAssocList_new();
-    char *cur = NULL;
-    char *name = NULL;
-    int index = 0;
+PUBLIC HTAssocList* HTAA_parseArgList(char* str) {
+	HTAssocList* assoc_list = HTAssocList_new();
+	char*	     cur	= NULL;
+	char*	     name	= NULL;
+	int	     index	= 0;
 
-    if (!str) return assoc_list;
+	if(!str) return assoc_list;
 
-    while (*str) {
-	SKIPWS(str);				/* Skip leading whitespace */
-	cur = str;
-	index++;
-
-	while (*cur  &&  *cur != '='  &&  *cur != ',')
-	    cur++;	/* Find end of name (or lonely value without a name) */
-	KILLWS(cur);	/* Kill trailing whitespace */
-
-	if (*cur == '=') {			/* Name followed by a value */
-	    *(cur++) = (char)0;			/* Terminate name */
-	    StrAllocCopy(name, str);
-	    SKIPWS(cur);			/* Skip WS leading the value */
-	    str = cur;
-	    if (*str == '"') {			/* Quoted value */
-		str++;
+	while(*str) {
+		SKIPWS(str); /* Skip leading whitespace */
 		cur = str;
-		while (*cur  &&  *cur != '"') cur++;
-		if (*cur == '"')
-		    *(cur++) = (char)0;	/* Terminate value */
-		/* else it is lacking terminating quote */
-		SKIPWS(cur);			/* Skip WS leading comma */
-		if (*cur == ',') cur++;		/* Skip separating colon */
-	    }
-	    else {				/* Unquoted value */
-		while (*cur  &&  *cur != ',') cur++;
-		KILLWS(cur);			/* Kill trailing whitespace */
-		if (*cur == ',')
-		    *(cur++) = (char)0;
-		/* else *cur already NULL */
-	    }
-	}
-	else {	/* No name, just a value */
-	    if (*cur == ',') 
-		*(cur++) = (char)0;		/* Terminate value */
-	    /* else last value on line (already terminated by NULL) */
-	    StrAllocCopy(name, "nnn");	/* Room for item order number */
-	    sprintf(name, "%d", index); /* Item order number for name */
-	}
-	HTAssocList_add(assoc_list, name, str);
-	str = cur;
-    } /* while *str */
-    HT_FREE(name);                                         /* Henrik 14/03-94 */
-    return assoc_list;
+		index++;
+
+		while(*cur && *cur != '=' && *cur != ',')
+			cur++; /* Find end of name (or lonely value without a name) */
+		KILLWS(cur);   /* Kill trailing whitespace */
+
+		if(*cur == '=') {	    /* Name followed by a value */
+			*(cur++) = (char)0; /* Terminate name */
+			StrAllocCopy(name, str);
+			SKIPWS(cur); /* Skip WS leading the value */
+			str = cur;
+			if(*str == '"') { /* Quoted value */
+				str++;
+				cur = str;
+				while(*cur && *cur != '"') cur++;
+				if(*cur == '"')
+					*(cur++) = (char)0; /* Terminate value */
+				/* else it is lacking terminating quote */
+				SKIPWS(cur);	       /* Skip WS leading comma */
+				if(*cur == ',') cur++; /* Skip separating colon */
+			} else {		       /* Unquoted value */
+				while(*cur && *cur != ',') cur++;
+				KILLWS(cur); /* Kill trailing whitespace */
+				if(*cur == ',')
+					*(cur++) = (char)0;
+				/* else *cur already NULL */
+			}
+		} else { /* No name, just a value */
+			if(*cur == ',')
+				*(cur++) = (char)0; /* Terminate value */
+			/* else last value on line (already terminated by NULL) */
+			StrAllocCopy(name, "nnn");  /* Room for item order number */
+			sprintf(name, "%d", index); /* Item order number for name */
+		}
+		HTAssocList_add(assoc_list, name, str);
+		str = cur;
+	} /* while *str */
+	HT_FREE(name); /* Henrik 14/03-94 */
+	return assoc_list;
 }
-
-
-
-
-
-

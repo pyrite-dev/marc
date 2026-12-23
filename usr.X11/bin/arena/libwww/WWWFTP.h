@@ -1,6 +1,6 @@
 /*                                                    Declaration of W3C Reference FTP MODULE
-                         DECLARATION OF W3C REFERENCE FTP MODULE
-                                             
+			 DECLARATION OF W3C REFERENCE FTP MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -11,7 +11,7 @@
    This is the include file for the basic FTP module that can be used together with the
    core of the W3C Reference Library. It contains all FTP specific modules which are
    required to compile and build the FTP DLL.
-   
+
  */
 #ifndef WWWFTP_H
 #define WWWFTP_H
@@ -26,12 +26,12 @@ extern "C" {
 /*
 
  */
-#include "HTFTP.h"                      /* FTP client state machine */
-#include "HTFTPDir.h"                   /* Streams for parsing FTP output */
+#include "HTFTP.h"    /* FTP client state machine */
+#include "HTFTPDir.h" /* Streams for parsing FTP output */
 /*
 
    End of FTP module
-   
+
  */
 #ifdef __cplusplus
 } /* end extern C definitions */

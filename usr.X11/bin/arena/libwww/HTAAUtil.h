@@ -1,6 +1,6 @@
 /*                                                            Utilities for the Authorization
-             COMMON PARTS OF AUTHORIZATION MODULE TO BOTH SERVER AND BROWSER
-                                             
+	     COMMON PARTS OF AUTHORIZATION MODULE TO BOTH SERVER AND BROWSER
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -10,27 +10,27 @@
 
    This module is the interface to the common parts of Access Authorization (AA) package
    for both server and browser. Important to know about memory allocation:
-   
+
    Routines in this module use dynamic allocation, but free automatically all the memory
    reserved by them. Therefore the caller never has to (and never should) free() any
    object returned by these functions.
-   
+
    Therefore also all the strings returned by this package are only valid until the next
    call to the same function is made. This approach is selected, because of the nature of
    access authorization: no string returned by the package needs to be valid longer than
    until the next call.  This also makes it easy to plug the AA package in: you don't have
    to ponder whether to free() something here or is it done somewhere else (because it is
    always done somewhere else).
-   
+
    The strings that the package needs to store are copied so the original strings given as
    parameters to AA functions may be freed or modified with no side effects.
-   
+
    Also note: The AA package does not free() anything else than what it has itself
    allocated.
-   
+
    This module is implemented by HTAAUtil.c, and it is a part of the W3C Reference
    Library.
-   
+
  */
 #ifndef HTAAUTIL_H
 #define HTAAUTIL_H
@@ -42,68 +42,67 @@ Default filenames
 
  */
 #ifndef PASSWD_FILE
-#define PASSWD_FILE     "/home2/luotonen/passwd"
+#define PASSWD_FILE "/home2/luotonen/passwd"
 #endif
 
 #ifndef GROUP_FILE
-#define GROUP_FILE      "/home2/luotonen/group"
+#define GROUP_FILE "/home2/luotonen/group"
 #endif
 
-#define ACL_FILE_NAME   ".www_acl"
+#define ACL_FILE_NAME ".www_acl"
 
 /*
 ** Numeric constants
 */
-#define MAX_USERNAME_LEN        16      /* @@ Longest allowed username    */
-#define MAX_PASSWORD_LEN        4*13    /* @@ Longest allowed password    */
-                                        /* (encrypted, so really only 4*8)*/
-#define MAX_METHODNAME_LEN      12      /* @@ Longest allowed method name */
-#define MAX_FIELDNAME_LEN       16      /* @@ Longest field name in       */
-                                        /* protection setup file          */
-#define MAX_PATHNAME_LEN        80      /* @@ Longest passwd/group file   */
-                                        /* patname to allow               */
+#define MAX_USERNAME_LEN 16	/* @@ Longest allowed username    */
+#define MAX_PASSWORD_LEN 4 * 13 /* @@ Longest allowed password    */
+				/* (encrypted, so really only 4*8)*/
+#define MAX_METHODNAME_LEN 12	/* @@ Longest allowed method name */
+#define MAX_FIELDNAME_LEN  16	/* @@ Longest field name in       */
+				/* protection setup file          */
+#define MAX_PATHNAME_LEN 80	/* @@ Longest passwd/group file   */
+				/* patname to allow               */
 /*
 
    We need to define the following structures as they are used in the HTRequest structure.
    The AA module is declared in HTAAUtil and HTAABrow. The enumeration HTAAScheme
    represents the possible authentication schemes used by the WWW Access Authorization.
-   
+
  */
 typedef enum {
-    HTAA_UNKNOWN,
-    HTAA_NONE,
-    HTAA_BASIC,
-    HTAA_PUBKEY,
-    HTAA_KERBEROS_V4,
-    HTAA_KERBEROS_V5,
-    HTAA_MAX_SCHEMES                            /* THIS MUST ALWAYS BE LAST! */
+	HTAA_UNKNOWN,
+	HTAA_NONE,
+	HTAA_BASIC,
+	HTAA_PUBKEY,
+	HTAA_KERBEROS_V4,
+	HTAA_KERBEROS_V5,
+	HTAA_MAX_SCHEMES /* THIS MUST ALWAYS BE LAST! */
 } HTAAScheme;
-
 
 /*
 ** Access Authorization failure reasons
 */
 typedef enum {
-    HTAA_OK,            /* 200 OK                               */
-    HTAA_OK_GATEWAY,    /* 200 OK, acting as a gateway          */
-    HTAA_OK_REDIRECT,   /* 302 OK, redirected                   */
-    HTAA_NO_AUTH,       /* 401 Unauthorized, not authenticated  */
-    HTAA_NOT_MEMBER,    /* 401 Unauthorized, not authorized     */
-    HTAA_IP_MASK,       /* 403 Forbidden by IP mask             */
-    HTAA_IP_MASK_PROXY, /* 403 Forbidden by IP mask on proxy    */
-    HTAA_BY_RULE,       /* 403 Forbidden by rule                */
-    HTAA_NO_ACL,        /* 403 Forbidden, ACL non-existent      */
-    HTAA_NO_ENTRY,      /* 403 Forbidden, no ACL entry          */
-    HTAA_SETUP_ERROR,   /* 403 Forbidden, server setup error    */
-    HTAA_DOTDOT,        /* 403 Forbidden, URL with /../ illegal */
-    HTAA_HTBIN,         /* 403 Forbidden, /htbin not enabled    */
-    HTAA_INVALID_REDIRECT,
-                        /* 403 Forbidden, bad redirection setup */
-    HTAA_INVALID_USER,  /* 403 Forbidden, bad user directory    */
-    HTAA_NOT_ALLOWED,   /* 403 Forbidden, dangerous method must */
-                        /*                be explicitly allowed */
-    HTAA_NOT_FOUND,     /* 404 Not found, or read protected     */
-    HTAA_MULTI_FAILED   /* 404 No suitable presentation found   */
+	HTAA_OK,	    /* 200 OK                               */
+	HTAA_OK_GATEWAY,    /* 200 OK, acting as a gateway          */
+	HTAA_OK_REDIRECT,   /* 302 OK, redirected                   */
+	HTAA_NO_AUTH,	    /* 401 Unauthorized, not authenticated  */
+	HTAA_NOT_MEMBER,    /* 401 Unauthorized, not authorized     */
+	HTAA_IP_MASK,	    /* 403 Forbidden by IP mask             */
+	HTAA_IP_MASK_PROXY, /* 403 Forbidden by IP mask on proxy    */
+	HTAA_BY_RULE,	    /* 403 Forbidden by rule                */
+	HTAA_NO_ACL,	    /* 403 Forbidden, ACL non-existent      */
+	HTAA_NO_ENTRY,	    /* 403 Forbidden, no ACL entry          */
+	HTAA_SETUP_ERROR,   /* 403 Forbidden, server setup error    */
+	HTAA_DOTDOT,	    /* 403 Forbidden, URL with /../ illegal */
+	HTAA_HTBIN,	    /* 403 Forbidden, /htbin not enabled    */
+	HTAA_INVALID_REDIRECT,
+	/* 403 Forbidden, bad redirection setup */
+	HTAA_INVALID_USER, /* 403 Forbidden, bad user directory    */
+	HTAA_NOT_ALLOWED,  /* 403 Forbidden, dangerous method must */
+			   /*                be explicitly allowed */
+	HTAA_NOT_FOUND,	   /* 404 Not found, or read protected     */
+	HTAA_MULTI_FAILED  /* 404 No suitable presentation found   */
 } HTAAFailReason;
 /*
 
@@ -118,8 +117,7 @@ Authentication Schemes
 ** ON EXIT:
 **      returns         the enumerated constant for that scheme.
 */
-extern HTAAScheme HTAAScheme_enum (CONST char* name);
-
+extern HTAAScheme HTAAScheme_enum(CONST char* name);
 
 /* PUBLIC                                               HTAAScheme_name()
 **                      GET THE NAME OF A GIVEN SCHEME
@@ -131,8 +129,7 @@ extern HTAAScheme HTAAScheme_enum (CONST char* name);
 **      returns         the name of the scheme, i.e.
 **                      "none", "basic", "pubkey", ...
 */
-extern char *HTAAScheme_name (HTAAScheme scheme);
-
+extern char* HTAAScheme_name(HTAAScheme scheme);
 
 /* extern                                               HTAA_templateMatch()
 **              STRING COMPARISON FUNCTION FOR FILE NAMES
@@ -156,8 +153,7 @@ extern char *HTAAScheme_name (HTAAScheme scheme);
 **      returns         YES, if filename matches the template.
 **                      NO, otherwise.
 */
-extern BOOL HTAA_templateMatch (CONST char * tmplate, CONST char * filename);
-
+extern BOOL HTAA_templateMatch(CONST char* tmplate, CONST char* filename);
 
 /* PUBLIC                                           HTAA_templateCaseMatch()
 **              STRING COMPARISON FUNCTION FOR FILE NAMES
@@ -181,8 +177,7 @@ extern BOOL HTAA_templateMatch (CONST char * tmplate, CONST char * filename);
 **      returns         YES, if filename matches the template.
 **                      NO, otherwise.
 */
-extern BOOL HTAA_templateCaseMatch (CONST char * tmpl, CONST char * filename);
-
+extern BOOL HTAA_templateCaseMatch(CONST char* tmpl, CONST char* filename);
 
 /* PUBLIC                                       HTAA_makeProtectionTemplate()
 **              CREATE A PROTECTION TEMPLATE FOR THE FILES
@@ -203,7 +198,7 @@ extern BOOL HTAA_templateCaseMatch (CONST char * tmpl, CONST char * filename);
 **                              being a comment marker here,
 **                              there really isn't any space.
 */
-extern char *HTAA_makeProtectionTemplate (CONST char * docname);
+extern char* HTAA_makeProtectionTemplate(CONST char* docname);
 /*
 
 MIME Argument List Parser
@@ -235,12 +230,12 @@ MIME Argument List Parser
 **              the number of order number of that item. E.g.
 **              "1" for the first, etc.
 */
-extern HTList *HTAA_parseArgList (char * str);
+extern HTList* HTAA_parseArgList(char* str);
 
 /*
 
  */
-#endif  /* NOT HTAAUTIL_H */
+#endif /* NOT HTAAUTIL_H */
 /*
 
    End of file HTAAUtil.h. */

@@ -1,6 +1,6 @@
 /*                                                                Dynamic Array Pointer Class
-                               DYNAMIC ARRAY POINTER CLASS
-                                             
+			       DYNAMIC ARRAY POINTER CLASS
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -13,7 +13,7 @@
    to arrays, automatically reallocating them as necessary.  It is garanteed that the last
    entry in an array is NULLThis module is implemented by HTArray.c, and it is a part of
    the  W3C Reference Library.
-   
+
  */
 #ifndef HTARRAY_H
 #define HTARRAY_H
@@ -23,13 +23,13 @@ Private Data Structure
 
    This structure should not be referenced outside this module. If I find out I'll make it
    private ;-)
-   
+
  */
 typedef struct {
-    int         size;           /* In numbers of elements       */
-    int         growby;         /* Allocation unit in elements  */
-    int         allocated;      /* Current size of *data        */
-    void **     data;           /* Pointer to malloced area or 0 */
+	int    size;	  /* In numbers of elements       */
+	int    growby;	  /* Allocation unit in elements  */
+	int    allocated; /* Current size of *data        */
+	void** data;	  /* Pointer to malloced area or 0 */
 } HTArray;
 /*
 
@@ -37,44 +37,44 @@ Create a new Array
 
    Create a new array and specify the number of bytes to allocate at a time when the array
    is later extended. Arbitrary but normally a trade-off time vs. memory
-   
+
  */
-extern HTArray * HTArray_new (int grow);
+extern HTArray* HTArray_new(int grow);
 /*
 
 Delete an Array
 
    Delete an array created by HTArray_new
-   
+
  */
-extern BOOL HTArray_delete (HTArray * array);
+extern BOOL HTArray_delete(HTArray* array);
 /*
 
 Clear an Array
 
    Clears an array but keeps it around
-   
+
  */
-extern BOOL HTArray_clear (HTArray * array);
+extern BOOL HTArray_clear(HTArray* array);
 /*
 
 Append an element to the Array
 
    Add the element to the array.
-   
+
  */
-extern BOOL HTArray_addObject (HTArray * array, void * object);
+extern BOOL HTArray_addObject(HTArray* array, void* object);
 /*
 
 Traverse an Array
 
    Fast macros to traverse a macro ending in a NULL element.
-   
+
  */
 #define HTArray_firstObject(me, data) \
-        ((me) && ((data)=(me)->data) ? *(data)++ : NULL)
+	((me) && ((data) = (me)->data) ? *(data)++ : NULL)
 #define HTArray_nextObject(me, data) \
-        ((me) && (data) ? *(data)++ : NULL)
+	((me) && (data) ? *(data)++ : NULL)
 /*
 
 Sort an Array
@@ -82,31 +82,31 @@ Sort an Array
    An array can be sorted in any way you like, for example with qsort(). This module
    provides an easy interface to the qsort() function using where you can define you own
    comparison routine as a function of the type:
-   
+
  */
-typedef int HTComparer (CONST void * a, CONST void * b);
+typedef int HTComparer(CONST void* a, CONST void* b);
 /*
 
    The sort function returns YES if sorting OK, else NO.
-   
+
  */
-extern BOOL HTArray_sort (HTArray * array, HTComparer * comp);
+extern BOOL HTArray_sort(HTArray* array, HTComparer* comp);
 /*
 
 Returns Data Vector
 
    Returns a pointer to the actual data
-   
+
  */
-#define HTArray_data(me)        ((me) ? (me)->data : NULL)
+#define HTArray_data(me) ((me) ? (me)->data : NULL)
 /*
 
 Return Current Size
 
    Returns the current size of the chunk
-   
+
  */
-#define HTArray_size(me)        ((me) ? (me)->size : -1)
+#define HTArray_size(me) ((me) ? (me)->size : -1)
 /*
 
  */

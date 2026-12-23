@@ -11,7 +11,7 @@
 
 #include <X11/Xlib.h>
 
-#include "HTUtils.h"	/* WWW general purpose macros */
+#include "HTUtils.h" /* WWW general purpose macros */
 #include "tcp.h"
 #include "HTString.h"
 #include "HTList.h"
@@ -21,179 +21,169 @@
 
 #ifndef MAIN
 
-extern int debug;
-extern Doc *CurrentDoc;
-extern char * CacheRoot;
-extern char * Editor;
-extern int Badflags;
-extern char *buffer;
+extern int   debug;
+extern Doc*  CurrentDoc;
+extern char* CacheRoot;
+extern char* Editor;
+extern int   Badflags;
+extern char* buffer;
 
-extern long buf_height;
-extern int buf_width;
-extern int PixelIndent;
-extern long PixelOffset;
-extern int ToolBarHeight;
-extern int statusHeight;
+extern long	    buf_height;
+extern int	    buf_width;
+extern int	    PixelIndent;
+extern long	    PixelOffset;
+extern int	    ToolBarHeight;
+extern int	    statusHeight;
 extern unsigned int win_width, win_height;
-extern int sbar_width;
-
+extern int	    sbar_width;
 
 /* record position and nature of error to generate listing */
 
-void RecordError(char * p, char *s)
-{
-    BadFlag *h;
+void RecordError(char* p, char* s) {
+	BadFlag* h;
 
-    if (!CurrentDoc)
-	return;
+	if(!CurrentDoc)
+		return;
 
-    if (!CurrentDoc->bad_flags)
-	CurrentDoc->bad_flags = HTList_new();
+	if(!CurrentDoc->bad_flags)
+		CurrentDoc->bad_flags = HTList_new();
 
-    if ((h = (BadFlag *) calloc (sizeof(BadFlag), 1)) == NULL)
-	return;
+	if((h = (BadFlag*)calloc(sizeof(BadFlag), 1)) == NULL)
+		return;
 
-    h->p = p + 1;
-    h->error_text = s;
+	h->p	      = p + 1;
+	h->error_text = s;
 
-    HTList_addObject(CurrentDoc->bad_flags, (void *) h);
+	HTList_addObject(CurrentDoc->bad_flags, (void*)h);
 
-    if (BADFLAG_TRACE)
-#if defined (__alpha) && defined (__osf__)
-	fprintf(stderr,"RecordError: %s %p\n",s,p);
+	if(BADFLAG_TRACE)
+#if defined(__alpha) && defined(__osf__)
+		fprintf(stderr, "RecordError: %s %p\n", s, p);
 #else
-	fprintf(stderr,"RecordError: %s %lx\n",s,p);
+		fprintf(stderr, "RecordError: %s %lx\n", s, p);
 #endif /* (__alpha) && (__osf__) */
 }
 
-char *WriteBadFlagFile(char *p)
-{
-    int fd;
-    char *n;
-    BadFlag *h;
-    HTList *l;
+char* WriteBadFlagFile(char* p) {
+	int	 fd;
+	char*	 n;
+	BadFlag* h;
+	HTList*	 l;
 
-    if (CacheRoot){
-	n = malloc (strlen(CacheRoot) + 20);
-	sprintf(n,"%s/edit.%d.html", CacheRoot, getpid());
-    } else {
-	n = malloc (25);
-	sprintf(n,"/tmp/edit.%d.html", getpid());  /* 16/10/94 use tempnam?? */
-    }
+	if(CacheRoot) {
+		n = malloc(strlen(CacheRoot) + 20);
+		sprintf(n, "%s/edit.%d.html", CacheRoot, getpid());
+	} else {
+		n = malloc(25);
+		sprintf(n, "/tmp/edit.%d.html", getpid()); /* 16/10/94 use tempnam?? */
+	}
 
-    if ((fd = creat(n, S_IRUSR | S_IWUSR)) == -1) {
-	return(NULL);
-    }
+	if((fd = creat(n, S_IRUSR | S_IWUSR)) == -1) {
+		return (NULL);
+	}
 
-    l = CurrentDoc->bad_flags;
+	l = CurrentDoc->bad_flags;
 
-    while ((h = (BadFlag*) HTList_removeFirstObject(l) )) {
-	int len = h->p - p;
-	if (BADFLAG_TRACE) {
-	    char s[1000];
-#if defined (__alpha) && defined (__osf__)
-	    fprintf(stderr,"WriteBadFlagFile %s %p\n",h->error_text,h->p);
+	while((h = (BadFlag*)HTList_removeFirstObject(l))) {
+		int len = h->p - p;
+		if(BADFLAG_TRACE) {
+			char s[1000];
+#if defined(__alpha) && defined(__osf__)
+			fprintf(stderr, "WriteBadFlagFile %s %p\n", h->error_text, h->p);
 #else
- 	    fprintf(stderr,"WriteBadFlagFile %s %lx\n",h->error_text,h->p);
+			fprintf(stderr, "WriteBadFlagFile %s %lx\n", h->error_text, h->p);
 #endif /* (__alpha) && (__osf__) */
 
-	    strncpy(s, p, h->p - p);
-	    fprintf(stderr,"WriteBadFlagFile:  %d bytes: \"%s\"\n\n", len, s);
+			strncpy(s, p, h->p - p);
+			fprintf(stderr, "WriteBadFlagFile:  %d bytes: \"%s\"\n\n", len, s);
+		}
+
+		if(len > 0) {
+			write(fd, p, h->p - p);
+			write(fd, "\n<!-- ", 6);
+			write(fd, h->error_text, strlen(h->error_text));
+			write(fd, " -->\n", 5);
+			p = h->p;
+		}
 	}
 
-	if (len > 0) {
-	    write(fd, p, h->p - p);
-	    write(fd, "\n<!-- ", 6);
-	    write(fd, h->error_text, strlen(h->error_text));
-	    write(fd, " -->\n", 5);
-	    p = h->p;
-	}
-    }
+	write(fd, p, strlen(p));
 
-    write(fd, p, strlen(p));
-
-    close(fd);
-    return(n);
-}
-
-
-char *ReadBadFlagFile(char * f_name, int * r)
-{
-    int fd, l; 
-    char *buf;
-    struct stat s;
-
-    *r = 0;
-    
-    if ((fd = open(f_name, O_RDONLY)) == -1)
-	return NULL;
-
-    fstat(fd, &s);    
-
-    if (s.st_size > 0) {
-	
-	buf = (char *)malloc(s.st_size + 1);
-	l = read(fd, buf, s.st_size);
-	buf[l] = 0;
 	close(fd);
-	if (l != s.st_size) {
-	    return NULL;
-	}
-	*r = l+1; /* Don't forget the terminating 0! Michael Van Biesbrouck <mlvanbie@valeyard.csclub.uwaterloo.ca> */
-	return buf;
-    }
-    close(fd);
-    return(NULL);
+	return (n);
 }
 
+char* ReadBadFlagFile(char* f_name, int* r) {
+	int	    fd, l;
+	char*	    buf;
+	struct stat s;
 
+	*r = 0;
 
-void ForkEditor(char **b)
-{
+	if((fd = open(f_name, O_RDONLY)) == -1)
+		return NULL;
 
-    /* janet: not used:     char *p, *q, *start; */
-    /* janet: not used:     long offset, maxOffset, target; */
+	fstat(fd, &s);
 
-    if (Editor) {
-	char *tmp_file, *cmd, *newbuf;
-	int n_read;
-	
-	tmp_file = WriteBadFlagFile(*b);
-	cmd = strdup(Editor);
-	StrAllocCat(cmd, " ");
-	StrAllocCat(cmd, tmp_file);
-/*	    StrAllocCat(cmd," &"); */
-	if (debug)
-	    printf("forking off \"%s\"\n",cmd);
-	system(cmd);
-	Free(cmd);
-	newbuf = ReadBadFlagFile(tmp_file, &n_read);
-	*b = realloc(*b, n_read);
-	memcpy(*b, newbuf, n_read);
-	Free(newbuf);
-	unlink(tmp_file);
-    }
+	if(s.st_size > 0) {
+
+		buf    = (char*)malloc(s.st_size + 1);
+		l      = read(fd, buf, s.st_size);
+		buf[l] = 0;
+		close(fd);
+		if(l != s.st_size) {
+			return NULL;
+		}
+		*r = l + 1; /* Don't forget the terminating 0! Michael Van Biesbrouck <mlvanbie@valeyard.csclub.uwaterloo.ca> */
+		return buf;
+	}
+	close(fd);
+	return (NULL);
+}
+
+void ForkEditor(char** b) {
+
+	/* janet: not used:     char *p, *q, *start; */
+	/* janet: not used:     long offset, maxOffset, target; */
+
+	if(Editor) {
+		char *tmp_file, *cmd, *newbuf;
+		int   n_read;
+
+		tmp_file = WriteBadFlagFile(*b);
+		cmd	 = strdup(Editor);
+		StrAllocCat(cmd, " ");
+		StrAllocCat(cmd, tmp_file);
+		/*	    StrAllocCat(cmd," &"); */
+		if(debug)
+			printf("forking off \"%s\"\n", cmd);
+		system(cmd);
+		Free(cmd);
+		newbuf = ReadBadFlagFile(tmp_file, &n_read);
+		*b     = realloc(*b, n_read);
+		memcpy(*b, newbuf, n_read);
+		Free(newbuf);
+		unlink(tmp_file);
+	}
 }
 
 /* howcome 12/10/94: added support for external editing */
 
-void EditCurrentBuffer()
-{
-    if (Editor) {
-	ForkEditor(&buffer);
-	buf_height = ParseHTML(&buf_width, TRUE);
+void EditCurrentBuffer() {
+	if(Editor) {
+		ForkEditor(&buffer);
+		buf_height = ParseHTML(&buf_width, TRUE);
 
-	SetScrollBarWidth(buf_width);
-	SetScrollBarHeight(buf_height);
-	SetScrollBarHPosition(PixelIndent, buf_width);
-	SetScrollBarVPosition(PixelOffset, buf_height);
-	DisplayScrollBar();
-	DisplayDoc(WinLeft, WinTop, WinWidth, WinHeight);
-    } else {
-	Warn("No editor has been specified");
-    }	
+		SetScrollBarWidth(buf_width);
+		SetScrollBarHeight(buf_height);
+		SetScrollBarHPosition(PixelIndent, buf_width);
+		SetScrollBarVPosition(PixelOffset, buf_height);
+		DisplayScrollBar();
+		DisplayDoc(WinLeft, WinTop, WinWidth, WinHeight);
+	} else {
+		Warn("No editor has been specified");
+	}
 }
-
 
 #if 0 
 
@@ -312,202 +302,187 @@ void FormMoveCursor(int key)
 typedef int ENTRY_POINT;
 #define MAX_CHAR_VALUE 255
 
-ENTRY_POINT EditInitialize ()
-{
-    /*
-    **
-    **  Non-Reentrant initialisation routine. 
-    **
-    **  This must be called prior to performing any edit operations.
-    */
-    return TRUE; /* janet: for compiler purposes only */
-
-
-    
+ENTRY_POINT EditInitialize() {
+	/*
+	**
+	**  Non-Reentrant initialisation routine.
+	**
+	**  This must be called prior to performing any edit operations.
+	*/
+	return TRUE; /* janet: for compiler purposes only */
 }
 
-ENTRY_POINT EditTerminate ()
-{
-    /*
-    **  Non-Reentrant termination routine. 
-    **
-    **  This must be called on termination.
-    */
-  
-    return TRUE; /* janet: for compiler purposes only */
-  
+ENTRY_POINT EditTerminate() {
+	/*
+	**  Non-Reentrant termination routine.
+	**
+	**  This must be called on termination.
+	*/
 
+	return TRUE; /* janet: for compiler purposes only */
 }
 
-
-void FreeEditBuffer(EditBuffer *eb)
-{
-    Free(eb);
+void FreeEditBuffer(EditBuffer* eb) {
+	Free(eb);
 }
-
-
-    /*
-    **  FUNCTIONAL DESCRIPTION:
-    **
-    **      An edit buffer structure is created and initialised.
-    **
-    **      If the input parameters line_break_characters and
-    **      word_break_characters are given as NULL the defaults
-    **      for ASCII text are used.
-    */
-
-
-ENTRY_POINT EditBufferCreate (
-		int	width, 
-		int 	height,
-                char            *line_break_characters,
-                char            *word_break_characters,
-		char            *content,
-		EditBuffer     **eb_out) 
-
 
 /*
-                int             (* writeahead_log) 
-                                        (void *user_data, 
-                                        edit_operation *operation),
-                void            *user_data;
+**  FUNCTIONAL DESCRIPTION:
+**
+**      An edit buffer structure is created and initialised.
+**
+**      If the input parameters line_break_characters and
+**      word_break_characters are given as NULL the defaults
+**      for ASCII text are used.
+*/
+
+ENTRY_POINT EditBufferCreate(
+    int		 width,
+    int		 height,
+    char*	 line_break_characters,
+    char*	 word_break_characters,
+    char*	 content,
+    EditBuffer** eb_out)
+
+/*
+		int             (* writeahead_log)
+					(void *user_data,
+					edit_operation *operation),
+		void            *user_data;
 */
 {
-    EditBuffer	*eb = NULL;
-    int		i;
-    char 	*bt;
-    
-/*
-    ALLOCATE (edit_buffer, parent, &buffer);
-    ALLOCATE_ARRAY (char, buffer, MAX_CHAR_VALUE, &buffer->word_break_table);
-*/
+	EditBuffer* eb = NULL;
+	int	    i;
+	char*	    bt;
 
-    eb = (EditBuffer *)malloc(sizeof(EditBuffer));
-    if (!eb) 
-	return FALSE;
+	/*
+	    ALLOCATE (edit_buffer, parent, &buffer);
+	    ALLOCATE_ARRAY (char, buffer, MAX_CHAR_VALUE, &buffer->word_break_table);
+	*/
 
-    eb->paras = HTList_new();
-    eb->width = width;
-    eb->auto_break = TRUE;
-    eb->break_table_size = MAX_CHAR_VALUE;
-    eb->break_table = (char *)malloc(MAX_CHAR_VALUE);
-    if (!eb->break_table) {
-	FreeEditBuffer(eb);
-	return FALSE;
-    }
+	eb = (EditBuffer*)malloc(sizeof(EditBuffer));
+	if(!eb)
+		return FALSE;
 
-    bt = eb->break_table;
-
-    /*
-    **  Initialise the break table
-    */ 
-    for (i=0; i<MAX_CHAR_VALUE; i++) {
-        bt[i] = EDIT_CHARACTER_TYPE_NORMAL;
-    }
-
-    if (line_break_characters != NULL) {
-        for (i=0; line_break_characters[i] != 0; i++) {
-            bt [line_break_characters[i]] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
+	eb->paras	     = HTList_new();
+	eb->width	     = width;
+	eb->auto_break	     = TRUE;
+	eb->break_table_size = MAX_CHAR_VALUE;
+	eb->break_table	     = (char*)malloc(MAX_CHAR_VALUE);
+	if(!eb->break_table) {
+		FreeEditBuffer(eb);
+		return FALSE;
 	}
-    }
-    else {
-        bt['\n'] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
-    }
 
-    if (word_break_characters != NULL) {
-        for (i=0; word_break_characters[i] != 0; i++) {
-            bt[word_break_characters[i]] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
+	bt = eb->break_table;
+
+	/*
+	**  Initialise the break table
+	*/
+	for(i = 0; i < MAX_CHAR_VALUE; i++) {
+		bt[i] = EDIT_CHARACTER_TYPE_NORMAL;
 	}
-    }
-    else {
-        bt[' '] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
-        bt['\t'] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
-    }
 
-    if (content){
-	char *p = content;
-	char *old_p = content;
-
-	while (*p) {
-	    if (bt[*p] & EDIT_CHARACTER_TYPE_PARA_BREAK) {
-
-		int len;
-		EditParagraph *ep=NULL;
-
-		ep = (EditParagraph *)malloc(sizeof(EditParagraph));
-
-		if (!ep) {
-		    FreeEditBuffer(eb);
-		    return FALSE;
+	if(line_break_characters != NULL) {
+		for(i = 0; line_break_characters[i] != 0; i++) {
+			bt[line_break_characters[i]] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
 		}
-
-		len = p - old_p;
-		
-		ep->buffer = (char *) malloc (len + EXTRA_LENGTH);
-		if (! ep->buffer) {
-		    FreeEditBuffer(eb);
-		    return FALSE;
-		}
-
-		strncpy(ep->buffer, old_p, len);
-		ep->buffer[len] = '\0';
-		ep->buffer_used = len;
-		ep->buffer_size = len + EXTRA_LENGTH;
-		ep->width = width;
-		ep->height = height;
-
-		fprintf(stderr,"new para: %s\n",ep->buffer);
-		HTList_addObject(eb->paras, ep);
-		old_p = p + 1;
-
-	    } else if (bt[*p] & EDIT_CHARACTER_TYPE_WORD_BREAK) {
-		/* add new word break */
-	    }
-	    p++;
+	} else {
+		bt['\n'] |= EDIT_CHARACTER_TYPE_PARA_BREAK;
 	}
-    }
 
-    *eb_out = eb;
-    return TRUE;
+	if(word_break_characters != NULL) {
+		for(i = 0; word_break_characters[i] != 0; i++) {
+			bt[word_break_characters[i]] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
+		}
+	} else {
+		bt[' '] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
+		bt['\t'] |= EDIT_CHARACTER_TYPE_WORD_BREAK;
+	}
+
+	if(content) {
+		char* p	    = content;
+		char* old_p = content;
+
+		while(*p) {
+			if(bt[*p] & EDIT_CHARACTER_TYPE_PARA_BREAK) {
+
+				int	       len;
+				EditParagraph* ep = NULL;
+
+				ep = (EditParagraph*)malloc(sizeof(EditParagraph));
+
+				if(!ep) {
+					FreeEditBuffer(eb);
+					return FALSE;
+				}
+
+				len = p - old_p;
+
+				ep->buffer = (char*)malloc(len + EXTRA_LENGTH);
+				if(!ep->buffer) {
+					FreeEditBuffer(eb);
+					return FALSE;
+				}
+
+				strncpy(ep->buffer, old_p, len);
+				ep->buffer[len] = '\0';
+				ep->buffer_used = len;
+				ep->buffer_size = len + EXTRA_LENGTH;
+				ep->width	= width;
+				ep->height	= height;
+
+				fprintf(stderr, "new para: %s\n", ep->buffer);
+				HTList_addObject(eb->paras, ep);
+				old_p = p + 1;
+
+			} else if(bt[*p] & EDIT_CHARACTER_TYPE_WORD_BREAK) {
+				/* add new word break */
+			}
+			p++;
+		}
+	}
+
+	*eb_out = eb;
+	return TRUE;
 }
 
-ENTRY_POINT EditViewCreate (
-                EditBuffer	*buffer,
-                int		width,
-                int		height,
-                int		row, 
-                int		column,
+ENTRY_POINT EditViewCreate(
+    EditBuffer* buffer,
+    int		width,
+    int		height,
+    int		row,
+    int		column,
 
-                /* font structure ??? for time being fixed ! */
-/*
-                int (*display_line) (
-                        void *user_data, EditLine *line),
-                int (*display_cursor) (
-                        void *user_data),
-                int (*display_scroll) (
-                        void *user_data),
-*/
-                EditView       **view_out)
-{
-    EditView *ev;
+    /* font structure ??? for time being fixed ! */
+    /*
+		    int (*display_line) (
+			    void *user_data, EditLine *line),
+		    int (*display_cursor) (
+			    void *user_data),
+		    int (*display_scroll) (
+			    void *user_data),
+    */
+    EditView** view_out) {
+	EditView* ev;
 
-    if (!buffer)
-	return FALSE;
+	if(!buffer)
+		return FALSE;
 
-    ev = (EditView *) malloc (sizeof(EditView));
-    
-    if (!ev)
-	return FALSE;
+	ev = (EditView*)malloc(sizeof(EditView));
 
-    ev->width = width;
-    ev->height = height;
-    ev->main_buffer = buffer;
-    ev->cursor_row = 0;
-    ev->cursor_column = 0;
-    ev->cursor_x = 0;
-    ev->cursor_y = 0;
-    /* janet 24/07/95: to have function return a value: added 'return TRUE' */
-    return TRUE;
+	if(!ev)
+		return FALSE;
+
+	ev->width	  = width;
+	ev->height	  = height;
+	ev->main_buffer	  = buffer;
+	ev->cursor_row	  = 0;
+	ev->cursor_column = 0;
+	ev->cursor_x	  = 0;
+	ev->cursor_y	  = 0;
+	/* janet 24/07/95: to have function return a value: added 'return TRUE' */
+	return TRUE;
 }
 
 #if 0
@@ -685,30 +660,12 @@ ENTRY_POINT EditBufferInsert (
 
 #endif /* #if 0 */
 
-
 #ifdef MAIN
 
-main()
-{
-    EditBuffer *eb;
+main() {
+	EditBuffer* eb;
 
-    EditBufferCreate(10, 10, NULL, NULL, "A test\nFor now\n", &eb);
-
+	EditBufferCreate(10, 10, NULL, NULL, "A test\nFor now\n", &eb);
 }
 
 #endif
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

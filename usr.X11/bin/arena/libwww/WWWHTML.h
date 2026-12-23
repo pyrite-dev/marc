@@ -1,6 +1,6 @@
 /*                                                   Declaration of W3C Reference HTML MODULE
-                         DECLARATION OF W3C REFERENCE HTML MODULE
-                                             
+			 DECLARATION OF W3C REFERENCE HTML MODULE
+
  */
 /*
 **      (c) COPYRIGHT MIT 1995.
@@ -14,7 +14,7 @@
    included in this interface. The reason is that the HText interface only is declared by
    the Library but must be defined by the application. Therefore it can not be part of a
    DLL but must be included directly in the application.
-   
+
  */
 #ifndef WWWHTML_H
 #define WWWHTML_H
@@ -36,7 +36,7 @@ extern "C" {
 /*
 
    End of HTML module
-   
+
  */
 #ifdef __cplusplus
 } /* end extern C definitions */

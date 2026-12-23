@@ -23,56 +23,48 @@
 #include "tcp.h"
 #include "HTUtils.h"
 #include "HTString.h"
-#include "HTAssoc.h"					 /* Implemented here */
+#include "HTAssoc.h" /* Implemented here */
 
-PUBLIC HTAssocList *HTAssocList_new (void)
-{
-    return HTList_new();
+PUBLIC HTAssocList* HTAssocList_new(void) {
+	return HTList_new();
 }
 
-
-PUBLIC BOOL HTAssocList_delete (HTAssocList * alist)
-{
-    if (alist) {
-	HTAssocList *cur = alist;
-	HTAssoc *assoc;
-	while (NULL != (assoc = (HTAssoc*)HTList_nextObject(cur))) {
-	    if (assoc->name) HT_FREE(assoc->name);
-	    if (assoc->value) HT_FREE(assoc->value);
-	    HT_FREE(assoc);
+PUBLIC BOOL HTAssocList_delete(HTAssocList* alist) {
+	if(alist) {
+		HTAssocList* cur = alist;
+		HTAssoc*     assoc;
+		while(NULL != (assoc = (HTAssoc*)HTList_nextObject(cur))) {
+			if(assoc->name) HT_FREE(assoc->name);
+			if(assoc->value) HT_FREE(assoc->value);
+			HT_FREE(assoc);
+		}
+		return HTList_delete(alist);
 	}
-	return HTList_delete(alist);
-    }
-    return NO;
+	return NO;
 }
 
-
-PUBLIC BOOL HTAssocList_add (HTAssocList * alist,
-			     CONST char * name, CONST char * value)
-{
-    HTAssoc *assoc;
-    if (alist) {
-	if ((assoc = (HTAssoc *) HT_CALLOC(1, sizeof(HTAssoc))) == NULL)
-	    HT_OUTOFMEM("HTAssoc_add");
-	if (name) StrAllocCopy(assoc->name, name);
-	if (value) StrAllocCopy(assoc->value, value);
-	return HTList_addObject(alist, (void *) assoc);
-    } else {
-	if (WWWTRACE)
-	    TTYPrint(TDEST, "HTAssoc_add: ERROR: assoc list NULL!!\n");
-    }
-    return NO;
+PUBLIC BOOL HTAssocList_add(HTAssocList* alist,
+			    CONST char* name, CONST char* value) {
+	HTAssoc* assoc;
+	if(alist) {
+		if((assoc = (HTAssoc*)HT_CALLOC(1, sizeof(HTAssoc))) == NULL)
+			HT_OUTOFMEM("HTAssoc_add");
+		if(name) StrAllocCopy(assoc->name, name);
+		if(value) StrAllocCopy(assoc->value, value);
+		return HTList_addObject(alist, (void*)assoc);
+	} else {
+		if(WWWTRACE)
+			TTYPrint(TDEST, "HTAssoc_add: ERROR: assoc list NULL!!\n");
+	}
+	return NO;
 }
 
-
-PUBLIC char *HTAssocList_lookup (HTAssocList * alist, CONST char * name)
-{
-    HTAssocList *cur = alist;
-    HTAssoc *assoc;
-    while ((assoc = (HTAssoc *) HTList_nextObject(cur))) {
-	if (!strncasecomp(assoc->name, name, strlen(name)))
-	    return assoc->value;
-    }
-    return NULL;
+PUBLIC char* HTAssocList_lookup(HTAssocList* alist, CONST char* name) {
+	HTAssocList* cur = alist;
+	HTAssoc*     assoc;
+	while((assoc = (HTAssoc*)HTList_nextObject(cur))) {
+		if(!strncasecomp(assoc->name, name, strlen(name)))
+			return assoc->value;
+	}
+	return NULL;
 }
-
