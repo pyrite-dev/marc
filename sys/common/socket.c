@@ -1001,7 +1001,7 @@ static int un_shutdown(struct socket* so, int how) {
 	selwakeup(&un->sel_write);
 
 	if(peer != NULL) {
-		un_wake_peer(peer, how == SHUT_WR || how == SHUT_RDWR, how == SHUT_RD || how == SHUT_RDWR);
+		if(!un_is_dgram(so)) un_wake_peer(peer, how == SHUT_WR || how == SHUT_RDWR, how == SHUT_RD || how == SHUT_RDWR);
 		socket_release(peer);
 	}
 
@@ -1049,7 +1049,7 @@ static void un_detach(struct socket* so) {
 	}
 
 	if(peer != NULL) {
-		un_wake_peer(peer, 1, 1);
+		if(!un_is_dgram(so)) un_wake_peer(peer, 1, 1);
 		socket_release(peer);
 	}
 }
