@@ -16,6 +16,7 @@ typedef struct memblock	 memblock_t;
 #include <machine/regs.h>
 #include <machine/proc.h>
 #include <machine/pmap.h>
+#include <sys/vm.h>
 
 #include <signal.h>
 
@@ -73,6 +74,7 @@ struct proc {
 	pmap_t pmap;
 
 	hchunk_t* hchunks;
+	struct vmspace* vmspace;
 	void*	  old_image;
 	void*	  stack;
 
@@ -174,6 +176,9 @@ void	      _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx);
 int	      sys_brk(void* addr);
 int	      sys_halloc(int size);
 int	      sys_hfree(void* ptr);
+struct mmap_seg;
+int	      sys_mmap(int fd, size_t span, const struct mmap_seg* segs, int nsegs);
+int	      sys_munmap(void* ptr);
 void*	      proc_hchunk_alloc(proc_t* proc, size_t size);
 void	      proc_hchunk_free_all(proc_t* proc);
 int	      sys_wait(int* status);

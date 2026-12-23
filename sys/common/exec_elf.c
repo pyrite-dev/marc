@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include <sys/elf.h>
+#include <sys/vm.h>
 
 #define ELF_MAX_SECTIONS 64
 
@@ -45,7 +46,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	hdr    = NULL;
 	shdrs  = NULL;
 
-	hdr = malloc(sizeof(*hdr));
+	hdr = vm_malloc_pressure(sizeof(*hdr));
 	if(hdr == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -82,7 +83,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	shdrs = malloc(sizeof(*shdrs) * hdr->shnum);
+	shdrs = vm_malloc_pressure(sizeof(*shdrs) * hdr->shnum);
 	if(shdrs == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -104,7 +105,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	secofs = malloc(sizeof(*secofs) * hdr->shnum);
+	secofs = vm_malloc_pressure(sizeof(*secofs) * hdr->shnum);
 	if(secofs == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -153,7 +154,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	}
 
 	nsyms = shdrs[symtab].size / sizeof(struct elf32_sym);
-	syms  = malloc(sizeof(*syms) * nsyms);
+	syms  = vm_malloc_pressure(sizeof(*syms) * nsyms);
 	if(syms == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -183,7 +184,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		if(error != 0) goto out;
 	}
 
-	chunk = malloc(ELF_CHUNK);
+	chunk = vm_malloc_pressure(ELF_CHUNK);
 	if(chunk == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -309,7 +310,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					Seff = rel_symaddr(ctx, secofs, &syms[sym]);
 					if((syms[sym].info & 0xf) == 3) Seff -= syms[sym].value;
 
-					error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, Seff, addend, rela);
+					error = _exec_elf_reloc(info & 0xff, (unsigned int*)exec_ptr(ctx, (void*)P), bias, P, Seff, addend, rela);
 				}
 				if(error != 0) break;
 			}
@@ -362,7 +363,7 @@ static int elf_span(const struct elf32_phdr* phdrs, unsigned int phnum, unsigned
 
 #if MACHINE_HAS_SHARED_LIBS
 
-static int elf_read_path(const char* path, unsigned char** data, size_t* size) {
+static int elf_read_path(const char* path, unsigned char** data, size_t* size, struct vnode** vnodep) {
 	struct vnode*  vnode;
 	struct stat    stat;
 	struct iovec   iov;
@@ -395,7 +396,7 @@ static int elf_read_path(const char* path, unsigned char** data, size_t* size) {
 		return -EACCES;
 	}
 
-	buffer = malloc((size_t)stat.st_size);
+	buffer = vm_malloc_pressure((size_t)stat.st_size);
 	if(buffer == NULL) {
 		vnode_put(vnode);
 		return -ENOMEM;
@@ -420,7 +421,8 @@ static int elf_read_path(const char* path, unsigned char** data, size_t* size) {
 		done += want - uio.uio_resid;
 	}
 
-	vnode_put(vnode);
+	if(vnodep != NULL) *vnodep = vnode;
+	else vnode_put(vnode);
 
 	*data = buffer;
 	*size = (size_t)stat.st_size;
@@ -441,6 +443,7 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 	unsigned int	   i;
 	char		   path[ELF_MAX_INTERP];
 	void*		   interp_base;
+	struct vnode*	   interp_vnode = NULL;
 	int		   zero_load;
 	int		   error;
 
@@ -463,7 +466,7 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 	}
 	if(!zero_load) return -ENOEXEC;
 
-	error = elf_read_path(path, &ifile, &ifile_size);
+	error = elf_read_path(path, &ifile, &ifile_size, &interp_vnode);
 	if(error != 0) return error;
 
 	if(ifile_size < sizeof(ihdr)) {
@@ -490,7 +493,7 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 		goto out;
 	}
 
-	iphdrs = malloc((size_t)ihdr.phnum * sizeof(*iphdrs));
+	iphdrs = vm_malloc_pressure((size_t)ihdr.phnum * sizeof(*iphdrs));
 	if(iphdrs == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -541,8 +544,32 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 	for(i = 0; i < ihdr.phnum; i++) {
 		if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
 
-		memcpy((char*)interp_base + iphdrs[i].vaddr, ifile + iphdrs[i].offset, iphdrs[i].filesz);
+		memcpy(exec_ptr(ctx, (char*)interp_base + iphdrs[i].vaddr), ifile + iphdrs[i].offset, iphdrs[i].filesz);
 	}
+
+	if(ctx->paged) {
+		for(i = 0; i < hdr->phnum && ctx->nfile_segs < 8; i++) {
+			if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
+			if((phdrs[i].flags & 5) != 5 || (phdrs[i].flags & 2)) continue;
+			ctx->file_segs[ctx->nfile_segs].vnode  = ctx->vnode;
+			ctx->file_segs[ctx->nfile_segs].va     = (unsigned int)ctx->base + phdrs[i].vaddr;
+			ctx->file_segs[ctx->nfile_segs].off    = (long)phdrs[i].offset;
+			ctx->file_segs[ctx->nfile_segs].filesz = phdrs[i].filesz;
+			vnode_get(ctx->vnode);
+			ctx->nfile_segs++;
+		}
+		for(i = 0; i < ihdr.phnum && ctx->nfile_segs < 8; i++) {
+			if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
+			if((iphdrs[i].flags & 5) != 5 || (iphdrs[i].flags & 2)) continue;
+			ctx->file_segs[ctx->nfile_segs].vnode  = interp_vnode;
+			ctx->file_segs[ctx->nfile_segs].va     = (unsigned int)interp_base + iphdrs[i].vaddr;
+			ctx->file_segs[ctx->nfile_segs].off    = (long)iphdrs[i].offset;
+			ctx->file_segs[ctx->nfile_segs].filesz = iphdrs[i].filesz;
+			vnode_get(interp_vnode);
+			ctx->nfile_segs++;
+		}
+	}
+	if(interp_vnode != NULL) { vnode_put(interp_vnode); interp_vnode = NULL; }
 
 	phdr_end  = hdr->phoff + (unsigned int)hdr->phnum * sizeof(struct elf32_phdr);
 	ctx->phdr = NULL;
@@ -569,6 +596,7 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 	error = 0;
 
 out:
+	if(interp_vnode != NULL) vnode_put(interp_vnode);
 	free(iphdrs);
 	free(ifile);
 	return error;
@@ -617,7 +645,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		return -ENOEXEC;
 	}
 
-	phdrs = malloc(sizeof(*phdrs) * hdr.phnum);
+	phdrs = vm_malloc_pressure(sizeof(*phdrs) * hdr.phnum);
 	if(phdrs == NULL) return -ENOMEM;
 
 	error = exec_read(ctx, (off_t)hdr.phoff, phdrs, sizeof(*phdrs) * hdr.phnum);
@@ -683,7 +711,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	shdrs = malloc(sizeof(*shdrs) * hdr.shnum);
+	shdrs = vm_malloc_pressure(sizeof(*shdrs) * hdr.shnum);
 	if(shdrs == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -713,7 +741,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		goto out;
 	}
 
-	syms = malloc(sizeof(*syms) * nsyms);
+	syms = vm_malloc_pressure(sizeof(*syms) * nsyms);
 	if(syms == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -722,7 +750,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 	error = exec_read(ctx, (off_t)shdrs[symtab].offset, syms, sizeof(*syms) * nsyms);
 	if(error != 0) goto out;
 
-	symaddr = malloc(sizeof(*symaddr) * nsyms);
+	symaddr = vm_malloc_pressure(sizeof(*symaddr) * nsyms);
 	if(symaddr == NULL) {
 		error = -ENOMEM;
 		goto out;
@@ -762,7 +790,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 		if(shdrs[i].size == 0) continue;
 
 		nrel  = shdrs[i].size / shdrs[i].entsize;
-		table = malloc(shdrs[i].size);
+		table = vm_malloc_pressure(shdrs[i].size);
 		if(table == NULL) {
 			error = -ENOMEM;
 			goto out;
@@ -808,7 +836,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					break;
 				}
 
-				error = _exec_elf_reloc(info & 0xff, (unsigned int*)P, bias, P, symaddr[sym], addend, rela);
+				error = _exec_elf_reloc(info & 0xff, (unsigned int*)exec_ptr(ctx, (void*)P), bias, P, symaddr[sym], addend, rela);
 				if(error != 0) break;
 			}
 		}

@@ -6,6 +6,7 @@
 #include <sys/proc.h>
 #include <sys/uaccess.h>
 #include <sys/vm86.h>
+#include <sys/vm.h>
 
 #include <machine/syscall.h>
 #include <machine/pmap.h>
@@ -88,6 +89,8 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		unsigned int address = i386_get_cr2();
 
 		/* A fault during copyin/copyout is recoverable. */
+		if(vm_fault(proc_current(), address, (iregs->oesp & 2) != 0) == 0) return;
+
 		if(uaccess_fault()) return;
 
 		if((iregs->cs & 3) == 3) {

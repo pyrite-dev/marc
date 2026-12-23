@@ -4,6 +4,7 @@
 #include <sys/thread.h>
 #include <machine/pmap.h>
 #include <machine/param.h>
+#include <sys/vm.h>
 
 #include <setjmp.h>
 #include <string.h>
@@ -44,6 +45,9 @@ static int uaccess_range_ok(const void* addr, size_t len, int write) {
 	/* kernel-pmap procs (pre-exec init) still only get user addresses */
 	if(pmap == NULL || pmap == pmap_kernel()) return (unsigned int)addr < VM_USER_TOP && len <= (size_t)(VM_USER_TOP - (unsigned int)addr);
 
+	if(pmap_user_ok(pmap, addr, len, write)) return 1;
+
+	if(vm_fault_range(proc_current(), addr, len, write) != 0) return 0;
 	return pmap_user_ok(pmap, addr, len, write);
 }
 
@@ -76,25 +80,39 @@ static void uaccess_leave(void) {
 }
 
 int copyin(void* kaddr, const void* uaddr, size_t len) {
+	int pinned;
+
 	if(len == 0) return 0;
-	if(!uaccess_range_ok(uaddr, len, 0)) return EFAULT;
-	if(uaccess_enter() != 0) return EFAULT;
+	pinned = vm_pin_range(proc_current(), uaddr, len, 0) == 0;
+	if(!pinned && !uaccess_range_ok(uaddr, len, 0)) return EFAULT;
+	if(uaccess_enter() != 0) {
+		if(pinned) vm_unpin_range(proc_current(), uaddr, len);
+		return EFAULT;
+	}
 
 	memcpy(kaddr, uaddr, len);
 
 	uaccess_leave();
+	if(pinned) vm_unpin_range(proc_current(), uaddr, len);
 
 	return 0;
 }
 
 int copyout(void* uaddr, const void* kaddr, size_t len) {
+	int pinned;
+
 	if(len == 0) return 0;
-	if(!uaccess_range_ok(uaddr, len, 1)) return EFAULT;
-	if(uaccess_enter() != 0) return EFAULT;
+	pinned = vm_pin_range(proc_current(), uaddr, len, 1) == 0;
+	if(!pinned && !uaccess_range_ok(uaddr, len, 1)) return EFAULT;
+	if(uaccess_enter() != 0) {
+		if(pinned) vm_unpin_range(proc_current(), uaddr, len);
+		return EFAULT;
+	}
 
 	memcpy(uaddr, kaddr, len);
 
 	uaccess_leave();
+	if(pinned) vm_unpin_range(proc_current(), uaddr, len);
 
 	return 0;
 }

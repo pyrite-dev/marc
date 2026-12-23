@@ -126,7 +126,8 @@ unsigned long statusSelectColor; /* howcome */
 static char*  selectStr = NULL;	 /* howcome 2/8/94 */
 #endif
 
-int	       charWidth, charHeight, charAscent, lineHeight;
+int	       charWidth, charHeight, charAscent;
+long	       lineHeight; /* extern long in display/html/parsehtml */
 unsigned int   win_width, win_height, tileWidth, tileHeight;
 unsigned char* tileData;
 

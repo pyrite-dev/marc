@@ -57,6 +57,8 @@ void intr_disable(unsigned int vector) {
 	_intr_disable(vector);
 }
 
+int intr_nesting;
+
 void intr_dispatch(unsigned int vector, struct iregs* iregs) {
 	struct intr_entry* entry;
 
@@ -66,5 +68,7 @@ void intr_dispatch(unsigned int vector, struct iregs* iregs) {
 
 	if(entry->handler == NULL || !entry->enabled) return;
 
+	intr_nesting++;
 	entry->handler(vector, iregs, entry->arg);
+	intr_nesting--;
 }

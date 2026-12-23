@@ -120,6 +120,18 @@ struct file* file_hold(int fd) {
 	return file_get(fd);
 }
 
+struct vnode* file_vnode_hold(int fd) {
+	struct file*  file = file_get(fd);
+	struct vnode* vnode;
+
+	if(file == NULL) return NULL;
+	vnode = file->vnode;
+	if(vnode != NULL) vnode_get(vnode);
+	file_put(file);
+	file_release(file);
+	return vnode;
+}
+
 void file_drop(struct file* file) {
 	if(file == NULL) return;
 	file_put(file);

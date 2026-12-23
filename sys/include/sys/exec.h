@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/vfs.h>
+#include <sys/vm.h>
 
 #include <stddef.h>
 
@@ -21,12 +22,16 @@ struct exec_ctx {
 	unsigned int  phentsize;
 	int	      dynamic;
 	int	      slot; /* raw is a reserved swap slot home */
+	int	      paged; /* base is a user VA, raw is the load buffer */
+	struct vm_file_seg file_segs[8];
+	int	      nfile_segs;
 };
 
 __BEGIN_EXTERN_C__
 
 int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size);
 int exec_region(struct exec_ctx* ctx, size_t span);
+void* exec_ptr(struct exec_ctx* ctx, void* va);
 
 int exec_elf_load(struct exec_ctx* ctx);
 
