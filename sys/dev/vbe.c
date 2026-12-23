@@ -212,7 +212,7 @@ static int vbe_match(struct device* parent, struct device_attach_args* args) {
 }
 
 static int vbe_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
-	static const int     want[][3] = {{800, 600, 16}, {640, 480, 16}, {800, 600, 8}, {640, 480, 8}};
+	static const int     want[][3] = {{1024, 768, 16}, {800, 600, 16}, {640, 480, 16}, {1024, 768, 8}, {800, 600, 8}, {640, 480, 8}};
 	struct vbe_info	     vbe;
 	struct vbe_mode_info info;
 	struct vbe_softc*    softc;
