@@ -12,6 +12,8 @@ if [ ! "$?" = "0" ]; then
 	# most likely this was ran from read-only filesystem
 	mount -t tmpfs tmpfs /var/run
 	mount -t tmpfs tmpfs /var/log
+	mount -t tmpfs tmpfs /var/spool/dma
+	mount -t tmpfs tmpfs /var/mail
 fi
 rm -f /test
 
