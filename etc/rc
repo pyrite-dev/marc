@@ -3,6 +3,10 @@
 
 /sbin/mount -a
 
+mount -t devfs devfs /dev
+mount -t ptyfs ptyfs /dev/pts
+mount -t tmpfs tmpfs /tmp
+
 echo test | tee /test >/dev/null 2>&1
 if [ ! "$?" = "0" ]; then
 	# most likely this was ran from read-only filesystem

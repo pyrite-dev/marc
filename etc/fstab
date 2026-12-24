@@ -1,4 +1,3 @@
 # <device>		<mount point>	<type>	<options>	<dump>	<pass>
 # /dev/wd0a		/				ext2	rw			0		1
 # /dev/wd0b		none			swap	sw			0		0
-# tmpfs			/tmp			tmpfs	rw			0		0
