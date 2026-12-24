@@ -26,7 +26,7 @@ relerr_exp2: 1.69 * 2^-34 (Relative error of exp2(ylogx).)
 
 /* Subnormal input is normalized so ix has negative biased exponent.
    Output is multiplied by N (POWF_SCALE) if TOINT_INTRINICS is set.  */
-static inline double_t log2_inline(uint32_t ix) {
+static __inline double_t log2_inline(uint32_t ix) {
 	double_t z, r, r2, r4, p, q, y, y0, invc, logc;
 	uint32_t iz, top, tmp;
 	int	 k, i;
@@ -67,7 +67,7 @@ static inline double_t log2_inline(uint32_t ix) {
 /* The output of log2 and thus the input of exp2 is either scaled by N
    (in case of fast toint intrinsics) or not.  The unscaled xd must be
    in [-1021,1023], sign_bias sets the sign of the result.  */
-static inline float exp2_inline(double_t xd, uint32_t sign_bias) {
+static __inline float exp2_inline(double_t xd, uint32_t sign_bias) {
 	uint64_t ki, ski, t;
 	double_t kd, z, r, r2, y, s;
 
@@ -101,7 +101,7 @@ static inline float exp2_inline(double_t xd, uint32_t sign_bias) {
 
 /* Returns 0 if not int, 1 if odd int, 2 if even int.  The argument is
    the bit representation of a non-zero finite floating-point value.  */
-static inline int checkint(uint32_t iy) {
+static __inline int checkint(uint32_t iy) {
 	int e = iy >> 23 & 0xff;
 	if(e < 0x7f)
 		return 0;
@@ -114,7 +114,7 @@ static inline int checkint(uint32_t iy) {
 	return 2;
 }
 
-static inline int zeroinfnan(uint32_t ix) {
+static __inline int zeroinfnan(uint32_t ix) {
 	return 2 * ix - 1 >= 2u * 0x7f800000 - 1;
 }
 

@@ -33,12 +33,14 @@ typedef unsigned long long u_quad_t;
 #define minor(dev)	  (((dev) >> 0) & 0xffff)
 #define makedev(maj, min) ((((dev_t)(maj) & 0xffff) << 16) | ((dev_t)(min) & 0xffff))
 
-typedef unsigned char  u_int8_t;
-typedef unsigned short u_int16_t;
-typedef unsigned int   u_int32_t;
+typedef unsigned char	   u_int8_t;
+typedef unsigned short	   u_int16_t;
+typedef unsigned int	   u_int32_t;
+typedef unsigned long long u_int64_t;
 
 typedef long time_t;
 
 #include <sys/select.h>
+#include <stdint.h>
 
 #endif

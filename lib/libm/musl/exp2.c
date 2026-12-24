@@ -26,7 +26,7 @@
    a double.  (int32_t)KI is the k used in the argument reduction and exponent
    adjustment of scale, positive k here means the result may overflow and
    negative k means the result may underflow.  */
-static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
+static __inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
 	double_t scale, y;
 
 	if((ki & 0x80000000) == 0) {
@@ -61,7 +61,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
 }
 
 /* Top 12 bits of a double (sign and exponent bits).  */
-static inline uint32_t top12(double x) {
+static __inline uint32_t top12(double x) {
 	return asuint64(x) >> 52;
 }
 

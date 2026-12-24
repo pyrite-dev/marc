@@ -25,7 +25,7 @@ Non-nearest ULP error: 1 (rounded ULP error)
 #define T	__exp2f_data.tab
 #define C	__exp2f_data.poly_scaled
 
-static inline uint32_t top12(float x) {
+static __inline uint32_t top12(float x) {
 	return asuint(x) >> 20;
 }
 

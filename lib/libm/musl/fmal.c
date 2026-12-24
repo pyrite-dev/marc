@@ -55,7 +55,7 @@ struct dd {
  * that both a and b are finite, but make no assumptions about their relative
  * magnitudes.
  */
-static inline struct dd dd_add(long double a, long double b) {
+static __inline struct dd dd_add(long double a, long double b) {
 	struct dd   ret;
 	long double s;
 
@@ -76,7 +76,7 @@ static inline struct dd dd_add(long double a, long double b) {
  *     J. Coonen.  An Implementation Guide to a Proposed Standard for
  *     Floating-Point Arithmetic.  Computer, vol. 13, no. 1, Jan 1980.
  */
-static inline long double add_adjusted(long double a, long double b) {
+static __inline long double add_adjusted(long double a, long double b) {
 	struct dd     sum;
 	union ldshape u;
 
@@ -94,7 +94,7 @@ static inline long double add_adjusted(long double a, long double b) {
  * that the result will be subnormal, and care is taken to ensure that
  * double rounding does not occur.
  */
-static inline long double add_and_denormalize(long double a, long double b, int scale) {
+static __inline long double add_and_denormalize(long double a, long double b, int scale) {
 	struct dd     sum;
 	int	      bits_lost;
 	union ldshape u;
@@ -125,7 +125,7 @@ static inline long double add_and_denormalize(long double a, long double b, int 
  * that both a and b are normalized, so no underflow or overflow will occur.
  * The current rounding mode must be round-to-nearest.
  */
-static inline struct dd dd_mul(long double a, long double b) {
+static __inline struct dd dd_mul(long double a, long double b) {
 	struct dd   ret;
 	long double ha, hb, la, lb, p, q;
 

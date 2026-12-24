@@ -20,7 +20,7 @@
 #define OFF	 0x3fe6000000000000
 
 /* Top 16 bits of a double.  */
-static inline uint32_t top16(double x) {
+static __inline uint32_t top16(double x) {
 	return asuint64(x) >> 48;
 }
 

@@ -56,12 +56,12 @@ static SPACE HS, PS, SS;
 #define hs  HS.space
 #define hsl HS.len
 
-static inline int applies(struct s_command*);
-static void	  flush_appends(void);
-static void	  lputs(char*);
-static inline int regexec_e(regex_t*, const char*, int, int, size_t);
-static void	  regsub(SPACE*, char*, char*);
-static int	  substitute(struct s_command*);
+static __inline int applies(struct s_command*);
+static void	    flush_appends(void);
+static void	    lputs(char*);
+static __inline int regexec_e(regex_t*, const char*, int, int, size_t);
+static void	    regsub(SPACE*, char*, char*);
+static int	    substitute(struct s_command*);
 
 struct s_appends* appends;   /* Array of pointers to strings to append. */
 static int	  appendx;   /* Index into appends array. */
@@ -257,7 +257,7 @@ void process(void) {
  * Return TRUE if the command applies to the current line.  Sets the inrange
  * flag to process ranges.  Interprets the non-select (``!'') flag.
  */
-static inline int
+static __inline int
 applies(struct s_command* cp) {
 	int r;
 
@@ -480,7 +480,7 @@ lputs(char* s) {
 		err(FATAL, "stdout: %s", strerror(errno ? errno : EIO));
 }
 
-static inline int
+static __inline int
 regexec_e(regex_t* preg, const char* string, int eflags, int nomatch, size_t slen) {
 	int eval;
 

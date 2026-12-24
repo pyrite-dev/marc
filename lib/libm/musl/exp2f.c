@@ -25,7 +25,7 @@ Non-nearest ULP error: 1 (rounded ULP error)
 #define C     __exp2f_data.poly
 #define SHIFT __exp2f_data.shift_scaled
 
-static inline uint32_t top12(float x) {
+static __inline uint32_t top12(float x) {
 	return asuint(x) >> 20;
 }
 

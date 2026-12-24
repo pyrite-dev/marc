@@ -102,12 +102,12 @@ static int32_t converttoint(double_t);
    -ffloat-store an assignment is required, in old compilers argument
    passing and return statement may not drop excess precision).  */
 
-static inline float eval_as_float(float x) {
+static __inline float eval_as_float(float x) {
 	float y = x;
 	return y;
 }
 
-static inline double eval_as_double(double x) {
+static __inline double eval_as_double(double x) {
 	double y = x;
 	return y;
 }
@@ -118,7 +118,7 @@ static inline double eval_as_double(double x) {
 
 #ifndef fp_barrierf
 #define fp_barrierf fp_barrierf
-static inline float fp_barrierf(float x) {
+static __inline float fp_barrierf(float x) {
 	volatile float y = x;
 	return y;
 }
@@ -126,7 +126,7 @@ static inline float fp_barrierf(float x) {
 
 #ifndef fp_barrier
 #define fp_barrier fp_barrier
-static inline double fp_barrier(double x) {
+static __inline double fp_barrier(double x) {
 	volatile double y = x;
 	return y;
 }
@@ -134,7 +134,7 @@ static inline double fp_barrier(double x) {
 
 #ifndef fp_barrierl
 #define fp_barrierl fp_barrierl
-static inline long double fp_barrierl(long double x) {
+static __inline long double fp_barrierl(long double x) {
 	volatile long double y = x;
 	return y;
 }
@@ -148,7 +148,7 @@ static inline long double fp_barrierl(long double x) {
 
 #ifndef fp_force_evalf
 #define fp_force_evalf fp_force_evalf
-static inline void fp_force_evalf(float x) {
+static __inline void fp_force_evalf(float x) {
 	volatile float y;
 	y = x;
 }
@@ -156,7 +156,7 @@ static inline void fp_force_evalf(float x) {
 
 #ifndef fp_force_eval
 #define fp_force_eval fp_force_eval
-static inline void fp_force_eval(double x) {
+static __inline void fp_force_eval(double x) {
 	volatile double y;
 	y = x;
 }
@@ -164,7 +164,7 @@ static inline void fp_force_eval(double x) {
 
 #ifndef fp_force_evall
 #define fp_force_evall fp_force_evall
-static inline void fp_force_evall(long double x) {
+static __inline void fp_force_evall(long double x) {
 	volatile long double y;
 	y = x;
 }
