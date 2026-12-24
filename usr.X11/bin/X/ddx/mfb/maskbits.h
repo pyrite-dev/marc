@@ -337,10 +337,10 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define slo_putbits(src, x, w, pdst) \
 	{ \
-		register int n = (x) + (w) - 32; \
+		int n = (x) + (w) - 32; \
 \
 		if(n <= 0) { \
-			register int tmpmask; \
+			int tmpmask; \
 			maskpartialbits((x), (w), tmpmask); \
 			*(pdst) = (*(pdst) & ~tmpmask) | \
 				  (SCRRIGHT(src, x) & tmpmask); \
@@ -380,14 +380,14 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define u_putbitsrop(src, x, w, pdst, rop) \
 	{ \
-		register int t1, t2; \
-		register int n = (x) + (w) - 32; \
+		int t1, t2; \
+		int n = (x) + (w) - 32; \
 \
 		t1 = SCRRIGHT((src), (x)); \
 		DoRop(t2, rop, t1, *(pdst)); \
 \
 		if(n <= 0) { \
-			register int tmpmask; \
+			int tmpmask; \
 \
 			maskpartialbits((x), (w), tmpmask); \
 			*(pdst) = (*(pdst) & ~tmpmask) | (t2 & tmpmask); \
@@ -408,7 +408,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 #if (BITMAP_BIT_ORDER == MSBFirst)
 #define putbitsrop(src, x, w, pdst, rop) \
 	{ \
-		register int _tmp, _tmp2; \
+		int _tmp, _tmp2; \
 		FASTGETBITS(pdst, x, w, _tmp); \
 		_tmp2 = SCRRIGHT(src, 32 - (w)); \
 		DoRop(_tmp, rop, _tmp2, _tmp) \
@@ -416,7 +416,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 	}
 #define putbitsrrop(src, x, w, pdst, rop) \
 	{ \
-		register int _tmp, _tmp2; \
+		int _tmp, _tmp2; \
 \
 		FASTGETBITS(pdst, x, w, _tmp); \
 		_tmp2 = SCRRIGHT(src, 32 - (w)); \
@@ -427,14 +427,14 @@ getshiftedleftbits(psrc, offset, w, dst)
 #else
 #define putbitsrop(src, x, w, pdst, rop) \
 	{ \
-		register int _tmp; \
+		int _tmp; \
 		FASTGETBITS(pdst, x, w, _tmp); \
 		DoRop(_tmp, rop, src, _tmp) \
 		    FASTPUTBITS(_tmp, x, w, pdst); \
 	}
 #define putbitsrrop(src, x, w, pdst, rop) \
 	{ \
-		register int _tmp; \
+		int _tmp; \
 \
 		FASTGETBITS(pdst, x, w, _tmp); \
 		_tmp = DoRRop(rop, src, _tmp); \
@@ -451,14 +451,14 @@ getshiftedleftbits(psrc, offset, w, dst)
 #ifndef putbitsrrop
 #define putbitsrrop(src, x, w, pdst, rop) \
 	{ \
-		register int t1, t2; \
-		register int n = (x) + (w) - 32; \
+		int t1, t2; \
+		int n = (x) + (w) - 32; \
 \
 		t1 = SCRRIGHT((src), (x)); \
 		t2 = DoRRop(rop, t1, *(pdst)); \
 \
 		if(n <= 0) { \
-			register int tmpmask; \
+			int tmpmask; \
 \
 			maskpartialbits((x), (w), tmpmask); \
 			*(pdst) = (*(pdst) & ~tmpmask) | (t2 & tmpmask); \
@@ -505,8 +505,8 @@ getshiftedleftbits(psrc, offset, w, dst)
  * getbits and putbits, but they work if used together.
  *
  * On a MSBFirst machine, a cpu bitfield extract instruction (like bfextu)
- * could normally assign its result to a long word register in the screen
- * right position.  This saves canceling register shifts by not fighting the
+ * could normally assign its result to a long word in the screen
+ * right position.  This saves canceling shifts by not fighting the
  * natural cpu byte order.
  *
  * Unfortunately, these fail on a 3/60+CG4 and cannot be used unmodified. Sigh.
@@ -520,14 +520,14 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputbits(psrc, srcbit, dstbit, width, pdst) \
 	{ \
-		register unsigned int _tmpbits; \
+		unsigned int _tmpbits; \
 		FASTGETBITS(psrc, srcbit, width, _tmpbits); \
 		u_FASTPUT(_tmpbits, dstbit, width, pdst); \
 	}
 
 #define getandputrop(psrc, srcbit, dstbit, width, pdst, rop) \
 	{ \
-		register unsigned int _tmpsrc, _tmpdst; \
+		unsigned int _tmpsrc, _tmpdst; \
 		FASTGETBITS(pdst, dstbit, width, _tmpdst); \
 		FASTGETBITS(psrc, srcbit, width, _tmpsrc); \
 		DoRop(_tmpdst, rop, _tmpsrc, _tmpdst); \
@@ -536,7 +536,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputrrop(psrc, srcbit, dstbit, width, pdst, rop) \
 	{ \
-		register unsigned int _tmpsrc, _tmpdst; \
+		unsigned int _tmpsrc, _tmpdst; \
 		FASTGETBITS(pdst, dstbit, width, _tmpdst); \
 		FASTGETBITS(psrc, srcbit, width, _tmpsrc); \
 		_tmpdst = DoRRop(rop, _tmpsrc, _tmpdst); \
@@ -563,29 +563,29 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputbits(psrc, srcbit, dstbit, width, pdst) \
 	{ \
-		register unsigned int _tmpbits; \
+		unsigned int _tmpbits; \
 		getbits(psrc, srcbit, width, _tmpbits); \
 		putbits(_tmpbits, dstbit, width, pdst); \
 	}
 
 #define getandputrop(psrc, srcbit, dstbit, width, pdst, rop) \
 	{ \
-		register unsigned int _tmpbits; \
+		unsigned int _tmpbits; \
 		getbits(psrc, srcbit, width, _tmpbits) \
 		    putbitsrop(_tmpbits, dstbit, width, pdst, rop) \
 	}
 
 #define getandputrrop(psrc, srcbit, dstbit, width, pdst, rop) \
 	{ \
-		register unsigned int _tmpbits; \
+		unsigned int _tmpbits; \
 		getbits(psrc, srcbit, width, _tmpbits) \
 		    putbitsrrop(_tmpbits, dstbit, width, pdst, rop) \
 	}
 
 #define getandputbits0(psrc, sbindex, width, pdst) \
 	{ /* unroll the whole damn thing to see how it * behaves */ \
-		register int	      _flag = 32 - (sbindex); \
-		register unsigned int _src; \
+		int	      _flag = 32 - (sbindex); \
+		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \
 		if((width) > _flag) \
@@ -596,8 +596,8 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputrop0(psrc, sbindex, width, pdst, rop) \
 	{ \
-		register int	      _flag = 32 - (sbindex); \
-		register unsigned int _src; \
+		int	      _flag = 32 - (sbindex); \
+		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \
 		if((width) > _flag) \
@@ -610,7 +610,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 #define getandputrrop0(psrc, sbindex, width, pdst, rop) \
 	{ \
 		int		      _flag = 32 - (sbindex); \
-		register unsigned int _src; \
+		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \
 		if((width) > _flag) \

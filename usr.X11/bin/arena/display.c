@@ -1071,7 +1071,7 @@ void DocDimension(Doc* doc, int* width, long* height) {
 		/* unknown format */
 
 		if(a && a->name)
-			Announce("Please register application to handle %s in ~/.mailcap", (char*)a->name);
+			Announce("Please application to handle %s in ~/.mailcap", (char*)a->name);
 	}
 }
 

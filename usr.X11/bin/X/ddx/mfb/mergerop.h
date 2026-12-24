@@ -140,7 +140,7 @@ extern mergeRopRec mergeRopBits[16];
 
 #if (MROP) == (Mcopy | Mxor | MandReverse | Mor)
 #define MROP_DECLARE()	   unsigned long _ca1, _cx1;
-#define MROP_DECLARE_REG() register MROP_DECLARE()
+#define MROP_DECLARE_REG() MROP_DECLARE()
 #define MROP_INITIALIZE(alu, pm) \
 	{ \
 		mergeRopPtr _bits; \
@@ -161,7 +161,7 @@ extern mergeRopRec mergeRopBits[16];
 
 #if (MROP) == 0
 #define MROP_DECLARE()			   DeclareMergeRop()
-#define MROP_DECLARE_REG()		   register DeclareMergeRop()
+#define MROP_DECLARE_REG()		   DeclareMergeRop()
 #define MROP_INITIALIZE(alu, pm)	   InitializeMergeRop(alu, pm)
 #define MROP_SOLID(src, dst)		   DoMergeRop(src, dst)
 #define MROP_MASK(src, dst, mask)	   DoMaskMergeRop(src, dst, mask)

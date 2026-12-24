@@ -65,7 +65,7 @@ unsigned char* bdfGetLine(FontFilePtr file, unsigned char* buf, int len);
 
 void	      bdfError(const char* message, ...);
 void	      bdfWarning(const char* message, ...);
-Atom	      bdfForceMakeAtom(register char* str, register int* size);
+Atom	      bdfForceMakeAtom(char* str, int* size);
 Atom	      bdfGetPropertyValue(char* s);
 unsigned char bdfHexByte(char* s);
 void	      bdfFreeFontBits(FontPtr pFont);

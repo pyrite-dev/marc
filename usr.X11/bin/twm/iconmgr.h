@@ -74,7 +74,7 @@ void	      ActiveIconManager(WList* active);
 void	      CreateIconManagers(void);
 void	      DrawIconManagerBorder(WList* tmp);
 void	      InsertInIconManager(IconMgr* ip, WList* tmp, TwmWindow* tmp_win);
-void	      JumpIconManager(register int dir);
+void	      JumpIconManager(int dir);
 void	      MoveIconManager(int dir);
 void	      NotActiveIconManager(WList* active);
 void	      PackIconManager(IconMgr* ip);

@@ -288,7 +288,7 @@ typedef struct TwmWindow {
 #include <stdlib.h>
 void		ComputeCommonTitleOffsets(void);
 void		ComputeWindowTitleOffsets(TwmWindow* tmp_win, int width, Bool squeeze);
-void		ComputeTitleLocation(register TwmWindow* tmp);
+void		ComputeTitleLocation(TwmWindow* tmp);
 extern char*	ProgramName;
 extern Display* dpy;
 extern Window	ResizeWindow; /* the window we are resizing */

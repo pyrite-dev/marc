@@ -58,7 +58,7 @@ static char   buff[BUF_LEN + 1];
 static char   overflowbuff[20]; /* really only need one */
 static int    overflowlen;
 static char **stringListSource, *currentString;
-static int    ParseUsePPosition(register char* s);
+static int    ParseUsePPosition(char* s);
 extern int    yylineno;
 extern int    mods;
 
@@ -529,7 +529,7 @@ static TwmKeyword keytable[] = {
 static int numkeywords = (sizeof(keytable) / sizeof(keytable[0]));
 
 int parse_keyword(char* s, int* nump) {
-	register int lower = 0, upper = numkeywords - 1;
+	int lower = 0, upper = numkeywords - 1;
 
 	XmuCopyISOLatin1Lowered(s, s);
 	while(lower <= upper) {
@@ -958,7 +958,7 @@ void assign_var_savecolor(void) {
 	}
 }
 
-static int ParseUsePPosition(register char* s) {
+static int ParseUsePPosition(char* s) {
 	XmuCopyISOLatin1Lowered(s, s);
 
 	if(strcmp(s, "off") == 0) {

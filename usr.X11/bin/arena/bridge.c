@@ -614,7 +614,7 @@ Doc* libLoadAnchor(HTAnchor* anchor, Doc* host_doc, BOOL main_doc, BOOL nofree, 
 		HistoryRecord(anchor);
 	}
 
-	/* register the document */
+	/* the document */
 
 	if(!main_doc && host_doc) {
 
@@ -722,7 +722,7 @@ Doc* libPostDocument(char* href, size_t hreflen, char* post, size_t postlen) {
 		       HTUpload_callback);
 	HistoryRecord(anchor);
 
-	/* register the document */
+	/* the document */
 
 	if(BRIDGE_TRACE) {
 		fprintf(stderr, "---->libPostAnchor registering maindoc: %s\n", doc->url);
@@ -797,7 +797,7 @@ Doc* GetInline(char* href, int hreflen, BOOL reload) {
 		doc = (Doc*)a->parent->document;
 	} else {
 
-		/* no, the document does not seem to be in place, lets register it.. */
+		/* no, the document does not seem to be in place, lets it.. */
 
 		/* first, clear any reference to previously loaded document.. */
 		a->parent->document = NULL;
@@ -1294,7 +1294,7 @@ void libEventLoop(int c, char* href) {
 	Doc*	   init_doc; /* must be visiable to style.c to determine if inital doc is being loaded */
 	HTRequest* request = HTRequest_new();
 
-	/* register socket for X events */
+	/* socket for X events */
 	/*
 	ecb.sockfd = c;
 	ecb.callback = libCallback;

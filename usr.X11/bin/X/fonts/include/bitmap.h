@@ -51,8 +51,8 @@ typedef struct _BitmapFont {
 	BitmapExtraPtr bitmapExtra; /* stuff not used by X server */
 } BitmapFontRec, *BitmapFontPtr;
 
-int bitmapGetGlyphs(FontPtr pFont, unsigned long count, register unsigned char* chars, FontEncoding charEncoding, unsigned long* glyphCount, CharInfoPtr* glyphs);
-int bitmapGetMetrics(FontPtr pFont, unsigned long count, register unsigned char* chars, FontEncoding charEncoding, unsigned long* glyphCount, xCharInfo** glyphs);
+int bitmapGetGlyphs(FontPtr pFont, unsigned long count, unsigned char* chars, FontEncoding charEncoding, unsigned long* glyphCount, CharInfoPtr* glyphs);
+int bitmapGetMetrics(FontPtr pFont, unsigned long count, unsigned char* chars, FontEncoding charEncoding, unsigned long* glyphCount, xCharInfo** glyphs);
 
 void bitmapComputeFontBounds(FontPtr pFont);
 void bitmapComputeFontInkBounds(FontPtr pFont);

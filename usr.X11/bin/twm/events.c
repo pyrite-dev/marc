@@ -149,7 +149,7 @@ void InitEvents(void) {
 
 Time lastTimestamp = CurrentTime; /* until Xlib does this for us */
 
-Bool StashEventTime(register XEvent* ev) {
+Bool StashEventTime(XEvent* ev) {
 	switch(ev->type) {
 	case KeyPress:
 	case KeyRelease:
@@ -1012,12 +1012,12 @@ void	    HandleExpose(void) {
 		       } else if(Tmp_win->titlebuttons) {
 			       int		  i;
 			       Window		  w = Event.xany.window;
-			       register TBWindow* tbw;
+			       TBWindow* tbw;
 			       int		  nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 
 			       for(i = 0, tbw = Tmp_win->titlebuttons; i < nb; i++, tbw++) {
 				       if(w == tbw->window) {
-					       register TitleButton* tb = tbw->info;
+					       TitleButton* tb = tbw->info;
 
 					       FB(Tmp_win->title.fore, Tmp_win->title.back);
 					       XCopyPlane(dpy, tb->bitmap, w, Scr->NormalGC,
@@ -1630,8 +1630,8 @@ void HandleButtonPress(void) {
 
 	/* check the title bar buttons */
 	if(Tmp_win && Tmp_win->title_height && Tmp_win->titlebuttons) {
-		register int	   i;
-		register TBWindow* tbw;
+		int	   i;
+		TBWindow* tbw;
 		int		   nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 
 		for(i = 0, tbw = Tmp_win->titlebuttons; i < nb; i++, tbw++) {

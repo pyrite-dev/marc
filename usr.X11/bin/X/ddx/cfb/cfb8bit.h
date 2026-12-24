@@ -151,20 +151,20 @@ extern int cfb8SetOpaqueStipple(int alu, unsigned long fg, unsigned long bg, uns
  * WriteFourBits takes the destination address, a pixel
  * value (which must be 8 bits duplicated 4 time with PFILL)
  * and the four bits to write, which must be in the low order
- * bits of the register (probably from GetFourBits) and writes
+ * bits of the (probably from GetFourBits) and writes
  * the appropriate locations in memory with the pixel value.  This
  * is a copy-mode only operation.
  */
 
 #define RRopFourBits(dst, bits) \
 	{ \
-		register int _bitsTmp = (bits); \
+		int _bitsTmp = (bits); \
 		*(dst)		      = RRopPixels(*(dst), bits); \
 	}
 
 #define MaskRRopFourBits(dst, bits, mask) \
 	{ \
-		register int _bitsTmp = (bits); \
+		int _bitsTmp = (bits); \
 		*(dst)		      = MaskRRopPixels(*(dst), bits, mask); \
 	}
 
@@ -172,14 +172,14 @@ extern int cfb8SetOpaqueStipple(int alu, unsigned long fg, unsigned long bg, uns
 
 #define WriteFourBits(dst, pixel, bits) \
 	{ \
-		register unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
+		unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
 		*(dst)				= (*(dst) & ~_maskTmp) | ((pixel) & _maskTmp); \
 	}
 
 #define SwitchFourBits(dst, pixel, bits) \
 	{ \
-		register unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
-		register unsigned long _pixTmp	= ((pixel) & _maskTmp); \
+		unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
+		unsigned long _pixTmp	= ((pixel) & _maskTmp); \
 		_maskTmp			= ~_maskTmp; \
 		SwitchBitsLoop(*(dst) = (*(dst) & _maskTmp) | _pixTmp;) \
 	}

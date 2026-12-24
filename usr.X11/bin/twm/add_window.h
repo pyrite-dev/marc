@@ -50,7 +50,7 @@ TwmWindow*	AddWindow(Window w, int iconm, struct IconMgr* iconp);
 int		MappedNotOverride(Window w);
 void		AddDefaultBindings(void);
 void		ComputeCommonTitleOffsets(void);
-void		ComputeTitleLocation(register TwmWindow* tmp);
+void		ComputeTitleLocation(TwmWindow* tmp);
 void		ComputeWindowTitleOffsets(TwmWindow* tmp_win, int width, Bool squeeze);
 void		FetchWmColormapWindows(TwmWindow* tmp);
 void		FetchWmProtocols(TwmWindow* tmp);

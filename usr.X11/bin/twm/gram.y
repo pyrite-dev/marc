@@ -638,9 +638,9 @@ int yyerror(const char *s)
 }
 static void RemoveDQuote(char *str)
 {
-    register char *i, *o;
-    register int n;
-    register int count;
+    char *i, *o;
+    int n;
+    int count;
 
     for (i=str+1, o=str; *i && *i != '\"'; o++)
     {
@@ -803,7 +803,7 @@ static void GotTitleButton(char *bitmapname, int func, Bool rightside)
     pull = NULL;
 }
 
-static Bool CheckWarpScreenArg(register char *s)
+static Bool CheckWarpScreenArg(char *s)
 {
     XmuCopyISOLatin1Lowered (s, s);
 
@@ -817,7 +817,7 @@ static Bool CheckWarpScreenArg(register char *s)
 }
 
 
-static Bool CheckWarpRingArg(register char *s)
+static Bool CheckWarpRingArg(char *s)
 {
     XmuCopyISOLatin1Lowered (s, s);
 
@@ -829,7 +829,7 @@ static Bool CheckWarpRingArg(register char *s)
 }
 
 
-static Bool CheckColormapArg(register char *s)
+static Bool CheckColormapArg(char *s)
 {
     XmuCopyISOLatin1Lowered (s, s);
 

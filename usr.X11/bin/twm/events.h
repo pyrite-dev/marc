@@ -59,7 +59,7 @@ extern XEvent Event;
 
 Bool		   DispatchEvent(void);
 Bool		   DispatchEvent2(void);
-Bool		   StashEventTime(register XEvent* ev);
+Bool		   StashEventTime(XEvent* ev);
 struct ScreenInfo* FindScreenInfo(Window w);
 Window		   WindowOfEvent(XEvent* e);
 int		   Transient(Window w, Window* propw);
