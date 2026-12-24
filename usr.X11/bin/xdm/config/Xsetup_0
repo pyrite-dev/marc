@@ -1,2 +1,5 @@
 #!/bin/sh
-xconsole -geometry 480x130-0-0 -daemon -notify -verbose -fn fixed -exitOnFail
+if [ -x /usr/X11/bin/xconsole ]; then
+	/usr/X11/bin/xconsole -geometry 480x130-0-0 -daemon -notify -verbose -fn fixed -exitOnFail
+fi
+exit 0
