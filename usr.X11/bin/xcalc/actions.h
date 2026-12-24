@@ -1,17 +1,17 @@
 /*
  * $XConsortium: actions.h,v 1.5 91/01/10 11:51:05 rws Exp $
- * 
+ *
  * actions.h - action table declaring externally available procedures for xcalc
  *
  * Copyright 1989 by the Massachusetts Institute of Technology
  *
  * Permission to use, copy, modify, and distribute this software and its
- * documentation for any purpose and without fee is hereby granted, provided 
- * that the above copyright notice appear in all copies and that both that 
- * copyright notice and this permission notice appear in supporting 
+ * documentation for any purpose and without fee is hereby granted, provided
+ * that the above copyright notice appear in all copies and that both that
+ * copyright notice and this permission notice appear in supporting
  * documentation, and that the name of M.I.T. not be used in advertising
- * or publicity pertaining to distribution of the software without specific, 
- * written prior permission. M.I.T. makes no representations about the 
+ * or publicity pertaining to distribution of the software without specific,
+ * written prior permission. M.I.T. makes no representations about the
  * suitability of this software for any purpose.  It is provided "as is"
  * without express or implied warranty.
  *
@@ -25,60 +25,48 @@
  * Author:  Donna Converse, MIT X Consortium
  */
 
-extern void
-    add(), back(), bell(), clearit(), cosine(), decimal(),
-    degree(), digit(), divide(), e(), enter(), epower(), equal(),
-    exchange(), factorial(), 
-    inverse(), leftParen(), logarithm(), multiply(), naturalLog(),
-    negate(), nop(), off(), pi(), power(), quit(), recall(),
-    reciprocal(), rightParen(), roll(), scientific(), selection(), sine(),
-    square(), squareRoot(), store(), subtract(), sum(),
-    tangent(), tenpower(), XexchangeY();
+#include <X11/Intrinsic.h>
 
-/*
- * 	calculator action table
- */
+void add(Widget w, XEvent* e, String* vector, Cardinal* count);
+void back(Widget w, XEvent* e, String* vector, Cardinal* count);
+void bell(Widget w, XEvent* e, String* vector, Cardinal* count);
+void clearit(Widget w, XEvent* e, String* vector, Cardinal* count);
+void cosine(Widget w, XEvent* e, String* vector, Cardinal* count);
+void decimal(Widget w, XEvent* e, String* vector, Cardinal* count);
+void degree(Widget w, XEvent* e, String* vector, Cardinal* count);
+void digit(Widget w, XEvent* e, String* vector, Cardinal* count);
+void divide(Widget w, XEvent* e, String* vector, Cardinal* count);
+void e(Widget w, XEvent* e, String* vector, Cardinal* count);
+void enter(Widget w, XEvent* e, String* vector, Cardinal* count);
+void epower(Widget w, XEvent* e, String* vector, Cardinal* count);
+void equal(Widget w, XEvent* e, String* vector, Cardinal* count);
+void exchange(Widget w, XEvent* e, String* vector, Cardinal* count);
+void factorial(Widget w, XEvent* e, String* vector, Cardinal* count);
+void inverse(Widget w, XEvent* e, String* vector, Cardinal* count);
+void leftParen(Widget w, XEvent* e, String* vector, Cardinal* count);
+void logarithm(Widget w, XEvent* e, String* vector, Cardinal* count);
+void multiply(Widget w, XEvent* e, String* vector, Cardinal* count);
+void naturalLog(Widget w, XEvent* e, String* vector, Cardinal* count);
+void negate(Widget w, XEvent* e, String* vector, Cardinal* count);
+void nop(Widget w, XEvent* e, String* vector, Cardinal* count);
+void off(Widget w, XEvent* e, String* vector, Cardinal* count);
+void pi(Widget w, XEvent* e, String* vector, Cardinal* count);
+void power(Widget w, XEvent* e, String* vector, Cardinal* count);
+void quit(Widget w, XEvent* e, String* vector, Cardinal* count);
+void recall(Widget w, XEvent* e, String* vector, Cardinal* count);
+void reciprocal(Widget w, XEvent* e, String* vector, Cardinal* count);
+void rightParen(Widget w, XEvent* e, String* vector, Cardinal* count);
+void roll(Widget w, XEvent* e, String* vector, Cardinal* count);
+void scientific(Widget w, XEvent* e, String* vector, Cardinal* count);
+void selection(Widget w, XEvent* e, String* vector, Cardinal* count);
+void sine(Widget w, XEvent* e, String* vector, Cardinal* count);
+void square(Widget w, XEvent* e, String* vector, Cardinal* count);
+void squareRoot(Widget w, XEvent* e, String* vector, Cardinal* count);
+void store(Widget w, XEvent* e, String* vector, Cardinal* count);
+void subtract(Widget w, XEvent* e, String* vector, Cardinal* count);
+void sum(Widget w, XEvent* e, String* vector, Cardinal* count);
+void tangent(Widget w, XEvent* e, String* vector, Cardinal* count);
+void tenpower(Widget w, XEvent* e, String* vector, Cardinal* count);
+void XexchangeY(Widget w, XEvent* e, String* vector, Cardinal* count);
 
-XtActionsRec	Actions[] = {
-{"add",		add},		/* addition */
-{"back",	back},		/* HP-specific backspace */
-{"bell",	bell},		/* ring bell */
-{"clear",	clearit},	/* TI-specific clear calculator state */
-{"cosine",	cosine},	/* trigonometric function cosine */
-{"decimal",	decimal},	/* decimal point */
-{"degree",	degree},	/* degree, radian, grad switch */
-{"digit",	digit},		/* numeric key */
-{"divide",	divide},	/* division */
-{"e",		e},		/* the natural number e */
-{"enter",	enter},		/* HP-specific enter */
-{"epower",	epower},	/* e raised to a power */
-{"equal",	equal},		/* TI-specific = */
-{"exchange",	exchange},	/* TI-specific exchange memory and display */
-{"factorial",	factorial},	/* factorial function */
-{"inverse", 	inverse},	/* inverse */
-{"leftParen",	leftParen},	/* TI-specific left parenthesis */
-{"logarithm",	logarithm},	/* logarithm base 10 */
-{"multiply",	multiply},	/* multiplication */
-{"naturalLog",	naturalLog},	/* natural logarithm base e */
-{"negate",	negate},	/* change sign */
-{"nop",		nop},		/* no operation, rings bell */
-{"off",		off},		/* clear state */
-{"pi",		pi},		/* the number pi */
-{"power",	power},		/* raise to an arbitrary power */
-{"quit",	quit},		/* quit */
-{"recall",	recall},	/* memory recall */
-{"reciprocal",  reciprocal},	/* reciprocal function */
-{"rightParen",	rightParen},	/* TI-specific left parenthesis */
-{"roll",	roll},		/* HP-specific roll stack */
-{"scientific",	scientific},	/* scientfic notation (EE) */
-{"selection",	selection},	/* copy selection */
-{"sine",	sine},		/* trigonometric function sine */
-{"square",	square},	/* square */
-{"squareRoot",	squareRoot},	/* square root */
-{"store",	store},		/* memory store */
-{"subtract", 	subtract},	/* subtraction */
-{"sum",		sum},		/* memory summation */
-{"tangent",	tangent},	/* trigonometric function tangent */
-{"tenpower",	tenpower},	/* 10 raised to to an arbitrary power */
-{"XexchangeY",	XexchangeY}	/* HP-specific exchange X and Y registers */
-};
+extern XtActionsRec Actions[41];
