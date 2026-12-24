@@ -18,7 +18,7 @@ typedef struct {
 } u128;
 
 /* top: 16 bit sign+exponent, x: significand.  */
-static inline long double mkldbl(uint64_t top, u128 x) {
+static __inline long double mkldbl(uint64_t top, u128 x) {
 	union ldshape u;
 #if LDBL_MANT_DIG == 113
 	u.i2.hi = x.hi;
@@ -36,7 +36,7 @@ static inline long double mkldbl(uint64_t top, u128 x) {
 }
 
 /* return: top 16 bit is sign+exp and following bits are the significand.  */
-static inline u128 asu128(long double x) {
+static __inline u128 asu128(long double x) {
 	union ldshape u = {.f = x};
 	u128	      r;
 #if LDBL_MANT_DIG == 113
@@ -53,12 +53,12 @@ static inline u128 asu128(long double x) {
 }
 
 /* returns a*b*2^-32 - e, with error 0 <= e < 1.  */
-static inline uint32_t mul32(uint32_t a, uint32_t b) {
+static __inline uint32_t mul32(uint32_t a, uint32_t b) {
 	return (uint64_t)a * b >> 32;
 }
 
 /* returns a*b*2^-64 - e, with error 0 <= e < 3.  */
-static inline uint64_t mul64(uint64_t a, uint64_t b) {
+static __inline uint64_t mul64(uint64_t a, uint64_t b) {
 	uint64_t ahi = a >> 32;
 	uint64_t alo = a & 0xffffffff;
 	uint64_t bhi = b >> 32;
@@ -66,7 +66,7 @@ static inline uint64_t mul64(uint64_t a, uint64_t b) {
 	return ahi * bhi + (ahi * blo >> 32) + (alo * bhi >> 32);
 }
 
-static inline u128 add64(u128 a, uint64_t b) {
+static __inline u128 add64(u128 a, uint64_t b) {
 	u128 r;
 	r.lo = a.lo + b;
 	r.hi = a.hi;
@@ -75,7 +75,7 @@ static inline u128 add64(u128 a, uint64_t b) {
 	return r;
 }
 
-static inline u128 add128(u128 a, u128 b) {
+static __inline u128 add128(u128 a, u128 b) {
 	u128 r;
 	r.lo = a.lo + b.lo;
 	r.hi = a.hi + b.hi;
@@ -84,7 +84,7 @@ static inline u128 add128(u128 a, u128 b) {
 	return r;
 }
 
-static inline u128 sub64(u128 a, uint64_t b) {
+static __inline u128 sub64(u128 a, uint64_t b) {
 	u128 r;
 	r.lo = a.lo - b;
 	r.hi = a.hi;
@@ -93,7 +93,7 @@ static inline u128 sub64(u128 a, uint64_t b) {
 	return r;
 }
 
-static inline u128 sub128(u128 a, u128 b) {
+static __inline u128 sub128(u128 a, u128 b) {
 	u128 r;
 	r.lo = a.lo - b.lo;
 	r.hi = a.hi - b.hi;
@@ -103,7 +103,7 @@ static inline u128 sub128(u128 a, u128 b) {
 }
 
 /* a<<n, 0 <= n <= 127 */
-static inline u128 lsh(u128 a, int n) {
+static __inline u128 lsh(u128 a, int n) {
 	if(n == 0)
 		return a;
 	if(n >= 64) {
@@ -117,7 +117,7 @@ static inline u128 lsh(u128 a, int n) {
 }
 
 /* a>>n, 0 <= n <= 127 */
-static inline u128 rsh(u128 a, int n) {
+static __inline u128 rsh(u128 a, int n) {
 	if(n == 0)
 		return a;
 	if(n >= 64) {
@@ -131,7 +131,7 @@ static inline u128 rsh(u128 a, int n) {
 }
 
 /* returns a*b exactly.  */
-static inline u128 mul64_128(uint64_t a, uint64_t b) {
+static __inline u128 mul64_128(uint64_t a, uint64_t b) {
 	u128	 r;
 	uint64_t ahi = a >> 32;
 	uint64_t alo = a & 0xffffffff;
@@ -145,7 +145,7 @@ static inline u128 mul64_128(uint64_t a, uint64_t b) {
 }
 
 /* returns a*b*2^-128 - e, with error 0 <= e < 7.  */
-static inline u128 mul128(u128 a, u128 b) {
+static __inline u128 mul128(u128 a, u128 b) {
 	u128	 hi = mul64_128(a.hi, b.hi);
 	uint64_t m1 = mul64(a.hi, b.lo);
 	uint64_t m2 = mul64(a.lo, b.hi);
@@ -153,7 +153,7 @@ static inline u128 mul128(u128 a, u128 b) {
 }
 
 /* returns a*b % 2^128.  */
-static inline u128 mul128_tail(u128 a, u128 b) {
+static __inline u128 mul128_tail(u128 a, u128 b) {
 	u128 lo = mul64_128(a.lo, b.lo);
 	lo.hi += a.hi * b.lo + a.lo * b.hi;
 	return lo;

@@ -6,12 +6,12 @@
 #define FENV_SUPPORT 1
 
 /* returns a*b*2^-32 - e, with error 0 <= e < 1.  */
-static inline uint32_t mul32(uint32_t a, uint32_t b) {
+static __inline uint32_t mul32(uint32_t a, uint32_t b) {
 	return (uint64_t)a * b >> 32;
 }
 
 /* returns a*b*2^-64 - e, with error 0 <= e < 3.  */
-static inline uint64_t mul64(uint64_t a, uint64_t b) {
+static __inline uint64_t mul64(uint64_t a, uint64_t b) {
 	uint64_t ahi = a >> 32;
 	uint64_t alo = a & 0xffffffff;
 	uint64_t bhi = b >> 32;

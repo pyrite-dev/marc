@@ -25,14 +25,14 @@ ulperr_exp: 0.509 ULP (ULP error of exp, 0.511 ULP without fma)
 #define OFF   0x3fe6955500000000
 
 /* Top 12 bits of a double (sign and exponent bits).  */
-static inline uint32_t top12(double x) {
+static __inline uint32_t top12(double x) {
 	return asuint64(x) >> 52;
 }
 
 /* Compute y+TAIL = log(x) where the rounded result is y and TAIL has about
    additional 15 bits precision.  IX is the bit representation of x, but
    normalized in the subnormal range using the sign bit for the exponent.  */
-static inline double_t log_inline(uint64_t ix, double_t* tail) {
+static __inline double_t log_inline(uint64_t ix, double_t* tail) {
 	/* double_t for better performance on targets with FLT_EVAL_METHOD==2.  */
 	double_t z, r, y, invc, logc, logctail, kd, hi, t1, t2, lo, lo1, lo2, p;
 	double_t zhi, zlo, rhi, rlo, ar, ar2, ar3, lo3, lo4, arhi, arhi2;
@@ -119,7 +119,7 @@ static inline double_t log_inline(uint64_t ix, double_t* tail) {
    a double.  (int32_t)KI is the k used in the argument reduction and exponent
    adjustment of scale, positive k here means the result may overflow and
    negative k means the result may underflow.  */
-static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
+static __inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
 	double_t scale, y;
 
 	if((ki & 0x80000000) == 0) {
@@ -160,7 +160,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki) {
 
 /* Computes sign*exp(x+xtail) where |xtail| < 2^-8/N and |xtail| <= |x|.
    The sign_bias argument is SIGN_BIAS or 0 and sets the sign to -1 or 1.  */
-static inline double exp_inline(double_t x, double_t xtail, uint32_t sign_bias) {
+static __inline double exp_inline(double_t x, double_t xtail, uint32_t sign_bias) {
 	uint32_t abstop;
 	uint64_t ki, idx, top, sbits;
 	/* double_t for better performance on targets with FLT_EVAL_METHOD==2.  */
@@ -228,7 +228,7 @@ static inline double exp_inline(double_t x, double_t xtail, uint32_t sign_bias) 
 
 /* Returns 0 if not int, 1 if odd int, 2 if even int.  The argument is
    the bit representation of a non-zero finite floating-point value.  */
-static inline int checkint(uint64_t iy) {
+static __inline int checkint(uint64_t iy) {
 	int e = iy >> 52 & 0x7ff;
 	if(e < 0x3ff)
 		return 0;
@@ -242,7 +242,7 @@ static inline int checkint(uint64_t iy) {
 }
 
 /* Returns 1 if input is the bit representation of 0, infinity or nan.  */
-static inline int zeroinfnan(uint64_t i) {
+static __inline int zeroinfnan(uint64_t i) {
 	return 2 * i - 1 >= 2 * asuint64(INFINITY) - 1;
 }
 

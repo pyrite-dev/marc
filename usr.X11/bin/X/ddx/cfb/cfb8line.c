@@ -390,7 +390,8 @@ FUNC_NAME(cfb8LineSS1Rect)(DrawablePtr pDrawable, GCPtr pGC, int mode,
 					CASE(11)
 #endif
 #if UNROLL >= 16
-					    CASE(12) CASE(13) CASE(14) CASE(15)
+					CASE(12)
+					CASE(13) CASE(14) CASE(15)
 #endif
 				}
 #else

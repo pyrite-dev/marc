@@ -110,7 +110,7 @@ int _EUC_init(_RuneLocale* rl) {
 #define _SS2 0x008e
 #define _SS3 0x008f
 
-static inline int
+static __inline int
 _euc_set(u_int c) {
 	c &= 0xff;
 
