@@ -82,21 +82,27 @@ void pipe_detach(pipe_t* pipe, int is_read) {
 }
 
 int pipe_read(pipe_t* pipe, struct uio* uio, int nonblock) {
-	intr_flags_t flags;
-	size_t	     n;
-	size_t	     seg;
-	int	     error;
+	intr_flags_t   flags;
+	size_t	       n;
+	size_t	       seg;
+	int	       error;
+	unsigned char* tmp;
+
+	tmp = malloc(PIPE_SIZE);
+	if(tmp == NULL) return ENOMEM;
 
 	flags = spinlock_lock_irqsave(&pipe->lock);
 
 	while(pipe->count == 0) {
 		if(pipe->writers == 0) {
 			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			free(tmp);
 			return 0;
 		}
 
 		if(nonblock) {
 			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			free(tmp);
 			return EWOULDBLOCK;
 		}
 
@@ -104,91 +110,155 @@ int pipe_read(pipe_t* pipe, struct uio* uio, int nonblock) {
 
 		if(signal_pending_eintr(proc_current())) {
 			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			free(tmp);
 			return EINTR;
 		}
 	}
 
 	n = pipe->count;
 	if(n > uio->uio_resid) n = uio->uio_resid;
+	if(n > PIPE_SIZE) n = PIPE_SIZE;
 
 	seg = PIPE_SIZE - pipe->head;
 	if(seg > n) seg = n;
+	memcpy(tmp, pipe->buf + pipe->head, seg);
+	if(n > seg) memcpy(tmp + seg, pipe->buf, n - seg);
 
-	error = uiomove(pipe->buf + pipe->head, seg, uio);
-
-	pipe->head = (pipe->head + seg) % PIPE_SIZE;
-	pipe->count -= seg;
+	pipe->head = (pipe->head + n) % PIPE_SIZE;
+	pipe->count -= (unsigned int)n;
 
 	spinlock_unlock_irqrestore(&pipe->lock, flags);
 
 	waiter_wakeup(&pipe->wwait);
 	selwakeup(&pipe->sel_write);
 
+	error = uiomove(tmp, n, uio);
+	free(tmp);
 	return error;
 }
 
 int pipe_write(pipe_t* pipe, struct uio* uio, int nonblock) {
-	int    error  = 0;
-	size_t total  = uio->uio_resid;
-	int    atomic = total <= PIPE_BUF;
+	int	       error  = 0;
+	size_t	       total  = uio->uio_resid;
+	int	       atomic = total <= PIPE_BUF;
+	unsigned char* tmp;
+
+	tmp = malloc(PIPE_SIZE);
+	if(tmp == NULL) return ENOMEM;
 
 	while(uio->uio_resid > 0) {
 		intr_flags_t flags;
 		size_t	     n;
 		size_t	     seg;
+		size_t	     chunk = uio->uio_resid;
 
+		if(chunk > PIPE_SIZE) chunk = PIPE_SIZE;
+		if(atomic && chunk > total) chunk = total;
+
+		error = uiomove(tmp, chunk, uio);
+		if(error != 0) break;
+
+		n     = chunk;
 		flags = spinlock_lock_irqsave(&pipe->lock);
 
 		while(atomic ? pipe->count + total > PIPE_SIZE : pipe->count == PIPE_SIZE) {
 			if(pipe->readers == 0) {
 				spinlock_unlock_irqrestore(&pipe->lock, flags);
+				free(tmp);
 				return EPIPE;
 			}
 
 			if(nonblock) {
 				spinlock_unlock_irqrestore(&pipe->lock, flags);
-				return EWOULDBLOCK;
+				free(tmp);
+				return uio->uio_resid + chunk == total ? EWOULDBLOCK : 0;
 			}
 
 			waiter_sleep(&pipe->wwait, &pipe->lock, flags);
 
-			if(uio->uio_resid == total && signal_pending_eintr(proc_current())) {
+			if(uio->uio_resid + chunk == total && signal_pending_eintr(proc_current())) {
 				spinlock_unlock_irqrestore(&pipe->lock, flags);
+				free(tmp);
 				return EINTR;
 			}
 		}
 
 		if(pipe->readers == 0) {
 			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			free(tmp);
 			return EPIPE;
 		}
 
-		n = PIPE_SIZE - pipe->count;
-		if(n > uio->uio_resid) n = uio->uio_resid;
+		if(!atomic && n > PIPE_SIZE - pipe->count) {
+			size_t fits = PIPE_SIZE - pipe->count;
+			size_t rest = n - fits;
 
-		while(n > 0) {
 			seg = PIPE_SIZE - pipe->tail;
-			if(seg > n) seg = n;
+			if(seg > fits) seg = fits;
+			memcpy(pipe->buf + pipe->tail, tmp, seg);
+			if(fits > seg) memcpy(pipe->buf, tmp + seg, fits - seg);
+			pipe->tail = (pipe->tail + fits) % PIPE_SIZE;
+			pipe->count += (unsigned int)fits;
 
-			error = uiomove(pipe->buf + pipe->tail, seg, uio);
+			spinlock_unlock_irqrestore(&pipe->lock, flags);
+			waiter_wakeup(&pipe->rwait);
+			selwakeup(&pipe->sel_read);
 
-			pipe->tail = (pipe->tail + seg) % PIPE_SIZE;
-			pipe->count += seg;
-			n -= seg;
+			memmove(tmp, tmp + fits, rest);
+			while(rest > 0) {
+				size_t put;
 
-			if(error != 0) break;
-			if(!atomic) break;
+				flags = spinlock_lock_irqsave(&pipe->lock);
+				while(pipe->count == PIPE_SIZE) {
+					if(pipe->readers == 0) {
+						spinlock_unlock_irqrestore(&pipe->lock, flags);
+						free(tmp);
+						return EPIPE;
+					}
+					if(nonblock) {
+						spinlock_unlock_irqrestore(&pipe->lock, flags);
+						free(tmp);
+						return 0;
+					}
+					waiter_sleep(&pipe->wwait, &pipe->lock, flags);
+				}
+				if(pipe->readers == 0) {
+					spinlock_unlock_irqrestore(&pipe->lock, flags);
+					free(tmp);
+					return EPIPE;
+				}
+				put = PIPE_SIZE - pipe->count;
+				if(put > rest) put = rest;
+				seg = PIPE_SIZE - pipe->tail;
+				if(seg > put) seg = put;
+				memcpy(pipe->buf + pipe->tail, tmp, seg);
+				if(put > seg) memcpy(pipe->buf, tmp + seg, put - seg);
+				pipe->tail = (pipe->tail + put) % PIPE_SIZE;
+				pipe->count += (unsigned int)put;
+				spinlock_unlock_irqrestore(&pipe->lock, flags);
+				waiter_wakeup(&pipe->rwait);
+				selwakeup(&pipe->sel_read);
+				rest -= put;
+				if(rest > 0) memmove(tmp, tmp + put, rest);
+			}
+			continue;
 		}
+
+		seg = PIPE_SIZE - pipe->tail;
+		if(seg > n) seg = n;
+		memcpy(pipe->buf + pipe->tail, tmp, seg);
+		if(n > seg) memcpy(pipe->buf, tmp + seg, n - seg);
+		pipe->tail = (pipe->tail + n) % PIPE_SIZE;
+		pipe->count += (unsigned int)n;
 
 		spinlock_unlock_irqrestore(&pipe->lock, flags);
 
 		waiter_wakeup(&pipe->rwait);
 		selwakeup(&pipe->sel_read);
-
-		if(error != 0) return error;
 	}
 
-	return 0;
+	free(tmp);
+	return error;
 }
 
 int pipe_poll(pipe_t* pipe, int is_read, int events) {

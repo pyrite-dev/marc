@@ -48,6 +48,7 @@ static int vm_grow(void) {
 	struct vm_chunk* chunk;
 	unsigned int	 raw;
 	unsigned int	 base;
+	intr_flags_t	 flags;
 	int		 i;
 
 	raw = (unsigned int)malloc(VM_CHUNK_PAGES * VM_PAGE_SIZE + VM_PAGE_SIZE);
@@ -63,8 +64,10 @@ static int vm_grow(void) {
 	}
 	chunk->raw   = raw;
 	chunk->pages = pages;
-	chunk->next  = vm_chunks;
-	vm_chunks    = chunk;
+
+	flags	    = spinlock_lock_irqsave(&vm_lock);
+	chunk->next = vm_chunks;
+	vm_chunks   = chunk;
 
 	base = (raw + VM_PAGE_MASK) & ~VM_PAGE_MASK;
 
@@ -81,7 +84,7 @@ static int vm_grow(void) {
 		pages[i].hash_next						       = vm_page_hash[(pages[i].pa >> VM_PAGE_SHIFT) & (VM_PAGE_HASH_SIZE - 1)];
 		vm_page_hash[(pages[i].pa >> VM_PAGE_SHIFT) & (VM_PAGE_HASH_SIZE - 1)] = &pages[i];
 	}
-
+	spinlock_unlock_irqrestore(&vm_lock, flags);
 	return 0;
 }
 
@@ -94,11 +97,11 @@ void* vm_phys_alloc_page(void) {
 		vm_lock_ready = 1;
 	}
 
-	flags = spinlock_lock_irqsave(&vm_lock);
-
-	if(vm_free_list == NULL && vm_grow() != 0) {
+	for(;;) {
+		flags = spinlock_lock_irqsave(&vm_lock);
+		if(vm_free_list != NULL) break;
 		spinlock_unlock_irqrestore(&vm_lock, flags);
-		return NULL;
+		if(vm_grow() != 0) return NULL;
 	}
 
 	page	       = vm_free_list;
@@ -736,14 +739,22 @@ static int vm_evict_one(void) {
 int vm_pressure_relief(void) {
 	static int relieving;
 	int	   progress = 0;
+	int	   i;
 
 	if(relieving) return 0;
 	relieving = 1;
 
-	if(vm_file_cache_drop() == 0) progress = 1;
-	else if(vm_evict_one() == 0)
-		progress = 1;
-	if(vm_reclaim_chunks() > 0) progress = 1;
+	for(i = 0; i < 16; i++) {
+		if(vm_file_cache_drop() == 0) progress = 1;
+		else if(vm_evict_one() == 0)
+			progress = 1;
+		else
+			break;
+		if(vm_reclaim_chunks() > 0) {
+			progress = 1;
+			break;
+		}
+	}
 	relieving = 0;
 	return progress;
 }
@@ -918,7 +929,7 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 			return 0;
 		}
 		entry->pa = region->phys_base + (va - region->va);
-		if(pmap_enter(proc->pmap, va, entry->pa, VM_PROT_READ | VM_PROT_WRITE) != 0) {
+		if(pmap_enter(proc->pmap, va, entry->pa, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_NOCACHE) != 0) {
 			entry->pa = 0;
 			sched_preempt_enable();
 			return -1;
@@ -1362,7 +1373,7 @@ int vm_paged_possible(void) {
 }
 int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs) {
 	(void)proc;
-	(void)image;
+	(void)pages;
 	(void)span;
 	(void)segs;
 	(void)nsegs;

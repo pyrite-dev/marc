@@ -1,5 +1,5 @@
 $(ROOT)/usr/include/archive.h: $(TOP)/external/libarchive/libarchive/archive.h
-	cp $< $@
+	cp -p $< $@
 
 $(ROOT)/usr/include/archive_entry.h: $(TOP)/external/libarchive/libarchive/archive_entry.h
-	cp $< $@
+	cp -p $< $@

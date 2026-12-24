@@ -6,7 +6,7 @@ $(OBJ)/lib/x11.libXt/StringDefs.c: $(TOP)/usr.X11/lib/libXt/util/string.list $(T
 
 $(ROOT)/usr/X11/include/X11/StringDefs.h: $(OBJ)/lib/x11.libXt/StringDefs.c
 	mkdir -p $(ROOT)/usr/X11/include/X11
-	cp $(OBJ)/lib/x11.libXt/StringDefs.h $@
+	cp -p $(OBJ)/lib/x11.libXt/StringDefs.h $@
 
 clean: clean-x11-stringdefs
 .PHONY: clean-x11-stringdefs

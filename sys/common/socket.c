@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define UN_BUFSIZE	4096
+#define UN_BUFSIZE	16384
 #define UN_PATHMAX	108
 #define UN_DGRAM_MAX	4096
 #define UN_DGRAM_QMAX	16
@@ -43,6 +43,7 @@ struct unpcb {
 	int	       wr_broken;
 	struct socket* peer;
 	struct sockbuf rcv;
+	unsigned int   send_reserved;
 	unsigned int   dg_count;
 	char	       path[UN_PATHMAX];
 	int	       bound;
@@ -602,12 +603,62 @@ static void un_peer_addr(struct socket* so, struct sockaddr* addr, int* addrlen)
 	un_fill_addr(path, bound, addr, addrlen);
 }
 
+static struct mbuf* un_detach_bytes(struct unpcb* un, size_t resid, size_t* detached) {
+	struct mbuf*  head = NULL;
+	struct mbuf** tail = &head;
+	size_t	      left = resid;
+
+	*detached = 0;
+	while(un->rcv.sb_mb != NULL && left > 0) {
+		struct mbuf* m	  = un->rcv.sb_mb;
+		size_t	     take = (size_t)m->m_len;
+
+		if(take > left) take = left;
+		un->rcv.sb_mb = m->m_next;
+		if(un->rcv.sb_mbtail == m) un->rcv.sb_mbtail = un->rcv.sb_mb;
+		m->m_next    = NULL;
+		m->m_nextpkt = NULL;
+		un->rcv.sb_cc -= (u_int)m->m_len;
+		*detached += take;
+		left -= take;
+		*tail = m;
+		tail  = &m->m_next;
+		if(take < (size_t)m->m_len) {
+			break;
+		}
+	}
+	if(un->rcv.sb_mb == NULL) {
+		un->rcv.sb_mbtail = NULL;
+		un->rcv.sb_cc	  = 0;
+	}
+	return head;
+}
+
+static void un_requeue(struct unpcb* un, struct mbuf* m, size_t bytes) {
+	struct mbuf* tail = m;
+
+	(void)bytes;
+	if(m == NULL) return;
+	bytes = 0;
+	while(tail != NULL) {
+		bytes += (size_t)tail->m_len;
+		if(tail->m_next == NULL) break;
+		tail = tail->m_next;
+	}
+	tail->m_next  = un->rcv.sb_mb;
+	un->rcv.sb_mb = m;
+	if(un->rcv.sb_mbtail == NULL) un->rcv.sb_mbtail = tail;
+	un->rcv.sb_cc += (u_int)bytes;
+}
+
 static int un_recv_stream(struct socket* so, struct uio* uio, int nonblock, int flags, struct sockaddr* addr, int* addrlen) {
 	struct unpcb* un     = un_of(so);
 	intr_flags_t  lflags = spinlock_lock_irqsave(&un->lock);
 	struct mbuf*  m;
-	int	      error  = 0;
-	int	      copied = 0;
+	struct mbuf*  chain;
+	size_t	      detached = 0;
+	size_t	      copied   = 0;
+	int	      error    = 0;
 
 	if(un->state != UN_CONNECTED) {
 		spinlock_unlock_irqrestore(&un->lock, lflags);
@@ -640,25 +691,71 @@ static int un_recv_stream(struct socket* so, struct uio* uio, int nonblock, int 
 		return 0;
 	}
 
-	for(m = un->rcv.sb_mb; m != NULL && uio->uio_resid > 0; m = m->m_next) {
-		size_t seg = (size_t)m->m_len;
-
-		if(seg > uio->uio_resid) seg = uio->uio_resid;
-
-		error = uiomove(m->m_data, seg, uio);
-		copied += (int)seg;
-
-		if(error != 0) break;
-	}
-
-	if(!(flags & MSG_PEEK)) sbdrop(&un->rcv, copied);
+	chain = un_detach_bytes(un, uio->uio_resid, &detached);
 
 	spinlock_unlock_irqrestore(&un->lock, lflags);
 
-	if(!(flags & MSG_PEEK)) {
-		waiter_wakeup(&un->wwait);
-		selwakeup(&un->sel_write);
+	for(m = chain; m != NULL && copied < detached; m = m->m_next) {
+		size_t seg = (size_t)m->m_len;
+
+		if(seg > detached - copied) seg = detached - copied;
+		error = uiomove(m->m_data, seg, uio);
+		if(error != 0) break;
+		copied += seg;
 	}
+
+	if(flags & MSG_PEEK) {
+		lflags = spinlock_lock_irqsave(&un->lock);
+		if(un->closed || un->shut_rd) {
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			un_free_records(chain);
+		} else {
+			un_requeue(un, chain, detached);
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+		}
+		un_peer_addr(so, addr, addrlen);
+		return error;
+	}
+
+	{
+		struct mbuf* rest	= NULL;
+		size_t	     rest_bytes = 0;
+		size_t	     seen	= 0;
+
+		m = chain;
+		while(m != NULL) {
+			struct mbuf* next = m->m_next;
+			size_t	     seg  = (size_t)m->m_len;
+
+			if(seen + seg <= copied) {
+				m->m_next = NULL;
+				m_free(m);
+			} else {
+				size_t used = copied > seen ? copied - seen : 0;
+
+				m->m_data += used;
+				m->m_len -= (int)used;
+				rest	   = m;
+				rest_bytes = detached - copied;
+				break;
+			}
+			seen += seg;
+			m = next;
+		}
+		if(rest != NULL) {
+			lflags = spinlock_lock_irqsave(&un->lock);
+			if(un->closed || un->shut_rd) {
+				spinlock_unlock_irqrestore(&un->lock, lflags);
+				un_free_records(rest);
+			} else {
+				un_requeue(un, rest, rest_bytes);
+				spinlock_unlock_irqrestore(&un->lock, lflags);
+			}
+		}
+	}
+
+	waiter_wakeup(&un->wwait);
+	selwakeup(&un->sel_write);
 
 	un_peer_addr(so, addr, addrlen);
 
@@ -768,10 +865,12 @@ static int un_send_stream(struct socket* so, struct uio* uio, int nonblock) {
 	while(uio->uio_resid > 0) {
 		struct mbuf* m;
 		size_t	     n;
+		size_t	     before;
+		size_t	     req;
 
 		flags = spinlock_lock_irqsave(&pun->lock);
 
-		while(pun->rcv.sb_cc >= pun->rcv.sb_hiwat) {
+		while(pun->rcv.sb_cc + pun->send_reserved >= pun->rcv.sb_hiwat) {
 			if(pun->closed || pun->shut_rd) {
 				spinlock_unlock_irqrestore(&pun->lock, flags);
 				socket_release(peer);
@@ -799,18 +898,40 @@ static int un_send_stream(struct socket* so, struct uio* uio, int nonblock) {
 			return EPIPE;
 		}
 
-		n = pun->rcv.sb_hiwat - pun->rcv.sb_cc;
+		n = pun->rcv.sb_hiwat - pun->rcv.sb_cc - pun->send_reserved;
 		if(n > uio->uio_resid) n = uio->uio_resid;
+		req = n;
+		pun->send_reserved += (unsigned int)req;
 
-		error = un_chain_from_uio(uio, n, &m);
+		spinlock_unlock_irqrestore(&pun->lock, flags);
+
+		before = uio->uio_resid;
+		error  = un_chain_from_uio(uio, n, &m);
+		n      = before - uio->uio_resid;
+
+		flags = spinlock_lock_irqsave(&pun->lock);
+		pun->send_reserved -= (unsigned int)req;
+		if(error != 0 && m == NULL) {
+			spinlock_unlock_irqrestore(&pun->lock, flags);
+			waiter_wakeup(&pun->wwait);
+			break;
+		}
+		if(pun->closed || pun->shut_rd) {
+			spinlock_unlock_irqrestore(&pun->lock, flags);
+			un_free_records(m);
+			waiter_wakeup(&pun->wwait);
+			if(error == 0) error = EPIPE;
+			break;
+		}
 		sbappend(&pun->rcv, m);
-
 		spinlock_unlock_irqrestore(&pun->lock, flags);
 
 		waiter_wakeup(&pun->rwait);
 		selwakeup(&pun->sel_read);
+		waiter_wakeup(&pun->wwait);
 
 		if(error != 0) break;
+		if(n == 0) break;
 	}
 
 	socket_release(peer);
@@ -1082,7 +1203,7 @@ static int un_poll(struct socket* so, int events) {
 		if(un_is_dgram(so)) {
 			if(pun->dg_count < UN_DGRAM_QMAX && pun->rcv.sb_cc < UN_DGRAM_QBYTES) ready |= SEL_WRITE;
 			if(pun->closed || pun->shut_rd) ready |= SEL_WRITE;
-		} else if(pun->rcv.sb_cc < pun->rcv.sb_hiwat || pun->closed || pun->shut_rd) {
+		} else if(pun->rcv.sb_cc + pun->send_reserved < pun->rcv.sb_hiwat || pun->closed || pun->shut_rd) {
 			ready |= SEL_WRITE;
 		}
 		spinlock_unlock_irqrestore(&pun->lock, flags);

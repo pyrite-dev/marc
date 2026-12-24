@@ -11,16 +11,23 @@
 
 static char idle_stack[8192];
 
+static thread_t*    current_thread;
+static thread_t*    ready_head;
+static thread_t*    ready_tail;
+static thread_t*    idle_thread;
+static unsigned int resched_pending;
+
 static void idle_entry(void* arg) {
-	/* TODO: Do not use busy loop here!!! */
-
-	while(1);
+	(void)arg;
+	for(;;) {
+		if(ready_head != NULL) {
+			resched_pending = 1;
+			_sched_yield();
+		} else {
+			_sched_idle();
+		}
+	}
 }
-
-static thread_t* current_thread;
-static thread_t* ready_head;
-static thread_t* ready_tail;
-static thread_t* idle_thread;
 
 static char swap_stack[8192];
 
@@ -30,8 +37,7 @@ static thread_t* swap_tail;
 
 static void swap_entry(void* arg);
 
-static unsigned int resched_pending;
-int		    sched_started = 0;
+int sched_started = 0;
 
 static unsigned long last_tick;
 
@@ -575,6 +581,7 @@ void sched_block(intr_flags_t flags) {
 
 	_intr_restore(flags);
 
+	_sched_yield();
 	while(thread->state != THREAD_RUNNING) __BARRIER__();
 }
 
@@ -591,6 +598,7 @@ void sched_wakeup(thread_t* thread) {
 		thread->sched_next = NULL;
 
 		ready_insert(thread);
+		resched_pending = 1;
 	}
 
 	_intr_restore(flags);

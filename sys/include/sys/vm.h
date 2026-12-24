@@ -18,9 +18,10 @@
 #define VM_PAGE_SIZE  (1U << VM_PAGE_SHIFT)
 #define VM_PAGE_MASK  (VM_PAGE_SIZE - 1)
 
-#define VM_PROT_READ  0x1
-#define VM_PROT_WRITE 0x2
-#define VM_PROT_EXEC  0x4
+#define VM_PROT_READ	0x1
+#define VM_PROT_WRITE	0x2
+#define VM_PROT_EXEC	0x4
+#define VM_PROT_NOCACHE 0x8 /* device memory */
 
 #define VM_PAGE_DIRTY 0x1
 #define VM_PAGE_WIRED 0x2
