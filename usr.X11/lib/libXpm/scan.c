@@ -291,12 +291,12 @@ static int
 GetImagePixels(XImage *image, unsigned int width, unsigned int height, PixelsMap *pmap)
 {
     Pixel pixel, px;
-    register char *src;
-    register char *dst;
-    register int i;
+    char *src;
+    char *dst;
+    int i;
     int bits;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pmap->pixelindex;
     if (image->depth == 1) {
@@ -354,10 +354,10 @@ static unsigned long byteorderpixel = MSBFirst << 24;
 static int
 GetImagePixels32(XImage *image, unsigned int width, unsigned int height, PixelsMap *pmap)
 {
-    register unsigned char *addr;
+    unsigned char *addr;
     Pixel pixel;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pmap->pixelindex;
 #ifndef WORD64
@@ -408,10 +408,10 @@ GetImagePixels32(XImage *image, unsigned int width, unsigned int height, PixelsM
 static int
 GetImagePixels16(XImage *image, unsigned int width, unsigned int height, PixelsMap *pmap)
 {
-    register unsigned char *addr;
+    unsigned char *addr;
     Pixel pixel;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pmap->pixelindex;
     if (image->byte_order == MSBFirst)
@@ -445,8 +445,8 @@ static int
 GetImagePixels8(XImage *image, unsigned int width, unsigned int height, PixelsMap *pmap)
 {
     Pixel pixel;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pmap->pixelindex;
     for (y = 0; y < height; y++)
@@ -470,8 +470,8 @@ GetImagePixels1(XImage *image, unsigned int width, unsigned int height, PixelsMa
     Pixel pixel;
     unsigned char bit;
     int xoff, yoff;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     if (image->byte_order != image->bitmap_bit_order)
 	return(GetImagePixels(image, width, height, pmap));

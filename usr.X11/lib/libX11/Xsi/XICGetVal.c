@@ -41,12 +41,12 @@
 static char *
 _ICGetAttrValues(XipIM im, XIMArg *args, ICAttributes *attr, unsigned long *mask, int offset, char mask_only)
 {
-    register 			XIMArg *arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
+    			XIMArg *arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
     XPointer 			*location;
-    register unsigned int	num_resources = im->core.ic_num_attr_resources;
+    unsigned int	num_resources = im->core.ic_num_attr_resources;
     XrmQuark			spot_name =
 				    XrmPermStringToQuark(XNSpotLocation);
     XrmQuark			area_needed_name =
@@ -92,11 +92,11 @@ char *
 _XipICGetValues(XipIC ic, XIMArg *args, unsigned long *mask, char mask_only)
 {
     XipIM			im = ipIMofIC(ic);
-    register XIMArg		*arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
-    register unsigned int	num_resources = im->core.ic_num_resources;
+    XIMArg		*arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
+    unsigned int	num_resources = im->core.ic_num_resources;
     char			*err;
     XrmQuark			preedit_name =
 				    XrmPermStringToQuark(XNPreeditAttributes);
@@ -192,7 +192,7 @@ Status
 _XipReceiveICValues(XipIC ic, unsigned long mask)
 {
     XipIM im = ipIMofIC(ic);
-    register char *p = NULL, *p2 = NULL;
+    char *p = NULL, *p2 = NULL;
     ximGetICReq req;
     ximGetICReply reply;
     ximICValuesReq ic_req;

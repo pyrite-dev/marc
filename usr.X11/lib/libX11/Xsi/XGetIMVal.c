@@ -41,10 +41,10 @@
 static char *
 _IMGetValues(XipIM im, XIMArg *args, unsigned long *pmask)
 {
-    register XIMArg		*arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
+    XIMArg		*arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
     unsigned int		num_resources = im->num_resources;
     unsigned long		mask = 0L;
     XrmQuark			query_input =
@@ -94,7 +94,7 @@ _IMGetValues(XipIM im, XIMArg *args, unsigned long *pmask)
 static Status
 _ReceiveIMValues(XipIM im, unsigned long mask)
 {
-    register char	*p = NULL;
+    char	*p = NULL;
     ximGetIMReq		req;
     ximGetIMReply	reply;
     XIMStyle		*supported_styles = NULL;

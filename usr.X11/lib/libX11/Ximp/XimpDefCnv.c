@@ -181,8 +181,8 @@ _XlcCnvEnd(state)
 static char
 def_mbchar(state, str, lenp)
     State state;
-    register char *str;
-    register int *lenp;
+    char *str;
+    int *lenp;
 {
     *lenp = 1;
 
@@ -193,11 +193,11 @@ static int
 def_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
     State state;
     unsigned char *mbstr;
-    register int mbstr_len;
-    register unsigned char *csbuf;
+    int mbstr_len;
+    unsigned char *csbuf;
     int *csbuf_len;
 {
-    register unsigned char *mbptr = mbstr, msb_mask;
+    unsigned char *mbptr = mbstr, msb_mask;
 
     if (csbuf_len && mbstr_len > *csbuf_len)
 	mbstr_len = *csbuf_len;
@@ -224,11 +224,11 @@ static int
 def_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
     State state;
     wchar_t *wcstr;
-    register int wcstr_len;
-    register unsigned char *csbuf;
+    int wcstr_len;
+    unsigned char *csbuf;
     int *csbuf_len;
 {
-    register wchar_t *wcptr = wcstr, msb_mask;
+    wchar_t *wcptr = wcstr, msb_mask;
     unsigned long wc_encode_mask = state->lcd->locale.wc_encode_mask;
     int num = state->lcd->locale.codeset_num;
 
@@ -257,11 +257,11 @@ static int
 def_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
     State state;
     unsigned char *csstr;
-    register int csstr_len;
-    register unsigned char *mbbuf;
+    int csstr_len;
+    unsigned char *mbbuf;
     int *mbbuf_len;
 {
-    register unsigned char *csptr = csstr;
+    unsigned char *csptr = csstr;
 
     if (mbbuf_len && csstr_len > *mbbuf_len)
 	csstr_len = *mbbuf_len;
@@ -285,10 +285,10 @@ def_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
     State state;
     unsigned char *csstr;
     int csstr_len;
-    register wchar_t *wcbuf;
+    wchar_t *wcbuf;
     int *wcbuf_len;
 {
-    register unsigned char *csptr = csstr;
+    unsigned char *csptr = csstr;
     unsigned long wc_encoding = state->codeset->wc_encoding;
 
     if (wcbuf_len && csstr_len > *wcbuf_len)
@@ -340,9 +340,9 @@ error:
 
 static int
 compare(src, encoding, length)
-    register char *src;
-    register char *encoding;
-    register int length;
+    char *src;
+    char *encoding;
+    int length;
 {
     char *start = src;
 
@@ -359,7 +359,7 @@ compare(src, encoding, length)
 static Bool
 mbtocs(state, src_data, dst_data)
     State state;
-    register CvtData src_data, dst_data;
+    CvtData src_data, dst_data;
 {
     Locale locale = &state->lcd->locale;
     ParseInfo *parse_list, parse_info;
@@ -368,7 +368,7 @@ mbtocs(state, src_data, dst_data)
     char *dst = dst_data->string.multi_byte;
     unsigned char ch, side;
     int length, number, encoding_len = 0;
-    register i;
+    i;
 
     if (locale->mb_parse_table) {
 	number = locale->mb_parse_table[(unsigned char) *src];
@@ -444,10 +444,10 @@ _Xlc_mbchar(state, str, lenp)
     int *lenp;
 {
     CvtDataRec src_data_rec, dst_data_rec;
-    register CvtData src_data = &src_data_rec;
-    register CvtData dst_data = &dst_data_rec;
+    CvtData src_data = &src_data_rec;
+    CvtData dst_data = &dst_data_rec;
     char buf[BUFSIZE];
-    register int length;
+    int length;
 
     src_data->string.multi_byte = str;
     src_data->length = strlen(str) + 1;
@@ -478,10 +478,10 @@ _Xlc_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
     int *csbuf_len;
 {
     CvtDataRec src_data_rec, dst_data_rec;
-    register CvtData src_data = &src_data_rec;
-    register CvtData dst_data = &dst_data_rec;
+    CvtData src_data = &src_data_rec;
+    CvtData dst_data = &dst_data_rec;
     CodeSet codeset;
-    register int src_cvt_length, dst_cvt_length;
+    int src_cvt_length, dst_cvt_length;
 
     src_data->string.multi_byte = mbstr;
     src_data->length = mbstr_len;
@@ -542,11 +542,11 @@ _Xlc_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
     int *csbuf_len;
 {
     wchar_t *wcptr = wcstr;
-    register unsigned char *bufptr = csbuf;
-    register wchar_t wch;
+    unsigned char *bufptr = csbuf;
+    wchar_t wch;
     unsigned char *tmpptr;
     int buf_len;
-    register length;
+    length;
     Locale locale = &state->lcd->locale;
     CodeSet codeset;
     unsigned long wc_encoding;
@@ -593,9 +593,9 @@ _Xlc_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
     unsigned char *mbbuf;
     int *mbbuf_len;
 {
-    register unsigned char *csptr = csstr;
-    register unsigned char *bufptr = mbbuf;
-    register buf_len;
+    unsigned char *csptr = csstr;
+    unsigned char *bufptr = mbbuf;
+    buf_len;
     int num, encoding_len = 0;
     CodeSet codeset = state->codeset;
     EncodingType type;
@@ -663,10 +663,10 @@ _Xlc_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
     wchar_t *wcbuf;
     int *wcbuf_len;
 {
-    register unsigned char *csptr = csstr;
+    unsigned char *csptr = csstr;
     wchar_t *bufptr = wcbuf;
-    register wchar_t wch;
-    register buf_len;
+    wchar_t wch;
+    buf_len;
     unsigned long code_mask, wc_encoding;
     int num, length, wc_shift_bits;
 

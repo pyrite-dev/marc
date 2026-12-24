@@ -80,9 +80,9 @@ _Xmbctidtocsid(XLocale xlocale, _CSID ctid)
 _CSID
 _Xmbcsid(XLocale xlocale, unsigned char *mbstr)
 {
-    register Codeset        *codeset;
-    register char           *dsg;
-    register unsigned char  c;
+    Codeset        *codeset;
+    char           *dsg;
+    unsigned char  c;
     _CSID                   numcs;
     _CSID		    i;
 
@@ -217,13 +217,13 @@ _Xmbfslen(XLocale xlocale)
 int
 _Xmbctocsc(XLocale xlocale, unsigned char *mbstr, int *cscode)
 {
-    register Range     *cds_cnvlist;
+    Range     *cds_cnvlist;
     int		       *cds_cnvindex;
-    register int	i;
+    int	i;
     Codeset	       *codeset;
-    register unsigned	code;
-    register unsigned	c;
-    register int	len;
+    unsigned	code;
+    unsigned	c;
+    int	len;
     int			start, stop;
     _CSID		csid;
 
@@ -284,8 +284,8 @@ _Xmbctocsc(XLocale xlocale, unsigned char *mbstr, int *cscode)
 int
 _Xcsctombc(XLocale xlocale, int cscode, int *code)
 {
-    register int        start, stop, i;
-    register Codeset   *codeset;
+    int        start, stop, i;
+    Codeset   *codeset;
     _CSID		csid;
 
     codeset = xlocale->xlc_db->lc_codeset;
@@ -364,7 +364,7 @@ _Xmbfswf(XLocale xlocale, _CSID csid)
 int 
 _Xmbdlen(XLocale xlocale, unsigned char *mbstr)
 {
-    register int	len;
+    int	len;
     _CSID		csid;
     Codeset 	       *codeset;
     if (!xlocale) xlocale = _XFallBackConvert();

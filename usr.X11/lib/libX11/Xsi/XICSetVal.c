@@ -67,11 +67,11 @@ CopyFromArg(XPointer src, XPointer *dst, unsigned int size)
 char *
 _XipICSetAttrValues(XipIM im, XIMArg *args, ICAttributes *attr, unsigned long *mask, int offset)
 {
-    register XIMArg		*arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
-    register unsigned int	num_resources = im->core.ic_num_attr_resources;
+    XIMArg		*arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
+    unsigned int	num_resources = im->core.ic_num_attr_resources;
     XrmQuark			spot_name =
 				    XrmPermStringToQuark(XNSpotLocation);
 
@@ -113,11 +113,11 @@ char *
 _XipICSetValues(XipIC ic, XIMArg *args, unsigned long *mask)
 {
     XipIM			im = ipIMofIC(ic);
-    register XIMArg		*arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
-    register unsigned int	num_resources = im->core.ic_num_resources;
+    XIMArg		*arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
+    unsigned int	num_resources = im->core.ic_num_resources;
     char 			*err;
     XrmQuark			preedit_name =
 				    XrmPermStringToQuark(XNPreeditAttributes);
@@ -180,9 +180,9 @@ static int
 _XipSendICAttributes(XipIM im, ICAttributes *attr, unsigned long mask, int offset)
 {
     ximICAttributesReq req;
-    register int i;
-    register char *p = NULL;
-    register char **font_name_list;
+    int i;
+    char *p = NULL;
+    char **font_name_list;
 
     req.area_x = attr->area.x;
     req.area_y = attr->area.y;
@@ -233,11 +233,11 @@ _XipSendICValues(XipIC ic, unsigned long mask)
 {
     XipIM im = ipIMofIC(ic);
     ximICValuesReq req;
-    register char *p, *p2;
+    char *p, *p2;
 #ifdef	XML
-    register int i;
+    int i;
 #endif	/* XML */
-    register unsigned int n = 0;
+    unsigned int n = 0;
 
     req.mask = mask;
     req.c_window = ic->core.client_window;

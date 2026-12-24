@@ -44,7 +44,7 @@ XmbTextListToTextProperty(
     int len, datalen;
     unsigned char *buf, *buf_sv;
     int i, scand;
-    register unsigned int nbytes;
+    unsigned int nbytes;
     XTextProperty proto;
     int ret, error = 0;
 

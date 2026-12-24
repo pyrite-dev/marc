@@ -174,8 +174,8 @@ _XipGetNextICQueue(XipIC ic, short *type, int *length, KeySym *keysym, short *st
 void
 _XipFreeAllICQueue(XipIC ic)
 {
-    register XIMQueue *start = ic->in;
-    register XIMQueue *p, *f;
+    XIMQueue *start = ic->in;
+    XIMQueue *p, *f;
     for (p = ic->in; p;) {
 
 	if (p->buf_max > 0) Xfree((char *)p->ptr);
@@ -192,7 +192,7 @@ _XipFreeAllICQueue(XipIC ic)
 void
 _XipSaveOverflowICQueue(XipIC ic, short type, int length, KeySym keysym, short string_is_mb, char *ptr)
 {
-    register XIMQueue *q = &ic->overflow;
+    XIMQueue *q = &ic->overflow;
 
     q->type = type;
     q->length = length;
@@ -214,7 +214,7 @@ _XipSaveOverflowICQueue(XipIC ic, short type, int length, KeySym keysym, short s
 void
 _XipGetOverflowICQueue(XipIC ic, short *type, int *length, KeySym *keysym, short *string_is_mb, char **ptr)
 {
-    register XIMQueue *q = &ic->overflow;
+    XIMQueue *q = &ic->overflow;
 
     if (q->type == XIM_STRING || q->type == XIM_KEYSYM) {
 	*type = q->type;

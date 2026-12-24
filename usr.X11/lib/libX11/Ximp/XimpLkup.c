@@ -200,10 +200,10 @@ XClientMessageEvent	*ev;
 unsigned char		**buf;
 int			*len;
 {
-    register int	i;
+    int	i;
     unsigned char	*p;
-    register int	rlen = (int)((unsigned char)ev->data.b[4]);
-    register int	ct_len;
+    int	rlen = (int)((unsigned char)ev->data.b[4]);
+    int	ct_len;
 
     ct_len = 5 + ((rlen <= CT_MAX_IN_CM) ? rlen : CT_MAX_IN_CM);
 
@@ -1396,14 +1396,14 @@ Window			w;
 XEvent			*ev;
 {
     XICXimpRec *xic = ((Ximp_XIC)ic)->ximp_icpart ;
-    register XIMCallback *pcb = &ic->core.preedit_attr.callbacks.done;
-    register XIMCallback *scb = &ic->core.status_attr.callbacks.done;
+    XIMCallback *pcb = &ic->core.preedit_attr.callbacks.done;
+    XIMCallback *scb = &ic->core.status_attr.callbacks.done;
 
     if((ic->core.input_style & XIMPreeditCallbacks) && pcb->callback && xic->cbstatus & XIMPCBPREEDITACTIVE){
 	(*pcb->callback) (ic, pcb->client_data, NULL);
     }
     if((ic->core.input_style & XIMStatusCallbacks) && scb->callback && xic->cbstatus & XIMPCBSTATUSACTIVE){
-	register XIMCallback *cb = &ic->core.status_attr.callbacks.draw;
+	XIMCallback *cb = &ic->core.status_attr.callbacks.draw;
 	XIMStatusDrawCallbackStruct CallData;
 	XIMText         cbtext;
 
@@ -1427,9 +1427,9 @@ XPointer		*client_data;
 {
     extern Ximp_XIM	*Ximp_Xim_List;
     extern int		 Ximp_Xim_count;
-    register int	 i;
-    register XIMXimpRec	*ximp_impart;
-    register XIC	 ic;
+    int	 i;
+    XIMXimpRec	*ximp_impart;
+    XIC	 ic;
     Bool                 is_SelectInput_needed = False;
 
 

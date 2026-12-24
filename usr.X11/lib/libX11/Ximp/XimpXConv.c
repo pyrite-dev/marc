@@ -88,14 +88,14 @@ int
 _Ximp_cstoxchar(xfont_set, string, length, ret_buf, ret_len, codeset, ret_font)
     XFontSet xfont_set;
     unsigned char *string;
-    register int length;
+    int length;
     unsigned char *ret_buf;
     int *ret_len;
     CodeSet codeset;
     XFontStruct **ret_font;
 {
-    register unsigned char mask, *strptr = string;
-    register unsigned char *bufptr = ret_buf;
+    unsigned char mask, *strptr = string;
+    unsigned char *bufptr = ret_buf;
     FontSetRec *fontset;
     XFontStruct *font;
 
@@ -123,14 +123,14 @@ int
 _Ximp_cstoxchar2b(xfont_set, string, length, ret_buf, ret_len, codeset, ret_font)
     XFontSet xfont_set;
     unsigned char *string;
-    register int length;
+    int length;
     XChar2b *ret_buf;
     int *ret_len;
     CodeSet codeset;
     XFontStruct **ret_font;
 {
-    register unsigned char mask, *strptr = string;
-    register XChar2b *bufptr = ret_buf;
+    unsigned char mask, *strptr = string;
+    XChar2b *bufptr = ret_buf;
     FontSetRec *fontset;
     XFontStruct *font;
 

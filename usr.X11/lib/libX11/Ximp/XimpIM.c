@@ -74,7 +74,7 @@ extern XIMMethodsRec	  Ximp_local_im_methods;
 
 char	*
 _Ximp_Strstr(src, dest)
-register char	*src, *dest;
+char	*src, *dest;
 {
     register	len;
     
@@ -115,12 +115,12 @@ _Ximp_Protocol_id()
 
 static int
 _Ximp_vl2vnum (version)
-register char *version;
+char *version;
 {
     char p[1024];
-    register char *q;
-    register int l = strlen(version);
-    register int i;
+    char *q;
+    int l = strlen(version);
+    int i;
     Bool hyphen = False;
     Bool u_score = False;
     

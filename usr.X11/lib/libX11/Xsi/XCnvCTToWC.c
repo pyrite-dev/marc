@@ -111,8 +111,8 @@ extern Bool _XcwEscSetStatus(XLocale xlocale, char *state_encoding);
 int
 _XConvertCTToWC(XLocale xlocale, unsigned char *ct_str, int ct_bytes, wchar *wc_str, int *wc_len, int *scanned_bytes, _State *state)
 {
-    register unsigned char	byte;
-    register unsigned int	code;
+    unsigned char	byte;
+    unsigned int	code;
     wchar			woffset;
     int				wcnt, ctcnt, limit, len;
     ISOStateInfo		stateinfo;
@@ -403,7 +403,7 @@ _XctIsExtendSegment(XLocale xlocale, unsigned char *ct_str, int *textlen, int *b
 static int
 _XConvertCTextToWC(XLocale xlocale, unsigned char *ct_str, int ct_bytes, wchar *wc_str, int *wc_bytes, int *scanned_bytes)
 {
-    register unsigned char byte;
+    unsigned char byte;
     int         wccnt, ctcnt;
     int         code, len, limit, error;
     int textlen;
@@ -416,7 +416,7 @@ _XConvertCTextToWC(XLocale xlocale, unsigned char *ct_str, int ct_bytes, wchar *
     wccnt = ctcnt = error = 0;
 
     if((len = _XctIsExtendSegment(xlocale, ct_str, &textlen, &bytes)) < 0)
-	/* not register encoding by X. */
+	/* not encoding by X. */
 	Return(BadEncoding);
     ct_str += len; ctcnt += len; ct_bytes -=len;
 

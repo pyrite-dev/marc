@@ -219,7 +219,7 @@ _XConvertMBToCT(XLocale xlocale, unsigned char *mb_str, int mb_bytes, unsigned c
 int
 _XConvertCTToMB(XLocale xlocale, unsigned char *ct_str, int ct_bytes, unsigned char *mb_str, int *mb_bytes, int *scanned_bytes, _State *state)
 {
-    register unsigned char byte;
+    unsigned char byte;
     int         mbcnt, ctcnt, codelen;
     _CSID	csid_sv, newcsid;
     int         i, code, mbcode, len, limit, error;
@@ -286,7 +286,7 @@ _XConvertCTToMB(XLocale xlocale, unsigned char *ct_str, int ct_bytes, unsigned c
                 (void) strncpy(seq, (char *)ct_str, len);
                 seq[len] = '\0';
                 if (_XcwEscSetStatus(xlocale, seq) == False)
-		    /* not register encoding by X. */
+		    /* not encoding by X. */
 		    Return (BadEncoding);
                 ct_str += len, ct_bytes -= len, ctcnt += len;
                 continue;
@@ -443,7 +443,7 @@ _Normal_char:
 static int
 _XConvertCTextToMB(XLocale xlocale, unsigned char *ct_str, int ct_bytes, unsigned char *mb_str, int *mb_bytes, int *scanned_bytes)
 {
-    register unsigned char byte;
+    unsigned char byte;
     int         mbcnt, ctcnt, codelen;
     int         i, code, mbcode, len, limit, error;
     char seq[128];
@@ -458,7 +458,7 @@ _XConvertCTextToMB(XLocale xlocale, unsigned char *ct_str, int ct_bytes, unsigne
     mbcnt = ctcnt = error = 0;
 
     if((len = _XctIsExtendSegment(xlocale, ct_str, &textlen, &bytes)) <= 0)
-	/* not register encoding by X. */
+	/* not encoding by X. */
 	Return(BadEncoding);
     ct_str += len; ctcnt += len; ct_bytes -=len;
 

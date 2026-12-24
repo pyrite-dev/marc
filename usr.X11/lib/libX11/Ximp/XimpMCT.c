@@ -144,9 +144,9 @@ strtostr(lcd, strtocs, from, from_len, cstostr, to, to_len, unconv_num)
 int
 _Xlc_strcpy(lcd, str1, str1_len, str2, str2_len, unconv_num)
     XLCd lcd;
-    register unsigned char *str1;
-    register int str1_len;
-    register unsigned char *str2;
+    unsigned char *str1;
+    int str1_len;
+    unsigned char *str2;
     int *str2_len;
     int *unconv_num;
 {

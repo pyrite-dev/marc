@@ -581,7 +581,7 @@ LoadFontList(FILE *fp)
       /* To avoid the bug of gcc 1.37 optimization,
        * temporary variable `temp' was introduced
        * by demizu on Feb 19, 1991 */
-      register Charset *temp;
+      Charset *temp;
 	temp = csets[i];
 	flist->fs_cset[i] = temp;
 

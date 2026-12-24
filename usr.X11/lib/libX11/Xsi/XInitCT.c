@@ -190,7 +190,7 @@ static int lock;
 */
 void _XInitCTEncoding(void)
 {
-    register ISORegisterState *ptr;
+    ISORegisterState *ptr;
 
     LockMutex(&lock);
 
@@ -280,7 +280,7 @@ void _XInitCTEncoding(void)
 Bool
 _XRegisterCharSet(char *state_name, char *state_encoding, wchar woffset, int GLorGR, int bytes)
 {
-    register ISORegisterState *ptr;
+    ISORegisterState *ptr;
 
     if (ISOStateTableNum >= MAXISOSTATE)
         /* over maxinum, unacceptable fact!!! */
@@ -326,9 +326,9 @@ _XctisGLdsg(char *dsg)
 _CSID
 _XcwNameGetGLorGRId(char *state_name, _CSID GLorGR)
 {
-    register XrmQuark		 name;
-    register ISORegisterState 	*ptr;
-    register _CSID		 id;
+    XrmQuark		 name;
+    ISORegisterState 	*ptr;
+    _CSID		 id;
 
     name = XrmStringToQuark(state_name);    
     for (id = 0, ptr = ISOStateTable; id < ISOStateTableNum; id++, ptr++)
@@ -402,9 +402,9 @@ _XcwNameGetWoffset(char *state_name, wchar *woffset, _CSID GLorGR)
 static _CSID
 _XcwEscGetId(char *state_encoding)
 {
-    register XrmQuark           encoding;
-    register ISORegisterState   *ptr;
-    register _CSID		i;
+    XrmQuark           encoding;
+    ISORegisterState   *ptr;
+    _CSID		i;
     char			esc[128];
 
     if(state_encoding[1] == 0x25) {
@@ -525,8 +525,8 @@ _XcwEscGetEncoding(char *passed_encoding, char **state_encoding)
 _CSID
 _XcwGetWoffset(wchar wc, wchar *woffset)
 {
-    register ISORegisterState 	*ptr = ISOStateTable;
-    register wchar 		disp_min, new;
+    ISORegisterState 	*ptr = ISOStateTable;
+    wchar 		disp_min, new;
     _CSID			ind, i;
     _CSID 			n = ISOStateTableNum;
 
@@ -561,7 +561,7 @@ _XcwGetWoffset(wchar wc, wchar *woffset)
 _CSID
 _XcwGetWoffsetFromLocale(XLocale xlocale, wchar wc, wchar *woffset)
 {
-    register wchar              disp_min;
+    wchar              disp_min;
     _CSID                       id;
     Fontset			*fontset;
 

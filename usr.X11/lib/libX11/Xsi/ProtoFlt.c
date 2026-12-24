@@ -330,8 +330,8 @@ _XipCallCallbacks(XipIC ic)
 Bool
 _XipBackEndFilter(Display *display, Window window, XEvent *ev, XPointer client_data)
 {
-    register int	count;
-    register XipIC	ic = (XipIC)client_data;
+    int	count;
+    XipIC	ic = (XipIC)client_data;
     XipIM		im = ipIMofIC(ic);
     ximEventReq		req;
     ximEventReply	reply;
@@ -339,7 +339,7 @@ _XipBackEndFilter(Display *display, Window window, XEvent *ev, XPointer client_d
     KeySym		keysym;
     int			keycode;
     int			mode;
-    register int	i;
+    int	i;
     XEvent		dummy_ev;
     int			ret;
     int			first = 0;

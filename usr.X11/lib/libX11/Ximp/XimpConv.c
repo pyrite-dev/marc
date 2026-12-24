@@ -305,7 +305,7 @@ _Xwcstombs(str, wstr, len)
 
 wchar_t *
 _Xwcscpy(wstr1, wstr2)
-    register wchar_t *wstr1, *wstr2;
+    wchar_t *wstr1, *wstr2;
 {
     wchar_t *wstr_tmp = wstr1;
 
@@ -317,8 +317,8 @@ _Xwcscpy(wstr1, wstr2)
 
 wchar_t *
 _Xwcsncpy(wstr1, wstr2, len)
-    register wchar_t *wstr1, *wstr2;
-    register len;
+    wchar_t *wstr1, *wstr2;
+    len;
 {
     wchar_t *wstr_tmp = wstr1;
 
@@ -334,9 +334,9 @@ _Xwcsncpy(wstr1, wstr2, len)
 
 int
 _Xwcslen(wstr)
-    register wchar_t *wstr;
+    wchar_t *wstr;
 {
-    register wchar_t *wstr_ptr = wstr;
+    wchar_t *wstr_ptr = wstr;
 
     while (*wstr_ptr)
 	wstr_ptr++;
@@ -346,7 +346,7 @@ _Xwcslen(wstr)
 
 int
 _Xwcscmp(wstr1, wstr2)
-    register wchar_t *wstr1, *wstr2;
+    wchar_t *wstr1, *wstr2;
 {
     for ( ; *wstr1 && *wstr2; wstr1++, wstr2++)
 	if (*wstr1 != *wstr2)
@@ -357,8 +357,8 @@ _Xwcscmp(wstr1, wstr2)
 
 int
 _Xwcsncmp(wstr1, wstr2, len)
-    register wchar_t *wstr1, *wstr2;
-    register len;
+    wchar_t *wstr1, *wstr2;
+    len;
 {
     for ( ; *wstr1 && *wstr2 && len > 0; wstr1++, wstr2++, len--)
 	if (*wstr1 != *wstr2)
