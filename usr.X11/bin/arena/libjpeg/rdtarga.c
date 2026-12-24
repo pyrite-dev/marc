@@ -160,9 +160,9 @@ METHODDEF(JDIMENSION)
 get_8bit_gray_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 8-bit grayscale pixels */
 {
-	tga_source_ptr	    source = (tga_source_ptr)sinfo;
-	JSAMPROW   ptr;
-	JDIMENSION col;
+	tga_source_ptr source = (tga_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	JDIMENSION     col;
 
 	ptr = source->pub.buffer[0];
 	for(col = cinfo->image_width; col > 0; col--) {
@@ -176,12 +176,12 @@ METHODDEF(JDIMENSION)
 get_8bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 8-bit colormap indexes */
 {
-	tga_source_ptr	    source = (tga_source_ptr)sinfo;
-	JSAMPROW   ptr;
-	JSAMPARRAY colormap;
-	JDIMENSION col;
-	int	    t;
-	int		    cmaplen;
+	tga_source_ptr source = (tga_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	JSAMPARRAY     colormap;
+	JDIMENSION     col;
+	int	       t;
+	int	       cmaplen;
 
 	ptr	 = source->pub.buffer[0];
 	colormap = source->colormap;
@@ -202,10 +202,10 @@ METHODDEF(JDIMENSION)
 get_16bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 16-bit pixels */
 {
-	tga_source_ptr	    source = (tga_source_ptr)sinfo;
-	int	    t;
-	JSAMPROW   ptr;
-	JDIMENSION col;
+	tga_source_ptr source = (tga_source_ptr)sinfo;
+	int	       t;
+	JSAMPROW       ptr;
+	JDIMENSION     col;
 
 	ptr = source->pub.buffer[0];
 	for(col = cinfo->image_width; col > 0; col--) {
@@ -230,9 +230,9 @@ METHODDEF(JDIMENSION)
 get_24bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 24-bit pixels */
 {
-	tga_source_ptr	    source = (tga_source_ptr)sinfo;
-	JSAMPROW   ptr;
-	JDIMENSION col;
+	tga_source_ptr source = (tga_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	JDIMENSION     col;
 
 	ptr = source->pub.buffer[0];
 	for(col = cinfo->image_width; col > 0; col--) {

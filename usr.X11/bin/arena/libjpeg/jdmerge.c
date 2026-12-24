@@ -244,18 +244,18 @@ METHODDEF(void)
 h2v1_merged_upsample(j_decompress_ptr cinfo,
 		     JSAMPIMAGE input_buf, JDIMENSION in_row_group_ctr,
 		     JSAMPARRAY output_buf) {
-	my_upsample_ptr	  upsample = (my_upsample_ptr)cinfo->upsample;
-	int	  y, cred, cgreen, cblue;
-	int		  cb, cr;
-	JSAMPROW outptr;
-	JSAMPROW	  inptr0, inptr1, inptr2;
-	JDIMENSION	  col;
+	my_upsample_ptr upsample = (my_upsample_ptr)cinfo->upsample;
+	int		y, cred, cgreen, cblue;
+	int		cb, cr;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2;
+	JDIMENSION	col;
 	/* copy these pointers into registers if possible */
 	JSAMPLE* range_limit = cinfo->sample_range_limit;
-	int*		  Crrtab      = upsample->Cr_r_tab;
-	int*		  Cbbtab      = upsample->Cb_b_tab;
-	INT32*		  Crgtab      = upsample->Cr_g_tab;
-	INT32*		  Cbgtab      = upsample->Cb_g_tab;
+	int*	 Crrtab	     = upsample->Cr_r_tab;
+	int*	 Cbbtab	     = upsample->Cb_b_tab;
+	INT32*	 Crgtab	     = upsample->Cr_g_tab;
+	INT32*	 Cbgtab	     = upsample->Cb_g_tab;
 	SHIFT_TEMPS
 
 	inptr0 = input_buf[0][in_row_group_ctr];
@@ -303,18 +303,18 @@ METHODDEF(void)
 h2v2_merged_upsample(j_decompress_ptr cinfo,
 		     JSAMPIMAGE input_buf, JDIMENSION in_row_group_ctr,
 		     JSAMPARRAY output_buf) {
-	my_upsample_ptr	  upsample = (my_upsample_ptr)cinfo->upsample;
-	int	  y, cred, cgreen, cblue;
-	int		  cb, cr;
-	JSAMPROW outptr0, outptr1;
-	JSAMPROW	  inptr00, inptr01, inptr1, inptr2;
-	JDIMENSION	  col;
+	my_upsample_ptr upsample = (my_upsample_ptr)cinfo->upsample;
+	int		y, cred, cgreen, cblue;
+	int		cb, cr;
+	JSAMPROW	outptr0, outptr1;
+	JSAMPROW	inptr00, inptr01, inptr1, inptr2;
+	JDIMENSION	col;
 	/* copy these pointers into registers if possible */
 	JSAMPLE* range_limit = cinfo->sample_range_limit;
-	int*		  Crrtab      = upsample->Cr_r_tab;
-	int*		  Cbbtab      = upsample->Cb_b_tab;
-	INT32*		  Crgtab      = upsample->Cr_g_tab;
-	INT32*		  Cbgtab      = upsample->Cb_g_tab;
+	int*	 Crrtab	     = upsample->Cr_r_tab;
+	int*	 Cbbtab	     = upsample->Cb_b_tab;
+	INT32*	 Crgtab	     = upsample->Cr_g_tab;
+	INT32*	 Cbgtab	     = upsample->Cb_g_tab;
 	SHIFT_TEMPS
 
 	inptr00 = input_buf[0][in_row_group_ctr * 2];

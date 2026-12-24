@@ -97,10 +97,10 @@ put_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 	       JDIMENSION rows_supplied)
 /* used for unquantized full-color output */
 {
-	tga_dest_ptr	    dest = (tga_dest_ptr)dinfo;
-	JSAMPROW   inptr;
-	char*	    outptr;
-	JDIMENSION col;
+	tga_dest_ptr dest = (tga_dest_ptr)dinfo;
+	JSAMPROW     inptr;
+	char*	     outptr;
+	JDIMENSION   col;
 
 	inptr  = dest->pub.buffer[0];
 	outptr = dest->iobuffer;
@@ -118,10 +118,10 @@ put_gray_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 	      JDIMENSION rows_supplied)
 /* used for grayscale OR quantized color output */
 {
-	tga_dest_ptr	    dest = (tga_dest_ptr)dinfo;
-	JSAMPROW   inptr;
-	char*	    outptr;
-	JDIMENSION col;
+	tga_dest_ptr dest = (tga_dest_ptr)dinfo;
+	JSAMPROW     inptr;
+	char*	     outptr;
+	JDIMENSION   col;
 
 	inptr  = dest->pub.buffer[0];
 	outptr = dest->iobuffer;
@@ -139,11 +139,11 @@ put_gray_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 METHODDEF(void)
 put_demapped_gray(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		  JDIMENSION rows_supplied) {
-	tga_dest_ptr	    dest = (tga_dest_ptr)dinfo;
-	JSAMPROW   inptr;
-	char*	    outptr;
-	JSAMPROW   color_map0 = cinfo->colormap[0];
-	JDIMENSION col;
+	tga_dest_ptr dest = (tga_dest_ptr)dinfo;
+	JSAMPROW     inptr;
+	char*	     outptr;
+	JSAMPROW     color_map0 = cinfo->colormap[0];
+	JDIMENSION   col;
 
 	inptr  = dest->pub.buffer[0];
 	outptr = dest->iobuffer;

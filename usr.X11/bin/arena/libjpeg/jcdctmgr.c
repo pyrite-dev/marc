@@ -85,8 +85,8 @@ forward_DCT(j_compress_ptr cinfo, jpeg_component_info* compptr,
 
 		/* Quantize/descale the coefficients, and store into coef_blocks[] */
 		{
-			DCTELEM  temp, qval;
-			int	  i;
+			DCTELEM	 temp, qval;
+			int	 i;
 			JCOEFPTR output_ptr = coef_blocks[bi];
 
 			for(i = 0; i < DCTSIZE2; i++) {
@@ -149,7 +149,7 @@ forward_DCT_float(j_compress_ptr cinfo, jpeg_component_info* compptr,
 		/* Quantize/descale the coefficients, and store into coef_blocks[] */
 		{
 			FAST_FLOAT temp;
-			int	    i;
+			int	   i;
 			JCOEFPTR   output_ptr = coef_blocks[bi];
 
 			for(i = 0; i < DCTSIZE2; i++) {

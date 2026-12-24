@@ -95,8 +95,8 @@ typedef struct { /* Bitreading working state within an MCU */
 
 /* Macros to declare and load/save bitread local variables. */
 #define BITREAD_STATE_VARS \
-	bit_buf_type get_buffer; \
-	int	      bits_left; \
+	bit_buf_type	      get_buffer; \
+	int		      bits_left; \
 	bitread_working_state br_state
 
 #define BITREAD_LOAD_STATE(cinfop, permstate) \
@@ -461,9 +461,9 @@ jpeg_fill_bit_buffer(bitread_working_state* state,
 /* Load up the bit buffer to a depth of at least nbits */
 {
 	/* Copy heavily used state fields into locals (hopefully registers) */
-	const JOCTET* next_input_byte = state->next_input_byte;
-	size_t	       bytes_in_buffer = state->bytes_in_buffer;
-	j_decompress_ptr       cinfo	       = state->cinfo;
+	const JOCTET*	 next_input_byte = state->next_input_byte;
+	size_t		 bytes_in_buffer = state->bytes_in_buffer;
+	j_decompress_ptr cinfo		 = state->cinfo;
 
 	/* Attempt to load at least MIN_GET_BITS bits into get_buffer. */
 	/* (It is assumed that no request will be for more than that many bits.) */
@@ -693,7 +693,7 @@ METHODDEF(boolean)
 decode_mcu_DC_first(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
 	int		 Al	 = cinfo->Al;
-	int	 s, r;
+	int		 s, r;
 	int		 blkn, ci;
 	JBLOCKROW	 block;
 	BITREAD_STATE_VARS;
@@ -762,7 +762,7 @@ decode_mcu_DC_first(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 METHODDEF(boolean)
 decode_mcu_AC_first(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
-	int	 s, k, r;
+	int		 s, k, r;
 	unsigned int	 EOBRUN;
 	int		 Se, Al;
 	const int*	 natural_order;
@@ -895,7 +895,7 @@ decode_mcu_DC_refine(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 METHODDEF(boolean)
 decode_mcu_AC_refine(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
-	int	 s, k, r;
+	int		 s, k, r;
 	unsigned int	 EOBRUN;
 	int		 Se;
 	JCOEF		 p1, m1;
@@ -1081,7 +1081,7 @@ decode_mcu_sub(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 		for(blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
 			JBLOCKROW      block = MCU_data[blkn];
 			d_derived_tbl* htbl;
-			int   s, k, r;
+			int	       s, k, r;
 			int	       coef_limit, ci;
 
 			/* Decode a single block's worth of coefficients */
@@ -1204,7 +1204,7 @@ decode_mcu(j_decompress_ptr cinfo, JBLOCKARRAY MCU_data) {
 		for(blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
 			JBLOCKROW      block = MCU_data[blkn];
 			d_derived_tbl* htbl;
-			int   s, k, r;
+			int	       s, k, r;
 			int	       coef_limit, ci;
 
 			/* Decode a single block's worth of coefficients */

@@ -134,7 +134,7 @@ read_pbm_integer(j_decompress_ptr cinfo, FILE* infile)
 /* Note that on a 16-bit-int machine, only values up to 64k can be read. */
 /* This should not be a problem in practice. */
 {
-	int	      ch;
+	int	     ch;
 	unsigned int val;
 
 	/* Skip any leading whitespace */

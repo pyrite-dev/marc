@@ -137,13 +137,13 @@ METHODDEF(void)
 rgb_ycc_convert(j_compress_ptr cinfo,
 		JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		JDIMENSION output_row, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	int	    r, g, b;
-	INT32*	    ctab = cconvert->rgb_ycc_tab;
-	JSAMPROW   inptr;
-	JSAMPROW   outptr0, outptr1, outptr2;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	int		r, g, b;
+	INT32*		ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW	inptr;
+	JSAMPROW	outptr0, outptr1, outptr2;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr	= *input_buf++;
@@ -184,13 +184,13 @@ METHODDEF(void)
 rgb_gray_convert(j_compress_ptr cinfo,
 		 JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		 JDIMENSION output_row, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	INT32	    y;
-	INT32*	    ctab = cconvert->rgb_ycc_tab;
-	JSAMPROW   inptr;
-	JSAMPROW   outptr;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	INT32		y;
+	INT32*		ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW	inptr;
+	JSAMPROW	outptr;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr  = *input_buf++;
@@ -217,13 +217,13 @@ METHODDEF(void)
 cmyk_ycck_convert(j_compress_ptr cinfo,
 		  JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		  JDIMENSION output_row, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	int	    r, g, b;
-	INT32*	    ctab = cconvert->rgb_ycc_tab;
-	JSAMPROW   inptr;
-	JSAMPROW   outptr0, outptr1, outptr2, outptr3;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	int		r, g, b;
+	INT32*		ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW	inptr;
+	JSAMPROW	outptr0, outptr1, outptr2, outptr3;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr	= *input_buf++;
@@ -267,11 +267,11 @@ METHODDEF(void)
 rgb_rgb1_convert(j_compress_ptr cinfo,
 		 JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		 JDIMENSION output_row, int num_rows) {
-	int	    r, g, b;
+	int	   r, g, b;
 	JSAMPROW   inptr;
 	JSAMPROW   outptr0, outptr1, outptr2;
 	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	JDIMENSION num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr	= *input_buf++;
@@ -307,8 +307,8 @@ grayscale_convert(j_compress_ptr cinfo,
 	JSAMPROW   inptr;
 	JSAMPROW   outptr;
 	JDIMENSION count;
-	int	    instride = cinfo->input_components;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	int	   instride = cinfo->input_components;
+	JDIMENSION num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr  = *input_buf++;
@@ -333,7 +333,7 @@ rgb_convert(j_compress_ptr cinfo,
 	JSAMPROW   inptr;
 	JSAMPROW   outptr0, outptr1, outptr2;
 	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->image_width;
+	JDIMENSION num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
 		inptr	= *input_buf++;
@@ -364,9 +364,9 @@ null_convert(j_compress_ptr cinfo,
 	JSAMPROW   inptr;
 	JSAMPROW   outptr;
 	JDIMENSION count;
-	int	    num_comps = cinfo->num_components;
-	JDIMENSION	    num_cols  = cinfo->image_width;
-	int		    ci;
+	int	   num_comps = cinfo->num_components;
+	JDIMENSION num_cols  = cinfo->image_width;
+	int	   ci;
 
 	while(--num_rows >= 0) {
 		/* It seems fastest to make a separate pass for each component. */

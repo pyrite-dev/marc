@@ -170,13 +170,13 @@ fullsize_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 int_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 	     JSAMPARRAY input_data, JSAMPIMAGE output_data_ptr) {
-	my_upsample_ptr	  upsample = (my_upsample_ptr)cinfo->upsample;
-	JSAMPARRAY	  output_data, output_end;
-	JSAMPROW inptr, outptr;
-	JSAMPLE  invalue;
-	int	  h;
-	JSAMPROW	  outend;
-	int		  h_expand, v_expand;
+	my_upsample_ptr upsample = (my_upsample_ptr)cinfo->upsample;
+	JSAMPARRAY	output_data, output_end;
+	JSAMPROW	inptr, outptr;
+	JSAMPLE		invalue;
+	int		h;
+	JSAMPROW	outend;
+	int		h_expand, v_expand;
 
 	h_expand = upsample->h_expand[compptr->component_index];
 	v_expand = upsample->v_expand[compptr->component_index];
@@ -210,11 +210,11 @@ int_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 h2v1_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 	      JSAMPARRAY input_data, JSAMPIMAGE output_data_ptr) {
-	JSAMPARRAY	  output_data = *output_data_ptr;
-	JSAMPROW inptr, outptr;
-	JSAMPLE  invalue;
-	JSAMPROW	  outend;
-	int		  outrow;
+	JSAMPARRAY output_data = *output_data_ptr;
+	JSAMPROW   inptr, outptr;
+	JSAMPLE	   invalue;
+	JSAMPROW   outend;
+	int	   outrow;
 
 	for(outrow = 0; outrow < cinfo->max_v_samp_factor; outrow++) {
 		inptr  = input_data[outrow];
@@ -236,10 +236,10 @@ h2v1_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 h2v2_upsample(j_decompress_ptr cinfo, jpeg_component_info* compptr,
 	      JSAMPARRAY input_data, JSAMPIMAGE output_data_ptr) {
-	JSAMPARRAY	  output_data, output_end;
-	JSAMPROW inptr, outptr;
-	JSAMPLE  invalue;
-	JSAMPROW	  outend;
+	JSAMPARRAY output_data, output_end;
+	JSAMPROW   inptr, outptr;
+	JSAMPLE	   invalue;
+	JSAMPROW   outend;
 
 	output_data = *output_data_ptr;
 	output_end  = output_data + cinfo->max_v_samp_factor;

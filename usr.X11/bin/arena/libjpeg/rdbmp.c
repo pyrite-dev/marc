@@ -113,12 +113,12 @@ METHODDEF(JDIMENSION)
 get_8bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 8-bit colormap indexes */
 {
-	bmp_source_ptr	    source = (bmp_source_ptr)sinfo;
-	JSAMPROW   inptr, outptr;
-	JSAMPARRAY colormap;
-	JDIMENSION col;
-	int	    t;
-	int		    cmaplen;
+	bmp_source_ptr source = (bmp_source_ptr)sinfo;
+	JSAMPROW       inptr, outptr;
+	JSAMPARRAY     colormap;
+	JDIMENSION     col;
+	int	       t;
+	int	       cmaplen;
 
 	/* Fetch next row from virtual array */
 	source->source_row--;
@@ -145,9 +145,9 @@ METHODDEF(JDIMENSION)
 get_24bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 24-bit pixels */
 {
-	bmp_source_ptr	    source = (bmp_source_ptr)sinfo;
-	JSAMPROW   inptr, outptr;
-	JDIMENSION col;
+	bmp_source_ptr source = (bmp_source_ptr)sinfo;
+	JSAMPROW       inptr, outptr;
+	JDIMENSION     col;
 
 	/* Fetch next row from virtual array */
 	source->source_row--;
@@ -172,9 +172,9 @@ METHODDEF(JDIMENSION)
 get_32bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading 32-bit pixels */
 {
-	bmp_source_ptr	    source = (bmp_source_ptr)sinfo;
-	JSAMPROW   inptr, outptr;
-	JDIMENSION col;
+	bmp_source_ptr source = (bmp_source_ptr)sinfo;
+	JSAMPROW       inptr, outptr;
+	JDIMENSION     col;
 
 	/* Fetch next row from virtual array */
 	source->source_row--;
@@ -204,12 +204,12 @@ get_32bit_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 
 METHODDEF(JDIMENSION)
 preload_image(j_compress_ptr cinfo, cjpeg_source_ptr sinfo) {
-	bmp_source_ptr	  source = (bmp_source_ptr)sinfo;
-	FILE*	  infile = source->pub.input_file;
-	int	  c;
-	JSAMPROW out_ptr;
-	JDIMENSION	  row, col;
-	cd_progress_ptr	  progress = (cd_progress_ptr)cinfo->progress;
+	bmp_source_ptr	source = (bmp_source_ptr)sinfo;
+	FILE*		infile = source->pub.input_file;
+	int		c;
+	JSAMPROW	out_ptr;
+	JDIMENSION	row, col;
+	cd_progress_ptr progress = (cd_progress_ptr)cinfo->progress;
 
 	/* Read the data into a virtual array in input-file row order. */
 	for(row = 0; row < cinfo->image_height; row++) {

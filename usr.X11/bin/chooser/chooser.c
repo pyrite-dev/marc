@@ -493,15 +493,15 @@ static int InitXDMCP(char** argv) {
 	broadcastBuffer.data = (BYTE*)malloc(XDM_MAX_MSGLEN);
 	if(!directBuffer.data || !broadcastBuffer.data)
 		return 0;
-	directBuffer.size	 = XDM_MAX_MSGLEN;
-	directBuffer.pointer	 = 0;
-	directBuffer.count	 = 0;
-	broadcastBuffer.size	 = XDM_MAX_MSGLEN;
-	broadcastBuffer.pointer	 = 0;
-	broadcastBuffer.count	 = 0;
-	header.version = XDM_PROTOCOL_VERSION;
-	header.opcode  = (CARD16)BROADCAST_QUERY;
-	header.length  = 1;
+	directBuffer.size	= XDM_MAX_MSGLEN;
+	directBuffer.pointer	= 0;
+	directBuffer.count	= 0;
+	broadcastBuffer.size	= XDM_MAX_MSGLEN;
+	broadcastBuffer.pointer = 0;
+	broadcastBuffer.count	= 0;
+	header.version		= XDM_PROTOCOL_VERSION;
+	header.opcode		= (CARD16)BROADCAST_QUERY;
+	header.length		= 1;
 	for(i = 0; i < (int)AuthenticationNames.length; i++)
 		header.length += 2 + AuthenticationNames.data[i].length;
 	XdmcpWriteHeader(&broadcastBuffer, &header);

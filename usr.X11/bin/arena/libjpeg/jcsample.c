@@ -93,10 +93,10 @@ LOCAL(void)
 expand_right_edge(JSAMPARRAY image_data, int num_rows,
 		  JDIMENSION input_cols, JDIMENSION output_cols) {
 	JSAMPROW ptr;
-	JSAMPLE  pixval;
-	int	  count;
-	int		  row;
-	int		  numcols = (int)(output_cols - input_cols);
+	JSAMPLE	 pixval;
+	int	 count;
+	int	 row;
+	int	 numcols = (int)(output_cols - input_cols);
 
 	if(numcols > 0) {
 		for(row = 0; row < num_rows; row++) {
@@ -212,11 +212,11 @@ fullsize_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 h2v1_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 		JSAMPARRAY input_data, JSAMPARRAY output_data) {
-	int		  inrow;
-	JDIMENSION	  outcol;
-	JDIMENSION	  output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
-	JSAMPROW inptr, outptr;
-	int	  bias;
+	int	   inrow;
+	JDIMENSION outcol;
+	JDIMENSION output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
+	JSAMPROW   inptr, outptr;
+	int	   bias;
 
 	/* Expand input data enough to let all the output samples be generated
 	 * by the standard loop.  Special-casing padded output would be more
@@ -246,11 +246,11 @@ h2v1_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 h2v2_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 		JSAMPARRAY input_data, JSAMPARRAY output_data) {
-	int		  inrow, outrow;
-	JDIMENSION	  outcol;
-	JDIMENSION	  output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
-	JSAMPROW inptr0, inptr1, outptr;
-	int	  bias;
+	int	   inrow, outrow;
+	JDIMENSION outcol;
+	JDIMENSION output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
+	JSAMPROW   inptr0, inptr1, outptr;
+	int	   bias;
 
 	/* Expand input data enough to let all the output samples be generated
 	 * by the standard loop.  Special-casing padded output would be more
@@ -289,11 +289,11 @@ h2v2_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 h2v2_smooth_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 		       JSAMPARRAY input_data, JSAMPARRAY output_data) {
-	int		  inrow, outrow;
-	JDIMENSION	  colctr;
-	JDIMENSION	  output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
-	JSAMPROW inptr0, inptr1, above_ptr, below_ptr, outptr;
-	INT32		  membersum, neighsum, memberscale, neighscale;
+	int	   inrow, outrow;
+	JDIMENSION colctr;
+	JDIMENSION output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
+	JSAMPROW   inptr0, inptr1, above_ptr, below_ptr, outptr;
+	INT32	   membersum, neighsum, memberscale, neighscale;
 
 	/* Expand input data enough to let all the output samples be generated
 	 * by the standard loop.  Special-casing padded output would be more
@@ -394,12 +394,12 @@ h2v2_smooth_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 METHODDEF(void)
 fullsize_smooth_downsample(j_compress_ptr cinfo, jpeg_component_info* compptr,
 			   JSAMPARRAY input_data, JSAMPARRAY output_data) {
-	int		  inrow;
-	JDIMENSION	  colctr;
-	JDIMENSION	  output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
-	JSAMPROW inptr, above_ptr, below_ptr, outptr;
-	INT32		  membersum, neighsum, memberscale, neighscale;
-	int		  colsum, lastcolsum, nextcolsum;
+	int	   inrow;
+	JDIMENSION colctr;
+	JDIMENSION output_cols = compptr->width_in_blocks * compptr->DCT_h_scaled_size;
+	JSAMPROW   inptr, above_ptr, below_ptr, outptr;
+	INT32	   membersum, neighsum, memberscale, neighscale;
+	int	   colsum, lastcolsum, nextcolsum;
 
 	/* Expand input data enough to let all the output samples be generated
 	 * by the standard loop.  Special-casing padded output would be more
