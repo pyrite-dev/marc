@@ -23,7 +23,11 @@
  * Author:  Jim Fulton, MIT X Consortium
  */
 
+#ifndef _XAUTH_H_
+#define _XAUTH_H_
+
 #include <stdio.h>
+#include <stdlib.h>
 #include <X11/Xos.h>
 #include <X11/Xauth.h>
 #include <X11/Xfuncs.h>
@@ -35,10 +39,22 @@ typedef int Bool;
 #endif
 
 extern char *ProgramName;
-
-extern char *copystring(), *malloc(), *realloc();
-int process_command(), auth_initialize(), auth_finalize();
-extern int print_help();
 extern int verbose;
 extern Bool ignore_locks;
 extern Bool break_locks;
+extern Bool nameserver_timedout;
+
+char *copystring(char *src, int len);
+char *get_local_hostname(char *buf, int maxlen);
+Bool parse_displayname(char *displayname, int *familyp, char **hostp,
+		       int *dpynump, int *scrnump, char **restp);
+char *get_hostname(Xauth *auth);
+char *get_address_info(int family, char *fulldpyname, int prefix,
+		       char *host, int *lenp);
+int process_command(char *inputfilename, int lineno, int argc, char **argv);
+int auth_initialize(char *authfilename);
+int auth_finalize(void);
+int print_help(FILE *fp, char *cmd, char *prefix);
+int dump_numeric(FILE *fp, Xauth *auth);
+
+#endif /* _XAUTH_H_ */

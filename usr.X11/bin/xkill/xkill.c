@@ -23,6 +23,8 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 
 #include <X11/Xos.h>
@@ -38,11 +40,18 @@ char *ProgramName;
 #define SelectButtonAny (-1)
 #define SelectButtonFirst (-2)
 
-XID parse_id(), get_window_id();
-int parse_button(), verify_okay_to_kill();
+void Exit(int code);
+void usage(void);
+int parse_button(char *s, int *buttonp);
+XID parse_id(char *s);
+XID get_window_id(Display *dpy, int screen, int button, char *msg);
+int catch_window_errors(Display *dpy, XErrorEvent *ev);
+int kill_all_windows(Display *dpy, int screenno, Bool top);
+int verify_okay_to_kill(Display *dpy, int screenno);
+Bool wm_state_set(Display *dpy, Window win);
+Bool wm_running(Display *dpy, int screenno);
 
-Exit (code)
-    int code;
+void Exit(int code)
 {
     if (dpy) {
 	XCloseDisplay (dpy);
@@ -50,7 +59,7 @@ Exit (code)
     exit (code);
 }
 
-usage ()
+void usage(void)
 {
     static char *options[] = {
 "where options include:",
@@ -71,9 +80,7 @@ NULL};
     Exit (1);
 }
 
-main (argc, argv)
-    int argc;
-    char *argv[];
+int main(int argc, char *argv[])
 {
     int i;				/* iterator, temp variable */
     char *displayname = NULL;		/* name of server to contact */
@@ -175,8 +182,8 @@ main (argc, argv)
 		button = (int) ((unsigned int) pointer_map[0]);
 	    }
 	}
-	if (id = get_window_id (dpy, screenno, button,
-				"the window whose client you wish to kill")) {
+	if ((id = get_window_id (dpy, screenno, button,
+				"the window whose client you wish to kill")) != None) {
 	    if (id == RootWindow(dpy,screenno)) id = None;
 	    else if (!top) {
 		XID indicated = id;
@@ -202,13 +209,12 @@ main (argc, argv)
     }
 
     Exit (0);
+    return (0);
 }
 
-int parse_button (s, buttonp)
-    register char *s;
-    int *buttonp;
+int parse_button(char *s, int *buttonp)
 {
-    register char *cp;
+    char *cp;
 
     /* lower case name */
     for (cp = s; *cp; cp++) {
@@ -236,11 +242,10 @@ int parse_button (s, buttonp)
 }
 
 
-XID parse_id (s)
-    char *s;
+XID parse_id(char *s)
 {
     XID retval = None;
-    char *fmt = "%ld";			/* since XID is long */
+    char *fmt = "%lu";			/* since XID is unsigned long */
 
     if (s) {
 	if (*s == '0') s++, fmt = "%lo";
@@ -250,11 +255,7 @@ XID parse_id (s)
     return (retval);
 }
 
-XID get_window_id (dpy, screen, button, msg)
-    Display *dpy;
-    int screen;
-    int button;
-    char *msg;
+XID get_window_id(Display *dpy, int screen, int button, char *msg)
 {
     Cursor cursor;		/* cursor to use when selecting */
     Window root;		/* the current root */
@@ -315,21 +316,18 @@ XID get_window_id (dpy, screen, button, msg)
 }
 
 
-int catch_window_errors (dpy, ev)
-    Display *dpy;
-    XErrorEvent *ev;
+int catch_window_errors(Display *dpy, XErrorEvent *ev)
 {
+    (void)dpy;
+    (void)ev;
     return 0;
 }
 
-int kill_all_windows (dpy, screenno, top)
-    Display *dpy;
-    int screenno;
-    Bool top;
+int kill_all_windows(Display *dpy, int screenno, Bool top)
 {
     Window root = RootWindow (dpy, screenno);
     Window dummywindow;
-    Window *children;
+    Window *children = NULL;
     unsigned int nchildren;
     unsigned int i;
     XWindowAttributes attr;
@@ -363,9 +361,7 @@ int kill_all_windows (dpy, screenno, top)
 /*
  * ask the user to press in the root with each button in succession
  */
-int verify_okay_to_kill (dpy, screenno)
-    Display *dpy;
-    int screenno;
+int verify_okay_to_kill(Display *dpy, int screenno)
 {
     unsigned char pointer_map[256];
     int count = XGetPointerMapping (dpy, pointer_map, 256);
@@ -395,9 +391,7 @@ int verify_okay_to_kill (dpy, screenno)
 /* Return True if the property WM_STATE is set on the window, otherwise
  * return False.
  */
-Bool wm_state_set(dpy, win) 
-Display	*dpy;
-Window	win;
+Bool wm_state_set(Display *dpy, Window win)
 {
     Atom wm_state;
     Atom actual_type;
@@ -419,9 +413,7 @@ Window	win;
  * otherwise, return False.
  */
 
-Bool wm_running(dpy, screenno)
-Display *dpy;
-int	screenno;
+Bool wm_running(Display *dpy, int screenno)
 {
     XWindowAttributes	xwa;
     Status		status;

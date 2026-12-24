@@ -17,22 +17,23 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <X11/Xatom.h>
 #include <X11/Intrinsic.h>
 #include <X11/StringDefs.h>
 #include <X11/Xaw/Mailbox.h>
 #include <X11/Xaw/Cardinals.h>
 
-extern void exit();
-static void quit();
+static void quit(Widget w, XEvent *event, String *params,
+		 Cardinal *num_params);
 
 char *ProgramName;
 
 static XrmOptionDescRec options[] = {
-{ "-update", "*mailbox.update", XrmoptionSepArg, (caddr_t) NULL },
-{ "-file",   "*mailbox.file", XrmoptionSepArg, (caddr_t) NULL },
-{ "-volume", "*mailbox.volume", XrmoptionSepArg, (caddr_t) NULL },
-{ "-shape",  "*mailbox.shapeWindow", XrmoptionNoArg, (caddr_t) "on" },
+{ "-update", "*mailbox.update", XrmoptionSepArg, (XPointer) NULL },
+{ "-file",   "*mailbox.file", XrmoptionSepArg, (XPointer) NULL },
+{ "-volume", "*mailbox.volume", XrmoptionSepArg, (XPointer) NULL },
+{ "-shape",  "*mailbox.shapeWindow", XrmoptionNoArg, (XPointer) "on" },
 };
 
 static XtActionsRec xbiff_actions[] = {
@@ -40,7 +41,7 @@ static XtActionsRec xbiff_actions[] = {
 };
 static Atom wm_delete_window;
 
-static void Usage ()
+static void Usage(void)
 {
     static char *help_message[] = {
 "where options include:",
@@ -65,12 +66,10 @@ NULL};
 }
 
 
-void main (argc, argv)
-    int argc;
-    char **argv;
+int main(int argc, char **argv)
 {
     XtAppContext xtcontext;
-    Widget toplevel, w;
+    Widget toplevel;
 
     ProgramName = argv[0];
 
@@ -86,7 +85,7 @@ void main (argc, argv)
     XtOverrideTranslations(toplevel,
 		   XtParseTranslationTable ("<Message>WM_PROTOCOLS: quit()"));
 
-    w = XtCreateManagedWidget ("mailbox", mailboxWidgetClass, toplevel,
+    (void) XtCreateManagedWidget ("mailbox", mailboxWidgetClass, toplevel,
 			       NULL, 0);
     XtRealizeWidget (toplevel);
     wm_delete_window = XInternAtom (XtDisplay(toplevel), "WM_DELETE_WINDOW",
@@ -94,16 +93,16 @@ void main (argc, argv)
     (void) XSetWMProtocols (XtDisplay(toplevel), XtWindow(toplevel),
                             &wm_delete_window, 1);
     XtAppMainLoop (xtcontext);
+    return 0;
 }
 
-static void quit (w, event, params, num_params)
-    Widget w;
-    XEvent *event;
-    String *params;
-    Cardinal *num_params;
+static void quit(Widget w, XEvent *event, String *params,
+		 Cardinal *num_params)
 {
+    (void) params;
+    (void) num_params;
     if (event->type == ClientMessage &&
-        event->xclient.data.l[0] != wm_delete_window) {
+        (Atom) event->xclient.data.l[0] != wm_delete_window) {
         XBell (XtDisplay(w), 0);
         return;
     }

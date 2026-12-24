@@ -26,6 +26,8 @@
  */
 
 #include <stdio.h>			/* for NULL */
+#include <stdlib.h>
+#include <limits.h>
 #include <ctype.h>			/* for isascii() and isdigit() */
 #include <X11/Xos.h>			/* for index() and string routines */
 #include <X11/Xlib.h>			/* for Family contants */
@@ -34,63 +36,54 @@
 #endif
 #include <X11/Xauth.h>			/* for FamilyLocal */
 #include <X11/Xmu/SysUtil.h>
+#include "xauth.h"
 
 #ifdef UNIXCONN
 #define UNIX_CONNECTION "unix"
 #define UNIX_CONNECTION_LENGTH 4
 #endif
 
-extern char *malloc();
-
-
 /*
  * private utility routines
  */
 
-/*static*/ char *copystring (src, len)
-    char *src;
-    int len;
+/*static*/ char *copystring (char *src, int len)
 {
     char *cp;
 
-    if (!src && len != 0) return NULL;
-    cp = malloc (len + 1);
+    if (len < 0 || (!src && len != 0)) return NULL;
+    cp = malloc ((size_t) len + 1);
     if (cp) {
-	if (src) strncpy (cp, src, len);
+	if (src) memcpy (cp, src, (size_t) len);
 	cp[len] = '\0';
     }
     return cp;
 }
 
 
-char *get_local_hostname (buf, maxlen)
-    char *buf;
-    int maxlen;
+char *get_local_hostname (char *buf, int maxlen)
 {
+    if (!buf || maxlen <= 0) return NULL;
     buf[0] = '\0';
     (void) XmuGetHostname (buf, maxlen);
     return (buf[0] ? buf : NULL);
 }
 
 #ifndef UNIXCONN
-static char *copyhostname ()
+static char *copyhostname (void)
 {
     char buf[256];
 
     return (get_local_hostname (buf, sizeof buf) ? 
-	    copystring (buf, strlen (buf)) : NULL);
+	    copystring (buf, (int) strlen (buf)) : NULL);
 }
 #endif
 
 /*
  * parse_displayname - display a display string up into its component parts
  */
-Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
-    char *displayname;
-    int *familyp;			/* return */
-    char **hostp;			/* return */
-    int *dpynump, *scrnump;		/* return */
-    char **restp;			/* return */
+Bool parse_displayname (char *displayname, int *familyp, char **hostp,
+			int *dpynump, int *scrnump, char **restp)
 {
     char *ptr;				/* work variables */
     int len;				/* work variable */
@@ -117,7 +110,7 @@ Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
      * get the host string; if none is given, use the most effiecient path
      */
 
-    len = (ptr - displayname);	/* length of host name */
+    len = (int) (ptr - displayname);	/* length of host name */
     if (len == 0) {			/* choose most efficient path */
 #ifdef UNIXCONN
 	host = copystring (UNIX_CONNECTION, UNIX_CONNECTION_LENGTH);
@@ -134,7 +127,7 @@ Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
     } else {
 	host = copystring (displayname, len);
 	if (dnet) {
-	    family = dnet;
+	    family = FamilyDECnet;
 	} else {
 #ifdef UNIXCONN
 	    if (host && strcmp (host, UNIX_CONNECTION) == 0)
@@ -157,17 +150,24 @@ Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
     if (dnet) ptr++;			/* skip the extra DECnet colon */
     ptr++;				/* move to start of display num */
     {
-	register char *cp;
+	char *cp;
+	long num;
 
-	for (cp = ptr; *cp && isascii(*cp) && isdigit(*cp); cp++) ;
-	len = (cp - ptr);
+	for (cp = ptr; *cp && isascii((unsigned char) *cp) &&
+	     isdigit((unsigned char) *cp); cp++) ;
+	len = (int) (cp - ptr);
 					/* check present and valid follow */
 	if (len == 0 || (*cp && *cp != '.')) {
 	    free (host);
 	    return False;
 	}
-	
-	dpynum = atoi (ptr);		/* it will handle num. as well */
+
+	num = strtol (ptr, NULL, 10);	/* it will handle num. as well */
+	if (num > INT_MAX) {
+	    free (host);
+	    return False;
+	}
+	dpynum = (int) num;
 	ptr = cp;
     }
 
@@ -175,17 +175,24 @@ Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
      * now get screen number if given; ptr may point to nul at this point
      */
     if (ptr[0] == '.') {
-	register char *cp;
+	char *cp;
+	long num;
 
 	ptr++;
-	for (cp = ptr; *cp && isascii(*cp) && isdigit(*cp); cp++) ;
-	len = (cp - ptr);
+	for (cp = ptr; *cp && isascii((unsigned char) *cp) &&
+	     isdigit((unsigned char) *cp); cp++) ;
+	len = (int) (cp - ptr);
 	if (len == 0 || (*cp && *cp != '.')) {	/* all prop name */
 	    free (host);
 	    return False;
 	}
 
-	scrnum = atoi (ptr);		/* it will handle num. as well */
+	num = strtol (ptr, NULL, 10);	/* it will handle num. as well */
+	if (num > INT_MAX) {
+	    free (host);
+	    return False;
+	}
+	scrnum = (int) num;
 	ptr = cp;
     }
 
@@ -196,7 +203,7 @@ Bool parse_displayname (displayname, familyp, hostp, dpynump, scrnump, restp)
 
     if (ptr[0] == '.') {
 	ptr++;
-	len = strlen (ptr);
+	len = (int) strlen (ptr);
 	if (len > 0) {
 	    rest = copystring (ptr, len);
 	    if (!rest) {

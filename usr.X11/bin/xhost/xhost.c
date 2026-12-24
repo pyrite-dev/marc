@@ -39,6 +39,9 @@ without express or implied warranty.
 #include <X11/Xproto.h>
 #include <X11/Xfuncs.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include <signal.h>
 #include <setjmp.h>
 #include <ctype.h>
@@ -61,14 +64,7 @@ typedef long sign32;
 #endif
 #endif /* NEEDSOCKETS */
 
-#ifdef notdef
 #include <arpa/inet.h>
-	bogus definition of inet_makeaddr() in BSD 4.2 and Ultrix
-#else
-#ifndef hpux
-extern unsigned long inet_makeaddr();
-#endif
-#endif
 #ifdef DNETCONN
 #include <netdnet/dn.h>
 #include <netdnet/dnetdb.h>
@@ -96,19 +92,21 @@ extern char _XsTypeOfStream[];
 #endif
 #endif
  
-static int local_xerror();
-static char *get_hostname();
+static int local_xerror(Display *dpy, XErrorEvent *rep);
+static char *get_hostname(XHostAddress *ha);
+int change_host(Display *dpy, char *name, Bool add);
+#ifdef DNETCONN
+struct dn_naddr *dnet_addr(char *name);
+char *dnet_htoa(struct dn_naddr *addr);
+#endif
 #ifdef STREAMSCONN
-static char *get_streams_hostname();
-static Bool get_streams_address();
+static char *get_streams_hostname(XHostAddress *ha);
+static Bool get_streams_address(char *name, XHostAddress *hap);
+void print_streams_hostnames(XHostAddress *list, int nhosts);
 #endif
-
-#ifdef SIGNALRETURNSINT
-#define signal_t int
-#else
-#define signal_t void
+#ifdef TCPCONN
+static void nameserver_lost(int sig);
 #endif
-static signal_t nameserver_lost();
 
 #define NAMESERVER_TIMEOUT 5	/* time to wait for nameserver */
 
@@ -117,8 +115,7 @@ int nameserver_timedout;
 char *ProgramName;
 
 #ifdef NEEDSOCKETS
-static int XFamily(af)
-    int af;
+static int XFamily(int af)
 {
     int i;
     static struct _familyMap {
@@ -137,7 +134,7 @@ static int XFamily(af)
 
 #define FAMILIES ((sizeof familyMap)/(sizeof familyMap[0]))
 
-    for (i = 0; i < FAMILIES; i++)
+    for (i = 0; i < (int) FAMILIES; i++)
 	if (familyMap[i].af == af) return familyMap[i].xf;
     return -1;
 }
@@ -145,21 +142,13 @@ static int XFamily(af)
 
 Display *dpy;
 
-main(argc, argv)
-	int argc;
-	char **argv;
+int main(int argc, char **argv)
 {
-	register char *arg;
+	char *arg;
 	int i, nhosts;
 	char *hostname;
 	XHostAddress *list;
 	Bool enabled = False;
-#ifdef DNETCONN
-	char *dnet_htoa();
-	struct nodeent *np;
-	struct dn_naddr *nlist, dnaddr, *dnaddrp, *dnet_addr();
-	char *cp;
-#endif
  
 	ProgramName = argv[0];
 
@@ -176,7 +165,6 @@ main(argc, argv)
 #ifdef DNETCONN
 		setnodeent(1); /* keep the database accessed */
 #endif
-		sethostent(1); /* don't close the data base each time */
 		list = XListHosts(dpy, &nhosts, &enabled);
 		if (enabled)
 		    printf ("access control enabled, only authorized clients can connect\n");
@@ -202,7 +190,6 @@ main(argc, argv)
 		      else printf("\n");
 		    }
 		    free(list);
-		    endhostent();
 		}
 		exit(0);
 	}
@@ -242,7 +229,7 @@ main(argc, argv)
 	    }
 	}
 	XCloseDisplay (dpy);  /* does an XSync first */
-	exit(0);
+	return 0;
 }
 
  
@@ -255,12 +242,11 @@ main(argc, argv)
  * address.
  */
 
-int change_host (dpy, name, add)
-    Display *dpy;
-    char *name;
-    Bool add;
+int change_host(Display *dpy, char *name, Bool add)
 {
+#ifdef NEEDSOCKETS
   struct hostent *hp;
+#endif
   XHostAddress ha;
 #ifdef NEEDSOCKETS
   static struct in_addr addr;	/* so we can point at it */
@@ -278,7 +264,7 @@ int change_host (dpy, name, add)
   if ((cp = index (name, ':')) && (*(cp + 1) == ':')) {
     *cp = '\0';
     ha.family = FamilyDECnet;
-    if (dnaddrp = dnet_addr(name)) {
+    if ((dnaddrp = dnet_addr(name)) != NULL) {
       dnaddr = *dnaddrp;
     } else {
       if ((np = getnodebyname (name)) == NULL) {
@@ -304,7 +290,7 @@ int change_host (dpy, name, add)
     /*
      * If it has an '@',  its a netname
      */
-    if (cp = index(name, '@')) {
+    if ((cp = index(name, '@')) != NULL) {
 	char *netname = name;
 #ifdef SECURE_RPC
 	static char username[MAXNETNAMELEN];
@@ -356,7 +342,7 @@ int change_host (dpy, name, add)
   /*
    * First see if inet_addr() can grok the name; if so, then use it.
    */
-  if ((addr.s_addr = inet_addr(name)) != -1) {
+  if ((addr.s_addr = inet_addr(name)) != INADDR_NONE) {
     ha.family = FamilyInternet;
     ha.length = sizeof(addr.s_addr);
     ha.address = (char *)&addr.s_addr;
@@ -404,6 +390,7 @@ int change_host (dpy, name, add)
     return 1;
   }
 #endif /* NEEDSOCKETS */
+  return 0;
 }
 
 
@@ -415,12 +402,10 @@ int change_host (dpy, name, add)
 
 jmp_buf env;
 
-static char *get_hostname (ha)
-    XHostAddress *ha;
+static char *get_hostname(XHostAddress *ha)
 {
 #ifdef TCPCONN
   struct hostent *hp = NULL;
-  char *inet_ntoa();
 #endif
 #ifdef DNETCONN
   struct nodeent *np;
@@ -437,7 +422,7 @@ static char *get_hostname (ha)
        */
     nameserver_timedout = 0;
     signal(SIGALRM, nameserver_lost);
-    alarm(4);
+    alarm(NAMESERVER_TIMEOUT);
     if (setjmp(env) == 0) {
       hp = gethostbyaddr (ha->address, ha->length, AF_INET);
     }
@@ -454,7 +439,7 @@ static char *get_hostname (ha)
     int uid, gid, gidlen, gidlist[NGROUPS_MAX];
 #endif
 
-    if (ha->length < sizeof(netname) - 1)
+    if (ha->length < (int) (sizeof(netname) - 1))
         len = ha->length;
     else
         len = sizeof(netname) - 1;
@@ -463,7 +448,6 @@ static char *get_hostname (ha)
 #ifdef SECURE_RPC
     if (netname2user(netname, &uid, &gid, &gidlen, gidlist)) {
 	struct passwd *pwd;
-	char *cp;
 
 	pwd = getpwuid(uid);
 	if (pwd)
@@ -475,7 +459,7 @@ static char *get_hostname (ha)
   }
 #ifdef DNETCONN
   if (ha->family == FamilyDECnet) {
-    if (np = getnodebyaddr(ha->address, ha->length, AF_DECnet)) {
+    if ((np = getnodebyaddr(ha->address, ha->length, AF_DECnet)) != NULL) {
       sprintf(nodeaddr, "%s::", np->n_name);
     } else {
       sprintf(nodeaddr, "%s::", dnet_htoa(ha->address));
@@ -490,20 +474,21 @@ static char *get_hostname (ha)
 #endif
 }
 
-static signal_t nameserver_lost()
+#ifdef TCPCONN
+static void nameserver_lost(int sig)
 {
+  (void) sig;
   nameserver_timedout = 1;
   longjmp(env, -1);
 }
+#endif
 
 /*
  * local_xerror - local non-fatal error handling routine. If the error was
  * that an X_GetHosts request for an unknown address format was received, just
  * return, otherwise print the normal error message and continue.
  */
-static int local_xerror (dpy, rep)
-    Display *dpy;
-    XErrorEvent *rep;
+static int local_xerror(Display *dpy, XErrorEvent *rep)
 {
     if ((rep->error_code == BadAccess) && (rep->request_code == X_ChangeHosts)) {
 	fprintf (stderr, 
@@ -527,9 +512,7 @@ static int local_xerror (dpy, rep)
 
 
 #ifdef STREAMSCONN
-static Bool get_streams_address (name, hap) 
-    char *name;
-    XHostAddress *hap;
+static Bool get_streams_address(char *name, XHostAddress *hap)
 {
   static char buf[128];
   char	 *ptr, *packet, *retptr, pktbuf[128];
@@ -578,9 +561,7 @@ static Bool get_streams_address (name, hap)
 }
 
 
-print_streams_hostnames (list, nhosts)
-    XHostAddress *list;
-    int nhosts;
+void print_streams_hostnames(XHostAddress *list, int nhosts)
 {
     int  m, n, i;
     char *ptr, *retptr;
@@ -639,12 +620,11 @@ print_streams_hostnames (list, nhosts)
      free(retptr);
 }
 
-static char *get_streams_hostname (ha)
-    XHostAddress *ha;
+static char *get_streams_hostname(XHostAddress *ha)
 {
   static char buf[128];
   char	 *ptr, *packet, pktbuf[128], *retptr;
-  int	 n, len;
+  int	 len;
 
    if(_XsTypeOfStream[ConnectionNumber(dpy)] == X_LOCAL_STREAM || ha->family == FamilyUname){
 	return(ha->address);

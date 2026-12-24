@@ -4,21 +4,10 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 #include <stdio.h>
-/*
- * Other_stuff.h: Definitions of routines in other_stuff.
- *
- * Written by Mark Lillibridge.   Last updated 7/1/87
- *
- * Send bugs, etc. to chariot@athena.mit.edu.
- */
-
-unsigned long Resolve_Color();
-Pixmap Bitmap_To_Pixmap();
-Window Select_Window();
-void out();
-void blip();
-Window Window_With_Name();
-void Fatal_Error();
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include "dsimple.h"
 
 /*
  * Just_display: A group of routines designed to make the writting of simple
@@ -33,21 +22,19 @@ void Fatal_Error();
  */
 
 
-/* This stuff is defined in the calling program by just_display.h */
-extern char *program_name;
-extern Display *dpy;
-extern int screen;
+char *program_name = "unknown_program";	/* Name of this program */
+Display *dpy;				/* The current display */
+int screen;				/* The current screen */
 
 
 /*
  * Malloc: like malloc but handles out of memory using Fatal_Error.
  */
-char *Malloc(size)
-     unsigned size;
+char *Malloc(unsigned int size)
 {
-	char *data, *malloc();
+	char *data;
 
-	if (!(data = malloc(size)))
+	if (!(data = (char *)malloc(size)))
 	  Fatal_Error("Out of memory!");
 
 	return(data);
@@ -57,16 +44,14 @@ char *Malloc(size)
 /*
  * Realloc: like Malloc except for realloc, handles NULL using Malloc.
  */
-char *Realloc(ptr, size)
-        char *ptr;
-        int size;
+char *Realloc(char *ptr, int size)
 {
-	char *new_ptr, *realloc();
+	char *new_ptr;
 
 	if (!ptr)
-	  return(Malloc(size));
+	  return(Malloc((unsigned int)size));
 
-	if (!(new_ptr = realloc(ptr, size)))
+	if (!(new_ptr = (char *)realloc(ptr, (unsigned int)size)))
 	  Fatal_Error("Out of memory!");
 
 	return(new_ptr);
@@ -77,9 +62,7 @@ char *Realloc(ptr, size)
  * Get_Display_Name (argc, argv) Look for -display, -d, or host:dpy (obselete)
  * If found, remove it from command line.  Don't go past a lone -.
  */
-char *Get_Display_Name(pargc, argv)
-    int *pargc;  /* MODIFIED */
-    char **argv; /* MODIFIED */
+char *Get_Display_Name(int *pargc, char **argv) /* both MODIFIED */
 {
     int argc = *pargc;
     char **pargv = argv+1;
@@ -113,8 +96,7 @@ char *Get_Display_Name(pargc, argv)
  * Open_Display: Routine to open a display with correct error handling.
  *               Does not require dpy or screen defined on entry.
  */
-Display *Open_Display(display_name)
-char *display_name;
+Display *Open_Display(char *display_name)
 {
 	Display *d;
 
@@ -137,9 +119,7 @@ char *display_name;
  *                           for this display is then stored in screen.
  *                           Does not require dpy or screen defined.
  */
-void Setup_Display_And_Screen(argc, argv)
-int *argc;      /* MODIFIED */
-char **argv;    /* MODIFIED */
+void Setup_Display_And_Screen(int *argc, char **argv) /* both MODIFIED */
 {
 	dpy = Open_Display (Get_Display_Name(argc, argv));
 	screen = DefaultScreen(dpy);
@@ -149,8 +129,7 @@ char **argv;    /* MODIFIED */
 /*
  * Open_Font: This routine opens a font with error handling.
  */
-XFontStruct *Open_Font(name)
-char *name;
+XFontStruct *Open_Font(char *name)
 {
 	XFontStruct *font;
 
@@ -164,7 +143,7 @@ char *name;
 /*
  * Beep: Routine to beep the display.
  */
-void Beep()
+void Beep(void)
 {
 	XBell(dpy, 50);
 }
@@ -174,9 +153,7 @@ void Beep()
  * ReadBitmapFile: same as XReadBitmapFile except it returns the bitmap
  *                 directly and handles errors using Fatal_Error.
  */
-static void _bitmap_error(status, filename)
-     int status;
-     char *filename;
+static void _bitmap_error(int status, char *filename)
 {
   if (status == BitmapOpenFailed)
     Fatal_Error("Can't open file %s!", filename);
@@ -186,13 +163,13 @@ static void _bitmap_error(status, filename)
     Fatal_Error("Out of memory!");
 }
 
-Pixmap ReadBitmapFile(d, filename, width, height, x_hot, y_hot)
-     Drawable d;
-     char *filename;
-     int *width, *height, *x_hot, *y_hot;
+Pixmap ReadBitmapFile(Drawable d, char *filename, int *width, int *height,
+		      int *x_hot, int *y_hot)
 {
   Pixmap bitmap;
   int status;
+
+  (void)d;	/* bitmap is read on the root window, as before */
 
   status = XReadBitmapFile(dpy, RootWindow(dpy, screen), filename,
 			   (unsigned int *)width, (unsigned int *)height,
@@ -208,14 +185,13 @@ Pixmap ReadBitmapFile(d, filename, width, height, x_hot, y_hot)
  * WriteBitmapFile: same as XWriteBitmapFile except it handles errors
  *                  using Fatal_Error.
  */
-void WriteBitmapFile(filename, bitmap, width, height, x_hot, y_hot)
-     char *filename;
-     Pixmap bitmap;
-     int width, height, x_hot, y_hot;
+void WriteBitmapFile(char *filename, Pixmap bitmap, int width, int height,
+		     int x_hot, int y_hot)
 {
   int status;
 
-  status= XWriteBitmapFile(dpy, filename, bitmap, width, height, x_hot,
+  status= XWriteBitmapFile(dpy, filename, bitmap, (unsigned int)width,
+			   (unsigned int)height, x_hot,
 			   y_hot);
   if (status != BitmapSuccess)
     _bitmap_error(status, filename);
@@ -244,9 +220,7 @@ void WriteBitmapFile(filename, bitmap, width, height, x_hot, y_hot)
  *                     all command line arguments, and other setup is done.
  *                     For examples of usage, see xwininfo, xwd, or xprop.
  */
-Window Select_Window_Args(rargc, argv)
-     int *rargc;
-     char **argv;
+Window Select_Window_Args(int *rargc, char **argv)
 #define ARGC (*rargc)
 {
 	int nargc=1;
@@ -256,9 +230,9 @@ Window Select_Window_Args(rargc, argv)
 
 	nargv = argv+1; argc = ARGC;
 #define OPTION argv[0]
-#define NXTOPTP ++argv, --argc>0
-#define NXTOPT if (++argv, --argc==0) usage()
-#define COPYOPT nargv++[0]=OPTION; nargc++
+#define NXTOPTP (++argv, --argc>0)
+#define NXTOPT do { if (++argv, --argc==0) usage(); } while (0)
+#define COPYOPT do { nargv++[0]=OPTION; nargc++; } while (0)
 
 	while (NXTOPTP) {
 		if (!strcmp(OPTION, "-")) {
@@ -304,9 +278,6 @@ Window Select_Window_Args(rargc, argv)
  * Send bugs, etc. to chariot@athena.mit.edu.
  */
 
-extern Display *dpy;
-extern int screen;
-
 /*
  * Resolve_Color: This routine takes a color name and returns the pixel #
  *                that when used in the window w will be of color name.
@@ -316,9 +287,7 @@ extern int screen;
  *                on the display.  This routine does not require wind to
  *                be defined.
  */
-unsigned long Resolve_Color(w, name)
-     Window w;
-     char *name;
+unsigned long Resolve_Color(Window w, char *name)
 {
 	XColor c;
 	Colormap colormap;
@@ -352,12 +321,8 @@ unsigned long Resolve_Color(w, name)
  *                   Width and height are required solely for efficiency.
  *                   If needed, they can be obtained via. XGetGeometry.
  */
-Pixmap Bitmap_To_Pixmap(dpy, d, gc, bitmap, width, height)
-     Display *dpy;
-     Drawable d;
-     GC gc;
-     Pixmap bitmap;
-     int width, height;
+Pixmap Bitmap_To_Pixmap(Display *dpy, Drawable d, GC gc, Pixmap bitmap,
+			int width, int height)
 {
   Pixmap pix;
   int x;
@@ -378,7 +343,7 @@ Pixmap Bitmap_To_Pixmap(dpy, d, gc, bitmap, width, height)
 /*
  * blip: a debugging routine.  Prints Blip! on stderr with flushing. 
  */
-void blip()
+void blip(void)
 {
   outl("blip!");
 }
@@ -388,8 +353,7 @@ void blip()
  * Routine to let user select a window using the mouse
  */
 
-Window Select_Window(dpy)
-     Display *dpy;
+Window Select_Window(Display *dpy)
 {
   int status;
   Cursor cursor;
@@ -439,14 +403,11 @@ Window Select_Window(dpy)
  *                   one found will be returned.  Only top and its subwindows
  *                   are looked at.  Normally, top should be the RootWindow.
  */
-Window Window_With_Name(dpy, top, name)
-     Display *dpy;
-     Window top;
-     char *name;
+Window Window_With_Name(Display *dpy, Window top, char *name)
 {
 	Window *children, dummy;
 	unsigned int nchildren;
-	int i;
+	unsigned int i;
 	Window w=0;
 	char *window_name;
 
@@ -469,33 +430,35 @@ Window Window_With_Name(dpy, top, name)
  * outl: a debugging routine.  Flushes stdout then prints a message on stderr
  *       and flushes stderr.  Used to print messages when past certain points
  *       in code so we can tell where we are.  Outl may be invoked like
- *       printf with up to 7 arguments.
+ *       printf.
  */
-/* VARARGS1 */
-outl(msg, arg0,arg1,arg2,arg3,arg4,arg5,arg6)
-     char *msg;
-     char *arg0, *arg1, *arg2, *arg3, *arg4, *arg5, *arg6;
+void outl(char *msg, ...)
 {
+	va_list ap;
+
 	fflush(stdout);
-	fprintf(stderr, msg, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+	va_start(ap, msg);
+	vfprintf(stderr, msg, ap);
+	va_end(ap);
 	fprintf(stderr, "\n");
 	fflush(stderr);
 }
 
 
 /*
- * Standard fatal error routine - call like printf but maximum of 7 arguments.
+ * Standard fatal error routine - call like printf.
  * Does not require dpy or screen defined.
  */
-/* VARARGS1 */
-void Fatal_Error(msg, arg0,arg1,arg2,arg3,arg4,arg5,arg6)
-char *msg;
-char *arg0, *arg1, *arg2, *arg3, *arg4, *arg5, *arg6;
+void Fatal_Error(char *msg, ...)
 {
+	va_list ap;
+
 	fflush(stdout);
 	fflush(stderr);
 	fprintf(stderr, "%s: error: ", program_name);
-	fprintf(stderr, msg, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+	va_start(ap, msg);
+	vfprintf(stderr, msg, ap);
+	va_end(ap);
 	fprintf(stderr, "\n");
 	exit(1);
 }
