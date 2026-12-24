@@ -31,7 +31,3 @@ echo -n starting network daemons:
 echo -n ' inetd'; /usr/sbin/inetd
 echo -n ' mathopd'; /usr/bin/mathopd
 echo .
-
-echo -n starting xdm
-/usr/X11/bin/xdm
-echo .
