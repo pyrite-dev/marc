@@ -296,6 +296,9 @@ static spinlock_t	vm_clock_lock;
 static struct vm_entry* vm_clock_hand;
 static int		vm_clock_ready;
 static waiter_t		vm_busy_wait;
+static spinlock_t	vm_relief_lock;
+static waiter_t		vm_relief_wait;
+static thread_t*	vm_relief_owner;
 static unsigned long	vm_stat_faults;
 static unsigned long	vm_stat_evicts;
 
@@ -395,6 +398,8 @@ static void vm_clock_init(void) {
 	if(!vm_clock_ready) {
 		spinlock_init(&vm_clock_lock);
 		waiter_init(&vm_busy_wait);
+		spinlock_init(&vm_relief_lock);
+		waiter_init(&vm_relief_wait);
 		vm_clock_ready = 1;
 	}
 }
@@ -737,12 +742,24 @@ static int vm_evict_one(void) {
 }
 
 int vm_pressure_relief(void) {
-	static int relieving;
-	int	   progress = 0;
-	int	   i;
+	thread_t*    thread = thread_current();
+	intr_flags_t flags;
+	int	     progress = 0;
+	int	     i;
 
-	if(relieving) return 0;
-	relieving = 1;
+	if(thread == NULL) return 0;
+	vm_clock_init();
+
+	flags = spinlock_lock_irqsave(&vm_relief_lock);
+	while(vm_relief_owner != NULL && vm_relief_owner != thread) {
+		waiter_sleep(&vm_relief_wait, &vm_relief_lock, flags);
+	}
+	if(vm_relief_owner == thread) {
+		spinlock_unlock_irqrestore(&vm_relief_lock, flags);
+		return 0;
+	}
+	vm_relief_owner = thread;
+	spinlock_unlock_irqrestore(&vm_relief_lock, flags);
 
 	for(i = 0; i < 16; i++) {
 		if(vm_file_cache_drop() == 0) progress = 1;
@@ -755,7 +772,10 @@ int vm_pressure_relief(void) {
 			break;
 		}
 	}
-	relieving = 0;
+	flags = spinlock_lock_irqsave(&vm_relief_lock);
+	vm_relief_owner = NULL;
+	spinlock_unlock_irqrestore(&vm_relief_lock, flags);
+	waiter_wakeup(&vm_relief_wait);
 	return progress;
 }
 
