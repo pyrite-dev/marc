@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XLoad: $(TOP)/usr.X11/bin/xload/XLoad.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xload/XLoad.ad $@
+
+clean: clean-x11-xload
+.PHONY: clean-x11-xload
+clean-x11-xload:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XLoad
