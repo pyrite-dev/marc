@@ -14,6 +14,7 @@ if [ ! "$?" = "0" ]; then
 	mount -t tmpfs tmpfs /var/log
 	mount -t tmpfs tmpfs /var/spool/dma
 	mount -t tmpfs tmpfs /var/mail
+	mount -t tmpfs tmpfs /root
 fi
 rm -f /test
 
