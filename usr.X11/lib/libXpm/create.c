@@ -39,9 +39,9 @@ static int strcasecmp(char *s1, char *s2);
  * which does the trick
  */
 static int
-strcasecmp(register char *s1, register char *s2)
+strcasecmp(char *s1, char *s2)
 {
-    register int c1, c2;
+    int c1, c2;
 
     while (*s1 && *s2) {
 	c1 = isupper(*s1) ? tolower(*s1) : *s1;
@@ -369,9 +369,9 @@ CreateXImage(Display *display, Visual *visual, unsigned int depth, unsigned int 
  * level. Assuming that we use only ZPixmap images. 
  */
 
-static void _putbits(register char *src, int dstoffset, register int numbits, register char *dst);
+static void _putbits(char *src, int dstoffset, int numbits, char *dst);
 
-static void _XReverse_Bytes(register unsigned char *bpt, register int nb);
+static void _XReverse_Bytes(unsigned char *bpt, int nb);
 
 static unsigned char const _reverse_byte[0x100] = {
 			    0x00, 0x80, 0x40, 0xc0, 0x20, 0xa0, 0x60, 0xe0,
@@ -409,7 +409,7 @@ static unsigned char const _reverse_byte[0x100] = {
 };
 
 static void
-_XReverse_Bytes(register unsigned char *bpt, register int nb)
+_XReverse_Bytes(unsigned char *bpt, int nb)
 {
     do {
 	*bpt = _reverse_byte[*bpt];
@@ -420,9 +420,9 @@ _XReverse_Bytes(register unsigned char *bpt, register int nb)
 
 
 void
-xpm_xynormalizeimagebits(register unsigned char *bp, register XImage *img)
+xpm_xynormalizeimagebits(unsigned char *bp, XImage *img)
 {
-    register unsigned char c;
+    unsigned char c;
 
     if (img->byte_order != img->bitmap_bit_order) {
 	switch (img->bitmap_unit) {
@@ -448,9 +448,9 @@ xpm_xynormalizeimagebits(register unsigned char *bp, register XImage *img)
 }
 
 void
-xpm_znormalizeimagebits(register unsigned char *bp, register XImage *img)
+xpm_znormalizeimagebits(unsigned char *bp, XImage *img)
 {
-    register unsigned char c;
+    unsigned char c;
 
     switch (img->bits_per_pixel) {
 
@@ -487,9 +487,9 @@ static unsigned char const _himask[0x09] = {
 		     0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80, 0x00};
 
 static void
-_putbits(register char *src, int dstoffset, register int numbits, register char *dst)
+_putbits(char *src, int dstoffset, int numbits, char *dst)
 {
-    register unsigned char chlo, chhi;
+    unsigned char chlo, chhi;
     int hibits;
 
     dst = dst + (dstoffset >> 3);
@@ -533,12 +533,12 @@ SetImagePixels(XImage *image, unsigned int width, unsigned int height, unsigned 
 {
     Pixel pixel;
     unsigned long px;
-    register char *src;
-    register char *dst;
+    char *src;
+    char *dst;
     int nbytes;
-    register unsigned int *iptr;
-    register unsigned int x, y;
-    register int i;
+    unsigned int *iptr;
+    unsigned int x, y;
+    int i;
 
     iptr = pixelindex;
     if (image->depth == 1) {
@@ -603,9 +603,9 @@ static unsigned long byteorderpixel = MSBFirst << 24;
 static void
 SetImagePixels32(XImage *image, unsigned int width, unsigned int height, unsigned int *pixelindex, Pixel *pixels)
 {
-    register unsigned char *addr;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned char *addr;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pixelindex;
 #ifndef WORD64
@@ -642,9 +642,9 @@ SetImagePixels32(XImage *image, unsigned int width, unsigned int height, unsigne
 static void
 SetImagePixels16(XImage *image, unsigned int width, unsigned int height, unsigned int *pixelindex, Pixel *pixels)
 {
-    register unsigned char *addr;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned char *addr;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pixelindex;
     if (image->byte_order == MSBFirst)
@@ -670,8 +670,8 @@ SetImagePixels16(XImage *image, unsigned int width, unsigned int height, unsigne
 static void
 SetImagePixels8(XImage *image, unsigned int width, unsigned int height, unsigned int *pixelindex, Pixel *pixels)
 {
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     iptr = pixelindex;
     for (y = 0; y < height; y++)
@@ -688,8 +688,8 @@ SetImagePixels1(XImage *image, unsigned int width, unsigned int height, unsigned
 {
     unsigned char bit;
     int xoff, yoff;
-    register unsigned int *iptr;
-    register unsigned int x, y;
+    unsigned int *iptr;
+    unsigned int x, y;
 
     if (image->byte_order != image->bitmap_bit_order)
 	SetImagePixels(image, width, height, pixelindex, pixels);

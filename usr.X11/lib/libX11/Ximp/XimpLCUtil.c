@@ -169,10 +169,10 @@ get_token(src, dst, token)
 
 static char *
 get_word(str, len)
-    register char *str;
+    char *str;
     int *len;
 {
-    register char ch, *strptr;
+    char ch, *strptr;
 
     ch = *str;
     while (ch == ' ' || ch == '\t' || ch == '\n')
@@ -728,7 +728,7 @@ int
 _Ximp_CompareISOLatin1(str1, str2)
     char *str1, *str2;
 {
-    register char ch1, ch2;
+    char ch1, ch2;
 
     for ( ; (ch1 = *str1) && (ch2 = *str2); str1++, str2++) {
 	if (islower(ch1))
@@ -747,7 +747,7 @@ _Ximp_NCompareISOLatin1(str1, str2, len)
     char *str1, *str2;
     int len;
 {
-    register char ch1, ch2;
+    char ch1, ch2;
 
     for ( ; (ch1 = *str1) && (ch2 = *str2) && len; str1++, str2++, len--) {
 	if (islower(ch1))

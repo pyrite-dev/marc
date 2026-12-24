@@ -163,8 +163,8 @@ extern int xpmReadRgbNames(char *rgb_fname, xpmRgbName * rgbn);
 extern char *xpmGetRgbName(xpmRgbName * rgbn, int rgbn_max, int red, int green, int blue);
 extern void xpmFreeRgbNames(xpmRgbName * rgbn, int rgbn_max);
 
-extern void xpm_xynormalizeimagebits(register unsigned char *bp, register XImage * img);
-extern void xpm_znormalizeimagebits(register unsigned char *bp, register XImage * img);
+extern void xpm_xynormalizeimagebits(unsigned char *bp, XImage * img);
+extern void xpm_znormalizeimagebits(unsigned char *bp, XImage * img);
 
 /*
  * Macros

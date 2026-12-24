@@ -81,7 +81,7 @@ void (*_XipSetIOErrorHandler(void (*handler)(XipIM)))(XipIM)
 static int
 _Writen(XipIM im, int num)
 {
-    register int	i, ret;
+    int	i, ret;
 
     for (i = 0; i < num;) {
 	ret = _Write(im->fd, &im->send_buf[i], num - i);
@@ -126,7 +126,7 @@ _XipWriteToIM(XipIM im, char *p, int num)
 int
 _XipReadFromIM(XipIM im, char *p, int num)
 {
-    register char *x = p;
+    char *x = p;
 
     if (num <= 0) return(0);
     for(;;) {

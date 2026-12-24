@@ -799,7 +799,7 @@ static void
 FreeXIMLookupDrawCallbackStruct(p)
 XIMLookupDrawCallbackStruct *p;
 {
-    register i ;
+    i ;
     for(i = 0 ; i < p->n_choices ; i++){
 	if(p->choices[i].label){
 	    if(p->choices[i].label->string.multi_byte)
@@ -825,7 +825,7 @@ _Ximp_Extlookupstart(ic, event)
     Ximp_XIC        ic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     static XClientMessageEvent clmsg;
     XIMLookupStartCallbackStruct xim_start;
     Ximp_ExtXIMRec *ext_im;
@@ -905,7 +905,7 @@ _Ximp_Extlookupdraw(ic, event)
     Ximp_XIC        ic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     static XClientMessageEvent clmsg;
     XIMLookupDrawCallbackStruct *luc_draw;
     Ximp_ExtXIMRec *ext_im;
@@ -1002,13 +1002,13 @@ _Ximp_Extlookupdraw(ic, event)
 
 	for (i = l = 0; i < luc_draw->n_choices; i++, l += 2) {
 	    if (luc_draw->choices[i].value){
-		register len = luc_draw->choices[i].value->length ;
+		len = luc_draw->choices[i].value->length ;
 		luc_draw->choices[i].value->feedback =
 		  (XIMFeedback *)Xmalloc(sizeof(XIMFeedback) * len );
 		if(len == 1){
 		    luc_draw->choices[i].value->feedback[0] = feedback[l];
 		} else {
-		    register j ;
+		    j ;
 		    for (j = 0 ; j < len ; j++){
 			luc_draw->choices[i].value->feedback[j] = feedback[l+1];
 		    }
@@ -1019,7 +1019,7 @@ _Ximp_Extlookupdraw(ic, event)
 		    if(len == 1){
 			luc_draw->choices[i].label->feedback[0] = feedback[l];
 		    } else {
-			register j ;
+			j ;
 			for (j = 0 ; j < len ; j++){
 			    luc_draw->choices[i].label->feedback[j] = feedback[l];
 			}
@@ -1040,7 +1040,7 @@ _Ximp_Extlookupprocess(ic, event, d, w)
     Display        *d;
     Window          w;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     static XClientMessageEvent clmsg;
     XIMLookupProcessCallbackStruct xim_proc;
     Ximp_ExtXIMRec *ext_im;
@@ -1083,7 +1083,7 @@ _Ximp_Extlookupdone(ic, event)
     Ximp_XIC        ic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
 
     cb = &ic->ximp_icpart->lookup_attr.callbacks.done;
 
@@ -1109,7 +1109,7 @@ _Ximp_ext_icop(ic, name, op, value)
     XICOp_t         op;
     long            value;
 {
-    register        i;
+           i;
 
     for (i = 0; i < ICOPTBLSIZE; i++) {
 	if (name[0] == icoptbl[i].name[0]) {	/* For faster comparison */
@@ -1128,9 +1128,9 @@ Ximp_XIC ic ;
 XICOp_t op;
 XIMArg *args ;
 {
-    register i ;
+    i ;
     int status ;
-    register XIMArg *arg;
+    XIMArg *arg;
 
     for (arg = args; arg->name && *(arg->name); arg++) {
 	if(_Ximp_ext_icop(ic, arg->name, op, arg->value ) == False){

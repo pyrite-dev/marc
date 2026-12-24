@@ -71,7 +71,7 @@
 Status
 _XParseISOEncoding(unsigned char *ct_str, int ct_bytes, int *scanned_bytes, ISOStateInfo *isoinfo)
 {
-    register unsigned char code;
+    unsigned char code;
     int multi, cnt = 0;
 
 	/*

@@ -212,7 +212,7 @@ static FuncTbl func_tbl[] = {
 static unsigned int
 is_state(char *name)
 {
-    register StateTbl *p;
+    StateTbl *p;
 
     for (p = state_tbl; p->name; p++) {
 	if (!strcmp(p->name, name)) return(p->mask);
@@ -223,7 +223,7 @@ is_state(char *name)
 static int
 parse_bslash(char *buf, unsigned char *work)
 {
-    register int i;
+    int i;
     switch(*buf) {
 	case 'x': /* 16 */
 	    for (buf++, *work = '\0', i = 1; i >= 0; i--, buf++) {
@@ -279,7 +279,7 @@ get_string(char *buf, XipLocalKeySymTbl *tbl)
 {
     XipLocalKeySymTbl work_tbl[8], *p, *t;
     unsigned char work[32], *str;
-    register int i = 0, total = 0, ret;
+    int i = 0, total = 0, ret;
 
     for (p = work_tbl, total = 0; *buf; p++, total++, buf++) {
 	if ((buf = index(buf, '{')) == NULL) {
@@ -417,7 +417,7 @@ is_state_command(XipLocalCvt *xcvt, char *f, char *t)
 static FuncTbl *
 get_command(char *name)
 {
-    register FuncTbl *p;
+    FuncTbl *p;
 
     for (p = func_tbl; p->name; p++) {
 	if (!strcmp(p->name, name)) {
@@ -449,7 +449,7 @@ convert_off(XipLocalCvt *xcvt)
 static int
 convert_on_init(XipLocalCvt *xcvt, XipLocalCvtTbl *tbl, int len)
 {
-    register XipLocalKeySymTbl *to, *from, *p;
+    XipLocalKeySymTbl *to, *from, *p;
 
     p = (XipLocalKeySymTbl *) Xmalloc(sizeof(XipLocalKeySymTbl) * (len + 1));
     if (!p) return(-1);
@@ -660,7 +660,7 @@ _XipLocalDupCvt(XipLocalCvt *cvt)
 static void
 _XipLocalFreeCvt(XipLocalCvt *cvt)
 {
-    register int i, j;
+    int i, j;
     XipLocalCvtTbl *tbl;
 
     tbl = cvt->tbl;
@@ -819,7 +819,7 @@ off_key_check(XipLocalCvt *cvt)
 static void
 _XipLocalClearCvt(XipLocalCvt *cvt)
 {
-    register int i;
+    int i;
 
     for(i = 0; i < div_up(cvt->cnt, (int)BITSIZ); cvt->check_flg[i++] = ~0);
 }
@@ -827,7 +827,7 @@ _XipLocalClearCvt(XipLocalCvt *cvt)
 Bool
 _XipLocalBackEndFilter(Display *display, Window window, XEvent *ev, XPointer client_data)
 {
-    register XipLocalIC	ic = (XipLocalIC)client_data;
+    XipLocalIC	ic = (XipLocalIC)client_data;
     XipLocalCvt		*xcvt = ic->xcvt;
     KeySym keysym;
     int keycode;
@@ -1068,7 +1068,7 @@ wchar_t *
 _XipLocalwcResetIC(supic)
     XIC supic;		/* specified the input context to reset*/
 {
-    register XipLocalIC	ic = (XipLocalIC)supic;
+    XipLocalIC	ic = (XipLocalIC)supic;
 
     ic->xcvt->buf_cnt = 0;
     _XipLocalClearCvt(ic->xcvt);
@@ -1079,7 +1079,7 @@ char *
 _XipLocalmbResetIC(supic)
     XIC supic;		/* specified the input context to reset*/
 {
-    register XipLocalIC	ic = (XipLocalIC)supic;
+    XipLocalIC	ic = (XipLocalIC)supic;
 
     ic->xcvt->buf_cnt = 0;
     _XipLocalClearCvt(ic->xcvt);
@@ -1092,10 +1092,10 @@ _XipLocalmbResetIC(supic)
 static char *
 _IMGetValues(XipLocalIM im, XIMArg *args)
 {
-    register XIMArg		*arg;
-    register int		i;
-    register XrmName		Name;
-    register XIMrmResourceList	xrmres;
+    XIMArg		*arg;
+    int		i;
+    XrmName		Name;
+    XIMrmResourceList	xrmres;
     unsigned int		num_resources = im->num_resources;
     XrmQuark			query_input =
 				     XrmPermStringToQuark(XNQueryInputStyle);

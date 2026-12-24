@@ -137,7 +137,7 @@ SetFontInfo(XFontStruct *des, XFontStruct *src)
 static int
 compareLowercase(char *s1, char *s2)
 {
-    register char c1, c2;
+    char c1, c2;
 
     while ((c1 = *s1) && (c2 = *s2)) {
         c1 = lowercase(c1);
@@ -155,7 +155,7 @@ compareLowercase(char *s1, char *s2)
 static int
 compareNLowercase(char *s1, char *s2, int n)
 {
-    register char c1, c2;
+    char c1, c2;
 
     while ((n > 0) && (c1 = *s1) && (c2 = *s2)) {
         c1 = lowercase(c1);
@@ -175,7 +175,7 @@ compareNLowercase(char *s1, char *s2, int n)
 static char *
 copyLowercase(char *s1, char *s2)
 {
-    register char c;
+    char c;
 
     while (c = *s2++)
         *s1++ = lowercase(c);

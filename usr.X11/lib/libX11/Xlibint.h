@@ -410,7 +410,7 @@ extern int errno;			/* Internal system error number. */
   { dpy->bufptr -= 4; Data32 (dpy, (char *) &(srcvar), 4); }
 
 #define STARTITERATE(tpvar,type,start,endcond,decr) \
-  { register char *cpvar; \
+  { char *cpvar; \
   for (cpvar = (char *) start; endcond; cpvar = NEXTPTR(cpvar,type), decr) { \
     type dummy; bcopy (cpvar, (char *) &dummy, SIZEOF(type)); \
     tpvar = (type *) cpvar;

@@ -20,9 +20,9 @@
 static unsigned int atoui(char *p, unsigned int l, unsigned int *ui_return);
 
 static unsigned int
-atoui(register char *p, unsigned int l, unsigned int *ui_return)
+atoui(char *p, unsigned int l, unsigned int *ui_return)
 {
-    register unsigned int n, i;
+    unsigned int n, i;
 
     n = 0;
     for (i = 0; i < l; i++)
@@ -81,7 +81,7 @@ int
 xpmGetC(xpmData *mdata)
 {
     int c;
-    register unsigned int n = 0, a;
+    unsigned int n = 0, a;
     unsigned int notend;
 
     switch (mdata->type) {
@@ -175,7 +175,7 @@ xpmUngetC(int c, xpmData *mdata)
 unsigned int
 xpmNextWord(xpmData *mdata, char *buf)
 {
-    register unsigned int n = 0;
+    unsigned int n = 0;
     int c;
 
     switch (mdata->type) {

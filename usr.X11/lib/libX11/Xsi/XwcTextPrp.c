@@ -33,7 +33,7 @@
 static int
 _Xwcslen(wchar_t *ws)
 {
-    register int n;
+    int n;
     n = 0;
     while (*ws++ != WNULL)
 	n++;
@@ -54,7 +54,7 @@ XwcTextListToTextProperty(
     int len, datalen;
     unsigned char *buf, *buf_sv;
     int i, scand;
-    register unsigned int nbytes;
+    unsigned int nbytes;
     XTextProperty proto;
     int ret, error = 0;
 #ifndef X_WCHAR

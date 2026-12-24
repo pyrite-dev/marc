@@ -107,10 +107,10 @@ error:
 static char
 sjis_mbchar(state, str, lenp)
     State state;
-    register char *str;
-    register int *lenp;
+    char *str;
+    int *lenp;
 {
-    register unsigned char ch = (unsigned char) *str++;
+    unsigned char ch = (unsigned char) *str++;
 
     if (ch & 0x80 && iskanji(ch)) {
 	*lenp = 2;
@@ -128,9 +128,9 @@ sjis_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
     unsigned char *csbuf;
     int *csbuf_len;
 {
-    register unsigned char *mbptr = mbstr;
-    register unsigned char *bufptr = csbuf;
-    register unsigned char ch, ch2;
+    unsigned char *mbptr = mbstr;
+    unsigned char *bufptr = csbuf;
+    unsigned char ch, ch2;
     int buf_len;
     int codeset_number = 0;
 
@@ -195,8 +195,8 @@ sjis_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
     int *csbuf_len;
 {
     wchar_t *wcptr = wcstr, wc_mask;
-    register unsigned char *bufptr = csbuf;
-    register wchar_t wch;
+    unsigned char *bufptr = csbuf;
+    wchar_t wch;
     int buf_len;
     int codeset_number = 0;
 #if defined(sony_news)  &&  !defined(__svr4)
@@ -290,10 +290,10 @@ sjis_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
     unsigned char *mbbuf;
     int *mbbuf_len;
 {
-    register unsigned char *csptr = csstr;
-    register unsigned char *bufptr = mbbuf;
+    unsigned char *csptr = csstr;
+    unsigned char *bufptr = mbbuf;
     unsigned char high, low, ch1, ch2;
-    register buf_len;
+    buf_len;
     int cs_num = state->codeset->cs_num;
 
     if (mbbuf_len)
@@ -343,10 +343,10 @@ sjis_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
     wchar_t *wcbuf;
     int *wcbuf_len;
 {
-    register unsigned char *csptr = csstr;
+    unsigned char *csptr = csstr;
     wchar_t *bufptr = wcbuf;
-    register wchar_t wch;
-    register buf_len;
+    wchar_t wch;
+    buf_len;
     int cs_num = state->codeset->cs_num;
 #if defined(sony_news)  &&  !defined(__svr4)
     unsigned char high, low, ch1, ch2;

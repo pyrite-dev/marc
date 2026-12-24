@@ -52,9 +52,9 @@ main()
     int ksnum;
     int max_rehash;
     Signature sig;
-    register int i, j, k, z;
-    register char *name;
-    register char c;
+    int i, j, k, z;
+    char *name;
+    char c;
     int first;
     int best_max_rehash;
     int best_z;

@@ -52,7 +52,7 @@ _Ximp_CallGeometryCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
 
     cb = &xic->core.geometry_callback;
     if (cb->callback) {
@@ -65,7 +65,7 @@ _Ximp_CallPreeditStartCallback(ic, event)
     Ximp_XIC        ic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
              int          data;
 
     cb = &ic->core.preedit_attr.callbacks.start;
@@ -83,7 +83,7 @@ _Ximp_CallPreeditDoneCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
 
     cb = &xic->core.preedit_attr.callbacks.done;
     if (cb->callback) {
@@ -97,7 +97,7 @@ _Ximp_CallPreeditDrawCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     XIMPreeditDrawCallbackStruct CallData;
     XIMText         cbtext;
     char           *ctext;
@@ -278,7 +278,7 @@ _Ximp_CallPreeditDrawCallback2(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
+    XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
     XIMPreeditDrawCallbackStruct CallData;
     XIMText         cbtext;
     char           *text;
@@ -429,7 +429,7 @@ _Ximp_CallPreeditDrawCallback3(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
+    XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
     XIMPreeditDrawCallbackStruct CallData;
     XIMText         cbtext;
     unsigned long text_data[2];
@@ -487,7 +487,7 @@ _Ximp_CallPreeditCaretCallback(ic, event)
     Ximp_XIC        ic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     XIMPreeditCaretCallbackStruct CallData;
 #define ToXIMCaretStyle(x) ((XIMCaretStyle)(x))
 #define ToXIMCaretDirection(x) ((XIMCaretDirection)(x))
@@ -508,7 +508,7 @@ _Ximp_CallStatusStartCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
 
     cb = &xic->core.status_attr.callbacks.start;
     if (cb->callback) {
@@ -522,7 +522,7 @@ _Ximp_CallStatusDoneCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
 
     cb = &xic->core.status_attr.callbacks.done;
     if (cb->callback) {
@@ -536,7 +536,7 @@ _Ximp_CallStatusDrawCallback(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     char           *text;
     int             length;
     XIMStatusDrawCallbackStruct CallData;
@@ -651,7 +651,7 @@ _Ximp_CallStatusDrawCallback2(xic, event)
     Ximp_XIC        xic;
     XClientMessageEvent *event;
 {
-    register XIMCallback *cb;
+    XIMCallback *cb;
     unsigned char        *ct = NULL;
     int             length;
     XIMStatusDrawCallbackStruct CallData;
