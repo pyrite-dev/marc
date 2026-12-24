@@ -16,8 +16,7 @@
  * without express or implied warranty.
  *
  * Author:    Chris D. Peterson, MIT Project Athena
- * Created:   July 18, 1988 
+ * Created:   July 18, 1988
  */
 
 #define XMAN_VERSION "Xman Version 3.1.5 - X11R5."
-

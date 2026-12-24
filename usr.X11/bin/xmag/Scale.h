@@ -34,53 +34,59 @@
 */
 
 #ifndef _XtStringDefs_h_
-#define XtNforeground "foreground"
-#define XtNinternalWidth "internalWidth"
+#define XtNforeground	  "foreground"
+#define XtNinternalWidth  "internalWidth"
 #define XtNinternalHeight "internalHeight"
-#define XtNresize "resize"
-#define XtCResize "Resize"
+#define XtNresize	  "resize"
+#define XtCResize	  "Resize"
 #endif
 
-#define XtNaspectRatio "aspectRatio"
-#define XtCAspectRatio "AspectRatio"
-#define XtNbufferSize "bufferSize"
-#define XtCBufferSize "BufferSize"
-#define XtNscaleX "scaleX"
-#define XtNscaleY "scaleY"
-#define XtCScaleFactor "ScaleFactor"
-#define XtNautoscale "autoscale"
-#define XtCAutoscale "Autoscale"
+#define XtNaspectRatio	"aspectRatio"
+#define XtCAspectRatio	"AspectRatio"
+#define XtNbufferSize	"bufferSize"
+#define XtCBufferSize	"BufferSize"
+#define XtNscaleX	"scaleX"
+#define XtNscaleY	"scaleY"
+#define XtCScaleFactor	"ScaleFactor"
+#define XtNautoscale	"autoscale"
+#define XtCAutoscale	"Autoscale"
 #define XtNproportional "proportional"
 #define XtCProportional "Proportional"
-#define XtNprecision "precision"
-#define XtCPrecision "Precision"
-#define XtNgravity "gravity"
-#define XtCGravity "Gravity"
-#define XtNpasteBuffer "pasteBuffer"
-#define XtCPasteBuffer "PasteBuffer"
-#define XtNimage "image"
-#define XtCImage "image"
-#define XtNexponent "exponent"
-#define XtCExponent "Exponent"
-#define XtNuserData "userData"
-#define XtCuserData "UserData"
-#define XtRuserData "UserData"
-#define XtRImage "Image"
+#define XtNprecision	"precision"
+#define XtCPrecision	"Precision"
+#define XtNgravity	"gravity"
+#define XtCGravity	"Gravity"
+#define XtNpasteBuffer	"pasteBuffer"
+#define XtCPasteBuffer	"PasteBuffer"
+#define XtNimage	"image"
+#define XtCImage	"image"
+#define XtNexponent	"exponent"
+#define XtCExponent	"Exponent"
+#define XtNuserData	"userData"
+#define XtCuserData	"UserData"
+#define XtRuserData	"UserData"
+#define XtRImage	"Image"
 #ifndef XtNvisual
 #define XtNvisual "visual"
 #endif
 #define XtCvisual "Visual"
 #define XtRvisual "Visual"
 
-extern void AWSetImage();
-extern void SWSetImage();
+extern void   SWSetImage(Widget, XImage*);
+extern void   SWUnscale(Widget, XEvent*, String*, Cardinal*);
+extern void   SWAutoscale(Widget, XEvent*, String*, Cardinal*);
+extern void   SWInitialSize(Widget, XEvent*, String*, Cardinal*);
+extern int    SWGetImagePixel(Widget, Position, Position,
+			      Position*, Position*, Pixel*);
+extern Pixmap SWGetPixmap(Widget);
+extern void   SWGrabSelection(Widget, Time);
+extern void   SWRequestSelection(Widget, Time);
 
 /* Class record constants */
 
 extern WidgetClass scaleWidgetClass;
 
-typedef struct _ScaleClassRec *ScaleWidgetClass;
-typedef struct _ScaleRec      *ScaleWidget;
+typedef struct _ScaleClassRec* ScaleWidgetClass;
+typedef struct _ScaleRec*      ScaleWidget;
 
 #endif /* _XawScale_h */
-

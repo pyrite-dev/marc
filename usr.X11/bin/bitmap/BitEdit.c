@@ -23,10 +23,8 @@
  * Author:  Davor Matic, MIT X Consortium
  */
 
-
-
-
 #include <stdio.h>
+#include <stdlib.h>
 #include <X11/Intrinsic.h>
 #include <X11/StringDefs.h>
 #include <X11/Xaw/Paned.h>
@@ -42,7 +40,7 @@
 
 #include <X11/bitmaps/xlogo16>
 
-static char *usage = "[-options ...] filename\n\
+static char* usage = "[-options ...] filename\n\
 \n\
 where options include all standard toolkit options plus:\n\
      -size WIDTHxHEIGHT\n\
@@ -63,151 +61,151 @@ where options include all standard toolkit options plus:\n\
 The default WIDTHxHEIGHT is 16x16.\n";
 
 static XrmOptionDescRec options[] = {
-  { "-axes",	    "*bitmap.axes",	    XrmoptionNoArg,	"True"},
-  { "+axes",	    "*bitmap.axes",	    XrmoptionNoArg,	"False"},
-  { "-basename",    "*bitmap.basename",	    XrmoptionSepArg,	NULL},
-  { "-dashed",	    "*bitmap.dashed",	    XrmoptionNoArg,	"True"},
-  { "+dashed",	    "*bitmap.dashed",	    XrmoptionNoArg,	"False"},
-  { "-dashes",	    "*bitmap.dashes",	    XrmoptionSepArg,	NULL},
-  { "-fr",	    "*bitmap.frame",	    XrmoptionSepArg,	NULL},
-  { "-gt",	    "*bitmap.gridTolerance",XrmoptionSepArg,	NULL},
-  { "-grid",	    "*bitmap.grid",	    XrmoptionNoArg,	"True"},
-  { "+grid",	    "*bitmap.grid",	    XrmoptionNoArg,	"False"},
-  { "-hl",	    "*bitmap.highlight",    XrmoptionSepArg,	NULL},
-  { "-proportional","*bitmap.proportional", XrmoptionNoArg,	"True"},
-  { "+proportional","*bitmap.proportional", XrmoptionNoArg,	"False"},
-  { "-size",	    "*bitmap.size",	    XrmoptionSepArg,	NULL},
-  { "-sh",	    "*bitmap.squareHeight", XrmoptionSepArg,	NULL},
-  { "-sw",	    "*bitmap.squareWidth",  XrmoptionSepArg,	NULL},
-  { "-stipple",	    "*bitmap.stipple",	    XrmoptionSepArg,	NULL},
-  { "-stippled",    "*bitmap.stippled",	    XrmoptionNoArg,	"True"},
-  { "+stippled",    "*bitmap.stippled",	    XrmoptionNoArg,	"False"},
+    {"-axes", "*bitmap.axes", XrmoptionNoArg, "True"},
+    {"+axes", "*bitmap.axes", XrmoptionNoArg, "False"},
+    {"-basename", "*bitmap.basename", XrmoptionSepArg, NULL},
+    {"-dashed", "*bitmap.dashed", XrmoptionNoArg, "True"},
+    {"+dashed", "*bitmap.dashed", XrmoptionNoArg, "False"},
+    {"-dashes", "*bitmap.dashes", XrmoptionSepArg, NULL},
+    {"-fr", "*bitmap.frame", XrmoptionSepArg, NULL},
+    {"-gt", "*bitmap.gridTolerance", XrmoptionSepArg, NULL},
+    {"-grid", "*bitmap.grid", XrmoptionNoArg, "True"},
+    {"+grid", "*bitmap.grid", XrmoptionNoArg, "False"},
+    {"-hl", "*bitmap.highlight", XrmoptionSepArg, NULL},
+    {"-proportional", "*bitmap.proportional", XrmoptionNoArg, "True"},
+    {"+proportional", "*bitmap.proportional", XrmoptionNoArg, "False"},
+    {"-size", "*bitmap.size", XrmoptionSepArg, NULL},
+    {"-sh", "*bitmap.squareHeight", XrmoptionSepArg, NULL},
+    {"-sw", "*bitmap.squareWidth", XrmoptionSepArg, NULL},
+    {"-stipple", "*bitmap.stipple", XrmoptionSepArg, NULL},
+    {"-stippled", "*bitmap.stippled", XrmoptionNoArg, "True"},
+    {"+stippled", "*bitmap.stippled", XrmoptionNoArg, "False"},
 };
 
 typedef struct {
-  int             id;
-  String          name;
-  Boolean         trap;
-  Widget          widget;
-  } ButtonRec;
+	int	id;
+	String	name;
+	Boolean trap;
+	Widget	widget;
+} ButtonRec;
 
 static ButtonRec file_menu[] = {
 #define New 101
-  {New, "new", True},
+    {New, "new", True, NULL},
 #define Load 102
-  {Load, "load", True},
+    {Load, "load", True, NULL},
 #define Insert 103
-  {Insert, "insert", True},
+    {Insert, "insert", True, NULL},
 #define Save 104
-  {Save, "save", True},
+    {Save, "save", True, NULL},
 #define SaveAs 105
-  {SaveAs, "saveAs", True},
+    {SaveAs, "saveAs", True, NULL},
 #define Resize 106
-  {Resize, "resize", True},
+    {Resize, "resize", True, NULL},
 #define Rescale 107
-  {Rescale, "rescale", True},
+    {Rescale, "rescale", True, NULL},
 #define Filename 108
-  {Filename, "filename", True},
+    {Filename, "filename", True, NULL},
 #define Basename 109
-  {Basename, "basename", True},
+    {Basename, "basename", True, NULL},
 #define Dummy -1
-  {Dummy, "line", False},
+    {Dummy, "line", False, NULL},
 #define Quit 110
-  {Quit, "quit", True},
+    {Quit, "quit", True, NULL},
 };
 
 static ButtonRec edit_menu[] = {
 #define Image 201
-  {Image, "image", True},
+    {Image, "image", True, NULL},
 #define Grid 203
-  {Grid, "grid", True},
+    {Grid, "grid", True, NULL},
 #define Dashed 204
-  {Dashed, "dashed", True},
+    {Dashed, "dashed", True, NULL},
 #define Axes 205
-  {Axes, "axes", True},
+    {Axes, "axes", True, NULL},
 #define Stippled 206
-  {Stippled, "stippled", True},
+    {Stippled, "stippled", True, NULL},
 #define Proportional 207
-  {Proportional, "proportional", True},
+    {Proportional, "proportional", True, NULL},
 #define Zoom 208
-  {Zoom, "zoom", True},
-/* Dummy */
-  {Dummy, "line", False},
+    {Zoom, "zoom", True, NULL},
+    /* Dummy */
+    {Dummy, "line", False, NULL},
 #define Cut 209
-  {Cut, "cut", True},
+    {Cut, "cut", True, NULL},
 #define Copy 210
-  {Copy, "copy", True},
+    {Copy, "copy", True, NULL},
 #define Paste 211
-  {Paste, "paste", True},
+    {Paste, "paste", True, NULL},
 };
 
 static ButtonRec buttons[] = {
-/*#define Clear 1*/
-  {Clear, "clear", False},
-/*#define Set 2*/
-  {Set, "set", False},
-/*#define Invert 3*/
-  {Invert, "invert", False},
+    /*#define Clear 1*/
+    {Clear, "clear", False, NULL},
+    /*#define Set 2*/
+    {Set, "set", False, NULL},
+    /*#define Invert 3*/
+    {Invert, "invert", False, NULL},
 #define Mark 26
-  {Mark, "mark", True},
+    {Mark, "mark", True, NULL},
 #define Unmark 27
-  {Unmark, "unmark", False},
+    {Unmark, "unmark", False, NULL},
 #define CopyImm 4
-  {CopyImm, "copy", True},
+    {CopyImm, "copy", True, NULL},
 #define MoveImm 5
-  {MoveImm, "move", True},
+    {MoveImm, "move", True, NULL},
 #define FlipHoriz 6
-  {FlipHoriz, "flipHoriz", False},
+    {FlipHoriz, "flipHoriz", False, NULL},
 #define Up 7
-  {Up, "up", False},
+    {Up, "up", False, NULL},
 #define FlipVert 8
-  {FlipVert, "flipVert", False},
+    {FlipVert, "flipVert", False, NULL},
 #define Left 9
-  {Left, "left", False},
+    {Left, "left", False, NULL},
 #define Fold 10
-  {Fold, "fold", False},
+    {Fold, "fold", False, NULL},
 #define Right 11
-  {Right, "right", False},
+    {Right, "right", False, NULL},
 #define RotateLeft 12
-  {RotateLeft, "rotateLeft", False},
+    {RotateLeft, "rotateLeft", False, NULL},
 #define Down 13
-  {Down, "down", False},
+    {Down, "down", False, NULL},
 #define RotateRight 14
-  {RotateRight, "rotateRight", False},
+    {RotateRight, "rotateRight", False, NULL},
 #define Point 15
-  {Point, "point", True},
+    {Point, "point", True, NULL},
 #define Curve 16
-  {Curve, "curve", True},
+    {Curve, "curve", True, NULL},
 #define Line 17
-  {Line, "line", True},
+    {Line, "line", True, NULL},
 #define Rectangle 18
-  {Rectangle, "rectangle", True},
+    {Rectangle, "rectangle", True, NULL},
 #define FilledRectangle 19
-  {FilledRectangle, "filledRectangle", True},
+    {FilledRectangle, "filledRectangle", True, NULL},
 #define Circle 20
-  {Circle, "circle", True},
+    {Circle, "circle", True, NULL},
 #define FilledCircle 21
-  {FilledCircle, "filledCircle", True},
+    {FilledCircle, "filledCircle", True, NULL},
 #define FloodFill 22
-  {FloodFill, "floodFill", True},
+    {FloodFill, "floodFill", True, NULL},
 #define SetHotSpot 23
-  {SetHotSpot, "setHotSpot", True},
+    {SetHotSpot, "setHotSpot", True, NULL},
 #define ClearHotSpot 24
-  {ClearHotSpot, "clearHotSpot", False},
+    {ClearHotSpot, "clearHotSpot", False, NULL},
 #define Undo 25
-  {Undo, "undo", False},
+    {Undo, "undo", False, NULL},
 };
 
 #include "Dialog.h"
 
-Widget 
-    top_widget, 
+Widget
+    top_widget,
     parent_widget,
     formy_widget,
     fileButton_widget, fileMenu_widget,
     editButton_widget, editMenu_widget,
     status_widget,
-    pane_widget, 
+    pane_widget,
     form_widget,
     bitmap_widget,
     image_shell,
@@ -215,895 +213,862 @@ Widget
     normal_image_widget,
     inverted_image_widget;
 Boolean image_visible = False;
-Pixmap check_mark;
-Dialog input_dialog, error_dialog, qsave_dialog;
-Time btime;
-String filename = NULL, basename = NULL, format;
-char message[80];
+Pixmap	check_mark;
+Dialog	input_dialog, error_dialog, qsave_dialog;
+Time	btime;
+String	filename = NULL, basename = NULL, format;
+char	message[80];
 
-
-void FixMenu();
-void SwitchImage();
-void SwitchGrid();
-void SwitchDashed();
-void SwitchAxes();
-void SwitchStippled();
-void SwitchProportional();
-void SwitchZoom();
-void DoCut();
-void DoCopy();
-void DoPaste();
-void DoNew();
-void DoLoad();
-void DoInsert();
-void DoSave();
-void DoSaveAs();
-void DoResize();
-void DoRescale();
-void DoFilename();
-void DoBasename();
-void DoQuit();
-
+static void	    FixMenu(Widget w, XEvent* event);
+static void	    SwitchImage(void);
+static void	    SwitchGrid(void);
+static void	    SwitchDashed(void);
+static void	    SwitchAxes(void);
+static void	    SwitchStippled(void);
+static void	    SwitchProportional(void);
+static void	    SwitchZoom(void);
+static void	    DoCut(void);
+static void	    DoCopy(void);
+static void	    DoPaste(void);
+static void	    DoNew(void);
+static void	    DoLoad(void);
+static void	    DoInsert(void);
+static void	    DoSave(void);
+static void	    DoSaveAs(void);
+static void	    DoResize(void);
+static void	    DoRescale(void);
+static void	    DoFilename(void);
+static void	    DoBasename(void);
+static void	    DoQuit(void);
 static XtActionsRec actions_table[] = {
-  {"fix-menu", FixMenu},
-  {"switch-image", SwitchImage},
-  {"switch-grid", SwitchGrid},
-  {"switch-dashed", SwitchDashed},
-  {"switch-axes", SwitchAxes},
-  {"switch-stippled", SwitchStippled},
-  {"switch-proportional", SwitchProportional},
-  {"switch-zoom", SwitchZoom},
-  {"do-cut", DoCut},
-  {"do-copy", DoCopy},
-  {"do-paste", DoPaste},
-  {"do-new", DoNew},
-  {"do-load", DoLoad},
-  {"do-insert", DoInsert},
-  {"do-save", DoSave},
-  {"do-save-as", DoSaveAs},
-  {"do-resize", DoResize},
-  {"do-rescale", DoRescale},
-  {"do-filename", DoFilename},
-  {"do-basename", DoBasename},
-  {"do-quit", DoQuit}
-};
+    {"fix-menu", (XtActionProc)(XPointer)FixMenu},
+    {"switch-image", (XtActionProc)(XPointer)SwitchImage},
+    {"switch-grid", (XtActionProc)(XPointer)SwitchGrid},
+    {"switch-dashed", (XtActionProc)(XPointer)SwitchDashed},
+    {"switch-axes", (XtActionProc)(XPointer)SwitchAxes},
+    {"switch-stippled", (XtActionProc)(XPointer)SwitchStippled},
+    {"switch-proportional", (XtActionProc)(XPointer)SwitchProportional},
+    {"switch-zoom", (XtActionProc)(XPointer)SwitchZoom},
+    {"do-cut", (XtActionProc)(XPointer)DoCut},
+    {"do-copy", (XtActionProc)(XPointer)DoCopy},
+    {"do-paste", (XtActionProc)(XPointer)DoPaste},
+    {"do-new", (XtActionProc)(XPointer)DoNew},
+    {"do-load", (XtActionProc)(XPointer)DoLoad},
+    {"do-insert", (XtActionProc)(XPointer)DoInsert},
+    {"do-save", (XtActionProc)(XPointer)DoSave},
+    {"do-save-as", (XtActionProc)(XPointer)DoSaveAs},
+    {"do-resize", (XtActionProc)(XPointer)DoResize},
+    {"do-rescale", (XtActionProc)(XPointer)DoRescale},
+    {"do-filename", (XtActionProc)(XPointer)DoFilename},
+    {"do-basename", (XtActionProc)(XPointer)DoBasename},
+    {"do-quit", (XtActionProc)(XPointer)DoQuit}};
 
 static Atom wm_delete_window;
 
-void FixImage()
-{
-    Pixmap old_image, image;
-    int n;
-    Arg wargs[2];
+static void FixImage(void) {
+	Pixmap old_image, image;
+	int    n;
+	Arg    wargs[2];
 
-    if (!image_visible) return;
-    
-    n=0;
-    XtSetArg(wargs[n], XtNbitmap, &old_image); n++;
-    XtGetValues(normal_image_widget, wargs, n);
-    
-    
-    image = BWGetUnzoomedPixmap(bitmap_widget);
-    
-    n=0;
-    XtSetArg(wargs[n], XtNbitmap, image); n++;
-    XtSetValues(normal_image_widget, wargs, n);
-    XtSetValues(inverted_image_widget, wargs, n);
+	if(!image_visible) return;
 
-    if (old_image != XtUnspecifiedPixmap)
-	XFreePixmap(XtDisplay(bitmap_widget), old_image);
+	n = 0;
+	XtSetArg(wargs[n], XtNbitmap, &old_image);
+	n++;
+	XtGetValues(normal_image_widget, wargs, n);
+
+	image = BWGetUnzoomedPixmap(bitmap_widget);
+
+	n = 0;
+	XtSetArg(wargs[n], XtNbitmap, image);
+	n++;
+	XtSetValues(normal_image_widget, wargs, n);
+	XtSetValues(inverted_image_widget, wargs, n);
+
+	if(old_image != XtUnspecifiedPixmap)
+		XFreePixmap(XtDisplay(bitmap_widget), old_image);
 }
 
-FixStatus()
-{
-    int n;
-    Arg wargs[2];
-    String str, label;
+static void FixStatus(void) {
+	int    n;
+	Arg    wargs[2];
+	String str, label;
 
-    str = BWUnparseStatus(bitmap_widget);
+	str = BWUnparseStatus(bitmap_widget);
 
-    n=0;
-    XtSetArg(wargs[n], XtNlabel, &label); n++;
-    XtGetValues(status_widget, wargs, n);
+	n = 0;
+	XtSetArg(wargs[n], XtNlabel, &label);
+	n++;
+	XtGetValues(status_widget, wargs, n);
 
-    if (strcmp(str, label)) {
-      n = 0;
-      XtSetArg(wargs[n], XtNlabel, str); n++;
-      XtSetValues(status_widget, wargs, n);
-    }
+	if(strcmp(str, label)) {
+		n = 0;
+		XtSetArg(wargs[n], XtNlabel, str);
+		n++;
+		XtSetValues(status_widget, wargs, n);
+	}
 
-    /*XtFree(str); */
+	/*XtFree(str); */
 }
 
-void FixUp()
-{
-  FixImage();
-  FixStatus();
+static void FixUp(void) {
+	FixImage();
+	FixStatus();
 }
 
-void FixEntry(w, id)
-    Widget w;
-    int *id;
-{
-    int n;
-    Arg wargs[2];
-    Time dummy = 0;
+static void FixEntry(Widget w, int* id) {
+	int  n;
+	Arg  wargs[2];
+	Time dummy = 0;
 
-    n = 0;
-    
-    switch (*id) {
-	
-    case Image:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 image_visible ? check_mark : None); n++;
-	break;
-	
-    case Grid:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryGrid(bitmap_widget) ? check_mark : None); n++;
-	break;
-	
-    case Dashed:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryDashed(bitmap_widget) ? check_mark : None); n++;
-	break;
-	
-    case Axes:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryAxes(bitmap_widget) ? check_mark : None); n++;
-	break;
-	
-    case Stippled:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryStippled(bitmap_widget) ? check_mark : None); n++;
-	break;
-	
-    case Proportional:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryProportional(bitmap_widget) ? check_mark : None); n++;
-	break;
-	
-    case Zoom:
-	XtSetArg(wargs[n], XtNleftBitmap, 
-		 BWQueryZooming(bitmap_widget) ? check_mark : None); n++;
-	break;
+	n = 0;
 
-    case Copy:
-    case Cut:
-	XtSetArg(wargs[n], XtNsensitive, BWQueryMarked(bitmap_widget)); n++;
-	break;
+	switch(*id) {
 
-    case Paste:
-	XtSetArg(wargs[n], XtNsensitive, 
-		 BWQuerySelection(bitmap_widget, dummy)); n++;
-	break;
+	case Image:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 image_visible ? check_mark : None);
+		n++;
+		break;
 
-    default:
-	return;
-    }
-    
-    XtSetValues(w, wargs, n);
+	case Grid:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryGrid(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Dashed:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryDashed(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Axes:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryAxes(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Stippled:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryStippled(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Proportional:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryProportional(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Zoom:
+		XtSetArg(wargs[n], XtNleftBitmap,
+			 BWQueryZooming(bitmap_widget) ? check_mark : None);
+		n++;
+		break;
+
+	case Copy:
+	case Cut:
+		XtSetArg(wargs[n], XtNsensitive, BWQueryMarked(bitmap_widget));
+		n++;
+		break;
+
+	case Paste:
+		XtSetArg(wargs[n], XtNsensitive,
+			 BWQuerySelection(bitmap_widget, dummy));
+		n++;
+		break;
+
+	default:
+		return;
+	}
+
+	XtSetValues(w, wargs, n);
 }
 
 /* ARGSUSED */
-void FixMenu(w, event)
-    Widget w;
-    XEvent *event;
-{
-    int i;
+static void FixMenu(Widget w, XEvent* event) {
+	int i;
 
-    btime = event->xbutton.time;
-    
-    for (i = 0; i < XtNumber(edit_menu); i++)
-	FixEntry(edit_menu[i].widget, &edit_menu[i].id);
+	(void)w;
+
+	btime = event->xbutton.time;
+
+	for(i = 0; i < (int)XtNumber(edit_menu); i++)
+		FixEntry(edit_menu[i].widget, &edit_menu[i].id);
 }
 
 static int zero = 0;
-#define Plain  (char *)&zero,sizeof(int)
+#define Plain (char*)&zero, sizeof(int)
 /* ARGSUSED */
-void TheCallback(w, clientData, callData)
-     Widget w;           /* not used */
-     XtPointer clientData, callData;
-{
-    int *id = (int *)clientData;
-    switch (*id) {
-	
-    case New:
-      DoNew();
-      break;
+static void TheCallback(Widget w, XtPointer clientData, XtPointer callData) {
+	int* id = (int*)clientData;
 
-    case Load:
-      DoLoad();
-      break;
-	
-    case Insert:
-      DoInsert();
-      break;
-	
-    case Save:
-      DoSave();
-      break;
-	
-    case SaveAs:
-      DoSaveAs();
-      break;
-	
-    case Resize:
-      DoResize();
-      break;
+	(void)w;
+	(void)callData;
+	switch(*id) {
 
-    case Rescale:
-      DoRescale();
-      break;
+	case New:
+		DoNew();
+		break;
 
-    case Filename:
-      DoFilename();
-      break;
+	case Load:
+		DoLoad();
+		break;
 
-    case Basename:
-      DoBasename();
-      break;
-	
-    case Image:
-      SwitchImage();
-      break;
+	case Insert:
+		DoInsert();
+		break;
 
-    case Grid:
-      SwitchGrid();
-      break;
-	
-    case Dashed:
-      SwitchDashed();
-      break;
+	case Save:
+		DoSave();
+		break;
 
-    case Axes:
-      SwitchAxes();
-      break;	
+	case SaveAs:
+		DoSaveAs();
+		break;
 
-    case Stippled:
-      SwitchStippled();
-      break;
-      
-    case Proportional:
-      SwitchProportional();
-      break;
-		
-    case Zoom:
-      SwitchZoom();
-      break;
-      
-    case Cut:
-      DoCut();
-      break;
-      
-    case Copy:
-      DoCopy();
-      break;
-      
-    case Paste:
-      DoPaste();
-      break;
-	
-    case Clear:
-	BWStoreToBuffer(bitmap_widget);
-	BWClear(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Set:
-	BWStoreToBuffer(bitmap_widget);
-	BWSet(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-break;
-	
-    case Invert:
-	BWStoreToBuffer(bitmap_widget);
-	BWInvert(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
+	case Resize:
+		DoResize();
+		break;
 
-    case Mark:
-        BWRemoveAllRequests(bitmap_widget);
-        BWEngageRequest(bitmap_widget, MarkRequest, True, Plain);
-        break;
+	case Rescale:
+		DoRescale();
+		break;
 
-    case Unmark:
-        BWUnmark(bitmap_widget);
-        break;
+	case Filename:
+		DoFilename();
+		break;
 
-    case CopyImm:
-	BWRemoveAllRequests(bitmap_widget);
-	if (BWQueryMarked(bitmap_widget)) {
-	    BWAddRequest(bitmap_widget, MarkRequest, False, Plain);
-	    BWEngageRequest(bitmap_widget, CopyRequest, True, Plain);
-	}
-	else {
-	    BWEngageRequest(bitmap_widget, MarkRequest, False, Plain);
-	    BWAddRequest(bitmap_widget, CopyRequest, True, Plain);
-	}
-	break;
-	
-    case MoveImm:
-	BWRemoveAllRequests(bitmap_widget);
-	if (BWQueryMarked(bitmap_widget)) {
-	    BWAddRequest(bitmap_widget, MarkRequest, False, Plain);
-	    BWEngageRequest(bitmap_widget, MoveRequest, True, Plain);
-	}
-	else {
-	    BWEngageRequest(bitmap_widget, MarkRequest, False, Plain);
-	    BWAddRequest(bitmap_widget, MoveRequest, True, Plain);
-	}
-	break;
-		
-    case Up:
-	BWStoreToBuffer(bitmap_widget);
-	BWUp(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Down:
-	BWStoreToBuffer(bitmap_widget);
-	BWDown(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Left:
-	BWStoreToBuffer(bitmap_widget);
-	BWLeft(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Right:
-	BWStoreToBuffer(bitmap_widget);
-	BWRight(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Fold:
-	BWStoreToBuffer(bitmap_widget);
-	BWFold(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case FlipHoriz:
-	BWStoreToBuffer(bitmap_widget);
-	BWFlipHoriz(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case FlipVert:
-	BWStoreToBuffer(bitmap_widget);
-	BWFlipVert(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case RotateRight:
-	BWStoreToBuffer(bitmap_widget);
-	BWRotateRight(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case RotateLeft:
-	BWStoreToBuffer(bitmap_widget);
-	BWRotateLeft(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
-	
-    case Point:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, PointRequest, True, Plain);
-	break;
+	case Basename:
+		DoBasename();
+		break;
 
-    case Curve:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, CurveRequest, True, Plain);
-	break;
-	
-    case Line:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, LineRequest, True, Plain);
-	break;
-	
-    case Rectangle:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, RectangleRequest, True, Plain);
-	break;
-	
-    case FilledRectangle:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, FilledRectangleRequest, True, Plain);
-	break;
-	
-    case Circle:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, CircleRequest, True, Plain);
-	break;
-	
-    case FilledCircle:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, FilledCircleRequest, True, Plain);
-	break;
-	
-    case FloodFill:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, FloodFillRequest, True, Plain);
-	break;
-	
-    case SetHotSpot:
-	BWRemoveAllRequests(bitmap_widget);
-	BWEngageRequest(bitmap_widget, HotSpotRequest, True, Plain);
-	break;
-	
-    case ClearHotSpot:
-	BWStoreToBuffer(bitmap_widget);
-	BWClearHotSpot(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;
+	case Image:
+		SwitchImage();
+		break;
 
-    case Undo:
-	BWUndo(bitmap_widget);
-	BWChangeNotify(bitmap_widget, NULL, NULL);
-	BWSetChanged(bitmap_widget);
-	break;	
+	case Grid:
+		SwitchGrid();
+		break;
 
-    case Quit:
-      DoQuit();
-      break;	
-    } /* don't add anything below this line */
+	case Dashed:
+		SwitchDashed();
+		break;
+
+	case Axes:
+		SwitchAxes();
+		break;
+
+	case Stippled:
+		SwitchStippled();
+		break;
+
+	case Proportional:
+		SwitchProportional();
+		break;
+
+	case Zoom:
+		SwitchZoom();
+		break;
+
+	case Cut:
+		DoCut();
+		break;
+
+	case Copy:
+		DoCopy();
+		break;
+
+	case Paste:
+		DoPaste();
+		break;
+
+	case Clear:
+		BWStoreToBuffer(bitmap_widget);
+		BWClear(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Set:
+		BWStoreToBuffer(bitmap_widget);
+		BWSet(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Invert:
+		BWStoreToBuffer(bitmap_widget);
+		BWInvert(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Mark:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, MarkRequest, True, Plain);
+		break;
+
+	case Unmark:
+		BWUnmark(bitmap_widget);
+		break;
+
+	case CopyImm:
+		BWRemoveAllRequests(bitmap_widget);
+		if(BWQueryMarked(bitmap_widget)) {
+			BWAddRequest(bitmap_widget, MarkRequest, False, Plain);
+			BWEngageRequest(bitmap_widget, CopyRequest, True, Plain);
+		} else {
+			BWEngageRequest(bitmap_widget, MarkRequest, False, Plain);
+			BWAddRequest(bitmap_widget, CopyRequest, True, Plain);
+		}
+		break;
+
+	case MoveImm:
+		BWRemoveAllRequests(bitmap_widget);
+		if(BWQueryMarked(bitmap_widget)) {
+			BWAddRequest(bitmap_widget, MarkRequest, False, Plain);
+			BWEngageRequest(bitmap_widget, MoveRequest, True, Plain);
+		} else {
+			BWEngageRequest(bitmap_widget, MarkRequest, False, Plain);
+			BWAddRequest(bitmap_widget, MoveRequest, True, Plain);
+		}
+		break;
+
+	case Up:
+		BWStoreToBuffer(bitmap_widget);
+		BWUp(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Down:
+		BWStoreToBuffer(bitmap_widget);
+		BWDown(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Left:
+		BWStoreToBuffer(bitmap_widget);
+		BWLeft(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Right:
+		BWStoreToBuffer(bitmap_widget);
+		BWRight(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Fold:
+		BWStoreToBuffer(bitmap_widget);
+		BWFold(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case FlipHoriz:
+		BWStoreToBuffer(bitmap_widget);
+		BWFlipHoriz(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case FlipVert:
+		BWStoreToBuffer(bitmap_widget);
+		BWFlipVert(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case RotateRight:
+		BWStoreToBuffer(bitmap_widget);
+		BWRotateRight(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case RotateLeft:
+		BWStoreToBuffer(bitmap_widget);
+		BWRotateLeft(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Point:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, PointRequest, True, Plain);
+		break;
+
+	case Curve:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, CurveRequest, True, Plain);
+		break;
+
+	case Line:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, LineRequest, True, Plain);
+		break;
+
+	case Rectangle:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, RectangleRequest, True, Plain);
+		break;
+
+	case FilledRectangle:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, FilledRectangleRequest, True, Plain);
+		break;
+
+	case Circle:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, CircleRequest, True, Plain);
+		break;
+
+	case FilledCircle:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, FilledCircleRequest, True, Plain);
+		break;
+
+	case FloodFill:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, FloodFillRequest, True, Plain);
+		break;
+
+	case SetHotSpot:
+		BWRemoveAllRequests(bitmap_widget);
+		BWEngageRequest(bitmap_widget, HotSpotRequest, True, Plain);
+		break;
+
+	case ClearHotSpot:
+		BWStoreToBuffer(bitmap_widget);
+		BWClearHotSpot(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Undo:
+		BWUndo(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWSetChanged(bitmap_widget);
+		break;
+
+	case Quit:
+		DoQuit();
+		break;
+	} /* don't add anything below this line */
 }
 
 /* ARGSUSED */
 
-void SwitchImage()
-{
-  if (image_visible) {
-    XtPopdown(image_shell);
-    image_visible = False;
-  }
-  else {
-    Position image_x, image_y;
-    int n;
-    Arg wargs[3];
-    
-    XtTranslateCoords(bitmap_widget,
-		      10, 10, &image_x, &image_y);
-    
-    n = 0;
-    XtSetArg(wargs[n], XtNx, image_x); n++;
-    XtSetArg(wargs[n], XtNy, image_y); n++;
-    XtSetValues(image_shell, wargs, n);
-    
-    image_visible = True;
-    
-    FixImage();
-    XtPopup(image_shell, XtGrabNone);
-    FixImage();
-  }
+static void SwitchImage(void) {
+	if(image_visible) {
+		XtPopdown(image_shell);
+		image_visible = False;
+	} else {
+		Position image_x, image_y;
+		int	 n;
+		Arg	 wargs[3];
+
+		XtTranslateCoords(bitmap_widget,
+				  10, 10, &image_x, &image_y);
+
+		n = 0;
+		XtSetArg(wargs[n], XtNx, image_x);
+		n++;
+		XtSetArg(wargs[n], XtNy, image_y);
+		n++;
+		XtSetValues(image_shell, wargs, n);
+
+		image_visible = True;
+
+		FixImage();
+		XtPopup(image_shell, XtGrabNone);
+		FixImage();
+	}
 }
 
-void SwitchGrid()
-{
-  BWSwitchGrid(bitmap_widget);
+static void SwitchGrid(void) {
+	BWSwitchGrid(bitmap_widget);
 }
 
-void SwitchDashed()
-{
-  BWSwitchDashed(bitmap_widget);
+static void SwitchDashed(void) {
+	BWSwitchDashed(bitmap_widget);
 }
 
-void SwitchAxes()
-{
-  BWSwitchAxes(bitmap_widget);
+static void SwitchAxes(void) {
+	BWSwitchAxes(bitmap_widget);
 }
 
-void SwitchStippled()
-{
-  BWSwitchStippled(bitmap_widget); 
+static void SwitchStippled(void) {
+	BWSwitchStippled(bitmap_widget);
 }
 
-void SwitchProportional()
-{
-  BWSwitchProportional(bitmap_widget);
+static void SwitchProportional(void) {
+	BWSwitchProportional(bitmap_widget);
 }
 
-void SwitchZoom()
-{
-  if (BWQueryZooming(bitmap_widget)) {
-    BWZoomOut(bitmap_widget);
-    BWChangeNotify(bitmap_widget, NULL, NULL);
-  }
-  else {
-    if (BWQueryMarked(bitmap_widget)) {
-      BWStoreToBuffer(bitmap_widget);
-      BWZoomMarked(bitmap_widget);
-      BWChangeNotify(bitmap_widget, NULL, NULL);
-    }
-    else {
-      BWEngageRequest(bitmap_widget, ZoomInRequest, False, Plain);
-    }
-  }
+static void SwitchZoom(void) {
+	if(BWQueryZooming(bitmap_widget)) {
+		BWZoomOut(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+	} else {
+		if(BWQueryMarked(bitmap_widget)) {
+			BWStoreToBuffer(bitmap_widget);
+			BWZoomMarked(bitmap_widget);
+			BWChangeNotify(bitmap_widget, NULL, NULL);
+		} else {
+			BWEngageRequest(bitmap_widget, ZoomInRequest, False, Plain);
+		}
+	}
 }
 
-void DoCut()
-{
-  BWStore(bitmap_widget);
-  BWStoreToBuffer(bitmap_widget);
-  BWClearMarked(bitmap_widget);
-  BWUnmark(bitmap_widget);
-  BWChangeNotify(bitmap_widget, NULL, NULL);
-  BWSetChanged(bitmap_widget);
+static void DoCut(void) {
+	BWStore(bitmap_widget);
+	BWStoreToBuffer(bitmap_widget);
+	BWClearMarked(bitmap_widget);
+	BWUnmark(bitmap_widget);
+	BWChangeNotify(bitmap_widget, NULL, NULL);
+	BWSetChanged(bitmap_widget);
 }
 
-void DoCopy()
-{
-  BWStore(bitmap_widget);
-  BWUnmark(bitmap_widget);
+static void DoCopy(void) {
+	BWStore(bitmap_widget);
+	BWUnmark(bitmap_widget);
 }
 
-void DoPaste()
-{
-  BWRequestSelection(bitmap_widget, btime, TRUE); 
-  BWEngageRequest(bitmap_widget, RestoreRequest, False, Plain);
+static void DoPaste(void) {
+	BWRequestSelection(bitmap_widget, btime, TRUE);
+	BWEngageRequest(bitmap_widget, RestoreRequest, False, Plain);
 }
 
-void DoNew()
-{
-  BWGetFilename(bitmap_widget, &filename);
-  if (PopupDialog(input_dialog, "New file:",
-		  filename, &filename, XtGrabExclusive) == Okay) {
-    BWChangeFilename(bitmap_widget, filename);
-    BWChangeBasename(bitmap_widget, filename);
-    BWStoreToBuffer(bitmap_widget);
-    BWClear(bitmap_widget);
-    BWClearHotSpot(bitmap_widget);
-    BWChangeNotify(bitmap_widget, NULL, NULL);
-    BWClearChanged(bitmap_widget);
-    BWUnmark(bitmap_widget);
-    FixStatus();
-  }
+static void DoNew(void) {
+	BWGetFilename(bitmap_widget, &filename);
+	if(PopupDialog(input_dialog, "New file:",
+		       filename, &filename, XtGrabExclusive) == Okay) {
+		BWChangeFilename(bitmap_widget, filename);
+		BWChangeBasename(bitmap_widget, filename);
+		BWStoreToBuffer(bitmap_widget);
+		BWClear(bitmap_widget);
+		BWClearHotSpot(bitmap_widget);
+		BWChangeNotify(bitmap_widget, NULL, NULL);
+		BWClearChanged(bitmap_widget);
+		BWUnmark(bitmap_widget);
+		FixStatus();
+	}
 }
 
-void DoLoad()
-{
-  if (BWQueryChanged(bitmap_widget)) {
-    BWGetFilename(bitmap_widget, &filename);
-  RetryLoadSave:
-    switch (PopupDialog(qsave_dialog, "Save file before loading?",
-			filename, &filename, XtGrabExclusive)) {
-    case Yes:
-      if (BWWriteFile(bitmap_widget, filename, NULL)
-	  != BitmapSuccess) {
-	sprintf(message, "Can't write file: %s", filename);
-	if (PopupDialog(error_dialog, message,
-			NULL, NULL, XtGrabExclusive) == Retry)
-	  goto RetryLoadSave;
-      }
-      break;
-      
-    case Cancel:
-      return;
-    }
-  }
-  BWGetFilepath(bitmap_widget, &filename);
- RetryLoad:
-  if (PopupDialog(input_dialog, "Load file:",
-		  filename, &filename, XtGrabExclusive) == Okay) {
-    if (BWReadFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
-      sprintf(message, "Can't read file: %s", filename);
-      if (PopupDialog(error_dialog, message,
-		      NULL, NULL, XtGrabExclusive) == Retry)
-	goto RetryLoad;
-    }
-    else {
-      BWChangeNotify(bitmap_widget, NULL, NULL);
-      BWClearChanged(bitmap_widget);
-      FixStatus();
-    }
-  }
+static void DoLoad(void) {
+	if(BWQueryChanged(bitmap_widget)) {
+		BWGetFilename(bitmap_widget, &filename);
+	RetryLoadSave:
+		switch(PopupDialog(qsave_dialog, "Save file before loading?",
+				   filename, &filename, XtGrabExclusive)) {
+		case Yes:
+			if(BWWriteFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
+				snprintf(message, sizeof(message), "Can't write file: %s", filename);
+				if(PopupDialog(error_dialog, message,
+					       NULL, NULL, XtGrabExclusive) == Retry)
+					goto RetryLoadSave;
+			}
+			break;
+
+		case Cancel:
+			return;
+		}
+	}
+	BWGetFilepath(bitmap_widget, &filename);
+RetryLoad:
+	if(PopupDialog(input_dialog, "Load file:",
+		       filename, &filename, XtGrabExclusive) == Okay) {
+		if(BWReadFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
+			snprintf(message, sizeof(message), "Can't read file: %s", filename);
+			if(PopupDialog(error_dialog, message,
+				       NULL, NULL, XtGrabExclusive) == Retry)
+				goto RetryLoad;
+		} else {
+			BWChangeNotify(bitmap_widget, NULL, NULL);
+			BWClearChanged(bitmap_widget);
+			FixStatus();
+		}
+	}
 }
 
-void DoInsert()
-{
-  BWGetFilepath(bitmap_widget, &filename);
- RetryInsert:
-  if (PopupDialog(input_dialog, "Insert file:",
-		  filename, &filename, XtGrabExclusive) == Okay) {
-    if (BWStoreFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
-      sprintf(message, "Can't read file: %s", filename);
-      if (PopupDialog(error_dialog, message,
-		      NULL, NULL, XtGrabExclusive) == Retry)
-	goto RetryInsert;
-    }
-    else {
-      BWEngageRequest(bitmap_widget, RestoreRequest, False, Plain);
-    }
-  }
+static void DoInsert(void) {
+	BWGetFilepath(bitmap_widget, &filename);
+RetryInsert:
+	if(PopupDialog(input_dialog, "Insert file:",
+		       filename, &filename, XtGrabExclusive) == Okay) {
+		if(BWStoreFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
+			snprintf(message, sizeof(message), "Can't read file: %s", filename);
+			if(PopupDialog(error_dialog, message,
+				       NULL, NULL, XtGrabExclusive) == Retry)
+				goto RetryInsert;
+		} else {
+			BWEngageRequest(bitmap_widget, RestoreRequest, False, Plain);
+		}
+	}
 }
 
-void DoSave()
-{
-  BWGetFilename(bitmap_widget, &filename);
-  if (!strcmp(filename, "")) 
-    DoSaveAs();
-  else if (BWWriteFile(bitmap_widget, NULL, NULL) != BitmapSuccess) {
-    sprintf(message, "Can't write file: %s", filename);
-    if (PopupDialog(error_dialog, message,
-		    NULL, NULL, XtGrabExclusive) == Retry) 
-      DoSaveAs();
-  }
-  else {
-    BWClearChanged(bitmap_widget);
-  }
+static void DoSave(void) {
+	BWGetFilename(bitmap_widget, &filename);
+	if(!strcmp(filename, ""))
+		DoSaveAs();
+	else if(BWWriteFile(bitmap_widget, NULL, NULL) != BitmapSuccess) {
+		snprintf(message, sizeof(message), "Can't write file: %s", filename);
+		if(PopupDialog(error_dialog, message,
+			       NULL, NULL, XtGrabExclusive) == Retry)
+			DoSaveAs();
+	} else {
+		BWClearChanged(bitmap_widget);
+	}
 }
 
-void DoSaveAs()
-{
-  BWGetFilename(bitmap_widget, &filename);
- RetrySave:
-  if (PopupDialog(input_dialog, "Save file:",
-		  filename, &filename, XtGrabExclusive) == Okay) {
-    if (BWWriteFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
-      sprintf(message, "Can't write file: %s", filename);
-      if (PopupDialog(error_dialog, message,
-		      NULL, NULL, XtGrabExclusive) == Retry)
-	goto RetrySave;
-    }
-    else {
-      BWClearChanged(bitmap_widget);
-      FixStatus();
-    }
-  }
+static void DoSaveAs(void) {
+	BWGetFilename(bitmap_widget, &filename);
+RetrySave:
+	if(PopupDialog(input_dialog, "Save file:",
+		       filename, &filename, XtGrabExclusive) == Okay) {
+		if(BWWriteFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
+			snprintf(message, sizeof(message), "Can't write file: %s", filename);
+			if(PopupDialog(error_dialog, message,
+				       NULL, NULL, XtGrabExclusive) == Retry)
+				goto RetrySave;
+		} else {
+			BWClearChanged(bitmap_widget);
+			FixStatus();
+		}
+	}
 }
 
-void DoResize()
-{
-  Dimension width, height;
-  format = "";
- RetryResize:
-  if (PopupDialog(input_dialog, "Resize to WIDTHxHEIGHT:",
-		  format, &format, XtGrabExclusive) == Okay) {
-    if (BWParseSize(format, &width, &height)) {
-      BWResize(bitmap_widget, width, height);
-      BWChangeNotify(bitmap_widget, NULL, NULL);
-      BWSetChanged(bitmap_widget);
-      FixStatus();
-    }
-    else {
-      sprintf(message, "Wrong format: %s", format);
-      if (PopupDialog(error_dialog, message,
-		      NULL, NULL, XtGrabExclusive) == Retry)
-	goto RetryResize;
-    }
-  }
+static void DoResize(void) {
+	Dimension width, height;
+	format = "";
+RetryResize:
+	if(PopupDialog(input_dialog, "Resize to WIDTHxHEIGHT:",
+		       format, &format, XtGrabExclusive) == Okay) {
+		if(BWParseSize(format, &width, &height)) {
+			BWResize(bitmap_widget, width, height);
+			BWChangeNotify(bitmap_widget, NULL, NULL);
+			BWSetChanged(bitmap_widget);
+			FixStatus();
+		} else {
+			snprintf(message, sizeof(message), "Wrong format: %s", format);
+			if(PopupDialog(error_dialog, message,
+				       NULL, NULL, XtGrabExclusive) == Retry)
+				goto RetryResize;
+		}
+	}
 }
 
-void DoRescale()
-{
-  Dimension width, height;
+static void DoRescale(void) {
+	Dimension width, height;
 
-  format = "";
- RetryRescale:
-  if (PopupDialog(input_dialog, "Rescale to WIDTHxHEIGHT:",
-		  format, &format, XtGrabExclusive) == Okay) {
-    if (BWParseSize(format, &width, &height)) {
-      BWRescale(bitmap_widget, width, height);
-      BWChangeNotify(bitmap_widget, NULL, NULL);
-      BWSetChanged(bitmap_widget);
-      FixStatus();
-    }
-    else {
-      sprintf(message, "Wrong format: %s", format);
-      if (PopupDialog(error_dialog, message,
-		      NULL, NULL, XtGrabExclusive) == Retry)
-	goto RetryRescale;
-    }
-  }
+	format = "";
+RetryRescale:
+	if(PopupDialog(input_dialog, "Rescale to WIDTHxHEIGHT:",
+		       format, &format, XtGrabExclusive) == Okay) {
+		if(BWParseSize(format, &width, &height)) {
+			BWRescale(bitmap_widget, width, height);
+			BWChangeNotify(bitmap_widget, NULL, NULL);
+			BWSetChanged(bitmap_widget);
+			FixStatus();
+		} else {
+			snprintf(message, sizeof(message), "Wrong format: %s", format);
+			if(PopupDialog(error_dialog, message,
+				       NULL, NULL, XtGrabExclusive) == Retry)
+				goto RetryRescale;
+		}
+	}
 }
 
-void DoFilename()
-{
-  BWGetFilename(bitmap_widget, &filename);
-  if (PopupDialog(input_dialog, "Change filename:",
-		  filename, &filename, XtGrabExclusive) == Okay) {
-    BWChangeFilename(bitmap_widget, filename);
-    FixStatus();
-  }
+static void DoFilename(void) {
+	BWGetFilename(bitmap_widget, &filename);
+	if(PopupDialog(input_dialog, "Change filename:",
+		       filename, &filename, XtGrabExclusive) == Okay) {
+		BWChangeFilename(bitmap_widget, filename);
+		FixStatus();
+	}
 }
 
-void DoBasename()
-{  
-  BWGetBasename(bitmap_widget, &basename);
-  if (PopupDialog(input_dialog, "Change basename:",
-		  basename, &basename, XtGrabExclusive) == Okay) {
-    BWChangeBasename(bitmap_widget, basename);
-    FixStatus();
-  }
+static void DoBasename(void) {
+	BWGetBasename(bitmap_widget, &basename);
+	if(PopupDialog(input_dialog, "Change basename:",
+		       basename, &basename, XtGrabExclusive) == Okay) {
+		BWChangeBasename(bitmap_widget, basename);
+		FixStatus();
+	}
 }
 
-void DoQuit(w) /* ARGSUSED */
-    Widget w;
+static void DoQuit(void) /* ARGSUSED */
 {
-  if (BWQueryChanged(bitmap_widget)) {
-    BWGetFilename(bitmap_widget, &filename);
-  RetryQuit:
-    switch (PopupDialog(qsave_dialog, "Save file before quitting?",
-			filename, &filename, XtGrabExclusive)) {
-    case Yes:
-      if (BWWriteFile(bitmap_widget, filename, NULL) 
-	  != BitmapSuccess) {
-	sprintf(message, "Can't write file: %s", filename);
-	if (PopupDialog(error_dialog, message, 
-			NULL, NULL, XtGrabExclusive) == Retry) 
-	  goto RetryQuit;
-	else return;
-      }
-      break;
-      
-    case Cancel:
-      return;
-    }
-  }
-  exit(0);
+	if(BWQueryChanged(bitmap_widget)) {
+		BWGetFilename(bitmap_widget, &filename);
+	RetryQuit:
+		switch(PopupDialog(qsave_dialog, "Save file before quitting?",
+				   filename, &filename, XtGrabExclusive)) {
+		case Yes:
+			if(BWWriteFile(bitmap_widget, filename, NULL) != BitmapSuccess) {
+				snprintf(message, sizeof(message), "Can't write file: %s", filename);
+				if(PopupDialog(error_dialog, message,
+					       NULL, NULL, XtGrabExclusive) == Retry)
+					goto RetryQuit;
+				else
+					return;
+			}
+			break;
+
+		case Cancel:
+			return;
+		}
+	}
+	exit(0);
 }
 
-void main(argc, argv)
-    int    argc;
-    char  *argv[];
-{
-    int i, n;
-    Arg wargs[2];
-    Widget w;
-    Widget radio_group; caddr_t radio_data;
-    
-    top_widget = XtInitialize(NULL, "Bitmap", 
-			      options, XtNumber(options), &argc, argv);
+int main(int argc, char* argv[]) {
+	int	 i, n;
+	Arg	 wargs[2];
+	Widget	 w;
+	Widget	 radio_group = NULL;
+	XPointer radio_data  = NULL;
 
-    if (argc > 2) {
-	fprintf(stderr, usage);
-	exit (0);
-    }
+	top_widget = XtInitialize(NULL, "Bitmap",
+				  options, XtNumber(options), &argc, argv);
 
-    check_mark = XCreateBitmapFromData(XtDisplay(top_widget),
-				      RootWindowOfScreen(XtScreen(top_widget)),
-				      (char *) xlogo16_bits, 
-				      xlogo16_width, 
-				      xlogo16_height);
+	if(argc > 2) {
+		fprintf(stderr, "%s", usage);
+		exit(0);
+	}
 
-    XtAddActions(actions_table, XtNumber(actions_table));
-    XtOverrideTranslations
-      (top_widget,
-       XtParseTranslationTable("<Message>WM_PROTOCOLS: do-quit()"));
+	check_mark = XCreateBitmapFromData(XtDisplay(top_widget),
+					   RootWindowOfScreen(XtScreen(top_widget)),
+					   (char*)xlogo16_bits,
+					   xlogo16_width,
+					   xlogo16_height);
 
-    parent_widget = XtCreateManagedWidget("parent", panedWidgetClass,
+	XtAddActions(actions_table, XtNumber(actions_table));
+	XtOverrideTranslations(top_widget,
+			       XtParseTranslationTable("<Message>WM_PROTOCOLS: do-quit()"));
+
+	parent_widget = XtCreateManagedWidget("parent", panedWidgetClass,
+					      top_widget, NULL, 0);
+
+	formy_widget = XtCreateManagedWidget("formy", formWidgetClass,
+					     parent_widget, NULL, 0);
+
+	fileMenu_widget = XtCreatePopupShell("fileMenu",
+					     simpleMenuWidgetClass,
+					     formy_widget, NULL, 0);
+
+	fileButton_widget = XtCreateManagedWidget("fileButton",
+						  menuButtonWidgetClass,
+						  formy_widget, NULL, 0);
+	for(i = 0; i < (int)XtNumber(file_menu); i++) {
+		w = XtCreateManagedWidget(file_menu[i].name,
+					  (file_menu[i].trap ? smeBSBObjectClass : smeLineObjectClass),
+					  fileMenu_widget, NULL, 0),
+		XtAddCallback(w,
+			      XtNcallback,
+			      TheCallback,
+			      (XtPointer)&file_menu[i].id);
+
+		file_menu[i].widget = w;
+	}
+
+	editMenu_widget = XtCreatePopupShell("editMenu",
+					     simpleMenuWidgetClass,
+					     formy_widget, NULL, 0);
+
+	editButton_widget = XtCreateManagedWidget("editButton",
+						  menuButtonWidgetClass,
+						  formy_widget, NULL, 0);
+
+	for(i = 0; i < (int)XtNumber(edit_menu); i++) {
+		w = XtCreateManagedWidget(edit_menu[i].name,
+					  (edit_menu[i].trap ? smeBSBObjectClass : smeLineObjectClass),
+					  editMenu_widget, NULL, 0),
+		XtAddCallback(w,
+			      XtNcallback,
+			      TheCallback,
+			      (XtPointer)&edit_menu[i].id);
+
+		edit_menu[i].widget = w;
+	}
+
+	status_widget = XtCreateManagedWidget("status", labelWidgetClass,
+					      formy_widget, NULL, 0);
+
+	pane_widget = XtCreateManagedWidget("pane", panedWidgetClass,
+					    parent_widget, NULL, 0);
+
+	form_widget = XtCreateManagedWidget("form", formWidgetClass,
+					    pane_widget, NULL, 0);
+
+	for(i = 0; i < (int)XtNumber(buttons); i++) {
+		w = XtCreateManagedWidget(buttons[i].name,
+					  (buttons[i].trap ? toggleWidgetClass : commandWidgetClass),
+					  form_widget, NULL, 0);
+
+		XtAddCallback(w,
+			      XtNcallback,
+			      TheCallback,
+			      (XtPointer)&buttons[i].id);
+
+		buttons[i].widget = w;
+
+		if(buttons[i].id == Point) {
+			radio_group = buttons[i].widget;
+			radio_data  = buttons[i].name;
+		}
+	}
+	bitmap_widget = XtCreateManagedWidget("bitmap", bitmapWidgetClass,
+					      pane_widget, NULL, 0);
+	XtRealizeWidget(top_widget);
+	if(argc > 1)
+		BWReadFile(bitmap_widget, argv[1], NULL);
+
+	wm_delete_window = XInternAtom(XtDisplay(top_widget), "WM_DELETE_WINDOW",
+				       False);
+	(void)XSetWMProtocols(XtDisplay(top_widget), XtWindow(top_widget),
+			      &wm_delete_window, 1);
+
+	image_shell = XtCreatePopupShell("image", transientShellWidgetClass,
 					 top_widget, NULL, 0);
 
-    formy_widget = XtCreateManagedWidget("formy", formWidgetClass,
-				       parent_widget, NULL, 0);
+	box_widget = XtCreateManagedWidget("box", boxWidgetClass,
+					   image_shell, NULL, 0);
 
-    fileMenu_widget = XtCreatePopupShell("fileMenu", 
-					 simpleMenuWidgetClass, 
-					 formy_widget, NULL, 0);
-    
-    fileButton_widget = XtCreateManagedWidget("fileButton",
-					      menuButtonWidgetClass, 
-					      formy_widget, NULL, 0);
-    for (i = 0; i < XtNumber(file_menu); i++) {
-	w = XtCreateManagedWidget(file_menu[i].name, 
-				  (file_menu[i].trap ? 
-				   smeBSBObjectClass : smeLineObjectClass),
-				  fileMenu_widget, NULL, 0),
-	XtAddCallback(w,
-		      XtNcallback,
-		      TheCallback,
-		      (XtPointer)&file_menu[i].id);
-	
-	file_menu[i].widget = w;
-    }
-        
-    editMenu_widget = XtCreatePopupShell("editMenu", 
-					 simpleMenuWidgetClass, 
-					 formy_widget, NULL, 0);
-    
-    editButton_widget = XtCreateManagedWidget("editButton", 
-					      menuButtonWidgetClass, 
-					      formy_widget, NULL, 0);
+	normal_image_widget = XtCreateManagedWidget("normalImage",
+						    labelWidgetClass,
+						    box_widget, NULL, 0);
 
-    for (i = 0; i < XtNumber(edit_menu); i++) {
-	w = XtCreateManagedWidget(edit_menu[i].name, 
-				  (edit_menu[i].trap ? 
-				   smeBSBObjectClass : smeLineObjectClass),
-				  editMenu_widget, NULL, 0),
-	XtAddCallback(w,
-		      XtNcallback,
-		      TheCallback,
-		      (XtPointer)&edit_menu[i].id);
-	
-	edit_menu[i].widget = w;
-    }
+	inverted_image_widget = XtCreateManagedWidget("invertedImage",
+						      labelWidgetClass,
+						      box_widget, NULL, 0);
 
-    status_widget = XtCreateManagedWidget("status", labelWidgetClass,
-					  formy_widget, NULL, 0);
+	n = 0;
+	XtSetArg(wargs[n], XtNbitmap, BWGetUnzoomedPixmap(bitmap_widget));
+	n++;
+	XtSetValues(normal_image_widget, wargs, n);
+	XtSetValues(inverted_image_widget, wargs, n);
 
-    pane_widget = XtCreateManagedWidget("pane", panedWidgetClass,
-					parent_widget, NULL, 0);
+	XtRealizeWidget(image_shell);
 
-    form_widget = XtCreateManagedWidget("form", formWidgetClass, 
-					pane_widget, NULL, 0);
-        
-    for (i = 0; i < XtNumber(buttons); i++) {
-	w = XtCreateManagedWidget(buttons[i].name, 
-				  (buttons[i].trap ? 
-				   toggleWidgetClass : commandWidgetClass),
-				  form_widget, NULL, 0);
+	BWNotify(bitmap_widget, (XtCallbackProc)(XPointer)FixUp);
 
-	XtAddCallback(w,
-		      XtNcallback,
-		      TheCallback,
-		      (XtPointer)&buttons[i].id);
+	FixStatus();
 
-	buttons[i].widget = w;
+	input_dialog = CreateDialog(top_widget, "input", Okay | Cancel);
+	error_dialog = CreateDialog(top_widget, "error", Abort | Retry);
+	qsave_dialog = CreateDialog(top_widget, "qsave", Yes | No | Cancel);
 
-	if (buttons[i].id == Point) {
-	    radio_group = buttons[i].widget;
-	    radio_data  = buttons[i].name;
-	}
-    }
-    bitmap_widget = XtCreateManagedWidget("bitmap", bitmapWidgetClass,
-					  pane_widget, NULL, 0);
-    XtRealizeWidget(top_widget);
-    if (argc > 1)
-      if (BWReadFile(bitmap_widget, argv[1], NULL)) 
+	if(radio_group) XawToggleSetCurrent(radio_group, radio_data);
+	BWEngageRequest(bitmap_widget, PointRequest, True, Plain);
 
-    wm_delete_window = XInternAtom(XtDisplay(top_widget), "WM_DELETE_WINDOW",
-				   False);
-    (void) XSetWMProtocols (XtDisplay(top_widget), XtWindow(top_widget),
-                            &wm_delete_window, 1);
-
-    
-    image_shell = XtCreatePopupShell("image", transientShellWidgetClass,
-				     top_widget, NULL, 0);
-
-    box_widget = XtCreateManagedWidget("box", boxWidgetClass,
-				       image_shell, NULL, 0);
-
-    normal_image_widget = XtCreateManagedWidget("normalImage", 
-						labelWidgetClass,
-						box_widget, NULL, 0);
-
-    inverted_image_widget = XtCreateManagedWidget("invertedImage", 
-						  labelWidgetClass,
-						  box_widget, NULL, 0);
-    
-    n=0;
-    XtSetArg(wargs[n], XtNbitmap, BWGetUnzoomedPixmap(bitmap_widget)); n++;
-    XtSetValues(normal_image_widget, wargs, n);
-    XtSetValues(inverted_image_widget, wargs, n);
-    
-    XtRealizeWidget(image_shell);
-
-    BWNotify(bitmap_widget, FixUp);
-
-    FixStatus();
-
-    input_dialog = CreateDialog(top_widget, "input", Okay | Cancel);
-    error_dialog = CreateDialog(top_widget, "error", Abort | Retry);    
-    qsave_dialog = CreateDialog(top_widget, "qsave", Yes | No | Cancel);
-
-    XawToggleSetCurrent(radio_group, radio_data);
-    BWEngageRequest(bitmap_widget, PointRequest, True, Plain);
-
-    XtMainLoop();
+	XtMainLoop();
+	return 0;
 }

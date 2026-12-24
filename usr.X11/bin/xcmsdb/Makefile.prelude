@@ -1,0 +1,7 @@
+CPPFLAGS += -I$(ROOT)/usr/X11/include/X11
+TARGETS += $(ROOT)/usr/X11/lib/xcmsdb/sample1.dcc $(ROOT)/usr/X11/lib/xcmsdb/sample2.dcc
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libX11.so
+else
+include $(OBJ)/Makefile.static.x11.libX11
+endif

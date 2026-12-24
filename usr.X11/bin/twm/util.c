@@ -71,16 +71,16 @@ int	      HotX, HotY;
 
 /* ARGSUSED */
 void MoveOutline(Window root, int x, int y, int width, int height, int bw, int th) {
-	static int	   lastx      = 0;
-	static int	   lasty      = 0;
-	static int	   lastWidth  = 0;
-	static int	   lastHeight = 0;
-	static int	   lastBW     = 0;
-	static int	   lastTH     = 0;
-	int		   xl, xr, yt, yb, xinnerl, xinnerr, yinnert, yinnerb;
-	int		   xthird, ythird;
-	XSegment	   outline[18];
-	XSegment* r;
+	static int lastx      = 0;
+	static int lasty      = 0;
+	static int lastWidth  = 0;
+	static int lastHeight = 0;
+	static int lastBW     = 0;
+	static int lastTH     = 0;
+	int	   xl, xr, yt, yb, xinnerl, xinnerr, yinnert, yinnerb;
+	int	   xthird, ythird;
+	XSegment   outline[18];
+	XSegment*  r;
 
 	if(x == lastx && y == lasty && width == lastWidth && height == lastHeight && lastBW == bw && th == lastTH)
 		return;

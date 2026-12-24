@@ -26,55 +26,51 @@
 #include <X11/StringDefs.h>
 #include "RootWindoP.h"
 
-static void Realize();
+static void Realize(Widget, XtValueMask*, XSetWindowAttributes*);
 
 RootWindowClassRec rootWindowClassRec = {
-  { /* core fields */
-    /* superclass		*/	(WidgetClass) &widgetClassRec,
-    /* class_name		*/	"RootWindow",
-    /* widget_size		*/	sizeof(RootWindowRec),
-    /* class_initialize		*/	NULL,
-    /* class_part_initialize	*/	NULL,
-    /* class_inited		*/	FALSE,
-    /* initialize		*/	NULL,
-    /* initialize_hook		*/	NULL,
-    /* realize			*/	Realize,
-    /* actions			*/	NULL,
-    /* num_actions		*/	0,
-    /* resources		*/	NULL,
-    /* num_resources		*/	0,
-    /* xrm_class		*/	NULLQUARK,
-    /* compress_motion		*/	TRUE,
-    /* compress_exposure	*/	TRUE,
-    /* compress_enterleave	*/	TRUE,
-    /* visible_interest		*/	FALSE,
-    /* destroy			*/	NULL,
-    /* resize			*/	NULL,
-    /* expose			*/	NULL,
-    /* set_values		*/	NULL,
-    /* set_values_hook		*/	NULL,
-    /* set_values_almost	*/	XtInheritSetValuesAlmost,
-    /* get_values_hook		*/	NULL,
-    /* accept_focus		*/	NULL,
-    /* version			*/	XtVersion,
-    /* callback_private		*/	NULL,
-    /* tm_table			*/	NULL,
-    /* query_geometry		*/	XtInheritQueryGeometry,
-    /* display_accelerator	*/	XtInheritDisplayAccelerator,
-    /* extension		*/	NULL
-  },
-  { /* rootWindow fields */
-    /* empty			*/	0
-  }
-};
+    {/* core fields */
+     /* superclass		*/ (WidgetClass)&widgetClassRec,
+     /* class_name		*/ "RootWindow",
+     /* widget_size		*/ sizeof(RootWindowRec),
+     /* class_initialize		*/ NULL,
+     /* class_part_initialize	*/ NULL,
+     /* class_inited		*/ FALSE,
+     /* initialize		*/ NULL,
+     /* initialize_hook		*/ NULL,
+     /* realize			*/ Realize,
+     /* actions			*/ NULL,
+     /* num_actions		*/ 0,
+     /* resources		*/ NULL,
+     /* num_resources		*/ 0,
+     /* xrm_class		*/ NULLQUARK,
+     /* compress_motion		*/ TRUE,
+     /* compress_exposure	*/ TRUE,
+     /* compress_enterleave	*/ TRUE,
+     /* visible_interest		*/ FALSE,
+     /* destroy			*/ NULL,
+     /* resize			*/ NULL,
+     /* expose			*/ NULL,
+     /* set_values		*/ NULL,
+     /* set_values_hook		*/ NULL,
+     /* set_values_almost	*/ XtInheritSetValuesAlmost,
+     /* get_values_hook		*/ NULL,
+     /* accept_focus		*/ NULL,
+     /* version			*/ XtVersion,
+     /* callback_private		*/ NULL,
+     /* tm_table			*/ NULL,
+     /* query_geometry		*/ XtInheritQueryGeometry,
+     /* display_accelerator	*/ XtInheritDisplayAccelerator,
+     /* extension		*/ NULL},
+    {/* rootWindow fields */
+     /* empty			*/ 0}};
 
 WidgetClass rootWindowWidgetClass = (WidgetClass)&rootWindowClassRec;
 
 /*ARGSUSED*/
-static void Realize(w, value_mask, attributes)
-    Widget	w;
-    XtValueMask *value_mask;
-    XSetWindowAttributes *attributes;
-{
-    w->core.window = RootWindowOfScreen(w->core.screen);
+static void Realize(Widget w, XtValueMask* value_mask,
+		    XSetWindowAttributes* attributes) {
+	(void)value_mask;
+	(void)attributes;
+	w->core.window = RootWindowOfScreen(w->core.screen);
 }

@@ -24,153 +24,135 @@
  * various utility routines
  */
 
-# include   "dm.h"
+#include "dm.h"
+#include <X11/Xmu/SysUtil.h>
 #if defined(X_NOT_POSIX) || defined(_POSIX_SOURCE)
-# include   <signal.h>
+#include <signal.h>
 #else
 #define _POSIX_SOURCE
-# include   <signal.h>
+#include <signal.h>
 #undef _POSIX_SOURCE
 #endif
 
-printEnv (e)
-char	**e;
-{
-	while (*e)
-		Debug ("%s\n", *e++);
+void printEnv(char** e) {
+	while(*e)
+		Debug("%s\n", *e++);
 }
 
-static char *
-makeEnv (name, value)
-char	*name;
-char	*value;
-{
-	char	*result;
+static char*
+makeEnv(char* name, char* value) {
+	char* result;
 
-	result = malloc ((unsigned) (strlen (name) + strlen (value) + 2));
-	if (!result) {
-		LogOutOfMem ("makeEnv");
+	result = malloc((unsigned)(strlen(name) + strlen(value) + 2));
+	if(!result) {
+		LogOutOfMem("makeEnv");
 		return 0;
 	}
-	sprintf (result, "%s=%s", name, value);
+	sprintf(result, "%s=%s", name, value);
 	return result;
 }
 
-char *
-getEnv (e, name)
-	char	**e;
-	char	*name;
-{
-	int	l = strlen (name);
+char* getEnv(char** e, char* name) {
+	int l = strlen(name);
 
-	if (!e) return 0;
+	if(!e) return 0;
 
-	while (*e) {
-		if ((int)strlen (*e) > l && !strncmp (*e, name, l) &&
-			(*e)[l] == '=')
+	while(*e) {
+		if((int)strlen(*e) > l && !strncmp(*e, name, l) &&
+		   (*e)[l] == '=')
 			return (*e) + l + 1;
 		++e;
 	}
 	return 0;
 }
 
-char **
-setEnv (e, name, value)
-	char	**e;
-	char	*name;
-	char	*value;
-{
-	char	**new, **old;
-	char	*newe;
-	int	envsize;
-	int	l;
+char**
+setEnv(char** e, char* name, char* value) {
+	char** new, **old;
+	char* newe;
+	int   envsize;
+	int   l;
 
-	l = strlen (name);
-	newe = makeEnv (name, value);
-	if (!newe) {
-		LogOutOfMem ("setEnv");
+	l    = strlen(name);
+	newe = makeEnv(name, value);
+	if(!newe) {
+		LogOutOfMem("setEnv");
 		return e;
 	}
-	if (e) {
-		for (old = e; *old; old++)
-			if ((int)strlen (*old) > l && !strncmp (*old, name, l) && (*old)[l] == '=')
+	if(e) {
+		for(old = e; *old; old++)
+			if((int)strlen(*old) > l && !strncmp(*old, name, l) && (*old)[l] == '=')
 				break;
-		if (*old) {
-			free (*old);
+		if(*old) {
+			free(*old);
 			*old = newe;
 			return e;
 		}
 		envsize = old - e;
-		new = (char **) realloc ((char *) e,
-				(unsigned) ((envsize + 2) * sizeof (char *)));
+		new	= (char**)realloc((char*)e,
+					  (unsigned)((envsize + 2) * sizeof(char*)));
 	} else {
 		envsize = 0;
-		new = (char **) malloc (2 * sizeof (char *));
+		new	= (char**)malloc(2 * sizeof(char*));
 	}
-	if (!new) {
-		LogOutOfMem ("setEnv");
-		free (newe);
+	if(!new) {
+		LogOutOfMem("setEnv");
+		free(newe);
 		return e;
 	}
-	new[envsize] = newe;
-	new[envsize+1] = 0;
+	new[envsize]	 = newe;
+	new[envsize + 1] = 0;
 	return new;
 }
 
-freeEnv (env)
-    char    **env;
-{
-    char    **e;
+void freeEnv(char** env) {
+	char** e;
 
-    if (env)
-    {
-    	for (e = env; *e; e++)
-	    free (*e);
-    	free (env);
-    }
+	if(env) {
+		for(e = env; *e; e++)
+			free(*e);
+		free(env);
+	}
 }
 
-# define isblank(c)	((c) == ' ' || c == '\t')
+#define isblank(c) ((c) == ' ' || c == '\t')
 
-char **
-parseArgs (argv, string)
-char	**argv;
-char	*string;
-{
-	char	*word;
-	char	*save;
-	int	i;
+char**
+parseArgs(char** argv, char* string) {
+	char* word;
+	char* save;
+	int   i;
 
 	i = 0;
-	while (argv && argv[i])
+	while(argv && argv[i])
 		++i;
-	if (!argv) {
-		argv = (char **) malloc (sizeof (char *));
-		if (!argv) {
-			LogOutOfMem ("parseArgs");
+	if(!argv) {
+		argv = (char**)malloc(sizeof(char*));
+		if(!argv) {
+			LogOutOfMem("parseArgs");
 			return 0;
 		}
 	}
 	word = string;
-	for (;;) {
-		if (!*string || isblank (*string)) {
-			if (word != string) {
-				argv = (char **) realloc ((char *) argv,
-					(unsigned) ((i + 2) * sizeof (char *)));
-				save = malloc ((unsigned) (string - word + 1));
-				if (!argv || !save) {
-					LogOutOfMem ("parseArgs");
-					if (argv)
-						free ((char *) argv);
-					if (save)
-						free (save);
+	for(;;) {
+		if(!*string || isblank(*string)) {
+			if(word != string) {
+				argv = (char**)realloc((char*)argv,
+						       (unsigned)((i + 2) * sizeof(char*)));
+				save = malloc((unsigned)(string - word + 1));
+				if(!argv || !save) {
+					LogOutOfMem("parseArgs");
+					if(argv)
+						free((char*)argv);
+					if(save)
+						free(save);
 					return 0;
 				}
-				argv[i] = strncpy (save, word, string-word);
-				argv[i][string-word] = '\0';
+				argv[i]		       = strncpy(save, word, string - word);
+				argv[i][string - word] = '\0';
 				i++;
 			}
-			if (!*string)
+			if(!*string)
 				break;
 			word = string + 1;
 		}
@@ -180,63 +162,58 @@ char	*string;
 	return argv;
 }
 
-freeArgs (argv)
-    char    **argv;
-{
-    char    **a;
+void freeArgs(char** argv) {
+	char** a;
 
-    if (!argv)
-	return;
+	if(!argv)
+		return;
 
-    for (a = argv; *a; a++)
-	free (*a);
-    free ((char *) argv);
+	for(a = argv; *a; a++)
+		free(*a);
+	free((char*)argv);
 }
 
-CleanUpChild ()
-{
+void CleanUpChild(void) {
 #if defined(SYSV) || defined(SVR4)
-	setpgrp ();
+	setpgrp();
 #else
-	setpgrp (0, getpid ());
-	sigsetmask (0);
+	setpgid(0, getpid());
+	{
+		sigset_t set;
+		sigemptyset(&set);
+		sigprocmask(SIG_SETMASK, &set, (sigset_t*)0);
+	}
 #endif
 #ifdef SIGCHLD
-	(void) Signal (SIGCHLD, SIG_DFL);
+	(void)Signal(SIGCHLD, SIG_DFL);
 #endif
-	(void) Signal (SIGTERM, SIG_DFL);
-	(void) Signal (SIGPIPE, SIG_DFL);
-	(void) Signal (SIGALRM, SIG_DFL);
-	(void) Signal (SIGHUP, SIG_DFL);
-	CloseOnFork ();
+	(void)Signal(SIGTERM, SIG_DFL);
+	(void)Signal(SIGPIPE, SIG_DFL);
+	(void)Signal(SIGALRM, SIG_DFL);
+	(void)Signal(SIGHUP, SIG_DFL);
+	CloseOnFork();
 }
 
 static char localHostbuf[256];
 static int  gotLocalHostname;
 
-char *
-localHostname ()
-{
-    if (!gotLocalHostname)
-    {
-	XmuGetHostname (localHostbuf, sizeof (localHostbuf) - 1);
-	gotLocalHostname = 1;
-    }
-    return localHostbuf;
+char* localHostname(void) {
+	if(!gotLocalHostname) {
+		XmuGetHostname(localHostbuf, sizeof(localHostbuf) - 1);
+		gotLocalHostname = 1;
+	}
+	return localHostbuf;
 }
 
-SIGVAL (*Signal (sig, handler))()
-    int sig;
-    SIGVAL (*handler)();
-{
+SIGVAL (*Signal(int sig, SIGVAL (*handler)(int)))(int) {
 #ifndef X_NOT_POSIX
-    struct sigaction sigact, osigact;
-    sigact.sa_handler = handler;
-    sigemptyset(&sigact.sa_mask);
-    sigact.sa_flags = 0;
-    sigaction(sig, &sigact, &osigact);
-    return osigact.sa_handler;
+	struct sigaction sigact, osigact;
+	sigact.sa_handler = handler;
+	sigemptyset(&sigact.sa_mask);
+	sigact.sa_flags = 0;
+	sigaction(sig, &sigact, &osigact);
+	return osigact.sa_handler;
 #else
-    return signal(sig, handler);
+	return signal(sig, handler);
 #endif
 }

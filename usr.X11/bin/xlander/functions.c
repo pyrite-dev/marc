@@ -88,17 +88,17 @@ int Clip(float CM1[], float CM2[], float RM1[], float RM2[]) {
 }
 
 int WorldToDisplay(LANDER* lander, LINE* line, XSegment* segment) {
-	float	       VP1[4], VP2[4]; /* viewing coordinates                  */
-	float	       NP1[4], NP2[4]; /* normalized coordinates               */
-	float tx1, tx2;       /* temporary storage for view transform */
-	float ty1, ty2;
-	float tz1, tz2;
-	static float   PTM[4][4] = {
-	      {0.0, 0.0, 0.0, 0.0}, /* matrix for perspective and norm. coord. */
-	      {0.0, 0.0, 0.0, 0.0},
-	      {0.0, 0.0, 1.0, 0.0},
-	      {0.0, 0.0, 0.0, 1.0},
-	  };
+	float	     VP1[4], VP2[4]; /* viewing coordinates                  */
+	float	     NP1[4], NP2[4]; /* normalized coordinates               */
+	float	     tx1, tx2;	     /* temporary storage for view transform */
+	float	     ty1, ty2;
+	float	     tz1, tz2;
+	static float PTM[4][4] = {
+	    {0.0, 0.0, 0.0, 0.0}, /* matrix for perspective and norm. coord. */
+	    {0.0, 0.0, 0.0, 0.0},
+	    {0.0, 0.0, 1.0, 0.0},
+	    {0.0, 0.0, 0.0, 1.0},
+	};
 	int px	  = lander->px;
 	int py	  = lander->py;
 	int pz	  = lander->pz;

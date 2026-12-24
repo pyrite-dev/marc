@@ -24,88 +24,84 @@
 #include <X11/Xaw/Mailbox.h>
 #include <X11/Xaw/Cardinals.h>
 
-static void quit(Widget w, XEvent *event, String *params,
-		 Cardinal *num_params);
+static void quit(Widget w, XEvent* event, String* params,
+		 Cardinal* num_params);
 
-char *ProgramName;
+char* ProgramName;
 
 static XrmOptionDescRec options[] = {
-{ "-update", "*mailbox.update", XrmoptionSepArg, (XPointer) NULL },
-{ "-file",   "*mailbox.file", XrmoptionSepArg, (XPointer) NULL },
-{ "-volume", "*mailbox.volume", XrmoptionSepArg, (XPointer) NULL },
-{ "-shape",  "*mailbox.shapeWindow", XrmoptionNoArg, (XPointer) "on" },
+    {"-update", "*mailbox.update", XrmoptionSepArg, (XPointer)NULL},
+    {"-file", "*mailbox.file", XrmoptionSepArg, (XPointer)NULL},
+    {"-volume", "*mailbox.volume", XrmoptionSepArg, (XPointer)NULL},
+    {"-shape", "*mailbox.shapeWindow", XrmoptionNoArg, (XPointer) "on"},
 };
 
 static XtActionsRec xbiff_actions[] = {
-    { "quit", quit },
+    {"quit", quit},
 };
 static Atom wm_delete_window;
 
-static void Usage(void)
-{
-    static char *help_message[] = {
-"where options include:",
-"    -display host:dpy              X server to contact",
-"    -geometry geom                 size of mailbox",
-"    -file file                     file to watch",
-"    -update seconds                how often to check for mail",
-"    -volume percentage             how loud to ring the bell",
-"    -bg color                      background color",
-"    -fg color                      foreground color",
-"    -rv                            reverse video",
-"    -shape                         shape the window",
-NULL};
-    char **cpp;
+static void Usage(void) {
+	static char* help_message[] = {
+	    "where options include:",
+	    "    -display host:dpy              X server to contact",
+	    "    -geometry geom                 size of mailbox",
+	    "    -file file                     file to watch",
+	    "    -update seconds                how often to check for mail",
+	    "    -volume percentage             how loud to ring the bell",
+	    "    -bg color                      background color",
+	    "    -fg color                      foreground color",
+	    "    -rv                            reverse video",
+	    "    -shape                         shape the window",
+	    NULL};
+	char** cpp;
 
-    fprintf (stderr, "usage:  %s [-options ...]\n", ProgramName);
-    for (cpp = help_message; *cpp; cpp++) {
-	fprintf (stderr, "%s\n", *cpp);
-    }
-    fprintf (stderr, "\n");
-    exit (1);
+	fprintf(stderr, "usage:  %s [-options ...]\n", ProgramName);
+	for(cpp = help_message; *cpp; cpp++) {
+		fprintf(stderr, "%s\n", *cpp);
+	}
+	fprintf(stderr, "\n");
+	exit(1);
 }
 
+int main(int argc, char** argv) {
+	XtAppContext xtcontext;
+	Widget	     toplevel;
 
-int main(int argc, char **argv)
-{
-    XtAppContext xtcontext;
-    Widget toplevel;
+	ProgramName = argv[0];
 
-    ProgramName = argv[0];
+	toplevel = XtAppInitialize(&xtcontext, "XBiff", options, XtNumber(options),
+				   &argc, argv, NULL, NULL, 0);
+	if(argc != 1) Usage();
 
-    toplevel = XtAppInitialize(&xtcontext, "XBiff", options, XtNumber (options),
-			       &argc, argv, NULL, NULL, 0);
-    if (argc != 1) Usage ();
+	/*
+	 * This is a hack so that f.delete will do something useful in this
+	 * single-window application.
+	 */
+	XtAppAddActions(xtcontext, xbiff_actions, XtNumber(xbiff_actions));
+	XtOverrideTranslations(toplevel,
+			       XtParseTranslationTable("<Message>WM_PROTOCOLS: quit()"));
 
-    /*
-     * This is a hack so that f.delete will do something useful in this
-     * single-window application.
-     */
-    XtAppAddActions (xtcontext, xbiff_actions, XtNumber(xbiff_actions));
-    XtOverrideTranslations(toplevel,
-		   XtParseTranslationTable ("<Message>WM_PROTOCOLS: quit()"));
-
-    (void) XtCreateManagedWidget ("mailbox", mailboxWidgetClass, toplevel,
-			       NULL, 0);
-    XtRealizeWidget (toplevel);
-    wm_delete_window = XInternAtom (XtDisplay(toplevel), "WM_DELETE_WINDOW",
-                                    False);
-    (void) XSetWMProtocols (XtDisplay(toplevel), XtWindow(toplevel),
-                            &wm_delete_window, 1);
-    XtAppMainLoop (xtcontext);
-    return 0;
+	(void)XtCreateManagedWidget("mailbox", mailboxWidgetClass, toplevel,
+				    NULL, 0);
+	XtRealizeWidget(toplevel);
+	wm_delete_window = XInternAtom(XtDisplay(toplevel), "WM_DELETE_WINDOW",
+				       False);
+	(void)XSetWMProtocols(XtDisplay(toplevel), XtWindow(toplevel),
+			      &wm_delete_window, 1);
+	XtAppMainLoop(xtcontext);
+	return 0;
 }
 
-static void quit(Widget w, XEvent *event, String *params,
-		 Cardinal *num_params)
-{
-    (void) params;
-    (void) num_params;
-    if (event->type == ClientMessage &&
-        (Atom) event->xclient.data.l[0] != wm_delete_window) {
-        XBell (XtDisplay(w), 0);
-        return;
-    }
-    XCloseDisplay (XtDisplay(w));
-    exit (0);
+static void quit(Widget w, XEvent* event, String* params,
+		 Cardinal* num_params) {
+	(void)params;
+	(void)num_params;
+	if(event->type == ClientMessage &&
+	   (Atom)event->xclient.data.l[0] != wm_delete_window) {
+		XBell(XtDisplay(w), 0);
+		return;
+	}
+	XCloseDisplay(XtDisplay(w));
+	exit(0);
 }

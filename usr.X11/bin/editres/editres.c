@@ -17,102 +17,96 @@
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
  * BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
  * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
- * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN 
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <X11/Intrinsic.h>
 #include <X11/StringDefs.h>
 
-#include <X11/Xaw/Cardinals.h>	
+#include <X11/Xaw/Cardinals.h>
 
-#define THIS_IS_MAIN		/* Don't get extern definitions of global
-				   variables. */
+#define THIS_IS_MAIN	/* Don't get extern definitions of global \
+			   variables. */
 
 #include "editresP.h"
 
 /*
- * Global variables. 
+ * Global variables.
  */
 
-int global_error_code;
+int	      global_error_code;
 unsigned long global_serial_num;
-int (*global_old_error_handler)();
+int (*global_old_error_handler)(Display*, XErrorEvent*);
 
-Boolean global_resource_box_up = FALSE;
-TreeInfo *global_tree_info = NULL;
+Boolean	      global_resource_box_up = FALSE;
+TreeInfo*     global_tree_info	     = NULL;
 CurrentClient global_client;
-ScreenData global_screen_data;
-Widget global_tree_parent;
-AppResources global_resources;
+ScreenData    global_screen_data;
+Widget	      global_tree_parent;
+AppResources  global_resources;
 
-extern void InternAtoms(), SetMessage(), BuildWidgetTree();
-extern void SetApplicationActions();
+static void Syntax(XtAppContext app_con, char* call);
 
-static void Syntax();
-
-String fallback_resources[] = { 
+String fallback_resources[] = {
     NULL,
 };
 
 #define Offset(field) (XtOffsetOf(AppResources, field))
 
 static XtResource editres_resources[] = {
-  {"debug", "Debug", XtRBoolean, sizeof(Boolean),
-     Offset(debug), XtRImmediate, (XtPointer) FALSE},
-  {"numFlashes", "NumFlashes", XtRInt, sizeof(int),
-     Offset(num_flashes), XtRImmediate, (XtPointer) NUM_FLASHES},       
-  {"flashTime", "FlashTime", XtRInt, sizeof(int),
-     Offset(flash_time), XtRImmediate, (XtPointer) FLASH_TIME},       
-  {"flashColor", XtCForeground, XtRPixel, sizeof(Pixel),
-     Offset(flash_color), XtRImmediate, (XtPointer) XtDefaultForeground},
-  {"saveResourceFile", "SaveResourcesFile", XtRString, sizeof(String),
+    {"debug", "Debug", XtRBoolean, sizeof(Boolean),
+     Offset(debug), XtRImmediate, (XtPointer)(long)FALSE},
+    {"numFlashes", "NumFlashes", XtRInt, sizeof(int),
+     Offset(num_flashes), XtRImmediate, (XtPointer)NUM_FLASHES},
+    {"flashTime", "FlashTime", XtRInt, sizeof(int),
+     Offset(flash_time), XtRImmediate, (XtPointer)FLASH_TIME},
+    {"flashColor", XtCForeground, XtRPixel, sizeof(Pixel),
+     Offset(flash_color), XtRImmediate, (XtPointer)XtDefaultForeground},
+    {"saveResourceFile", "SaveResourcesFile", XtRString, sizeof(String),
      Offset(save_resources_file), XtRString, (XtPointer) ""},
 };
 
-Atom wm_delete_window;
+Atom   wm_delete_window;
 Widget toplevel;
 
-void
-main(argc, argv)
-int argc;
-char **argv;
-{
-    XtAppContext app_con;
+int main(int argc, char** argv) {
+	XtAppContext app_con;
 
-    toplevel = XtAppInitialize(&app_con, "Editres", NULL, ZERO,
-			       &argc, argv, fallback_resources,
-			       NULL, ZERO);
+	toplevel = XtAppInitialize(&app_con, "Editres", NULL, ZERO,
+				   &argc, argv, fallback_resources,
+				   NULL, ZERO);
 
-    if (argc != 1)		
-	Syntax(app_con, argv[0]);
+	if(argc != 1)
+		Syntax(app_con, argv[0]);
 
-    SetApplicationActions(app_con);
-    XtGetApplicationResources(toplevel, (caddr_t) &global_resources, 
-			      editres_resources, XtNumber(editres_resources),
-			      NULL, (Cardinal) 0);
-    global_resources.allocated_save_resources_file = FALSE;
+	SetApplicationActions(app_con);
+	XtGetApplicationResources(toplevel, (XtPointer)&global_resources,
+				  editres_resources, XtNumber(editres_resources),
+				  NULL, (Cardinal)0);
+	global_resources.allocated_save_resources_file = FALSE;
 
-    XtOverrideTranslations
-      (toplevel, XtParseTranslationTable ("<Message>WM_PROTOCOLS: quit()"));  
+	XtOverrideTranslations(toplevel, XtParseTranslationTable("<Message>WM_PROTOCOLS: quit()"));
 
-    BuildWidgetTree(toplevel);
+	BuildWidgetTree(toplevel);
 
-    SetMessage(global_screen_data.info_label, 
-	       "Welcome to the X Resource Editor version 1.0");
+	SetMessage(global_screen_data.info_label,
+		   "Welcome to the X Resource Editor version 1.0");
 
-    global_screen_data.set_values_popup = NULL;
+	global_screen_data.set_values_popup = NULL;
 
-    InternAtoms(XtDisplay(toplevel));
+	InternAtoms(XtDisplay(toplevel));
 
-    XtRealizeWidget(toplevel);
+	XtRealizeWidget(toplevel);
 
-    wm_delete_window = XInternAtom(XtDisplay(toplevel), "WM_DELETE_WINDOW",
-				   False);
-    (void) XSetWMProtocols (XtDisplay(toplevel), XtWindow(toplevel),
-                            &wm_delete_window, 1);
-    XtAppMainLoop(app_con);
+	wm_delete_window = XInternAtom(XtDisplay(toplevel), "WM_DELETE_WINDOW",
+				       False);
+	(void)XSetWMProtocols(XtDisplay(toplevel), XtWindow(toplevel),
+			      &wm_delete_window, 1);
+	XtAppMainLoop(app_con);
+	return (0);
 }
 
 /*	Function Name: Syntax
@@ -122,13 +116,10 @@ char **argv;
  *	Returns: none - exits tho.
  */
 
-static void 
-Syntax(app_con, call)
-XtAppContext app_con;
-char *call;
-{
-    XtDestroyApplicationContext(app_con);
-    fprintf( stderr, "Usage: %s [ -vspace <value> ] [ -hspace <value> ]\n",
-	    call);
-    exit(1);
+static void
+Syntax(XtAppContext app_con, char* call) {
+	XtDestroyApplicationContext(app_con);
+	fprintf(stderr, "Usage: %s [ -vspace <value> ] [ -hspace <value> ]\n",
+		call);
+	exit(1);
 }

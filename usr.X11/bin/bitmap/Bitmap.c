@@ -32,16 +32,16 @@
 #include <X11/Xfuncs.h>
 #include <X11/Xos.h>
 #include "BitmapP.h"
-    
+
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 
 #ifndef abs
-#define abs(x)                        ((((int)(x)) > 0) ? (x) : -(x))
+#define abs(x) ((((int)(x)) > 0) ? (x) : -(x))
 #endif
-#define min(x, y)                     ((((int)(x)) < (int)(y)) ? (x) : (y))
-#define max(x, y)                     ((((int)(x)) > (int)(y)) ? (x) : (y))
+#define min(x, y) ((((int)(x)) < (int)(y)) ? (x) : (y))
+#define max(x, y) ((((int)(x)) > (int)(y)) ? (x) : (y))
 
 Boolean DEBUG;
 
@@ -49,122 +49,121 @@ Boolean DEBUG;
 #define DefaultBitmapSize    "16x16"
 #define FallbackBitmapWidth  16
 #define FallbackBitmapHeight 16
-#define DefaultGrid          TRUE
-#define DefaultDashed        TRUE
-#define DefaultStippled      TRUE
+#define DefaultGrid	     TRUE
+#define DefaultDashed	     TRUE
+#define DefaultStippled	     TRUE
 #define DefaultProportional  TRUE
-#define DefaultAxes          FALSE
-#define DefaultMargin        16
+#define DefaultAxes	     FALSE
+#define DefaultMargin	     16
 #define DefaultSquareWidth   16
 #define DefaultSquareHeight  16
-#define DefaultFilename      ""
+#define DefaultFilename	     ""
 
 #define Offset(field) XtOffsetOf(BitmapRec, bitmap.field)
 
 static XtResource resources[] = {
-{XtNforeground, XtCForeground, XtRPixel, sizeof(Pixel),
+    {XtNforeground, XtCForeground, XtRPixel, sizeof(Pixel),
      Offset(foreground_pixel), XtRString, XtDefaultForeground},
-{XtNhighlight, XtCHighlight, XtRPixel, sizeof(Pixel),
+    {XtNhighlight, XtCHighlight, XtRPixel, sizeof(Pixel),
      Offset(highlight_pixel), XtRString, XtDefaultForeground},
-{XtNframe, XtCFrame, XtRPixel, sizeof(Pixel),
+    {XtNframe, XtCFrame, XtRPixel, sizeof(Pixel),
      Offset(frame_pixel), XtRString, XtDefaultForeground},
-{XtNgridTolerance, XtCGridTolerance, XtRDimension, sizeof(Dimension),
-     Offset(grid_tolerance), XtRImmediate, (XtPointer) DefaultGridTolerance},
-{XtNsize, XtCSize, XtRString, sizeof(String),
-     Offset(size), XtRImmediate, (XtPointer) DefaultBitmapSize},
-{XtNdashed, XtCDashed, XtRBoolean, sizeof(Boolean),
-     Offset(dashed), XtRImmediate, (XtPointer) DefaultDashed},
-{XtNgrid, XtCGrid, XtRBoolean, sizeof(Boolean),
-     Offset(grid), XtRImmediate, (XtPointer) DefaultGrid},
-{XtNstippled, XtCStippled, XtRBoolean, sizeof(Boolean),
-     Offset(stippled), XtRImmediate, (XtPointer) DefaultStippled},
-{XtNproportional, XtCProportional, XtRBoolean, sizeof(Boolean),
-     Offset(proportional), XtRImmediate, (XtPointer) DefaultProportional},
-{XtNaxes, XtCAxes, XtRBoolean, sizeof(Boolean),
-     Offset(axes), XtRImmediate, (XtPointer) DefaultAxes},
-{XtNsquareWidth, XtCSquareWidth, XtRDimension, sizeof(Dimension),
-     Offset(squareW), XtRImmediate, (XtPointer) DefaultSquareWidth},
-{XtNsquareHeight, XtCSquareHeight, XtRDimension, sizeof(Dimension),
-     Offset(squareH), XtRImmediate, (XtPointer) DefaultSquareHeight},
-{XtNmargin, XtCMargin, XtRDimension, sizeof(Dimension),
-     Offset(margin), XtRImmediate, (XtPointer) DefaultMargin},
-{XtNxHot, XtCXHot, XtRPosition, sizeof(Position),
-     Offset(hot.x), XtRImmediate, (XtPointer) NotSet},
-{XtNyHot, XtCYHot, XtRPosition, sizeof(Position),
-     Offset(hot.y), XtRImmediate, (XtPointer) NotSet},
-{XtNbutton1Function, XtCButton1Function, XtRButtonFunction, sizeof(int),
-     Offset(button_function[0]), XtRImmediate, (XtPointer) Set},
-{XtNbutton2Function, XtCButton2Function, XtRButtonFunction, sizeof(int),
-     Offset(button_function[1]), XtRImmediate, (XtPointer) Invert},
-{XtNbutton3Function, XtCButton3Function, XtRButtonFunction, sizeof(int),
-     Offset(button_function[2]), XtRImmediate, (XtPointer) Clear},
-{XtNbutton4Function, XtCButton4Function, XtRButtonFunction, sizeof(int),
-     Offset(button_function[3]), XtRImmediate, (XtPointer) Clear},
-{XtNbutton5Function, XtCButton5Function, XtRButtonFunction, sizeof(int),
-     Offset(button_function[4]), XtRImmediate, (XtPointer) Clear},
-{XtNfilename, XtCFilename, XtRString, sizeof(String),
-     Offset(filename), XtRImmediate, (XtPointer) DefaultFilename},
-{XtNbasename, XtCBasename, XtRString, sizeof(String),
-     Offset(basename), XtRImmediate, (XtPointer) DefaultFilename},
-{XtNdashes, XtCDashes, XtRBitmap, sizeof(Pixmap),
-     Offset(dashes), XtRImmediate, (XtPointer) XtUnspecifiedPixmap},
-{XtNstipple, XtCStipple, XtRBitmap, sizeof(Pixmap),
-     Offset(stipple), XtRImmediate, (XtPointer) XtUnspecifiedPixmap},
+    {XtNgridTolerance, XtCGridTolerance, XtRDimension, sizeof(Dimension),
+     Offset(grid_tolerance), XtRImmediate, (XtPointer)DefaultGridTolerance},
+    {XtNsize, XtCSize, XtRString, sizeof(String),
+     Offset(size), XtRImmediate, (XtPointer)DefaultBitmapSize},
+    {XtNdashed, XtCDashed, XtRBoolean, sizeof(Boolean),
+     Offset(dashed), XtRImmediate, (XtPointer)DefaultDashed},
+    {XtNgrid, XtCGrid, XtRBoolean, sizeof(Boolean),
+     Offset(grid), XtRImmediate, (XtPointer)DefaultGrid},
+    {XtNstippled, XtCStippled, XtRBoolean, sizeof(Boolean),
+     Offset(stippled), XtRImmediate, (XtPointer)DefaultStippled},
+    {XtNproportional, XtCProportional, XtRBoolean, sizeof(Boolean),
+     Offset(proportional), XtRImmediate, (XtPointer)DefaultProportional},
+    {XtNaxes, XtCAxes, XtRBoolean, sizeof(Boolean),
+     Offset(axes), XtRImmediate, (XtPointer)DefaultAxes},
+    {XtNsquareWidth, XtCSquareWidth, XtRDimension, sizeof(Dimension),
+     Offset(squareW), XtRImmediate, (XtPointer)DefaultSquareWidth},
+    {XtNsquareHeight, XtCSquareHeight, XtRDimension, sizeof(Dimension),
+     Offset(squareH), XtRImmediate, (XtPointer)DefaultSquareHeight},
+    {XtNmargin, XtCMargin, XtRDimension, sizeof(Dimension),
+     Offset(margin), XtRImmediate, (XtPointer)DefaultMargin},
+    {XtNxHot, XtCXHot, XtRPosition, sizeof(Position),
+     Offset(hot.x), XtRImmediate, (XtPointer)NotSet},
+    {XtNyHot, XtCYHot, XtRPosition, sizeof(Position),
+     Offset(hot.y), XtRImmediate, (XtPointer)NotSet},
+    {XtNbutton1Function, XtCButton1Function, XtRButtonFunction, sizeof(int),
+     Offset(button_function[0]), XtRImmediate, (XtPointer)Set},
+    {XtNbutton2Function, XtCButton2Function, XtRButtonFunction, sizeof(int),
+     Offset(button_function[1]), XtRImmediate, (XtPointer)Invert},
+    {XtNbutton3Function, XtCButton3Function, XtRButtonFunction, sizeof(int),
+     Offset(button_function[2]), XtRImmediate, (XtPointer)Clear},
+    {XtNbutton4Function, XtCButton4Function, XtRButtonFunction, sizeof(int),
+     Offset(button_function[3]), XtRImmediate, (XtPointer)Clear},
+    {XtNbutton5Function, XtCButton5Function, XtRButtonFunction, sizeof(int),
+     Offset(button_function[4]), XtRImmediate, (XtPointer)Clear},
+    {XtNfilename, XtCFilename, XtRString, sizeof(String),
+     Offset(filename), XtRImmediate, (XtPointer)DefaultFilename},
+    {XtNbasename, XtCBasename, XtRString, sizeof(String),
+     Offset(basename), XtRImmediate, (XtPointer)DefaultFilename},
+    {XtNdashes, XtCDashes, XtRBitmap, sizeof(Pixmap),
+     Offset(dashes), XtRImmediate, (XtPointer)XtUnspecifiedPixmap},
+    {XtNstipple, XtCStipple, XtRBitmap, sizeof(Pixmap),
+     Offset(stipple), XtRImmediate, (XtPointer)XtUnspecifiedPixmap},
 };
 #undef Offset
 
-void BWDebug();
-void BWChangeNotify();
-void BWSetChanged();
-void BWAbort();
-void BWUp();
-void BWDown();
-void BWLeft();
-void BWRight();
-void BWFold();
-void BWFlipHoriz();
-void BWFlipVert();
-void BWRotateRight();
-void BWRotateLeft();
-void BWSet();
-void BWClear();
-void BWInvert();
-void BWUndo();
-void BWRedraw();
-void BWTMark();
-void BWTMarkAll();
-void BWTUnmark();
-void BWTPaste();
-
+void		    BWDebug(Widget w);
+void		    BWChangeNotify(Widget w, XPointer client_data, XPointer call_data);
+void		    BWSetChanged(Widget w);
+void		    BWAbort(Widget w);
+void		    BWUp(Widget w);
+void		    BWDown(Widget w);
+void		    BWLeft(Widget w);
+void		    BWRight(Widget w);
+void		    BWFold(Widget w);
+void		    BWFlipHoriz(Widget w);
+void		    BWFlipVert(Widget w);
+void		    BWRotateRight(Widget w);
+void		    BWRotateLeft(Widget w);
+void		    BWSet(Widget w);
+void		    BWClear(Widget w);
+void		    BWInvert(Widget w);
+void		    BWUndo(Widget w);
+void		    BWRedraw(Widget w);
+void		    BWTMark(Widget w, XEvent* event);
+void		    BWTMarkAll(Widget w, XEvent* event);
+void		    BWTUnmark(Widget w);
+void		    BWTPaste(Widget w, XEvent* event);
 static XtActionsRec actions[] =
-{
-{"mark",               BWTMark},
-{"mark-all",           BWTMarkAll},
-{"unmark",             BWTUnmark},
-{"paste",              BWTPaste},
-{"bw-debug",           BWDebug},
-{"abort",              BWAbort},
-{"store-to-buffer",    BWStoreToBuffer},
-{"change-notify",      BWChangeNotify},
-{"set-changed",        BWSetChanged},
-{"up",                 BWUp},
-{"down",               BWDown},
-{"left",               BWLeft},
-{"right",              BWRight},
-{"fold",               BWFold},
-{"flip-horiz",         BWFlipHoriz},
-{"flip-vert",          BWFlipVert},
-{"rotate-right",       BWRotateRight},
-{"rotate-left",        BWRotateLeft},
-{"set",                BWSet},
-{"clear",              BWClear},
-{"invert",             BWInvert},
-{"undo",               BWUndo},
-{"redraw",             BWRedraw},
+    {
+	{"mark", (XtActionProc)(XPointer)BWTMark},
+	{"mark-all", (XtActionProc)(XPointer)BWTMarkAll},
+	{"unmark", (XtActionProc)(XPointer)BWTUnmark},
+	{"paste", (XtActionProc)(XPointer)BWTPaste},
+	{"bw-debug", (XtActionProc)(XPointer)BWDebug},
+	{"abort", (XtActionProc)(XPointer)BWAbort},
+	{"store-to-buffer", (XtActionProc)(XPointer)BWStoreToBuffer},
+	{"change-notify", (XtActionProc)(XPointer)BWChangeNotify},
+	{"set-changed", (XtActionProc)(XPointer)BWSetChanged},
+	{"up", (XtActionProc)(XPointer)BWUp},
+	{"down", (XtActionProc)(XPointer)BWDown},
+	{"left", (XtActionProc)(XPointer)BWLeft},
+	{"right", (XtActionProc)(XPointer)BWRight},
+	{"fold", (XtActionProc)(XPointer)BWFold},
+	{"flip-horiz", (XtActionProc)(XPointer)BWFlipHoriz},
+	{"flip-vert", (XtActionProc)(XPointer)BWFlipVert},
+	{"rotate-right", (XtActionProc)(XPointer)BWRotateRight},
+	{"rotate-left", (XtActionProc)(XPointer)BWRotateLeft},
+	{"set", (XtActionProc)(XPointer)BWSet},
+	{"clear", (XtActionProc)(XPointer)BWClear},
+	{"invert", (XtActionProc)(XPointer)BWInvert},
+	{"undo", (XtActionProc)(XPointer)BWUndo},
+	{"redraw", (XtActionProc)(XPointer)BWRedraw},
 };
 
 static char translations1[] =
-"\
+    "\
 Shift<Btn1Down>: mark()\n\
 Shift<Btn2Down>: mark-all()\n\
 Shift<Btn3Down>: unmark()\n\
@@ -199,7 +198,7 @@ Ctrl<Key>l: redraw()\n\
 ";
 
 static char translations2[] =
-"<Key>v:     store-to-buffer()\
+    "<Key>v:     store-to-buffer()\
             flip-vert()\
             change-notify()\
             set-changed()\n\
@@ -230,1679 +229,1555 @@ static char translations2[] =
 
 Atom targets[] = {
     XA_BITMAP,
-    XA_PIXMAP
-};
+    XA_PIXMAP};
 
 #include "Requests.h"
 
-static void ClassInitialize();
-static void Initialize();
-static void Redisplay();
-static void Resize();
-static void Destroy();
-static Boolean SetValues();
- 
-BitmapClassRec bitmapClassRec = {
-{   /* core fields */
-    /* superclass		*/	(WidgetClass) &simpleClassRec,
-    /* class_name		*/	"Bitmap",
-    /* widget_size		*/	sizeof(BitmapRec),
-    /* class_initialize		*/	ClassInitialize,
-    /* class_part_initialize	*/	NULL,
-    /* class_inited		*/	FALSE,
-    /* initialize		*/	Initialize,
-    /* initialize_hook		*/	NULL,
-    /* realize			*/	XtInheritRealize,
-    /* actions			*/	actions,
-    /* num_actions		*/	XtNumber(actions),
-    /* resources		*/	resources,
-    /* num_resources		*/	XtNumber(resources),
-    /* xrm_class		*/	NULLQUARK,
-    /* compress_motion		*/	TRUE,
-    /* compress_exposure	*/	FALSE,
-    /* compress_enterleave	*/	TRUE,
-    /* visible_interest		*/	TRUE,
-    /* destroy			*/	Destroy,
-    /* resize			*/	Resize,
-    /* expose			*/	Redisplay,
-    /* set_values		*/	SetValues,
-    /* set_values_hook		*/	NULL,
-    /* set_values_almost	*/	XtInheritSetValuesAlmost,
-    /* get_values_hook		*/	NULL,
-    /* accept_focus		*/	NULL,
-    /* version			*/	XtVersion,
-    /* callback_private		*/	NULL,
-    /* tm_table			*/	NULL , /* set in code */
-    /* query_geometry		*/	XtInheritQueryGeometry,
-    /* display_accelerator	*/	XtInheritDisplayAccelerator,
-    /* extension		*/	NULL,
-  },
-  { 
-    /* empty			*/	XtInheritChangeSensitive,
-  },
-  {
-    /* targets                  */      targets,
-    /* num_trets                */      XtNumber(targets),
-    /* requests                 */      requests,
-    /* num_requests             */      XtNumber(requests),
-  }
+static BWRequestRec requests[] = /* SUPPRESS 592 */
+    {
+	{MarkRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawRectangle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminateTimed, (XPointer)BWSelect,
+	 NULL, (XPointer)NULL},
+	{RestoreRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)OnePointEngage, (XPointer)BWDragStored,
+	 (BWRequestProc)(XPointer)OnePointTerminate, (XPointer)BWRestore,
+	 NULL, (XPointer)NULL},
+	{ImmediateCopyRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)OnePointEngage, (XPointer)BWDragMarked,
+	 (BWRequestProc)(XPointer)OnePointTerminate, (XPointer)BWCopy,
+	 NULL, (XPointer)NULL},
+	{ImmediateMoveRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)OnePointEngage, (XPointer)BWDragMarked,
+	 (BWRequestProc)(XPointer)OnePointTerminate, (XPointer)BWMove,
+	 NULL, (XPointer)NULL},
+	{CopyRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)DragOnePointEngage, (XPointer)Paste,
+	 (BWRequestProc)(XPointer)DragOnePointTerminate, (XPointer)ImmediateCopyRequest,
+	 (BWRequestProc)(XPointer)Interface, (XPointer)BWUnmark},
+	{MoveRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)DragOnePointEngage, (XPointer)Paste,
+	 (BWRequestProc)(XPointer)DragOnePointTerminate, (XPointer)ImmediateMoveRequest,
+	 (BWRequestProc)(XPointer)Interface, (XPointer)BWUnmark},
+	{PointRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)DragOnePointEngage, (XPointer)BWDrawPoint,
+	 (BWRequestProc)(XPointer)DragOnePointTerminate, (XPointer)BWDrawPoint,
+	 NULL, (XPointer)NULL},
+	{CurveRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)DragTwoPointsEngage, (XPointer)BWBlindLine,
+	 (BWRequestProc)(XPointer)DragTwoPointsTerminate, (XPointer)BWBlindLine,
+	 NULL, (XPointer)NULL},
+	{LineRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawLine,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWDrawLine,
+	 NULL, (XPointer)NULL},
+	{RectangleRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawRectangle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWDrawRectangle,
+	 NULL, (XPointer)NULL},
+	{FilledRectangleRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawRectangle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWDrawFilledRectangle,
+	 NULL, (XPointer)NULL},
+	{CircleRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawCircle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWDrawCircle,
+	 NULL, (XPointer)NULL},
+	{FilledCircleRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawCircle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWDrawFilledCircle,
+	 NULL, (XPointer)NULL},
+	{FloodFillRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)OnePointEngage, (XPointer)NULL,
+	 (BWRequestProc)(XPointer)OnePointTerminate, (XPointer)BWFloodFill,
+	 NULL, (XPointer)NULL},
+	{HotSpotRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)OnePointEngage, (XPointer)BWDrawHotSpot,
+	 (BWRequestProc)(XPointer)OnePointTerminate, (XPointer)BWDrawHotSpot,
+	 NULL, (XPointer)NULL},
+	{ZoomInRequest, sizeof(BWStatus),
+	 (BWRequestProc)(XPointer)TwoPointsEngage, (XPointer)BWDrawRectangle,
+	 (BWRequestProc)(XPointer)TwoPointsTerminate, (XPointer)BWZoomIn,
+	 NULL, (XPointer)NULL},
 };
- 
-WidgetClass bitmapWidgetClass = (WidgetClass) &bitmapClassRec;
-    
+
+static void    ClassInitialize(void);
+static void    Initialize(Widget request, Widget new, ArgList argv, Cardinal* argc);
+static void    Redisplay(Widget w, XEvent* event, Region region);
+static void    Resize(Widget w);
+static void    Destroy(Widget w);
+static Boolean SetValues(Widget old, Widget request, Widget new, ArgList args, Cardinal* num_args);
+BitmapClassRec bitmapClassRec = {
+    {
+	/* core fields */
+	/* superclass		*/ (WidgetClass)&simpleClassRec,
+	/* class_name		*/ "Bitmap",
+	/* widget_size		*/ sizeof(BitmapRec),
+	/* class_initialize		*/ ClassInitialize,
+	/* class_part_initialize	*/ NULL,
+	/* class_inited		*/ FALSE,
+	/* initialize		*/ Initialize,
+	/* initialize_hook		*/ NULL,
+	/* realize			*/ XtInheritRealize,
+	/* actions			*/ actions,
+	/* num_actions		*/ XtNumber(actions),
+	/* resources		*/ resources,
+	/* num_resources		*/ XtNumber(resources),
+	/* xrm_class		*/ NULLQUARK,
+	/* compress_motion		*/ TRUE,
+	/* compress_exposure	*/ FALSE,
+	/* compress_enterleave	*/ TRUE,
+	/* visible_interest		*/ TRUE,
+	/* destroy			*/ Destroy,
+	/* resize			*/ Resize,
+	/* expose			*/ Redisplay,
+	/* set_values		*/ SetValues,
+	/* set_values_hook		*/ NULL,
+	/* set_values_almost	*/ XtInheritSetValuesAlmost,
+	/* get_values_hook		*/ NULL,
+	/* accept_focus		*/ NULL,
+	/* version			*/ XtVersion,
+	/* callback_private		*/ NULL,
+	/* tm_table			*/ NULL, /* set in code */
+	/* query_geometry		*/ XtInheritQueryGeometry,
+	/* display_accelerator	*/ XtInheritDisplayAccelerator,
+	/* extension		*/ NULL,
+    },
+    {
+	/* empty			*/ XtInheritChangeSensitive,
+    },
+    {/* targets                  */ targets,
+     /* num_trets                */ XtNumber(targets),
+     /* requests                 */ requests,
+     /* num_requests             */ XtNumber(requests),
+     /* request                  */ {NULL}}};
+
+WidgetClass bitmapWidgetClass = (WidgetClass)&bitmapClassRec;
+
 /* ARGSUSED */
 
-void BWDebug(w)
-    Widget w;
-{
-    DEBUG ^= True;
+void BWDebug(Widget w) {
+	(void)w;
+	DEBUG ^= True;
 }
 
-Pixmap BWGetPixmap(w) 
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
- 
-    return GetPixmap(BW, BW->bitmap.zoom.image);
+Pixmap BWGetPixmap(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	return GetPixmap(BW, BW->bitmap.zoom.image);
 }
 
-Pixmap BWGetUnzoomedPixmap(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    GC gc;
-    Pixmap pix;
-    
-    if (BW->bitmap.zooming) {    
-	pix = XCreatePixmap(XtDisplay(w), XtWindow(w), 
-			    BW->bitmap.zoom.image->width, 
-			    BW->bitmap.zoom.image->height, 1);
-	if (!(gc = XCreateGC(XtDisplay(w), pix, 
-			     (unsigned long) 0, (XGCValues *) 0)))
-	    return (Pixmap) None;
-	
-	XPutImage(XtDisplay(w), pix, gc, 
-		  BW->bitmap.zoom.image, 
-		  0, 0, 0, 0, 
-		  BW->bitmap.zoom.image->width, 
-		  BW->bitmap.zoom.image->height);
-	XPutImage(XtDisplay(w), pix, gc, 
-		  BW->bitmap.image, 
-		  0, 0, 
-		  BW->bitmap.zoom.at_x,
-		  BW->bitmap.zoom.at_y,
-		  BW->bitmap.image->width, 
-		  BW->bitmap.image->height);
-    }
-    else {
-	pix = XCreatePixmap(XtDisplay(w), XtWindow(w), 
-			    BW->bitmap.image->width, 
-			    BW->bitmap.image->height, 1);
-	if (! (gc = XCreateGC(XtDisplay(w), pix, 
-			      (unsigned long) 0, (XGCValues *) 0)))
-	    return (Pixmap) None;
-	
-	XPutImage(XtDisplay(w), pix, gc, 
-		  BW->bitmap.image, 
-		  0, 0, 0, 0,
-		  BW->bitmap.image->width, 
-		  BW->bitmap.image->height);
-    }
-    XFreeGC(XtDisplay(w), gc);
-    return(pix);
-}
+Pixmap BWGetUnzoomedPixmap(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+	GC	     gc;
+	Pixmap	     pix;
 
-XImage *CreateBitmapImage();
+	if(BW->bitmap.zooming) {
+		pix = XCreatePixmap(XtDisplay(w), XtWindow(w),
+				    BW->bitmap.zoom.image->width,
+				    BW->bitmap.zoom.image->height, 1);
+		if(!(gc = XCreateGC(XtDisplay(w), pix,
+				    (unsigned long)0, (XGCValues*)0)))
+			return (Pixmap)None;
 
-XImage *ConvertToBitmapImage();
+		XPutImage(XtDisplay(w), pix, gc,
+			  BW->bitmap.zoom.image,
+			  0, 0, 0, 0,
+			  BW->bitmap.zoom.image->width,
+			  BW->bitmap.zoom.image->height);
+		XPutImage(XtDisplay(w), pix, gc,
+			  BW->bitmap.image,
+			  0, 0,
+			  BW->bitmap.zoom.at_x,
+			  BW->bitmap.zoom.at_y,
+			  BW->bitmap.image->width,
+			  BW->bitmap.image->height);
+	} else {
+		pix = XCreatePixmap(XtDisplay(w), XtWindow(w),
+				    BW->bitmap.image->width,
+				    BW->bitmap.image->height, 1);
+		if(!(gc = XCreateGC(XtDisplay(w), pix,
+				    (unsigned long)0, (XGCValues*)0)))
+			return (Pixmap)None;
 
-XImage *GetImage(BW, pixmap)
-    BitmapWidget BW;
-    Pixmap pixmap;
-{
-    Window root;
-    int x, y;
-    unsigned int width, height, border_width, depth;
-    XImage *source, *image;
-
-    XGetGeometry(XtDisplay(BW), pixmap, &root, &x, &y,
-		 &width, &height, &border_width, &depth);
-
-    source = XGetImage(XtDisplay(BW), pixmap, x, y, width, height,
-		     1, XYPixmap);
-
-    image = ConvertToBitmapImage(BW, source);
-
-    return image;
-}
-
-XImage *CreateBitmapImage(BW, data, width, height)
-    BitmapWidget BW;
-    char *data;
-    Dimension width, height;
-{
-    XImage *image = XCreateImage(XtDisplay(BW),
-				 DefaultVisual(XtDisplay(BW), 
-					       DefaultScreen(XtDisplay(BW))),
-				 1, XYBitmap, 0, 
-				 data, width, height,
-				 8, ((int)width + 7) / 8);
-
-    image->height = height;
-    image->width = width;
-    image->depth = 1;
-    image->xoffset = 0;
-    image->format = XYBitmap;
-    image->data = (char *)data;
-    image->byte_order = LSBFirst;
-    image->bitmap_unit = 8;
-    image->bitmap_bit_order = LSBFirst;
-    image->bitmap_pad = 8;
-    image->bytes_per_line = ((int)width + 7) / 8;
-
-    return image;
-}
-
-void DestroyBitmapImage(image)
-    XImage **image;
-{
-    /*XDestroyImage(*image);*/
-    if (image) {
-	if (*image) {
-	    if ((*image)->data)
-		XtFree((*image)->data);
-	    XtFree((char *)*image);
+		XPutImage(XtDisplay(w), pix, gc,
+			  BW->bitmap.image,
+			  0, 0, 0, 0,
+			  BW->bitmap.image->width,
+			  BW->bitmap.image->height);
 	}
-	*image = NULL;
-    }
+	XFreeGC(XtDisplay(w), gc);
+	return (pix);
 }
 
-XImage *BWGetImage(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+XImage* CreateBitmapImage(BitmapWidget BW, char* data, Dimension width, Dimension height);
+XImage* ConvertToBitmapImage(BitmapWidget BW, XImage* image);
+XImage* GetImage(BitmapWidget BW, Pixmap pixmap) {
+	Window	     root;
+	int	     x, y;
+	unsigned int width, height, border_width, depth;
+	XImage *     source, *image;
 
-    return BW->bitmap.image;
+	XGetGeometry(XtDisplay(BW), pixmap, &root, &x, &y,
+		     &width, &height, &border_width, &depth);
+
+	source = XGetImage(XtDisplay(BW), pixmap, x, y, width, height,
+			   1, XYPixmap);
+
+	image = ConvertToBitmapImage(BW, source);
+
+	return image;
 }
 
-void BWChangeNotify(w, client_data, call_data)
-     Widget       w;
-     caddr_t      client_data;
-     caddr_t      call_data;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+XImage* CreateBitmapImage(BitmapWidget BW, char* data, Dimension width, Dimension height) {
+	XImage* image = XCreateImage(XtDisplay(BW),
+				     DefaultVisual(XtDisplay(BW),
+						   DefaultScreen(XtDisplay(BW))),
+				     1, XYBitmap, 0,
+				     data, width, height,
+				     8, ((int)width + 7) / 8);
 
-    if (BW->bitmap.notify)
-	(*BW->bitmap.notify)(w, client_data, call_data);
+	image->height		= height;
+	image->width		= width;
+	image->depth		= 1;
+	image->xoffset		= 0;
+	image->format		= XYBitmap;
+	image->data		= (char*)data;
+	image->byte_order	= LSBFirst;
+	image->bitmap_unit	= 8;
+	image->bitmap_bit_order = LSBFirst;
+	image->bitmap_pad	= 8;
+	image->bytes_per_line	= ((int)width + 7) / 8;
+
+	return image;
 }
 
-void BWNotify(w, proc)		/* ARGSUSED */
-     Widget   w;
-     void   (*proc)();
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    BW->bitmap.notify = proc;
+void DestroyBitmapImage(XImage** image) {
+	/*XDestroyImage(*image);*/
+	if(image) {
+		if(*image) {
+			if((*image)->data)
+				XtFree((*image)->data);
+			XtFree((char*)*image);
+		}
+		*image = NULL;
+	}
 }
 
-void BWSetChanged(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-	
-    BW->bitmap.changed = True;
+XImage* BWGetImage(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	return BW->bitmap.image;
 }
 
-Boolean BWQueryChanged(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-	
-    return BW->bitmap.changed;
+void BWChangeNotify(Widget w, XPointer client_data, XPointer call_data) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(BW->bitmap.notify)
+		(*BW->bitmap.notify)(w, client_data, call_data);
 }
 
-void BWClearChanged(w)
-    Widget w;
+void BWNotify(Widget w, XtCallbackProc proc) /* ARGSUSED */
 {
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    BW->bitmap.changed = False;
+	BitmapWidget BW = (BitmapWidget)w;
+
+	BW->bitmap.notify = proc;
 }
 
-Boolean BWQueryStored(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    return (BW->bitmap.storage != NULL);
+void BWSetChanged(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	BW->bitmap.changed = True;
 }
 
-Boolean BWQueryStippled(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+Boolean BWQueryChanged(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    return BW->bitmap.stippled;
+	return BW->bitmap.changed;
 }
 
-void RedrawStippled(BW)
-     BitmapWidget(BW);
-{
-  XExposeEvent event;
-  
-  event.type = Expose;
-  event.display = XtDisplay((Widget)BW);
-  event.window = XtWindow((Widget)BW);
-  event.x = 0;
-  event.y = 0;
-  event.width = BW->core.width;
-  event.height = BW->core.height;
-  event.count = 0;
-  
-  BWRedrawMark((Widget)BW);
-  
-  BW->bitmap.stipple_change_expose_event = True; 
-  
-  XtDispatchEvent((XEvent *)&event);
-  
-  BW->bitmap.stipple_change_expose_event = False;
+void BWClearChanged(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	BW->bitmap.changed = False;
 }
 
-void BWSwitchStippled(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+Boolean BWQueryStored(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    RedrawStippled(BW);
-
-    BW->bitmap.stippled ^= True;
-    XSetFillStyle(XtDisplay(BW), BW->bitmap.highlighting_gc,
-		  (BW->bitmap.stippled ? FillStippled : FillSolid));
-
-    RedrawStippled(BW);    
+	return (BW->bitmap.storage != NULL);
 }
 
-void BWSelect(w, from_x, from_y, to_x, to_y, btime)
-    Widget w;
-    Position from_x, from_y,
-	     to_x, to_y;
-    Time btime;
-{
-    BWMark(w, from_x, from_y, to_x, to_y);
+Boolean BWQueryStippled(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    BWGrabSelection(w, btime);
+	return BW->bitmap.stippled;
 }
 
-Boolean BWQueryAxes(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+static void RedrawStippled(BitmapWidget BW) {
+	XExposeEvent event;
 
-    return BW->bitmap.axes;
+	event.type    = Expose;
+	event.display = XtDisplay((Widget)BW);
+	event.window  = XtWindow((Widget)BW);
+	event.x	      = 0;
+	event.y	      = 0;
+	event.width   = BW->core.width;
+	event.height  = BW->core.height;
+	event.count   = 0;
+
+	BWRedrawMark((Widget)BW);
+
+	BW->bitmap.stipple_change_expose_event = True;
+
+	XtDispatchEvent((XEvent*)&event);
+
+	BW->bitmap.stipple_change_expose_event = False;
 }
 
-void BWSwitchAxes(w)
-     Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWSwitchStippled(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    BW->bitmap.axes ^= True;
-    BWHighlightAxes(w);
+	RedrawStippled(BW);
+
+	BW->bitmap.stippled ^= True;
+	XSetFillStyle(XtDisplay(BW), BW->bitmap.highlighting_gc,
+		      (BW->bitmap.stippled ? FillStippled : FillSolid));
+
+	RedrawStippled(BW);
 }
 
-void BWAxes(w, _switch)
-    Widget w;
-    Boolean _switch;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    if (BW->bitmap.axes != _switch)
-	BWSwitchAxes(w);
+void BWSelect(Widget w, Position from_x, Position from_y, Position to_x, Position to_y, Time btime) {
+	BWMark(w, from_x, from_y, to_x, to_y);
+
+	BWGrabSelection(w, btime);
 }
 
-void BWRedrawAxes(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    if (BW->bitmap.axes)
+Boolean BWQueryAxes(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	return BW->bitmap.axes;
+}
+
+void BWSwitchAxes(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	BW->bitmap.axes ^= True;
 	BWHighlightAxes(w);
 }
 
-void BWPutImage(w, display, drawable, gc, x, y)
-     BitmapWidget w;
-     Display     *display;
-     Drawable     drawable;
-     GC           gc;
-     Position     x, y;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWAxes(Widget w, Boolean _switch) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-  XPutImage(display, drawable, gc, BW->bitmap.image,
-	    0, 0, x, y, BW->bitmap.image->width, BW->bitmap.image->height);
+	if(BW->bitmap.axes != _switch)
+		BWSwitchAxes(w);
 }
 
-String StripFilename(filename)
-    String filename;
-{
-    char *begin = rindex (filename, '/');
-    char *end, *result;
-    int length;
-    
-    if (filename) {
-	begin = (begin ? begin + 1 : filename);
-	end = index (begin, '.'); /* change to rindex to allow longer names */
-	length = (end ? (end - begin) : strlen (begin));
-	result = (char *) XtMalloc (length + 1);
-	strncpy (result, begin, length);
-	result [length] = '\0';
-	return (result);
-    }
-    else
-	return (NULL);
+void BWRedrawAxes(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(BW->bitmap.axes)
+		BWHighlightAxes(w);
 }
 
-int XmuWriteBitmapDataToFile (filename, basename, 
-			      width, height, datap, x_hot, y_hot)
-    String filename, basename;
-    int width, height;
-    char *datap;
-    int x_hot, y_hot;
-{
-    FILE *file;
-    int i, data_length;
-    
-    data_length = Length(width, height);
-    
-    if(!filename || !strcmp(filename, "") || !strcmp(filename, "-")) {   
-	file = stdout;
-	filename = "dummy";
-	}
-    else
-    	file = fopen(filename, "w+");
-    
-    if (!basename || !strcmp(basename, "") || !strcmp(basename, "-"))
-	basename = StripFilename(filename);
-    
-    if (file) {
-	fprintf(file, "#define %s_width %d\n", basename, width);
-	fprintf(file, "#define %s_height %d\n", basename, height);
-	if (QuerySet(x_hot, y_hot)) {
-	    fprintf(file, "#define %s_x_hot %d\n", basename, x_hot);
-	    fprintf(file, "#define %s_y_hot %d\n", basename, y_hot);
-	}
-	fprintf(file, "static char %s_bits[] = {\n   0x%02x",
-		basename, (unsigned char) datap[0]);
-	for(i = 1; i < data_length; i++) {
-	    fprintf(file, ",");
-	    fprintf(file, (i % 12) ? " " : "\n   ");
-	    fprintf(file, "0x%02x", (unsigned char) datap[i]);
-	}
-	fprintf(file, "};\n");
-	
-	if (file != stdout)
-	    fclose(file);
+void BWPutImage(BitmapWidget w, Display* display, Drawable drawable, GC gc, Position x, Position y) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-	return BitmapSuccess;
-    }
-    
-    return 1;
+	XPutImage(display, drawable, gc, BW->bitmap.image,
+		  0, 0, x, y, BW->bitmap.image->width, BW->bitmap.image->height);
+}
+
+static String StripFilename(String filename) {
+	char *begin, *end, *result;
+	int   length;
+
+	if(filename) {
+		begin  = strrchr(filename, '/');
+		begin  = (begin ? begin + 1 : filename);
+		end    = strchr(begin, '.'); /* change to strrchr to allow longer names */
+		length = (int)(end ? (end - begin) : (int)strlen(begin));
+		result = (char*)XtMalloc(length + 1);
+		strncpy(result, begin, length);
+		result[length] = '\0';
+		return (result);
+	} else
+		return (NULL);
+}
+
+int XmuWriteBitmapDataToFile(String filename, String basename, int width, int height, char* datap, int x_hot, int y_hot);
+
+int XmuWriteBitmapDataToFile(String filename, String basename, int width, int height, char* datap, int x_hot, int y_hot) {
+	FILE* file;
+	int   i, data_length;
+
+	data_length = Length(width, height);
+
+	if(!filename || !strcmp(filename, "") || !strcmp(filename, "-")) {
+		file	 = stdout;
+		filename = "dummy";
+	} else
+		file = fopen(filename, "w+");
+
+	if(!basename || !strcmp(basename, "") || !strcmp(basename, "-"))
+		basename = StripFilename(filename);
+
+	if(file) {
+		fprintf(file, "#define %s_width %d\n", basename, width);
+		fprintf(file, "#define %s_height %d\n", basename, height);
+		if(QuerySet(x_hot, y_hot)) {
+			fprintf(file, "#define %s_x_hot %d\n", basename, x_hot);
+			fprintf(file, "#define %s_y_hot %d\n", basename, y_hot);
+		}
+		fprintf(file, "static char %s_bits[] = {\n   0x%02x",
+			basename, (unsigned char)datap[0]);
+		for(i = 1; i < data_length; i++) {
+			fprintf(file, ",");
+			fprintf(file, (i % 12) ? " " : "\n   ");
+			fprintf(file, "0x%02x", (unsigned char)datap[i]);
+		}
+		fprintf(file, "};\n");
+
+		if(file != stdout)
+			fclose(file);
+
+		return BitmapSuccess;
+	}
+
+	return 1;
 }
 
 /*
  *
  */
 
-				/* ARGSUSED */
-static void CvtStringToButtonFunction(args, num_args, from_val, to_val)
-    XrmValuePtr args;		/* not used */
-    Cardinal    *num_args;      /* not used */
-    XrmValuePtr from_val;
-    XrmValuePtr to_val;
-{
-  static button_function;
-  char lower_name[80];
- 
-  XmuCopyISOLatin1Lowered (lower_name, (char*)from_val->addr);
-  
-  if (!strcmp(lower_name, XtClear)) {
-    button_function = Clear;
-    to_val->addr = (caddr_t) &button_function;
-    to_val->size = sizeof(button_function);
-    return;
-  }
-  
-  if (!strcmp(lower_name, XtSet)) {
-    button_function = Set;
-    to_val->addr = (caddr_t) &button_function;
-    to_val->size = sizeof(button_function);
-    return;
-  }
-
-  if (!strcmp(lower_name, XtInvert)) {
-    button_function = Invert;
-    to_val->addr = (caddr_t) &button_function;
-    to_val->size = sizeof(button_function);
-    return;
-  }
-  
-  XtStringConversionWarning(from_val->addr, XtRButtonFunction);
-  button_function = Clear;
-  to_val->addr = (caddr_t) &button_function;
-  to_val->size = sizeof(button_function);
-  
-}
-
-void Refresh();
-
-static void ClassInitialize()
-{
-  char *tm_table = XtMalloc(strlen(translations1) + strlen(translations2) + 1);
-  strcpy(tm_table, translations1);
-  strcat(tm_table, translations2);
-  bitmapClassRec.core_class.tm_table = tm_table;
-
-  XawInitializeWidgetSet();
-  XtAddConverter(XtRString, XtRButtonFunction, CvtStringToButtonFunction,
-		 NULL, 0);
-  DEBUG = False;
-}
-
-static void SetSizeFromSizeResource(bw)
-     BitmapWidget bw;
-{
-  if (BWParseSize(bw->bitmap.size, 
-		  &bw->bitmap.width,
-		  &bw->bitmap.height)
-      ==
-      False) {
-    bw->bitmap.width = FallbackBitmapWidth;
-    bw->bitmap.height = FallbackBitmapHeight;
-    XtWarning("Cannot parse the size resource.  BitmapWidget");
-  }
-}
-
-void TransferImageData();
-
 /* ARGSUSED */
-static void Initialize(request, new, argv, argc)
-    BitmapWidget request, new;
-    ArgList argv;
-    Cardinal argc;
-{
-    XGCValues  values;
-    XtGCMask   mask;
-    char *image_data, *buffer_data;
+static void CvtStringToButtonFunction(XrmValuePtr args, Cardinal* num_args, XrmValuePtr from_val, XrmValuePtr to_val) {
+	static int button_function;
+	char	   lower_name[80];
 
-    new->bitmap.stipple_change_expose_event = False;
-    new->bitmap.notify = NULL;
-    new->bitmap.cardinal = 0;
-    new->bitmap.current = 0;
-    new->bitmap.fold = False;
-    new->bitmap.changed = False;
-    new->bitmap.zooming = False;
-    new->bitmap.selection.own = False;
-    new->bitmap.selection.limbo = False;
+	(void)args;
+	(void)num_args;
 
-    new->bitmap.request_stack = (BWRequestStack *)
-	XtMalloc(sizeof(BWRequestStack));
+	XmuCopyISOLatin1Lowered(lower_name, (char*)from_val->addr);
 
-    new->bitmap.request_stack[0].request = NULL;
-    new->bitmap.request_stack[0].call_data = NULL;
-    new->bitmap.request_stack[0].trap = False;
-
-    SetSizeFromSizeResource(new);
-
-    new->core.width = new->bitmap.width * new->bitmap.squareW + 
-	2 * new->bitmap.margin;
-    new->core.height = new->bitmap.height * new->bitmap.squareH + 
-	2 * new->bitmap.margin;
-  
-    new->bitmap.hot.x = new->bitmap.hot.y = NotSet;
-    new->bitmap.buffer_hot.x = new->bitmap.buffer_hot.y = NotSet;
-  
-    new->bitmap.mark.from_x = new->bitmap.mark.from_y = NotSet;
-    new->bitmap.mark.to_x = new->bitmap.mark.to_y = NotSet;
-    new->bitmap.buffer_mark.from_x = new->bitmap.buffer_mark.from_y = NotSet;
-    new->bitmap.buffer_mark.to_x = new->bitmap.buffer_mark.to_y = NotSet;
-
-    values.foreground = new->bitmap.foreground_pixel;
-    values.background = new->core.background_pixel;
-    values.foreground ^= values.background;
-    values.function = GXxor;
-    mask = GCForeground | GCBackground | GCFunction;
-    new->bitmap.drawing_gc = XCreateGC(XtDisplay(new), 
-				       RootWindow(XtDisplay(new), 
-				       DefaultScreen(XtDisplay(new))),
-				       mask, &values);
-
-    values.foreground = new->bitmap.highlight_pixel;
-    values.background = new->core.background_pixel;
-    values.foreground ^= values.background;
-    values.function = GXxor;
-    mask = GCForeground | GCBackground | GCFunction;
-    if (new->bitmap.stipple != XtUnspecifiedPixmap)
-    {
-	values.stipple = new->bitmap.stipple;
-	mask |= GCStipple | GCFillStyle;
-    }
-    values.fill_style = (new->bitmap.stippled ? FillStippled : FillSolid);
-
-    new->bitmap.highlighting_gc = XCreateGC(XtDisplay(new), 
-					    RootWindow(XtDisplay(new), 
-					       DefaultScreen(XtDisplay(new))), 
-					    mask, &values);
-
-
-    values.foreground = new->bitmap.frame_pixel;
-    values.background = new->core.background_pixel;
-    values.foreground ^= values.background;
-    mask = GCForeground | GCBackground | GCFunction;
-    if (new->bitmap.dashes != XtUnspecifiedPixmap)
-    {
-	values.stipple = new->bitmap.dashes;
-	mask |= GCStipple | GCFillStyle;
-    }
-    values.fill_style = (new->bitmap.dashed ? FillStippled : FillSolid);
-
-    new->bitmap.frame_gc = XCreateGC(XtDisplay(new), 
-				     RootWindow(XtDisplay(new), 
-						DefaultScreen(XtDisplay(new))),
-				     mask, &values);
-
-    values.foreground = new->bitmap.highlight_pixel;
-    values.background = new->core.background_pixel;
-    values.foreground ^= values.background;
-    mask = GCForeground | GCBackground | GCFunction;
-    new->bitmap.axes_gc = XCreateGC(XtDisplay(new), 
-				     RootWindow(XtDisplay(new), 
-						DefaultScreen(XtDisplay(new))),
-				     mask, &values);
-
-    image_data = CreateCleanData(Length(new->bitmap.width, 
-					new->bitmap.height));
-    buffer_data = CreateCleanData(Length(new->bitmap.width, 
-					 new->bitmap.height));
-
-    new->bitmap.storage = NULL;
-    
-    new->bitmap.image = CreateBitmapImage(new, 
-					  image_data,
-					  new->bitmap.width,
-					  new->bitmap.height);
-    new->bitmap.buffer = CreateBitmapImage(new, 
-					   buffer_data,
-					   new->bitmap.width,
-					   new->bitmap.height);
-
-    /* Read file */
-    {
-	int status;
-	XImage *image, *buffer;
-	unsigned char *image_data;
-	char *buffer_data;
-	unsigned int width, height;
-	int x_hot, y_hot;
-	
-	status = XmuReadBitmapDataFromFile(new->bitmap.filename, 
-					   &width, &height, &image_data,
-					   &x_hot, &y_hot);
-	if (status == BitmapSuccess) {
-	    
-	    buffer_data = CreateCleanData(Length(width, height));
-	    
-	    image = CreateBitmapImage(new, image_data, width, height);
-	    buffer = CreateBitmapImage(new, buffer_data, width, height);
-	
-	    TransferImageData(new->bitmap.image, buffer);
-	
-	    DestroyBitmapImage(&new->bitmap.image);
-	    DestroyBitmapImage(&new->bitmap.buffer);
-	
-	    new->bitmap.image = image;
-	    new->bitmap.buffer = buffer;
-	    new->bitmap.width = width;
-	    new->bitmap.height = height;
-	    
-	    new->bitmap.hot.x = x_hot;
-	    new->bitmap.hot.y = y_hot;
-	    
-	    new->bitmap.changed = False;
-	    new->bitmap.zooming = False;
+	if(!strcmp(lower_name, XtClear)) {
+		button_function = Clear;
+		to_val->addr	= (XPointer)&button_function;
+		to_val->size	= sizeof(button_function);
+		return;
 	}
 
-	new->bitmap.filename = XtNewString(new->bitmap.filename);
-	
-	if (!strcmp(new->bitmap.basename, "")) {
-	    new->bitmap.basename = StripFilename(new->bitmap.filename);
+	if(!strcmp(lower_name, XtSet)) {
+		button_function = Set;
+		to_val->addr	= (XPointer)&button_function;
+		to_val->size	= sizeof(button_function);
+		return;
 	}
-	else
-	  new->bitmap.basename = XtNewString(new->bitmap.basename);
-    }
 
-    Resize(new);
+	if(!strcmp(lower_name, XtInvert)) {
+		button_function = Invert;
+		to_val->addr	= (XPointer)&button_function;
+		to_val->size	= sizeof(button_function);
+		return;
+	}
+
+	XtStringConversionWarning(from_val->addr, XtRButtonFunction);
+	button_function = Clear;
+	to_val->addr	= (XPointer)&button_function;
+	to_val->size	= sizeof(button_function);
 }
 
+static void Refresh(BitmapWidget BW, Position x, Position y, Dimension width, Dimension height);
+static void ClassInitialize(void) {
+	char* tm_table = XtMalloc(strlen(translations1) + strlen(translations2) + 1);
+	strcpy(tm_table, translations1);
+	strcat(tm_table, translations2);
+	bitmapClassRec.core_class.tm_table = tm_table;
+
+	XawInitializeWidgetSet();
+	XtAddConverter(XtRString, XtRButtonFunction, CvtStringToButtonFunction,
+		       NULL, 0);
+	DEBUG = False;
+}
+
+static void SetSizeFromSizeResource(BitmapWidget bw) {
+	if(BWParseSize(bw->bitmap.size,
+		       &bw->bitmap.width,
+		       &bw->bitmap.height) ==
+	   False) {
+		bw->bitmap.width  = FallbackBitmapWidth;
+		bw->bitmap.height = FallbackBitmapHeight;
+		XtWarning("Cannot parse the size resource.  BitmapWidget");
+	}
+}
+
+void TransferImageData(XImage* source, XImage* destination);
+/* ARGSUSED */
+static void Initialize(Widget request, Widget new, ArgList argv, Cardinal* argc) {
+	BitmapWidget newbw = (BitmapWidget) new;
+	XGCValues    values;
+	XtGCMask     mask;
+	char *	     image_data, *buffer_data;
+
+	(void)request;
+	(void)argv;
+	(void)argc;
+
+	newbw->bitmap.stipple_change_expose_event = False;
+	newbw->bitmap.notify			  = NULL;
+	newbw->bitmap.cardinal			  = 0;
+	newbw->bitmap.current			  = 0;
+	newbw->bitmap.fold			  = False;
+	newbw->bitmap.changed			  = False;
+	newbw->bitmap.zooming			  = False;
+	newbw->bitmap.selection.own		  = False;
+	newbw->bitmap.selection.limbo		  = False;
+
+	newbw->bitmap.request_stack = (BWRequestStack*)
+	    XtMalloc(sizeof(BWRequestStack));
+
+	newbw->bitmap.request_stack[0].request	 = NULL;
+	newbw->bitmap.request_stack[0].call_data = NULL;
+	newbw->bitmap.request_stack[0].trap	 = False;
+
+	SetSizeFromSizeResource(newbw);
+
+	newbw->core.width = newbw->bitmap.width * newbw->bitmap.squareW +
+			    2 * newbw->bitmap.margin;
+	newbw->core.height = newbw->bitmap.height * newbw->bitmap.squareH +
+			     2 * newbw->bitmap.margin;
+
+	newbw->bitmap.hot.x = newbw->bitmap.hot.y = NotSet;
+	newbw->bitmap.buffer_hot.x = newbw->bitmap.buffer_hot.y = NotSet;
+
+	newbw->bitmap.mark.from_x = newbw->bitmap.mark.from_y = NotSet;
+	newbw->bitmap.mark.to_x = newbw->bitmap.mark.to_y = NotSet;
+	newbw->bitmap.buffer_mark.from_x = newbw->bitmap.buffer_mark.from_y = NotSet;
+	newbw->bitmap.buffer_mark.to_x = newbw->bitmap.buffer_mark.to_y = NotSet;
+
+	values.foreground = newbw->bitmap.foreground_pixel;
+	values.background = newbw->core.background_pixel;
+	values.foreground ^= values.background;
+	values.function		 = GXxor;
+	mask			 = GCForeground | GCBackground | GCFunction;
+	newbw->bitmap.drawing_gc = XCreateGC(XtDisplay(newbw),
+					     RootWindow(XtDisplay(newbw),
+							DefaultScreen(XtDisplay(newbw))),
+					     mask, &values);
+
+	values.foreground = newbw->bitmap.highlight_pixel;
+	values.background = newbw->core.background_pixel;
+	values.foreground ^= values.background;
+	values.function = GXxor;
+	mask		= GCForeground | GCBackground | GCFunction;
+	if(newbw->bitmap.stipple != XtUnspecifiedPixmap) {
+		values.stipple = newbw->bitmap.stipple;
+		mask |= GCStipple | GCFillStyle;
+	}
+	values.fill_style = (newbw->bitmap.stippled ? FillStippled : FillSolid);
+
+	newbw->bitmap.highlighting_gc = XCreateGC(XtDisplay(newbw),
+						  RootWindow(XtDisplay(newbw),
+							     DefaultScreen(XtDisplay(newbw))),
+						  mask, &values);
+
+	values.foreground = newbw->bitmap.frame_pixel;
+	values.background = newbw->core.background_pixel;
+	values.foreground ^= values.background;
+	mask = GCForeground | GCBackground | GCFunction;
+	if(newbw->bitmap.dashes != XtUnspecifiedPixmap) {
+		values.stipple = newbw->bitmap.dashes;
+		mask |= GCStipple | GCFillStyle;
+	}
+	values.fill_style = (newbw->bitmap.dashed ? FillStippled : FillSolid);
+
+	newbw->bitmap.frame_gc = XCreateGC(XtDisplay(newbw),
+					   RootWindow(XtDisplay(newbw),
+						      DefaultScreen(XtDisplay(newbw))),
+					   mask, &values);
+
+	values.foreground = newbw->bitmap.highlight_pixel;
+	values.background = newbw->core.background_pixel;
+	values.foreground ^= values.background;
+	mask		      = GCForeground | GCBackground | GCFunction;
+	newbw->bitmap.axes_gc = XCreateGC(XtDisplay(newbw),
+					  RootWindow(XtDisplay(newbw),
+						     DefaultScreen(XtDisplay(newbw))),
+					  mask, &values);
+
+	image_data  = CreateCleanData(Length(newbw->bitmap.width,
+					     newbw->bitmap.height));
+	buffer_data = CreateCleanData(Length(newbw->bitmap.width,
+					     newbw->bitmap.height));
+
+	newbw->bitmap.storage = NULL;
+
+	newbw->bitmap.image  = CreateBitmapImage(newbw,
+						 image_data,
+						 newbw->bitmap.width,
+						 newbw->bitmap.height);
+	newbw->bitmap.buffer = CreateBitmapImage(newbw,
+						 buffer_data,
+						 newbw->bitmap.width,
+						 newbw->bitmap.height);
+
+	/* Read file */
+	{
+		int	       status;
+		XImage *       image, *buffer;
+		unsigned char* image_data;
+		char*	       buffer_data;
+		unsigned int   width, height;
+		int	       x_hot, y_hot;
+
+		status = XmuReadBitmapDataFromFile(newbw->bitmap.filename,
+						   &width, &height, &image_data,
+						   &x_hot, &y_hot);
+		if(status == BitmapSuccess) {
+
+			buffer_data = CreateCleanData(Length(width, height));
+
+			image  = CreateBitmapImage(newbw, (char*)image_data, width, height);
+			buffer = CreateBitmapImage(newbw, buffer_data, width, height);
+
+			TransferImageData(newbw->bitmap.image, buffer);
+
+			DestroyBitmapImage(&newbw->bitmap.image);
+			DestroyBitmapImage(&newbw->bitmap.buffer);
+
+			newbw->bitmap.image  = image;
+			newbw->bitmap.buffer = buffer;
+			newbw->bitmap.width  = width;
+			newbw->bitmap.height = height;
+
+			newbw->bitmap.hot.x = x_hot;
+			newbw->bitmap.hot.y = y_hot;
+
+			newbw->bitmap.changed = False;
+			newbw->bitmap.zooming = False;
+		}
+
+		newbw->bitmap.filename = XtNewString(newbw->bitmap.filename);
+
+		if(!strcmp(newbw->bitmap.basename, "")) {
+			newbw->bitmap.basename = StripFilename(newbw->bitmap.filename);
+		} else
+			newbw->bitmap.basename = XtNewString(newbw->bitmap.basename);
+	}
+
+	Resize(new);
+}
 
 /* returns False if the format is wrong */
-Boolean BWParseSize(size, width, height)
-     String size;
-     Dimension *width, *height;
-{
-  int x, y;
-  unsigned int w, h;
-  int status;
+Boolean BWParseSize(String size, Dimension* width, Dimension* height) {
+	int	     x, y;
+	unsigned int w, h;
+	int	     status;
 
-  status = XParseGeometry(size, &x, &y, &w, &h);
+	status = XParseGeometry(size, &x, &y, &w, &h);
 
-  if (status & (WidthValue | HeightValue)) {
-    *width = (Dimension) w;
-    *height = (Dimension) h;
-    return True;
-  }
-  else return False;
-
+	if(status & (WidthValue | HeightValue)) {
+		*width	= (Dimension)w;
+		*height = (Dimension)h;
+		return True;
+	} else
+		return False;
 }
 
+Boolean BWQueryMarked(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-Boolean BWQueryMarked(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    return QuerySet(BW->bitmap.mark.from_x, BW->bitmap.mark.from_y);
+	return QuerySet(BW->bitmap.mark.from_x, BW->bitmap.mark.from_y);
 }
 
-void FixMark(BW)
-    BitmapWidget BW;
-{
-    if (QuerySet(BW->bitmap.mark.from_x, BW->bitmap.mark.from_y)) {
-	BW->bitmap.mark.from_x = min(BW->bitmap.mark.from_x, 
-				     BW->bitmap.image->width);
-	BW->bitmap.mark.from_y = min(BW->bitmap.mark.from_y, 
-				     BW->bitmap.image->height);
-	BW->bitmap.mark.to_x = min(BW->bitmap.mark.to_x, 
-				   BW->bitmap.image->width);
-	BW->bitmap.mark.to_y = min(BW->bitmap.mark.to_y, 
-				   BW->bitmap.image->height);
-	
-	if((BW->bitmap.mark.from_x == BW->bitmap.mark.from_y) &&
-	   (BW->bitmap.mark.to_x   == BW->bitmap.mark.to_y))
-	    BW->bitmap.mark.from_x = 
-		BW->bitmap.mark.from_y =
-		    BW->bitmap.mark.to_x = 
-			BW->bitmap.mark.to_y = NotSet;
-    }
+static void FixMark(BitmapWidget BW) {
+	if(QuerySet(BW->bitmap.mark.from_x, BW->bitmap.mark.from_y)) {
+		BW->bitmap.mark.from_x = min(BW->bitmap.mark.from_x,
+					     BW->bitmap.image->width);
+		BW->bitmap.mark.from_y = min(BW->bitmap.mark.from_y,
+					     BW->bitmap.image->height);
+		BW->bitmap.mark.to_x   = min(BW->bitmap.mark.to_x,
+					     BW->bitmap.image->width);
+		BW->bitmap.mark.to_y   = min(BW->bitmap.mark.to_y,
+					     BW->bitmap.image->height);
+
+		if((BW->bitmap.mark.from_x == BW->bitmap.mark.from_y) &&
+		   (BW->bitmap.mark.to_x == BW->bitmap.mark.to_y))
+			BW->bitmap.mark.from_x =
+			    BW->bitmap.mark.from_y =
+				BW->bitmap.mark.to_x =
+				    BW->bitmap.mark.to_y = NotSet;
+	}
 }
 
 /* ARGSUSED */
-int BWStoreFile(w, filename, basename)
-    Widget w;
-    String filename, *basename;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    int status;
-    unsigned char *storage_data;
-    unsigned int width, height;
-    int x_hot, y_hot;
-    
-    status = XmuReadBitmapDataFromFile(filename, &width, &height,
-				       &storage_data, &x_hot, &y_hot);
-    if (status == BitmapSuccess) {
+int BWStoreFile(Widget w, String filename, String* basename) {
+	BitmapWidget   BW = (BitmapWidget)w;
+	int	       status;
+	unsigned char* storage_data;
+	unsigned int   width, height;
+	int	       x_hot, y_hot;
 
-	DestroyBitmapImage(&BW->bitmap.storage);
-	
-	BW->bitmap.storage = CreateBitmapImage(BW, storage_data, width, height);
+	(void)basename;
+	status = XmuReadBitmapDataFromFile(filename, &width, &height,
+					   &storage_data, &x_hot, &y_hot);
+	if(status == BitmapSuccess) {
 
-	return BitmapSuccess;
-    }
-    else
-	XtWarning(" read file failed.  BitmapWidget");
-    
-    return status;
+		DestroyBitmapImage(&BW->bitmap.storage);
+
+		BW->bitmap.storage = CreateBitmapImage(BW, (char*)storage_data, width, height);
+
+		return BitmapSuccess;
+	} else
+		XtWarning(" read file failed.  BitmapWidget");
+
+	return status;
 }
 
-String BWUnparseStatus(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    sprintf(BW->bitmap.status, 
-	    "Filename: %s  Basename: %s  Size: %dx%d",
-	    (strcmp(BW->bitmap.filename, "") ? BW->bitmap.filename : "<none>"),
-	    (strcmp(BW->bitmap.basename, "") ? BW->bitmap.basename : "<none>"),
-	    BW->bitmap.width, BW->bitmap.height);
+String BWUnparseStatus(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    return BW->bitmap.status;
+	snprintf(BW->bitmap.status, sizeof(BW->bitmap.status),
+		 "Filename: %s  Basename: %s  Size: %dx%d",
+		 (strcmp(BW->bitmap.filename, "") ? BW->bitmap.filename : "<none>"),
+		 (strcmp(BW->bitmap.basename, "") ? BW->bitmap.basename : "<none>"),
+		 BW->bitmap.width, BW->bitmap.height);
+
+	return BW->bitmap.status;
 }
 
-void BWChangeFilename(w, str)
-    Widget w;
-    String str;
-{
-  BitmapWidget BW = (BitmapWidget) w;
-  
-  if (str) {
-    XtFree(BW->bitmap.filename);
-    BW->bitmap.filename = XtNewString( str);
-  }
+void BWChangeFilename(Widget w, String str) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(str) {
+		XtFree(BW->bitmap.filename);
+		BW->bitmap.filename = XtNewString(str);
+	}
 }
 
-void BWChangeBasename(w, str)
-    Widget w;
-    String str;
-{
-  BitmapWidget BW = (BitmapWidget) w;
-  
-  if (str) {
-    XtFree(BW->bitmap.basename);
-    BW->bitmap.basename = XtNewString(str);
-  }
+void BWChangeBasename(Widget w, String str) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(str) {
+		XtFree(BW->bitmap.basename);
+		BW->bitmap.basename = XtNewString(str);
+	}
 }
 
-
-int BWReadFile(w, filename, basename) /* ARGSUSED */
-    Widget w;
-    String filename, basename;
+int BWReadFile(Widget w, String filename, String basename) /* ARGSUSED */
 {
-    BitmapWidget BW = (BitmapWidget) w;
-    int status;
-    XImage *image, *buffer;
-    unsigned char *image_data;
-    char *buffer_data;
-    unsigned int width, height;
-    int x_hot, y_hot;
-    
-    if (!filename)
-	filename = BW->bitmap.filename;
+	BitmapWidget   BW = (BitmapWidget)w;
+	int	       status;
+	XImage *       image, *buffer;
+	unsigned char* image_data;
+	char*	       buffer_data;
+	unsigned int   width, height;
+	int	       x_hot, y_hot;
 
-    status = XmuReadBitmapDataFromFile(filename, &width, &height, &image_data,
-				       &x_hot, &y_hot);
-    if (status == BitmapSuccess) {
-	
-	buffer_data = CreateCleanData(Length(width, height));
-	
-	image = CreateBitmapImage(BW, image_data, width, height);
-	buffer = CreateBitmapImage(BW, buffer_data, width, height);
-	
+	(void)basename;
+	if(!filename)
+		filename = BW->bitmap.filename;
+
+	status = XmuReadBitmapDataFromFile(filename, &width, &height, &image_data,
+					   &x_hot, &y_hot);
+	if(status == BitmapSuccess) {
+
+		buffer_data = CreateCleanData(Length(width, height));
+
+		image  = CreateBitmapImage(BW, (char*)image_data, width, height);
+		buffer = CreateBitmapImage(BW, buffer_data, width, height);
+
+		TransferImageData(BW->bitmap.image, buffer);
+
+		DestroyBitmapImage(&BW->bitmap.image);
+		DestroyBitmapImage(&BW->bitmap.buffer);
+
+		BW->bitmap.image  = image;
+		BW->bitmap.buffer = buffer;
+		BW->bitmap.width  = width;
+		BW->bitmap.height = height;
+
+		BW->bitmap.hot.x = x_hot;
+		BW->bitmap.hot.y = y_hot;
+
+		BW->bitmap.changed = False;
+		BW->bitmap.zooming = False;
+
+		XtFree(BW->bitmap.filename);
+		BW->bitmap.filename = XtNewString(filename);
+		XtFree(BW->bitmap.basename);
+		BW->bitmap.basename = XtNewString(StripFilename(filename));
+
+		BWUnmark(w);
+
+		Resize((Widget)BW);
+
+		if(BW->core.visible) {
+			XClearArea(XtDisplay(BW), XtWindow(BW),
+				   0, 0,
+				   BW->core.width, BW->core.height,
+				   True);
+		}
+
+		return BitmapSuccess;
+	} else
+		XtWarning(" read file failed.  BitmapWidget");
+
+	return status;
+}
+
+int BWSetImage(Widget w, XImage* image) {
+	BitmapWidget BW = (BitmapWidget)w;
+	XImage*	     buffer;
+	char*	     buffer_data;
+
+	buffer_data = CreateCleanData(Length(image->width, image->height));
+	buffer	    = CreateBitmapImage(BW, buffer_data,
+					(Dimension)image->width,
+					(Dimension)image->height);
+
 	TransferImageData(BW->bitmap.image, buffer);
-	
+
 	DestroyBitmapImage(&BW->bitmap.image);
 	DestroyBitmapImage(&BW->bitmap.buffer);
-	
-	BW->bitmap.image = image;
+
+	BW->bitmap.image  = image;
 	BW->bitmap.buffer = buffer;
-	BW->bitmap.width = width;
-	BW->bitmap.height = height;
-	
-	BW->bitmap.hot.x = x_hot;
-	BW->bitmap.hot.y = y_hot;
-	
-	BW->bitmap.changed = False;
-	BW->bitmap.zooming = False;
-	
-	XtFree(BW->bitmap.filename);
-	BW->bitmap.filename = XtNewString(filename);
-	XtFree(BW->bitmap.basename);
-	BW->bitmap.basename= XtNewString(StripFilename(filename));
+	BW->bitmap.width  = image->width;
+	BW->bitmap.height = image->height;
 
-	BWUnmark(w);
-	
-	Resize(BW);
+	Resize((Widget)BW);
 
-	if (BW->core.visible) {
-	    XClearArea(XtDisplay(BW), XtWindow(BW),
-		       0, 0, 
-		       BW->core.width, BW->core.height,
-		       True);
+	if(BW->core.visible) {
+		XClearArea(XtDisplay(BW), XtWindow(BW),
+			   0, 0,
+			   BW->core.width, BW->core.height,
+			   True);
 	}
-	
 	return BitmapSuccess;
-    }
-    else
-	XtWarning(" read file failed.  BitmapWidget");
-    
-    return status;
 }
 
-int BWSetImage(w, image)
-    Widget w;
-    XImage *image;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    XImage *buffer;
-    char *buffer_data;
-    
-    buffer_data = CreateCleanData(Length(image->width, image->height));
-    buffer = CreateBitmapImage(BW, buffer_data, 
-			       (Dimension) image->width, 
-			       (Dimension) image->height);
-    
-    TransferImageData(BW->bitmap.image, buffer);
-    
-    DestroyBitmapImage(&BW->bitmap.image);
-    DestroyBitmapImage(&BW->bitmap.buffer);
-    
-    BW->bitmap.image = image;
-    BW->bitmap.buffer = buffer;
-    BW->bitmap.width = image->width;
-    BW->bitmap.height = image->height;
-    
-    Resize(BW);
-    
-    if (BW->core.visible) {
-	XClearArea(XtDisplay(BW), XtWindow(BW),
-		   0, 0, 
-		   BW->core.width, BW->core.height,
-		   True);    
-    }
+int BWWriteFile(Widget w, String filename, String basename) {
+	BitmapWidget BW = (BitmapWidget)w;
+	char*	     data;
+	XImage*	     image;
+	XPoint	     hot;
+	int	     status;
+
+	if(BW->bitmap.zooming) {
+		data = XtMalloc(Length(BW->bitmap.zoom.image->width,
+				       BW->bitmap.zoom.image->height));
+		bcopy(BW->bitmap.zoom.image->data, data,
+		      Length(BW->bitmap.zoom.image->width,
+			     BW->bitmap.zoom.image->height));
+		image = CreateBitmapImage(BW, data,
+					  (Dimension)BW->bitmap.zoom.image->width,
+					  (Dimension)BW->bitmap.zoom.image->height);
+		CopyImageData(BW->bitmap.image, image,
+			      0, 0,
+			      BW->bitmap.image->width - 1,
+			      BW->bitmap.image->height - 1,
+			      BW->bitmap.zoom.at_x, BW->bitmap.zoom.at_y);
+
+		if(QuerySet(BW->bitmap.hot.x, BW->bitmap.hot.y)) {
+			hot.x = BW->bitmap.hot.x + BW->bitmap.zoom.at_x;
+			hot.y = BW->bitmap.hot.y + BW->bitmap.zoom.at_y;
+		} else
+			hot = BW->bitmap.zoom.hot;
+	} else {
+		image = BW->bitmap.image;
+		hot   = BW->bitmap.hot;
+	}
+
+	if(!filename) filename = BW->bitmap.filename;
+	else {
+		XtFree(BW->bitmap.filename);
+		BW->bitmap.filename = XtNewString(filename);
+		XtFree(BW->bitmap.basename);
+		BW->bitmap.basename = XtNewString(StripFilename(filename));
+	}
+	if(!basename) basename = BW->bitmap.basename;
+	else {
+		XtFree(BW->bitmap.basename);
+		BW->bitmap.basename = XtNewString(basename);
+	}
+
+	if(DEBUG)
+		fprintf(stderr, "Saving filename: %s %s\n", filename, basename);
+
+	status = XmuWriteBitmapDataToFile(filename, basename,
+					  image->width, image->height, image->data,
+					  hot.x, hot.y);
+	if(BW->bitmap.zooming)
+		DestroyBitmapImage(&image);
+
+	if(status == BitmapSuccess)
+		BW->bitmap.changed = False;
+
+	return status;
 }
 
-int BWWriteFile(w, filename, basename)
-    Widget w;
-    String filename, basename;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    char *data;
-    XImage *image;
-    XPoint hot;
-    int status;
-    
-    if (BW->bitmap.zooming) {
-        data = XtMalloc(Length(BW->bitmap.zoom.image->width, 
-			       BW->bitmap.zoom.image->height));
-	bcopy(BW->bitmap.zoom.image->data, data,
-	      Length(BW->bitmap.zoom.image->width, 
-		     BW->bitmap.zoom.image->height));
-	image = CreateBitmapImage(BW, data,
-				  (Dimension) BW->bitmap.zoom.image->width,
-				  (Dimension) BW->bitmap.zoom.image->height);
-	CopyImageData(BW->bitmap.image, image, 
-		      0, 0, 
+String BWGetFilename(Widget w, String* str) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	*str = XtNewString(BW->bitmap.filename);
+
+	return *str;
+}
+
+String BWGetFilepath(Widget w, String* str) {
+	BitmapWidget BW = (BitmapWidget)w;
+	String	     end;
+
+	*str = XtNewString(BW->bitmap.filename);
+	end  = rindex(*str, '/');
+
+	if(end)
+		*(end + 1) = '\0';
+	else
+		**str = '\0';
+
+	return *str;
+}
+
+String BWGetBasename(Widget w, String* str) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	*str = XtNewString(BW->bitmap.basename);
+
+	return *str;
+}
+
+static void FixHotSpot(BitmapWidget BW) {
+	if(!QueryInBitmap(BW, BW->bitmap.hot.x, BW->bitmap.hot.y))
+		BW->bitmap.hot.x = BW->bitmap.hot.y = NotSet;
+}
+
+static void ZoomOut(BitmapWidget BW) {
+	CopyImageData(BW->bitmap.image, BW->bitmap.zoom.image,
+		      0, 0,
 		      BW->bitmap.image->width - 1,
 		      BW->bitmap.image->height - 1,
 		      BW->bitmap.zoom.at_x, BW->bitmap.zoom.at_y);
-	
-	if (QuerySet(BW->bitmap.hot.x, BW->bitmap.hot.y)) {
-	    hot.x = BW->bitmap.hot.x + BW->bitmap.zoom.at_x;
-	    hot.y = BW->bitmap.hot.y + BW->bitmap.zoom.at_y;
+
+	DestroyBitmapImage(&BW->bitmap.image);
+	DestroyBitmapImage(&BW->bitmap.buffer);
+
+	BW->bitmap.image  = BW->bitmap.zoom.image;
+	BW->bitmap.buffer = BW->bitmap.zoom.buffer;
+	BW->bitmap.width  = BW->bitmap.image->width;
+	BW->bitmap.height = BW->bitmap.image->height;
+	BW->bitmap.fold	  = BW->bitmap.zoom.fold;
+	BW->bitmap.changed |= BW->bitmap.zoom.changed;
+	BW->bitmap.grid = BW->bitmap.zoom.grid;
+
+	if(QuerySet(BW->bitmap.hot.x, BW->bitmap.hot.y)) {
+		BW->bitmap.hot.x += BW->bitmap.zoom.at_x;
+		BW->bitmap.hot.y += BW->bitmap.zoom.at_y;
+	} else
+		BW->bitmap.hot = BW->bitmap.zoom.hot;
+
+	BW->bitmap.mark.from_x = NotSet;
+	BW->bitmap.mark.from_y = NotSet;
+	BW->bitmap.mark.to_x   = NotSet;
+	BW->bitmap.mark.to_y   = NotSet;
+	BW->bitmap.zooming     = False;
+}
+
+void BWZoomOut(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(BW->bitmap.zooming) {
+		ZoomOut(BW);
+
+		Resize((Widget)BW);
+		if(BW->core.visible)
+			XClearArea(XtDisplay(BW), XtWindow(BW),
+				   0, 0,
+				   BW->core.width, BW->core.height,
+				   True);
 	}
-	else
-	    hot = BW->bitmap.zoom.hot;
-    }
-    else {
-	image = BW->bitmap.image;
-	hot = BW->bitmap.hot;
-    }
-    
-    if (!filename) filename = BW->bitmap.filename;
-    else {
-	XtFree(BW->bitmap.filename);
-	BW->bitmap.filename = XtNewString(filename);
-	XtFree(BW->bitmap.basename);
-	BW->bitmap.basename= XtNewString(StripFilename(filename));
-    }
-    if (!basename) basename = BW->bitmap.basename;
-    else {
-	XtFree(BW->bitmap.basename);
-	BW->bitmap.basename = XtNewString(basename);
-    }
+}
 
-    if (DEBUG)
-	fprintf(stderr, "Saving filename: %s %s\n", filename, basename);
+void BWZoomIn(Widget w, Position from_x, Position from_y, Position to_x, Position to_y);
+void BWZoomMarked(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    status = XmuWriteBitmapDataToFile(filename, basename,
-				      image->width, image->height, image->data,
-				      hot.x, hot.y);
-    if (BW->bitmap.zooming)
-	DestroyBitmapImage(&image);
-    
-    if (status == BitmapSuccess)
+	BWZoomIn(w,
+		 BW->bitmap.mark.from_x, BW->bitmap.mark.from_y,
+		 BW->bitmap.mark.to_x, BW->bitmap.mark.to_y);
+}
+
+void BWZoomIn(Widget w, Position from_x, Position from_y, Position to_x, Position to_y) {
+	BitmapWidget BW = (BitmapWidget)w;
+	XImage *     image, *buffer;
+	Dimension    width, height;
+	char *	     image_data, *buffer_data;
+
+	if(BW->bitmap.zooming)
+		ZoomOut(BW);
+
+	QuerySwap(from_x, to_x);
+	QuerySwap(from_y, to_y);
+	from_x = max(0, from_x);
+	from_y = max(0, from_y);
+	to_x   = min(BW->bitmap.width - 1, to_x);
+	to_y   = min(BW->bitmap.height - 1, to_y);
+
+	width  = to_x - from_x + 1;
+	height = to_y - from_y + 1;
+
+	image_data  = CreateCleanData(Length(width, height));
+	buffer_data = CreateCleanData(Length(width, height));
+
+	image  = CreateBitmapImage(BW, image_data, width, height);
+	buffer = CreateBitmapImage(BW, buffer_data, width, height);
+
+	CopyImageData(BW->bitmap.image, image, from_x, from_y, to_x, to_y, 0, 0);
+	CopyImageData(BW->bitmap.buffer, buffer, from_x, from_y, to_x, to_y, 0, 0);
+
+	BW->bitmap.zoom.image	= BW->bitmap.image;
+	BW->bitmap.zoom.buffer	= BW->bitmap.buffer;
+	BW->bitmap.zoom.at_x	= from_x;
+	BW->bitmap.zoom.at_y	= from_y;
+	BW->bitmap.zoom.fold	= BW->bitmap.fold;
+	BW->bitmap.zoom.changed = BW->bitmap.changed;
+	BW->bitmap.zoom.hot	= BW->bitmap.hot;
+	BW->bitmap.zoom.grid	= BW->bitmap.grid;
+
+	BW->bitmap.image   = image;
+	BW->bitmap.buffer  = buffer;
+	BW->bitmap.width   = width;
+	BW->bitmap.height  = height;
 	BW->bitmap.changed = False;
-    
-    return status;
+	BW->bitmap.hot.x -= from_x;
+	BW->bitmap.hot.y -= from_y;
+	BW->bitmap.mark.from_x = NotSet;
+	BW->bitmap.mark.from_y = NotSet;
+	BW->bitmap.mark.to_x   = NotSet;
+	BW->bitmap.mark.to_y   = NotSet;
+	BW->bitmap.zooming     = True;
+	BW->bitmap.grid	       = True; /* potencially true, could use a resource here */
+
+	FixHotSpot(BW);
+
+	Resize((Widget)BW);
+	if(BW->core.visible)
+		XClearArea(XtDisplay(BW), XtWindow(BW),
+			   0, 0,
+			   BW->core.width, BW->core.height,
+			   True);
 }
 
-String BWGetFilename(w, str)
-    Widget w;
-    String *str;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    *str = XtNewString(BW->bitmap.filename);
+XImage* ScaleBitmapImage(BitmapWidget BW, XImage* src, double scale_x, double scale_y);
+void	BWRescale(Widget w, Dimension width, Dimension height) {
+	   BitmapWidget BW = (BitmapWidget)w;
+	   XImage *	image, *buffer;
+	   char*	buffer_data;
 
-    return *str;
+	   if(BW->bitmap.zooming)
+		   ZoomOut(BW);
+
+	   image = ScaleBitmapImage(BW, BW->bitmap.image,
+				    (double)width / (double)BW->bitmap.image->width,
+				    (double)height / (double)BW->bitmap.image->height);
+
+	   buffer_data = CreateCleanData(Length(image->width, image->height));
+	   buffer      = CreateBitmapImage(BW, buffer_data,
+					   (Dimension)image->width,
+					   (Dimension)image->height);
+
+	   TransferImageData(BW->bitmap.buffer, buffer);
+
+	   DestroyBitmapImage(&BW->bitmap.image);
+	   DestroyBitmapImage(&BW->bitmap.buffer);
+
+	   BW->bitmap.image  = image;
+	   BW->bitmap.buffer = buffer;
+	   BW->bitmap.width  = image->width;
+	   BW->bitmap.height = image->height;
+
+	   FixHotSpot(BW);
+	   FixMark(BW);
+
+	   Resize((Widget)BW);
+	   if(BW->core.visible)
+		   XClearArea(XtDisplay(BW), XtWindow(BW),
+			      0, 0,
+			      BW->core.width, BW->core.height,
+			      True);
 }
 
-String BWGetFilepath(w, str)
-    Widget w;
-    String *str;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    String end;
+Boolean BWQueryZooming(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    *str = XtNewString(BW->bitmap.filename);
-    end = rindex(*str, '/');
-
-    if (end)
-	*(end + 1) = '\0';
-    else 
-	**str = '\0';
-
-    return *str;
+	return BW->bitmap.zooming;
 }
 
+static void ResizeGrid(BitmapWidget BW, Dimension width, Dimension height) {
+	XImage *image, *buffer;
+	char *	image_data, *buffer_data;
 
-String BWGetBasename(w, str)
-    Widget w;
-    String *str;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    *str = XtNewString(BW->bitmap.basename);
+	if(BW->bitmap.zooming)
+		ZoomOut(BW);
 
-    return *str;
+	image_data  = CreateCleanData(Length(width, height));
+	buffer_data = CreateCleanData(Length(width, height));
+
+	image  = CreateBitmapImage(BW, image_data, width, height);
+	buffer = CreateBitmapImage(BW, buffer_data, width, height);
+
+	TransferImageData(BW->bitmap.image, image);
+	TransferImageData(BW->bitmap.buffer, buffer);
+
+	DestroyBitmapImage(&BW->bitmap.image);
+	DestroyBitmapImage(&BW->bitmap.buffer);
+
+	BW->bitmap.image  = image;
+	BW->bitmap.buffer = buffer;
+	BW->bitmap.width  = width;
+	BW->bitmap.height = height;
+
+	FixHotSpot(BW);
+	FixMark(BW);
 }
 
-void FixHotSpot(BW)
-    BitmapWidget BW;
-{
-    if (!QueryInBitmap(BW, BW->bitmap.hot.x, BW->bitmap.hot.y))
-	BW->bitmap.hot.x = BW->bitmap.hot.y = NotSet;
+void BWResize(Widget w, Dimension width, Dimension height) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	ResizeGrid(BW, width, height);
+
+	Resize((Widget)BW);
+	if(BW->core.visible)
+		XClearArea(XtDisplay(BW), XtWindow(BW),
+			   0, 0,
+			   BW->core.width, BW->core.height,
+			   True);
 }
 
-void ZoomOut(BW)
-    BitmapWidget BW;
-{
-    CopyImageData(BW->bitmap.image, BW->bitmap.zoom.image, 
-		  0, 0, 
-		  BW->bitmap.image->width - 1,
-		  BW->bitmap.image->height - 1,
-		  BW->bitmap.zoom.at_x, BW->bitmap.zoom.at_y);
-    
-    DestroyBitmapImage(&BW->bitmap.image);
-    DestroyBitmapImage(&BW->bitmap.buffer);
-    
-    BW->bitmap.image = BW->bitmap.zoom.image;
-    BW->bitmap.buffer = BW->bitmap.zoom.buffer;
-    BW->bitmap.width = BW->bitmap.image->width;
-    BW->bitmap.height = BW->bitmap.image->height;
-    BW->bitmap.fold = BW->bitmap.zoom.fold;
-    BW->bitmap.changed |= BW->bitmap.zoom.changed;
-    BW->bitmap.grid = BW->bitmap.zoom.grid;
+static void Destroy(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    if (QuerySet(BW->bitmap.hot.x, BW->bitmap.hot.y)) {
-	BW->bitmap.hot.x += BW->bitmap.zoom.at_x;
-	BW->bitmap.hot.y += BW->bitmap.zoom.at_y;
-    }
-    else
-	BW->bitmap.hot = BW->bitmap.zoom.hot;
-    
-    BW->bitmap.mark.from_x = NotSet;
-    BW->bitmap.mark.from_y = NotSet;
-    BW->bitmap.mark.to_x = NotSet;
-    BW->bitmap.mark.to_y = NotSet;
-    BW->bitmap.zooming = False;
-}    
+	XFreeGC(XtDisplay(w), BW->bitmap.drawing_gc);
+	XFreeGC(XtDisplay(w), BW->bitmap.highlighting_gc);
+	XFreeGC(XtDisplay(w), BW->bitmap.frame_gc);
+	XFreeGC(XtDisplay(w), BW->bitmap.axes_gc);
+	BWRemoveAllRequests(w);
 
-void BWZoomOut(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    if (BW->bitmap.zooming) {
-	ZoomOut(BW);
-	
-	Resize(BW);
-	if (BW->core.visible)
-	    XClearArea(XtDisplay(BW), XtWindow(BW),
-		       0, 0, 
-		       BW->core.width, BW->core.height,
-		       True);
-    }
+	XtFree(BW->bitmap.filename);
+	XtFree(BW->bitmap.basename);
 }
 
-void BWZoomIn();
+static void Resize(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+	Dimension    squareW, squareH;
 
-void BWZoomMarked(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+	squareW = max(1, ((int)BW->core.width - 2 * (int)BW->bitmap.margin) /
+			     (int)BW->bitmap.width);
+	squareH = max(1, ((int)BW->core.height - 2 * (int)BW->bitmap.margin) /
+			     (int)BW->bitmap.height);
 
-    BWZoomIn(w, 
-	     BW->bitmap.mark.from_x, BW->bitmap.mark.from_y,
-	     BW->bitmap.mark.to_x,   BW->bitmap.mark.to_y);
-}
+	if(BW->bitmap.proportional)
+		BW->bitmap.squareW = BW->bitmap.squareH = min(squareW, squareH);
+	else {
+		BW->bitmap.squareW = squareW;
+		BW->bitmap.squareH = squareH;
+	}
 
-void BWZoomIn(w, from_x, from_y, to_x, to_y)
-    Widget w;
-    Position from_x, from_y,
-	     to_x, to_y;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    XImage *image, *buffer;    
-    Dimension width, height;
-    char *image_data, *buffer_data;
-  
-    if (BW->bitmap.zooming)
-	ZoomOut(BW);
-    
-    QuerySwap(from_x, to_x);
-    QuerySwap(from_y, to_y);
-    from_x = max(0, from_x);
-    from_y = max(0, from_y);
-    to_x = min(BW->bitmap.width - 1, to_x);
-    to_y = min(BW->bitmap.height - 1, to_y);
-    
-    width = to_x - from_x + 1;
-    height = to_y - from_y + 1;
+	BW->bitmap.horizOffset = max((Position)BW->bitmap.margin,
+				     (Position)(BW->core.width -
+						BW->bitmap.width *
+						    BW->bitmap.squareW) /
+					 2);
+	BW->bitmap.vertOffset  = max((Position)BW->bitmap.margin,
+				     (Position)(BW->core.height -
+						BW->bitmap.height *
+						    BW->bitmap.squareH) /
+					 2);
 
-    image_data = CreateCleanData(Length(width, height));
-    buffer_data = CreateCleanData(Length(width, height));
-
-    image = CreateBitmapImage(BW, image_data, width, height);
-    buffer = CreateBitmapImage(BW, buffer_data, width, height);
-
-    CopyImageData(BW->bitmap.image, image, from_x, from_y, to_x, to_y, 0, 0);
-    CopyImageData(BW->bitmap.buffer, buffer, from_x, from_y, to_x, to_y, 0, 0);
-    
-    BW->bitmap.zoom.image = BW->bitmap.image;
-    BW->bitmap.zoom.buffer = BW->bitmap.buffer;
-    BW->bitmap.zoom.at_x = from_x;
-    BW->bitmap.zoom.at_y = from_y;
-    BW->bitmap.zoom.fold = BW->bitmap.fold;
-    BW->bitmap.zoom.changed = BW->bitmap.changed;
-    BW->bitmap.zoom.hot = BW->bitmap.hot;
-    BW->bitmap.zoom.grid = BW->bitmap.grid;
-
-    BW->bitmap.image = image;
-    BW->bitmap.buffer = buffer;
-    BW->bitmap.width = width;
-    BW->bitmap.height = height;
-    BW->bitmap.changed = False;
-    BW->bitmap.hot.x -= from_x;
-    BW->bitmap.hot.y -= from_y;
-    BW->bitmap.mark.from_x = NotSet;
-    BW->bitmap.mark.from_y = NotSet;
-    BW->bitmap.mark.to_x = NotSet;
-    BW->bitmap.mark.to_y = NotSet;
-    BW->bitmap.zooming = True;
-    BW->bitmap.grid = True; /* potencially true, could use a resource here */
-
-    FixHotSpot(BW);
-
-    Resize(BW);
-    if (BW->core.visible)
-	XClearArea(XtDisplay(BW), XtWindow(BW),
-		   0, 0, 
-		   BW->core.width, BW->core.height,
-		   True);
-}
-
-XImage *ScaleBitmapImage();
-
-void BWRescale(w, width, height)
-    Widget w;
-    Dimension width, height;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    XImage *image, *buffer;
-    char *buffer_data;
-
-    if (BW->bitmap.zooming)
-	ZoomOut(BW);
-        
-    image = ScaleBitmapImage(BW, BW->bitmap.image, 
-		       (double) width / (double) BW->bitmap.image->width,
-		       (double) height / (double) BW->bitmap.image->height);
-
-    buffer_data = CreateCleanData(Length(image->width, image->height));
-    buffer = CreateBitmapImage(BW, buffer_data, 
-			       (Dimension) image->width, 
-			       (Dimension) image->height);
-    
-    TransferImageData(BW->bitmap.buffer, buffer);
-
-    DestroyBitmapImage(&BW->bitmap.image);
-    DestroyBitmapImage(&BW->bitmap.buffer);
-    
-    BW->bitmap.image = image;
-    BW->bitmap.buffer = buffer;
-    BW->bitmap.width = image->width;
-    BW->bitmap.height = image->height;
-    
-    FixHotSpot(BW);
-    FixMark(BW);
-
-    Resize(BW);
-    if (BW->core.visible)
-	XClearArea(XtDisplay(BW), XtWindow(BW),
-		   0, 0, 
-		   BW->core.width, BW->core.height,
-		   True);
-}
-
-Boolean BWQueryZooming(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    return BW->bitmap.zooming;
-}
-
-
-static void ResizeGrid(BW, width, height)
-     BitmapWidget BW;
-     Dimension width, height;
-{
-  XImage *image, *buffer;
-  char *image_data, *buffer_data;
-  
-  if (BW->bitmap.zooming)
-    ZoomOut(BW);
-  
-  image_data = CreateCleanData(Length(width, height));
-  buffer_data = CreateCleanData(Length(width, height));
-  
-  image = CreateBitmapImage(BW, image_data, width, height);
-  buffer = CreateBitmapImage(BW, buffer_data, width, height);
-  
-  TransferImageData(BW->bitmap.image, image);
-  TransferImageData(BW->bitmap.buffer, buffer);
-  
-  DestroyBitmapImage(&BW->bitmap.image);
-  DestroyBitmapImage(&BW->bitmap.buffer);
-  
-  BW->bitmap.image = image;
-  BW->bitmap.buffer = buffer;
-  BW->bitmap.width = width;
-  BW->bitmap.height = height;
-  
-  FixHotSpot(BW);
-  FixMark(BW);
-}
-
-void BWResize(w, width, height)
-    Widget w;
-    Dimension width, height;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    ResizeGrid(BW, width, height);
-
-    Resize(BW);
-    if (BW->core.visible)
-	XClearArea(XtDisplay(BW), XtWindow(BW),
-		   0, 0, 
-		   BW->core.width, BW->core.height,
-		   True);
-}
-
-static void Destroy(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    XFreeGC(XtDisplay(w), BW->bitmap.drawing_gc);
-    XFreeGC(XtDisplay(w), BW->bitmap.highlighting_gc);
-    XFreeGC(XtDisplay(w), BW->bitmap.frame_gc);
-    XFreeGC(XtDisplay(w), BW->bitmap.axes_gc);
-    BWRemoveAllRequests(w);
-
-    XtFree(BW->bitmap.filename);
-    XtFree(BW->bitmap.basename);
-}
-
-
-static void Resize(BW)
-     BitmapWidget BW;
-{
-    Dimension squareW, squareH;
-
-    squareW = max(1, ((int)BW->core.width - 2 * (int)BW->bitmap.margin) / 
-		  (int)BW->bitmap.width);
-    squareH = max(1, ((int)BW->core.height - 2 * (int)BW->bitmap.margin) / 
-		  (int)BW->bitmap.height);
-
-    if (BW->bitmap.proportional)
-	BW->bitmap.squareW = BW->bitmap.squareH = min(squareW, squareH);
-    else {
-	BW->bitmap.squareW = squareW;
-	BW->bitmap.squareH = squareH;
-    }
-    
-    BW->bitmap.horizOffset = max((Position)BW->bitmap.margin, 
-				 (Position)(BW->core.width - 
-					    BW->bitmap.width * 
-					    BW->bitmap.squareW) / 2);
-    BW->bitmap.vertOffset = max((Position)BW->bitmap.margin, 
-				(Position)(BW->core.height - 
-					   BW->bitmap.height * 
-					   BW->bitmap.squareH) / 2);
-
-    BW->bitmap.grid &= ((BW->bitmap.squareW > BW->bitmap.grid_tolerance) && 
-			(BW->bitmap.squareH > BW->bitmap.grid_tolerance));
+	BW->bitmap.grid &= ((BW->bitmap.squareW > BW->bitmap.grid_tolerance) &&
+			    (BW->bitmap.squareH > BW->bitmap.grid_tolerance));
 }
 
 /* ARGSUSED */
-static void Redisplay(BW, event, region)
-     BitmapWidget BW;
-     XEvent      *event;
-     Region       region;
-{
-  if(event->type == Expose
-     &&
-     BW->core.visible)
-    if (BW->bitmap.stipple_change_expose_event == False)
-      Refresh(BW, 
-	      event->xexpose.x, event->xexpose.y,
-	      event->xexpose.width, event->xexpose.height);
+static void Redisplay(Widget w, XEvent* event, Region region) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	(void)region;
+	if(event->type == Expose &&
+	   BW->core.visible)
+		if(BW->bitmap.stipple_change_expose_event == False)
+			Refresh(BW,
+				event->xexpose.x, event->xexpose.y,
+				event->xexpose.width, event->xexpose.height);
 }
 
-void BWClip(w, x, y, width, height)
-    Widget  w;
-    Position x, y;
-    Dimension width, height;
-{
-    Position      from_x, from_y,
-                  to_x, to_y;
-    BitmapWidget BW = (BitmapWidget) w;
-    XRectangle rectangle;
-  
-    from_x = InBitmapX(BW, x);
-    from_y = InBitmapY(BW, y);
-    to_x = InBitmapX(BW, x + width);
-    to_y = InBitmapY(BW, y + height);
-    QuerySwap(from_x, to_x);
-    QuerySwap(from_y, to_y);
-    from_x = max(0, from_x);
-    from_y = max(0, from_y);
-    to_x = min(BW->bitmap.width - 1, to_x);
-    to_y = min(BW->bitmap.height - 1, to_y);
+void BWClip(Widget w, Position x, Position y, Dimension width, Dimension height) {
+	Position from_x, from_y,
+	    to_x, to_y;
+	BitmapWidget BW = (BitmapWidget)w;
+	XRectangle   rectangle;
 
-    rectangle.x = InWindowX(BW, from_x);
-    rectangle.y = InWindowY(BW, from_y);
-    rectangle.width = InWindowX(BW, to_x  + 1) - InWindowX(BW, from_x);
-    rectangle.height = InWindowY(BW, to_y + 1) - InWindowY(BW, from_y);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.highlighting_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.drawing_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
+	from_x = InBitmapX(BW, x);
+	from_y = InBitmapY(BW, y);
+	to_x   = InBitmapX(BW, x + width);
+	to_y   = InBitmapY(BW, y + height);
+	QuerySwap(from_x, to_x);
+	QuerySwap(from_y, to_y);
+	from_x = max(0, from_x);
+	from_y = max(0, from_y);
+	to_x   = min(BW->bitmap.width - 1, to_x);
+	to_y   = min(BW->bitmap.height - 1, to_y);
+
+	rectangle.x	 = InWindowX(BW, from_x);
+	rectangle.y	 = InWindowY(BW, from_y);
+	rectangle.width	 = InWindowX(BW, to_x + 1) - InWindowX(BW, from_x);
+	rectangle.height = InWindowY(BW, to_y + 1) - InWindowY(BW, from_y);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.highlighting_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.drawing_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.frame_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.axes_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+}
+
+void BWUnclip(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+	XRectangle   rectangle;
+
+	rectangle.x	 = InWindowX(BW, 0);
+	rectangle.y	 = InWindowY(BW, 0);
+	rectangle.width	 = InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0);
+	rectangle.height = InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.highlighting_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.drawing_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.frame_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.axes_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+}
+
+static void Refresh(BitmapWidget BW, Position x, Position y, Dimension width, Dimension height) {
+	XRectangle rectangle;
+
+	rectangle.x	= min(x, InWindowX(BW, InBitmapX(BW, x)));
+	rectangle.y	= min(y, InWindowY(BW, InBitmapY(BW, y)));
+	rectangle.width = max(x + width,
+			      InWindowX(BW, InBitmapX(BW, x + width) + 1)) -
+			  rectangle.x;
+	rectangle.height = max(y + height,
+			       InWindowY(BW, InBitmapY(BW, y + height) + 1)) -
+			   rectangle.y;
+
+	XClearArea(XtDisplay(BW), XtWindow(BW),
+		   rectangle.x, rectangle.y,
+		   rectangle.width, rectangle.height,
+		   False);
+
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.frame_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+
+	XDrawRectangle(XtDisplay(BW), XtWindow(BW),
 		       BW->bitmap.frame_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.axes_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
+		       InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
+		       InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1,
+		       InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
+
+	BWClip((Widget)BW, x, y, width, height);
+
+	BWRedrawGrid((Widget)BW, x, y, width, height);
+
+	BWRedrawSquares((Widget)BW, x, y, width, height);
+
+	BWRedrawMark((Widget)BW);
+	BWRedrawHotSpot((Widget)BW);
+	BWRedrawAxes((Widget)BW);
+	BWUnclip((Widget)BW);
 }
 
-void BWUnclip(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    XRectangle rectangle;
-  
-    rectangle.x = InWindowX(BW, 0);
-    rectangle.y = InWindowY(BW, 0);
-    rectangle.width = InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0);
-    rectangle.height = InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.highlighting_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.drawing_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
+Boolean BWQueryGrid(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	return BW->bitmap.grid;
+}
+
+void BWSwitchGrid(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+	BW->bitmap.grid ^= TRUE;
+	BWDrawGrid(w,
+		   0, 0,
+		   BW->bitmap.image->width - 1, BW->bitmap.image->height - 1);
+}
+
+void BWGrid(Widget w, Boolean _switch) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	if(BW->bitmap.grid != _switch)
+		BWSwitchGrid(w);
+}
+
+Boolean BWQueryDashed(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	return (BW->bitmap.dashed);
+}
+
+void BWSwitchDashed(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
+	XRectangle   rectangle;
+
+	BWRedrawGrid(w, 0, 0, BW->bitmap.width - 1, BW->bitmap.height - 1);
+
+	rectangle.x	 = 0;
+	rectangle.y	 = 0;
+	rectangle.width	 = BW->core.width;
+	rectangle.height = BW->core.height;
+
+	XSetClipRectangles(XtDisplay(BW),
+			   BW->bitmap.frame_gc,
+			   0, 0,
+			   &rectangle, 1,
+			   Unsorted);
+
+	XDrawRectangle(XtDisplay(BW), XtWindow(BW),
 		       BW->bitmap.frame_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.axes_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-}
+		       InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
+		       InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1,
+		       InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
 
-void Refresh(BW, x, y, width, height)
-    BitmapWidget BW;
-    Position     x, y;
-    Dimension    width, height;
-{
-    XRectangle rectangle;
+	BW->bitmap.dashed ^= True;
+	XSetFillStyle(XtDisplay(BW), BW->bitmap.frame_gc,
+		      (BW->bitmap.dashed ? FillStippled : FillSolid));
 
-    rectangle.x = min(x, InWindowX(BW, InBitmapX(BW, x)));
-    rectangle.y = min(y, InWindowY(BW, InBitmapY(BW, y)));
-    rectangle.width = max(x + width,
-		     InWindowX(BW, InBitmapX(BW, x + width)+1)) - rectangle.x;
-    rectangle.height = max(y + height,
-		     InWindowY(BW, InBitmapY(BW, y + height)+1)) - rectangle.y;
-    
-    XClearArea(XtDisplay(BW), XtWindow(BW),
-	       rectangle.x, rectangle.y,
-	       rectangle.width, rectangle.height,
-	       False);
-
-    XSetClipRectangles(XtDisplay(BW),
+	XDrawRectangle(XtDisplay(BW), XtWindow(BW),
 		       BW->bitmap.frame_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
+		       InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
+		       InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1,
+		       InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
 
-    XDrawRectangle(XtDisplay(BW), XtWindow(BW),
-		   BW->bitmap.frame_gc,
-		   InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
-		   InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1, 
-		   InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
+	BWUnclip(w);
 
-    BWClip((Widget) BW, x, y, width, height);
-
-    BWRedrawGrid((Widget) BW, x, y, width, height);
-
-    BWRedrawSquares((Widget) BW, x, y, width, height);
-
-    BWRedrawMark((Widget) BW);
-    BWRedrawHotSpot((Widget) BW);
-    BWRedrawAxes((Widget) BW);
-    BWUnclip((Widget) BW);
+	BWRedrawGrid(w, 0, 0, BW->bitmap.width - 1, BW->bitmap.height - 1);
 }
 
-Boolean BWQueryGrid(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWDashed(Widget w, Boolean _switch) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    return BW->bitmap.grid;
+	if(BW->bitmap.dashed != _switch)
+		BWSwitchDashed(w);
 }
 
-void BWSwitchGrid(w)
-    Widget w;
+static Boolean SetValues(Widget old, Widget request, Widget new, ArgList args, Cardinal* num_args) /* ARGSUSED */
 {
-    BitmapWidget BW = (BitmapWidget) w;
-    BW->bitmap.grid ^= TRUE;
-    BWDrawGrid(w,
-	       0, 0,
-	       BW->bitmap.image->width - 1, BW->bitmap.image->height - 1);
-}
+	BitmapWidget oldbw     = (BitmapWidget)old;
+	BitmapWidget newbw     = (BitmapWidget) new;
+	Boolean	     resize    = False;
+	Boolean	     redisplay = False;
 
-void BWGrid(w, _switch)
-    Widget w;
-    Boolean _switch;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    if (BW->bitmap.grid != _switch)
-	BWSwitchGrid(w);
-}
-
-Boolean BWQueryDashed(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    return (BW->bitmap.dashed);
-}
-
-void BWSwitchDashed(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    XRectangle rectangle;
-
-    BWRedrawGrid(w, 0, 0, BW->bitmap.width - 1, BW->bitmap.height - 1);
-
-    rectangle.x = 0;
-    rectangle.y = 0;
-    rectangle.width = BW->core.width;
-    rectangle.height = BW->core.height;
-
-    XSetClipRectangles(XtDisplay(BW),
-		       BW->bitmap.frame_gc,
-		       0, 0,
-		       &rectangle, 1,
-		       Unsorted);
-
-    XDrawRectangle(XtDisplay(BW), XtWindow(BW),
-		   BW->bitmap.frame_gc,
-		   InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
-		   InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1, 
-		   InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
-    
-    BW->bitmap.dashed ^= True;
-    XSetFillStyle(XtDisplay(BW), BW->bitmap.frame_gc,
-		  (BW->bitmap.dashed ? FillStippled : FillSolid));
- 
-    XDrawRectangle(XtDisplay(BW), XtWindow(BW),
-		   BW->bitmap.frame_gc,
-		   InWindowX(BW, 0) - 1, InWindowY(BW, 0) - 1,
-		   InWindowX(BW, BW->bitmap.width) - InWindowX(BW, 0) + 1, 
-		   InWindowY(BW, BW->bitmap.height) - InWindowY(BW, 0) + 1);
-
-    BWUnclip(w);
-   
-    BWRedrawGrid(w, 0, 0, BW->bitmap.width - 1, BW->bitmap.height - 1);
-}
-
-void BWDashed(w, _switch)
-    Widget w;
-    Boolean _switch;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-    
-    if (BW->bitmap.dashed != _switch)
-	BWSwitchDashed(w);
-}
-
-static Boolean SetValues(old, request, new, args, num_args) /* ARGSUSED */
-     Widget old, request, new;
-     ArgList args;
-     Cardinal num_args;
-{
-  BitmapWidget oldbw = (BitmapWidget) old;
-  BitmapWidget newbw = (BitmapWidget) new;
-  Boolean resize = False;
-  Boolean redisplay = False;
+	(void)request;
+	(void)args;
+	(void)num_args;
 
 #define NE(field) (oldbw->field != newbw->field)
 
-  if (NE(bitmap.grid))
-    BWSwitchGrid(old);
+	if(NE(bitmap.grid))
+		BWSwitchGrid(old);
 
-  if (NE(bitmap.dashed))
-    BWSwitchDashed(old);
+	if(NE(bitmap.dashed))
+		BWSwitchDashed(old);
 
-  if (NE(bitmap.axes))
-    BWSwitchAxes(old);
+	if(NE(bitmap.axes))
+		BWSwitchAxes(old);
 
-  if (NE(bitmap.stippled))
-    BWSwitchStippled(old);
+	if(NE(bitmap.stippled))
+		BWSwitchStippled(old);
 
-  if (NE(bitmap.proportional))
-    resize = True;
+	if(NE(bitmap.proportional))
+		resize = True;
 
-  if (NE(bitmap.filename) || NE(bitmap.basename)  || NE(bitmap.size))
-    BWChangeNotify(old, NULL, NULL);
+	if(NE(bitmap.filename) || NE(bitmap.basename) || NE(bitmap.size))
+		BWChangeNotify(old, NULL, NULL);
 
-  if (NE(bitmap.filename))
-    if (newbw->bitmap.filename) {
-      XtFree(oldbw->bitmap.filename);
-      newbw->bitmap.filename = XtNewString(newbw->bitmap.filename);
-    }
-    else 
-      newbw->bitmap.filename = oldbw->bitmap.filename;
+	if(NE(bitmap.filename)) {
+		if(newbw->bitmap.filename) {
+			XtFree(oldbw->bitmap.filename);
+			newbw->bitmap.filename = XtNewString(newbw->bitmap.filename);
+		} else
+			newbw->bitmap.filename = oldbw->bitmap.filename;
+	}
 
-  if (NE(bitmap.basename))
-    if (newbw->bitmap.basename) {
-      XtFree(oldbw->bitmap.basename);
-      newbw->bitmap.basename = XtNewString(newbw->bitmap.basename);
-    }
-    else 
-      newbw->bitmap.basename = oldbw->bitmap.basename;
-  
-  if (NE(bitmap.size)) {
-    Dimension width, height;
-    
-    if (BWParseSize(newbw->bitmap.size, &width, &height)) { 
-      ResizeGrid(newbw, width, height);
-      resize = True;
-    }
-  }
-  
-  if (NE(bitmap.margin) || 
-      NE(bitmap.grid_tolerance) ||
-      NE(bitmap.squareW) ||
-      NE(bitmap.squareH) ||
-      NE(core.height) ||
-      NE(core.width))
-    resize = True;
+	if(NE(bitmap.basename)) {
+		if(newbw->bitmap.basename) {
+			XtFree(oldbw->bitmap.basename);
+			newbw->bitmap.basename = XtNewString(newbw->bitmap.basename);
+		} else
+			newbw->bitmap.basename = oldbw->bitmap.basename;
+	}
 
-  if (NE(bitmap.hot.x) || NE(bitmap.hot.y))
-    BWSetHotSpot(old, newbw->bitmap.hot.x, newbw->bitmap.hot.y);
-    
-  if (NE(bitmap.foreground_pixel) || NE(core.background_pixel)) {
-    XSetForeground(XtDisplay(new), 
-		   newbw->bitmap.drawing_gc,
-		   newbw->bitmap.foreground_pixel 
-		   ^ 
-		   newbw->core.background_pixel);
-    redisplay = True;
-  }
+	if(NE(bitmap.size)) {
+		Dimension width, height;
 
-  if (NE(bitmap.frame_pixel) || NE(core.background_pixel)) {
-    XSetForeground(XtDisplay(new), 
-		   newbw->bitmap.frame_gc,
-		   newbw->bitmap.frame_pixel
-		   ^ 
-		   newbw->core.background_pixel);
-    redisplay = True;
-  }
+		if(BWParseSize(newbw->bitmap.size, &width, &height)) {
+			ResizeGrid(newbw, width, height);
+			resize = True;
+		}
+	}
 
-  if (NE(bitmap.dashes)) {
-    XSetStipple(XtDisplay(new),
-		newbw->bitmap.frame_gc,
-		newbw->bitmap.dashes);
-    redisplay = True;
-  }
+	if(NE(bitmap.margin) ||
+	   NE(bitmap.grid_tolerance) ||
+	   NE(bitmap.squareW) ||
+	   NE(bitmap.squareH) ||
+	   NE(core.height) ||
+	   NE(core.width))
+		resize = True;
 
-  if (NE(bitmap.highlight_pixel) || NE(core.background_pixel)) {
-    RedrawStippled(newbw);
-    XSetForeground(XtDisplay(new), 
-		   newbw->bitmap.highlighting_gc,
-		   newbw->bitmap.highlight_pixel
-		   ^ 
-		   newbw->core.background_pixel);
-    RedrawStippled(newbw);
-  }
- 
-  if (NE(bitmap.stipple)) {
-    RedrawStippled(newbw);
-    XSetStipple(XtDisplay(new),
-		newbw->bitmap.highlighting_gc,
-		newbw->bitmap.stipple);
-    RedrawStippled(newbw);
-  }
-  
-  if (resize) Resize(newbw);
+	if(NE(bitmap.hot.x) || NE(bitmap.hot.y))
+		BWSetHotSpot(old, newbw->bitmap.hot.x, newbw->bitmap.hot.y);
 
-    return (redisplay || resize);
+	if(NE(bitmap.foreground_pixel) || NE(core.background_pixel)) {
+		XSetForeground(XtDisplay(new),
+			       newbw->bitmap.drawing_gc,
+			       newbw->bitmap.foreground_pixel ^
+				   newbw->core.background_pixel);
+		redisplay = True;
+	}
+
+	if(NE(bitmap.frame_pixel) || NE(core.background_pixel)) {
+		XSetForeground(XtDisplay(new),
+			       newbw->bitmap.frame_gc,
+			       newbw->bitmap.frame_pixel ^
+				   newbw->core.background_pixel);
+		redisplay = True;
+	}
+
+	if(NE(bitmap.dashes)) {
+		XSetStipple(XtDisplay(new),
+			    newbw->bitmap.frame_gc,
+			    newbw->bitmap.dashes);
+		redisplay = True;
+	}
+
+	if(NE(bitmap.highlight_pixel) || NE(core.background_pixel)) {
+		RedrawStippled(newbw);
+		XSetForeground(XtDisplay(new),
+			       newbw->bitmap.highlighting_gc,
+			       newbw->bitmap.highlight_pixel ^
+				   newbw->core.background_pixel);
+		RedrawStippled(newbw);
+	}
+
+	if(NE(bitmap.stipple)) {
+		RedrawStippled(newbw);
+		XSetStipple(XtDisplay(new),
+			    newbw->bitmap.highlighting_gc,
+			    newbw->bitmap.stipple);
+		RedrawStippled(newbw);
+	}
+
+	if(resize) Resize((Widget)newbw);
+
+	return (redisplay || resize);
 
 #undef NE
 }
 
-Boolean BWQueryProportional(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+Boolean BWQueryProportional(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    return (BW->bitmap.proportional);
+	return (BW->bitmap.proportional);
 }
 
-void BWSwitchProportional(w)
-    Widget w;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWSwitchProportional(Widget w) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    BW->bitmap.proportional ^= True;
+	BW->bitmap.proportional ^= True;
 
-    Resize(BW);
-    if (BW->core.visible)
-	XClearArea(XtDisplay(BW), XtWindow(BW),
-		   0, 0, 
-		   BW->core.width, BW->core.height,
-		   True);
+	Resize((Widget)BW);
+	if(BW->core.visible)
+		XClearArea(XtDisplay(BW), XtWindow(BW),
+			   0, 0,
+			   BW->core.width, BW->core.height,
+			   True);
 }
 
-void BWProportional(w, _switch)
-    Widget w;
-    Boolean _switch;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWProportional(Widget w, Boolean _switch) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    if (BW->bitmap.proportional != _switch)
-	BWSwitchProportional(w);
+	if(BW->bitmap.proportional != _switch)
+		BWSwitchProportional(w);
 }
 
+void BWTPaste(Widget w, XEvent* event) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-void BWTPaste(w, event)
-    Widget  w;
-    XEvent *event;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+	BWRequestSelection(w, event->xbutton.time, TRUE);
 
-    BWRequestSelection(w, event->xbutton.time, TRUE);
+	if(!BWQueryStored(w))
+		return;
 
-    if (!BWQueryStored(w))
-	return;
-    
-    BWEngageRequest(w, RestoreRequest, False, 
-		    (char *)&(event->xbutton.state), sizeof(int));
-    
-    OnePointHandler(w,
-	       (BWStatus*) BW->bitmap.request_stack[BW->bitmap.current].status,
-	       event);
+	BWEngageRequest(w, RestoreRequest, False,
+			(char*)&(event->xbutton.state), sizeof(int));
+
+	{
+		Boolean cont = True;
+		OnePointHandler(w,
+				(XtPointer)BW->bitmap.request_stack[BW->bitmap.current].status,
+				event, &cont);
+	}
 }
 
-void BWTMark(w, event)
-    Widget  w;
-    XEvent *event;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWTMark(Widget w, XEvent* event) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    BWEngageRequest(w, MarkRequest, False,
-		    (char *)&(event->xbutton.state), sizeof(int));
-    TwoPointsHandler(w,
-            (BWStatus*) BW->bitmap.request_stack[BW->bitmap.current].status,
-	     event);
-
+	BWEngageRequest(w, MarkRequest, False,
+			(char*)&(event->xbutton.state), sizeof(int));
+	{
+		Boolean cont = True;
+		TwoPointsHandler(w,
+				 (XtPointer)BW->bitmap.request_stack[BW->bitmap.current].status,
+				 event, &cont);
+	}
 }
 
-void BWTMarkAll(w, event)
-    Widget w;
-    XEvent *event;
-{
-    BWMarkAll(w);
+void BWTMarkAll(Widget w, XEvent* event) {
+	BWMarkAll(w);
 
-    BWGrabSelection(w, event->xkey.time);
+	BWGrabSelection(w, event->xkey.time);
 }
 
-void BWTUnmark(w)
-    Widget w;
-{
-    BWUnmark(w);
+void BWTUnmark(Widget w) {
+	BWUnmark(w);
 }
 
 /*****************************************************************************/

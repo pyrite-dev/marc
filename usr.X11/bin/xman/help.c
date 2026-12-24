@@ -23,8 +23,6 @@
 
 static Atom wm_delete_window;
 
-ManpageGlobals * InitPsuedoGlobals();
-
 /*	Function Name: MakeHelpWidget.
  *	Description: This function creates the help widget so that it will be
  *                   ready to be displayed.
@@ -32,47 +30,44 @@ ManpageGlobals * InitPsuedoGlobals();
  *	Returns: none.
  */
 
-Boolean
-MakeHelpWidget()
-{
+Boolean MakeHelpWidget(void) {
 
-  ManpageGlobals * man_globals;	/* The psuedo global structure. */
-  
-  if (help_widget != NULL)	/* If we already have a help widget. 
+	ManpageGlobals* man_globals; /* The psuedo global structure. */
+
+	if(help_widget != NULL) /* If we already have a help widget.
 				   then do not create one. */
-    return(TRUE);
+		return (TRUE);
 
-  man_globals = InitPsuedoGlobals();
+	man_globals = InitPsuedoGlobals();
 
-  CreateManpageWidget(man_globals, HELPNAME, FALSE);
-  help_widget = man_globals->This_Manpage;
+	CreateManpageWidget(man_globals, HELPNAME, FALSE);
+	help_widget = man_globals->This_Manpage;
 
-  if (OpenHelpfile(man_globals) == FALSE) {
-    XtDestroyWidget(help_widget);
-    help_widget = NULL;
-    return(FALSE);
-  }
+	if(OpenHelpfile(man_globals) == FALSE) {
+		XtDestroyWidget(help_widget);
+		help_widget = NULL;
+		return (FALSE);
+	}
 
-  ChangeLabel(man_globals->label, "Xman Help");
+	ChangeLabel(man_globals->label, "Xman Help");
 
-  XtManageChild( man_globals->manpagewidgets.manpage );
-  XtRealizeWidget(  help_widget );
-  SaveGlobals( man_globals->This_Manpage, man_globals );
-  AddCursor( help_widget, resources.cursors.manpage);
+	XtManageChild(man_globals->manpagewidgets.manpage);
+	XtRealizeWidget(help_widget);
+	SaveGlobals(man_globals->This_Manpage, man_globals);
+	AddCursor(help_widget, resources.cursors.manpage);
 
-/*
- * Set up ICCCM delete window.
- */
-  wm_delete_window = XInternAtom(XtDisplay(help_widget), "WM_DELETE_WINDOW",
-				 False);
-  XtOverrideTranslations
-      (man_globals->This_Manpage, 
-       XtParseTranslationTable ("<Message>WM_PROTOCOLS: RemoveThisManpage()"));
-  (void) XSetWMProtocols (XtDisplay(man_globals->This_Manpage),
-			  XtWindow(man_globals->This_Manpage),
-			  &wm_delete_window, 1);
+	/*
+	 * Set up ICCCM delete window.
+	 */
+	wm_delete_window = XInternAtom(XtDisplay(help_widget), "WM_DELETE_WINDOW",
+				       False);
+	XtOverrideTranslations(man_globals->This_Manpage,
+			       XtParseTranslationTable("<Message>WM_PROTOCOLS: RemoveThisManpage()"));
+	(void)XSetWMProtocols(XtDisplay(man_globals->This_Manpage),
+			      XtWindow(man_globals->This_Manpage),
+			      &wm_delete_window, 1);
 
-  return(TRUE);
+	return (TRUE);
 }
 
 /*	Function Name: OpenHelpfile
@@ -81,18 +76,15 @@ MakeHelpWidget()
  *	Returns: False if no helpfile was found.
  */
 
-Boolean
-OpenHelpfile(man_globals)
-ManpageGlobals * man_globals;
-{
-  FILE * help_file_ptr;
+Boolean OpenHelpfile(ManpageGlobals* man_globals) {
+	FILE* help_file_ptr;
 
-  if( (help_file_ptr = fopen(resources.help_file, "r")) == NULL ) {
-    PopupWarning(man_globals,
-		 "Could not open help file, NO HELP WILL BE AVALIABLE.");
-    return(FALSE);
-  }
-    
-  OpenFile(man_globals, help_file_ptr);
-  return(TRUE);
+	if((help_file_ptr = fopen(resources.help_file, "r")) == NULL) {
+		PopupWarning(man_globals,
+			     "Could not open help file, NO HELP WILL BE AVALIABLE.");
+		return (FALSE);
+	}
+
+	OpenFile(man_globals, help_file_ptr);
+	return (TRUE);
 }

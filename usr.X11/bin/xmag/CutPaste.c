@@ -24,6 +24,7 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 #include <X11/Xatom.h>
 #include <X11/IntrinsicP.h>
 #include "ScaleP.h"
@@ -31,135 +32,116 @@
 
 #define XtStrlen(s) ((s) ? strlen(s) : 0)
 
-extern Pixmap SWGetPixmap();
-
 /* ARGSUSED */
-Boolean ConvertSelection(w, selection, target, type, vret, length, format)
-    Widget w;
-    Atom *selection, *target, *type;
-    XtPointer *vret;
-    unsigned long *length;
-    int *format;
-{
-    caddr_t *value = (caddr_t *)vret;
-    ScaleWidget sw = (ScaleWidget) w;
-    Pixmap *pixmap;
- 
-    switch (*target) {
-/*
-    case XA_TARGETS:
-	*type = XA_ATOM;
-	*value = (caddr_t) scaleClassRec.scale_class.targets;
-	*length = scaleClassRec.scale_class.num_targets;
-	*format = 32;
-	return True;
-*/
+Boolean ConvertSelection(Widget w, Atom* selection, Atom* target,
+			 Atom* type, XtPointer* vret,
+			 unsigned long* length, int* format) {
+	char** value = (char**)vret;
+	(void)selection;
+	ScaleWidget sw = (ScaleWidget)w;
+	Pixmap*	    pixmap;
 
-    case XA_PIXMAP:
-    case XA_BITMAP:
-	pixmap = (Pixmap *) XtMalloc(sizeof(Pixmap));
-	*pixmap = XCreatePixmap(XtDisplay(w), XtWindow(w),
-				sw->scale.image->width, 
-				sw->scale.image->height, 
-				sw->scale.image->depth);
-	XPutImage(XtDisplay(w), *pixmap, sw->scale.gc, sw->scale.image,
-		  0, 0, 0, 0, sw->scale.image->width, sw->scale.image->height);
-	*type = XA_PIXMAP;
-	*value = (caddr_t) pixmap;
-	*length = 1;
-	*format = 32;
-	return True;
-	
-    case XA_STRING:
-	*type = XA_STRING;
-	*value = (caddr_t)"Hello world!";
-	*length = XtStrlen(*value);
-	*format = 8;
-	return True;
-	
-    default:
-	return False;
-    }
+	switch(*target) {
+		/*
+		    case XA_TARGETS:
+			*type = XA_ATOM;
+			*value = (caddr_t) scaleClassRec.scale_class.targets;
+			*length = scaleClassRec.scale_class.num_targets;
+			*format = 32;
+			return True;
+		*/
+
+	case XA_PIXMAP:
+	case XA_BITMAP:
+		pixmap	= (Pixmap*)XtMalloc(sizeof(Pixmap));
+		*pixmap = XCreatePixmap(XtDisplay(w), XtWindow(w),
+					sw->scale.image->width,
+					sw->scale.image->height,
+					sw->scale.image->depth);
+		XPutImage(XtDisplay(w), *pixmap, sw->scale.gc, sw->scale.image,
+			  0, 0, 0, 0, sw->scale.image->width, sw->scale.image->height);
+		*type	= XA_PIXMAP;
+		*value	= (char*)pixmap;
+		*length = 1;
+		*format = 32;
+		return True;
+
+	case XA_STRING:
+		*type	= XA_STRING;
+		*value	= (char*)"Hello world!";
+		*length = XtStrlen(*value);
+		*format = 8;
+		return True;
+
+	default:
+		return False;
+	}
 }
 
 /* ARGSUSED */
-void LoseSelection(w, selection)
-    Widget w;
-    Atom *selection;
-{
-
-	/*fprintf(stderr, "Lost Selection\n");*/
+void LoseSelection(Widget w, Atom* selection) {
+	(void)w;
+	(void)selection;
 }
 
 /* ARGSUSED */
-void SelectionDone(w, selection, target)
-    Widget w;
-    Atom *selection, *target;
-{
-/*  
-    ScaleWidget sw = (ScaleWidget) w;
-    if (*target != XA_TARGETS)
-	XtFree(sw->scale.value);
-*/
+void SelectionDone(Widget w, Atom* selection, Atom* target) {
+	(void)w;
+	(void)selection;
+	(void)target;
+	/*
+	    ScaleWidget sw = (ScaleWidget) w;
+	    if (*target != XA_TARGETS)
+		XtFree(sw->scale.value);
+	*/
 }
 
-void SWGrabSelection(w, time)
-    Widget w;
-    Time time;
-{
-    
-    if (XtOwnSelection(w, XA_PRIMARY, time,
-		       ConvertSelection, LoseSelection, SelectionDone))
-
-	    /*fprintf(stderr, "Own the selection\n")*/;
+void SWGrabSelection(Widget w, Time time) {
+	(void)XtOwnSelection(w, XA_PRIMARY, time,
+			     ConvertSelection, LoseSelection, SelectionDone);
 }
 
 /* ARGSUSED */
-void SelectionCallback(w, clientData, selection, type, v, length, format)
-    Widget w;
-    XtPointer clientData; 
-    Atom *selection, *type;
-    XtPointer v;
-    unsigned long *length;
-    int *format;
-{
-    caddr_t value = (caddr_t)v;
-    Pixmap *pixmap;
-    XImage *image;
-    Window root;
-    int x, y;
-    unsigned int width, height, border_width, depth;
+void SelectionCallback(Widget w, XtPointer clientData, Atom* selection,
+		       Atom* type, XtPointer v,
+		       unsigned long* length, int* format) {
+	char* value = (char*)v;
+	(void)clientData;
+	(void)selection;
+	(void)length;
+	(void)format;
+	Pixmap*	     pixmap;
+	XImage*	     image;
+	Window	     root;
+	int	     x, y;
+	unsigned int width, height, border_width, depth;
 
-    switch (*type) {
-	
-    case XA_PIXMAP:
-	pixmap = (Pixmap *) value;
-	XGetGeometry(XtDisplay(w), *pixmap, &root, &x, &y,
-		     &width, &height, &border_width, &depth);
-	image = XGetImage(XtDisplay(w), *pixmap, 0, 0, width, height, 
-			  AllPlanes, ZPixmap);
-	SWAutoscale(w);
-	SWSetImage(w, image);
-	XFree((char *)pixmap);
-	XDestroyImage(image);
-	break;
-	
-    case XA_STRING:
-	    /*fprintf(stderr, "Received:%s\n", value);*/
-	break;
+	switch(*type) {
 
-    default:
-	XtWarning(" selection request failed.  ScaleWidget");
-	break;
-    }
+	case XA_PIXMAP:
+		pixmap = (Pixmap*)value;
+		XGetGeometry(XtDisplay(w), *pixmap, &root, &x, &y,
+			     &width, &height, &border_width, &depth);
+		image = XGetImage(XtDisplay(w), *pixmap, 0, 0, width, height,
+				  AllPlanes, ZPixmap);
+		SWAutoscale(w, NULL, NULL, NULL);
+		SWSetImage(w, image);
+		XFree((char*)pixmap);
+		XDestroyImage(image);
+		break;
+
+	case XA_STRING:
+		/*fprintf(stderr, "Received:%s\n", value);*/
+		break;
+
+	default:
+		XtWarning(" selection request failed.  ScaleWidget");
+		break;
+	}
 }
 
-void SWRequestSelection(w, time)
-    Widget w;
-    Time time;
-{
-    /*fprintf(stderr, "------------------------------------------>\n");*/
-    XtGetSelectionValue(w, XA_PRIMARY, XA_PIXMAP,
-			SelectionCallback, NULL, time);
+void SWRequestSelection(Widget w, Time time) {
+	/*fprintf(stderr, "------------------------------------------>\n");*/
+	XtGetSelectionValue(w, XA_PRIMARY, XA_PIXMAP,
+			    SelectionCallback, NULL, time);
 }
-

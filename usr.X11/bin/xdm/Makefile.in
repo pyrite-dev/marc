@@ -1,0 +1,48 @@
+$(ROOT)/usr/X11/lib/app-defaults/Chooser: $(TOP)/usr.X11/bin/xdm/Chooser.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xdm/Chooser.ad $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/xdm-config: $(TOP)/usr.X11/bin/xdm/config/xdm-conf.cpp
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	sed 's|XDMDIR|/usr/X11/lib/X11/xdm|g' $(TOP)/usr.X11/bin/xdm/config/xdm-conf.cpp > $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/Xservers: $(TOP)/usr.X11/bin/xdm/config/Xserv.ws.cpp
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	sed -e 's|^XCOMM.*||' -e 's|BINDIR|/usr/X11/bin|g' $(TOP)/usr.X11/bin/xdm/config/Xserv.ws.cpp > $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/Xresources: $(TOP)/usr.X11/bin/xdm/config/Xresources
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/Xresources $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/Xaccess: $(TOP)/usr.X11/bin/xdm/config/Xaccess
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/Xaccess $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/Xsession: $(TOP)/usr.X11/bin/xdm/config/Xsession
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/Xsession $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/Xsetup_0: $(TOP)/usr.X11/bin/xdm/config/Xsetup_0
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/Xsetup_0 $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/GiveConsole: $(TOP)/usr.X11/bin/xdm/config/GiveConsole
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/GiveConsole $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/lib/X11/xdm/TakeConsole: $(TOP)/usr.X11/bin/xdm/config/TakeConsole
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xdm
+	cp $(TOP)/usr.X11/bin/xdm/config/TakeConsole $@
+	chmod +x $@
+
+clean: clean-x11-xdm
+.PHONY: clean-x11-xdm
+clean-x11-xdm:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Chooser
+	rm -f $(ROOT)/usr/X11/lib/X11/xdm/xdm-config $(ROOT)/usr/X11/lib/X11/xdm/Xservers
+	rm -f $(ROOT)/usr/X11/lib/X11/xdm/Xresources $(ROOT)/usr/X11/lib/X11/xdm/Xaccess
+	rm -f $(ROOT)/usr/X11/lib/X11/xdm/Xsession $(ROOT)/usr/X11/lib/X11/xdm/Xsetup_0
+	rm -f $(ROOT)/usr/X11/lib/X11/xdm/GiveConsole $(ROOT)/usr/X11/lib/X11/xdm/TakeConsole

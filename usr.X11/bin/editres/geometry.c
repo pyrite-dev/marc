@@ -17,7 +17,7 @@
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
  * BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
  * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
- * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN 
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  *
  * Author:  Chris D. Peterson, MIT X Consortium
@@ -28,19 +28,19 @@
 #include <X11/Shell.h>
 #include <stdio.h>
 
-#include <X11/Xaw/Cardinals.h>	
+#include <X11/Xaw/Cardinals.h>
 
 #include "editresP.h"
 
-extern void SetMessage(), SetCommand(), SetAndCenterTreeNode(), AddString();
-extern void GetAllStrings(), InsertWidgetFromNode();
-extern int HandleXErrors();
-extern WNode * FindNode();
-
-static WNode *FindWidgetFromWindow(), *FindWidgetFromWindowGivenNode();
-static void CreateFlashWidget(), FlashWidgets();
-static void AddToFlashList(), _AddToFlashList();
-static void FlashWidgetsOn(), FlashWidgetsOff(), FlashWidgetsCleanup();
+static WNode* FindWidgetFromWindowLocal(TreeInfo* tree_info, Window win);
+static WNode* FindWidgetFromWindowGivenNode(WNode* node, Window win);
+static void   CreateFlashWidget(TreeInfo* tree_info, int x, int y, unsigned int width, unsigned int height);
+static void   FlashWidgets(TreeInfo* tree_info);
+static void   AddToFlashList(TreeInfo* tree_info, GetGeomInfo* geom_info, char** errors);
+static void   _AddToFlashList(TreeInfo* tree_info, char** errors, WNode* node, int x, int y, unsigned int width, unsigned int height);
+static void   FlashWidgetsOn(XtPointer info_ptr, XtIntervalId* id);
+static void   FlashWidgetsOff(XtPointer info_ptr, XtIntervalId* id);
+static void   FlashWidgetsCleanup(XtPointer info_ptr, XtIntervalId* id);
 
 /*	Function Name: _FindWidget
  *	Description: Finds a widget in the tree and shows it to the user.
@@ -48,54 +48,48 @@ static void FlashWidgetsOn(), FlashWidgetsOff(), FlashWidgetsCleanup();
  *	Returns: none.
  */
 
-void 
-_FindWidget(w)
-Widget w;
-{
-    char msg[BUFSIZ];
-    WNode * node;
-    Window win, GetClientWindow();
-    int x, y;			/* location of event in root coordinates. */
+void _FindWidget(Widget w) {
+	char   msg[BUFSIZ];
+	WNode* node;
+	Window win;
+	int    x, y; /* location of event in root coordinates. */
 
-    sprintf(msg, "Click on any widget in the client.\nEditres will %s",
-	    "select that widget in the tree display.");
+	snprintf(msg, sizeof(msg), "Click on any widget in the client.\nEditres will %s",
+		 "select that widget in the tree display.");
 
-    SetMessage(global_screen_data.info_label, msg);
+	SetMessage(global_screen_data.info_label, msg);
 
-    if ( (win = GetClientWindow(w, &x, &y)) != None) {
-	node = FindWidgetFromWindow(global_tree_info, win);
-	if (node != NULL) {
-	    ProtocolStream * stream = &(global_client.stream);	    
-	    
-	    _XEditResResetStream(stream);
-	    InsertWidgetFromNode(stream, node);
-	    _XEditResPut16(stream, (short) x);
-	    _XEditResPut16(stream, (short) y);
-	    SetCommand(w, LocalFindChild, NULL);
-	    return;
+	if((win = GetClientWindow(w, &x, &y)) != None) {
+		node = FindWidgetFromWindowLocal(global_tree_info, win);
+		if(node != NULL) {
+			ProtocolStream* stream = &(global_client.stream);
+
+			_XEditResResetStream(stream);
+			InsertWidgetFromNode(stream, node);
+			_XEditResPut16(stream, (short)x);
+			_XEditResPut16(stream, (short)y);
+			SetCommand(w, LocalFindChild, NULL);
+			return;
+		}
 	}
-    }
 
-    SetMessage(global_screen_data.info_label, 
-      "That window does not appear to be\nin the currently displayed client.");
+	SetMessage(global_screen_data.info_label,
+		   "That window does not appear to be\nin the currently displayed client.");
 }
 
-/*	Function Name: FindWidgetFromWindow
+/*	Function Name: FindWidgetFromWindowLocal
  *	Description: finds a widget in the current tree given its window id.
  *	Arguments: tree_info - information about this tree.
  *                 win - window to search for.
  *	Returns: node - the node corrosponding to this widget.
  */
 
-static WNode * 
-FindWidgetFromWindow(tree_info, win)
-TreeInfo * tree_info;
-Window win;
-{
-    if (tree_info == NULL)
-	return(NULL);
+static WNode*
+FindWidgetFromWindowLocal(TreeInfo* tree_info, Window win) {
+	if(tree_info == NULL)
+		return (NULL);
 
-    return(FindWidgetFromWindowGivenNode(tree_info->top_node, win));
+	return (FindWidgetFromWindowGivenNode(tree_info->top_node, win));
 }
 
 /*	Function Name: FindWidgetFromWindowGivenNode
@@ -105,23 +99,20 @@ Window win;
  *	Returns: node - the node corrosponding to this widget.
  */
 
-static WNode *
-FindWidgetFromWindowGivenNode(node, win)
-WNode * node;
-Window win;
-{
-    int i;
-    WNode * ret_node;
+static WNode*
+FindWidgetFromWindowGivenNode(WNode* node, Window win) {
+	Cardinal i;
+	WNode*	 ret_node;
 
-    if (node->window == win)
-	return(node);
+	if(node->window == win)
+		return (node);
 
-    for (i = 0; i < node->num_children; i++) {
-	ret_node = FindWidgetFromWindowGivenNode(node->children[i], win);
-	if (ret_node != NULL)
-	    return(ret_node);
-    }
-    return(NULL);
+	for(i = 0; i < node->num_children; i++) {
+		ret_node = FindWidgetFromWindowGivenNode(node->children[i], win);
+		if(ret_node != NULL)
+			return (ret_node);
+	}
+	return (NULL);
 }
 
 /*	Function Name: DisplayChild
@@ -130,32 +121,28 @@ Window win;
  *	Returns: none.
  */
 
-void
-DisplayChild(event)
-Event * event;
-{
-    FindChildEvent * find_event = (FindChildEvent *) event;
-    WNode * node;
-    char msg[BUFSIZ];
-    void _FlashActiveWidgets();
+void DisplayChild(Event* event) {
+	FindChildEvent* find_event = (FindChildEvent*)event;
+	WNode*		node;
+	char		msg[BUFSIZ];
 
-    node = FindNode(global_tree_info->top_node, find_event->widgets.ids,
-		    find_event->widgets.num_widgets);
+	node = FindNode(global_tree_info->top_node, find_event->widgets.ids,
+			find_event->widgets.num_widgets);
 
-    if (node == NULL) {
-	sprintf(msg, "Editres Internal Error: Unable to FindNode.\n");
+	if(node == NULL) {
+		snprintf(msg, sizeof(msg), "Editres Internal Error: Unable to FindNode.\n");
+		SetMessage(global_screen_data.info_label, msg);
+		return;
+	}
+
+	SetAndCenterTreeNode(node);
+
+	node = node->tree_info->top_node;
+
+	snprintf(msg, sizeof(msg), "Widget Tree for client %s(%s).", node->name, node->class);
 	SetMessage(global_screen_data.info_label, msg);
-	return;	
-    }
 
-    SetAndCenterTreeNode(node);
-
-    node = node->tree_info->top_node;
-
-    sprintf(msg, "Widget Tree for client %s(%s).", node->name, node->class);
-    SetMessage(global_screen_data.info_label, msg);
-
-    _FlashActiveWidgets(global_tree_info);
+	_FlashActiveWidgets(global_tree_info);
 }
 
 /*	Function Name: _FlashActiveWidgets
@@ -164,34 +151,31 @@ Event * event;
  *	Returns: none.
  */
 
-void
-_FlashActiveWidgets(tree_info)
-TreeInfo * tree_info;
-{
-    int i;
-    ProtocolStream * stream = &(global_client.stream);
+void _FlashActiveWidgets(TreeInfo* tree_info) {
+	Cardinal	i;
+	ProtocolStream* stream = &(global_client.stream);
 
-    if (tree_info == NULL) {
-	SetMessage(global_screen_data.info_label,
-		   "No widget Tree is avaliable.");
-	return;
-    }
+	if(tree_info == NULL) {
+		SetMessage(global_screen_data.info_label,
+			   "No widget Tree is avaliable.");
+		return;
+	}
 
-    if (tree_info->num_nodes == 0) {
-	SetMessage(global_screen_data.info_label,"There are no active nodes.");
-	return;
-    }
-	
-    _XEditResResetStream(stream); 
-    /*
-     * Insert the number of widgets. 
-     */
-    _XEditResPut16(stream, (unsigned short) tree_info->num_nodes);
+	if(tree_info->num_nodes == 0) {
+		SetMessage(global_screen_data.info_label, "There are no active nodes.");
+		return;
+	}
 
-    for (i = 0; i < tree_info->num_nodes; i++) 
-	InsertWidgetFromNode(stream, global_tree_info->active_nodes[i]);
+	_XEditResResetStream(stream);
+	/*
+	 * Insert the number of widgets.
+	 */
+	_XEditResPut16(stream, (unsigned short)tree_info->num_nodes);
 
-    SetCommand(tree_info->tree_widget, LocalFlashWidget, NULL);
+	for(i = 0; i < tree_info->num_nodes; i++)
+		InsertWidgetFromNode(stream, global_tree_info->active_nodes[i]);
+
+	SetCommand(tree_info->tree_widget, LocalFlashWidget, NULL);
 }
 
 /*	Function Name: HandleFlashWidget
@@ -201,20 +185,17 @@ TreeInfo * tree_info;
  *	Returns: none.
  */
 
-char *
-HandleFlashWidget(event)
-Event * event;
-{
-    GetGeomEvent * geom_event = (GetGeomEvent *) event;
-    char * errors = NULL;
-    int i;
+char* HandleFlashWidget(Event* event) {
+	GetGeomEvent* geom_event = (GetGeomEvent*)event;
+	char*	      errors	 = NULL;
+	int	      i;
 
-    for (i = 0; i < (int)geom_event->num_entries; i++) 
-	AddToFlashList(global_tree_info, geom_event->info + i, &errors);
+	for(i = 0; i < (int)geom_event->num_entries; i++)
+		AddToFlashList(global_tree_info, geom_event->info + i, &errors);
 
-    FlashWidgets(global_tree_info);
+	FlashWidgets(global_tree_info);
 
-    return(errors);
+	return (errors);
 }
 
 /*	Function Name: AddWidgetToFlashList
@@ -226,39 +207,35 @@ Event * event;
  */
 
 static void
-AddToFlashList(tree_info, geom_info, errors)
-TreeInfo * tree_info;
-GetGeomInfo * geom_info;
-char ** errors;
-{
-    WNode * node;
-    char buf[BUFSIZ];
+AddToFlashList(TreeInfo* tree_info, GetGeomInfo* geom_info, char** errors) {
+	WNode* node;
+	char   buf[BUFSIZ];
 
-    node = FindNode(tree_info->top_node, 
-		    geom_info->widgets.ids, geom_info->widgets.num_widgets);
+	node = FindNode(tree_info->top_node,
+			geom_info->widgets.ids, geom_info->widgets.num_widgets);
 
-    if (node == NULL) {
-	sprintf(buf, "Editres Internal Error: Unable to FindNode.\n");
-	AddString(errors, buf); 
-	return;	
-    }
+	if(node == NULL) {
+		snprintf(buf, sizeof(buf), "Editres Internal Error: Unable to FindNode.\n");
+		AddString(errors, buf);
+		return;
+	}
 
-    if (geom_info->error) {
-	AddString(errors, geom_info->message); 
-	return;	
-    }
+	if(geom_info->error) {
+		AddString(errors, geom_info->message);
+		return;
+	}
 
-    if (!geom_info->visable) {
-	sprintf(buf, "%s(0x%lx) - This widget is not mapped\n",
-		node->name, node->id);
-	AddString(errors, buf); 
-	return;
-    }
+	if(!geom_info->visable) {
+		snprintf(buf, sizeof(buf), "%s(0x%lx) - This widget is not mapped\n",
+			 node->name, node->id);
+		AddString(errors, buf);
+		return;
+	}
 
-    _AddToFlashList(tree_info, errors, node, 
-		    geom_info->x, geom_info->y, 
-		    geom_info->width + geom_info->border_width, 
-		    geom_info->height + geom_info->border_width);
+	_AddToFlashList(tree_info, errors, node,
+			geom_info->x, geom_info->y,
+			geom_info->width + geom_info->border_width,
+			geom_info->height + geom_info->border_width);
 }
 
 /*	Function Name: _AddToFlashList
@@ -271,61 +248,55 @@ char ** errors;
  */
 
 static void
-_AddToFlashList(tree_info, errors, node, x, y, width, height)
-TreeInfo * tree_info;
-char ** errors;
-WNode * node;
-int x, y;
-unsigned int width, height;
-{
-    Display * dpy = XtDisplay(tree_info->tree_widget);
-    Window window = (Window) node->window;
-    XWindowAttributes attrs;
+_AddToFlashList(TreeInfo* tree_info, char** errors, WNode* node, int x, int y, unsigned int width, unsigned int height) {
+	Display*	  dpy	 = XtDisplay(tree_info->tree_widget);
+	Window		  window = (Window)node->window;
+	XWindowAttributes attrs;
 
-    if (window == EDITRES_IS_OBJECT)
-	window = node->parent->window;
+	if(window == EDITRES_IS_OBJECT)
+		window = node->parent->window;
 
-    if (window == EDITRES_IS_UNREALIZED) {
-	char buf[BUFSIZ];
+	if(window == EDITRES_IS_UNREALIZED) {
+		char buf[BUFSIZ];
 
-	if (node->window == EDITRES_IS_OBJECT) 
-	    sprintf(buf, "%s(0x%lx) - This object's parent is unrealized\n", 
-		    node->name, node->id);	    
-	else
-	    sprintf(buf, "%s(0x%lx) - This widget is unrealized\n", 
-		    node->name, node->id);
+		if(node->window == EDITRES_IS_OBJECT)
+			snprintf(buf, sizeof(buf), "%s(0x%lx) - This object's parent is unrealized\n",
+				 node->name, node->id);
+		else
+			snprintf(buf, sizeof(buf), "%s(0x%lx) - This widget is unrealized\n",
+				 node->name, node->id);
 
-	AddString(errors, buf); 
-	return;
-    }
+		AddString(errors, buf);
+		return;
+	}
 
-    global_error_code = NO_ERROR;                 /* Reset Error code. */
-    global_old_error_handler = XSetErrorHandler(HandleXErrors);
-    global_serial_num = NextRequest(dpy);
+	global_error_code	 = NO_ERROR; /* Reset Error code. */
+	global_old_error_handler = XSetErrorHandler(HandleXErrors);
+	global_serial_num	 = NextRequest(dpy);
 
-    XGetWindowAttributes(dpy, window, &attrs);
+	XGetWindowAttributes(dpy, window, &attrs);
 
-    XSync(dpy, FALSE);
-    XSetErrorHandler(global_old_error_handler);
-    if (global_error_code == NO_WINDOW) {
-	char buf[BUFSIZ];
+	XSync(dpy, FALSE);
+	XSetErrorHandler(global_old_error_handler);
+	if(global_error_code == NO_WINDOW) {
+		char buf[BUFSIZ];
 
-	sprintf(buf, "%s(0x%lx) - This widget's window no longer exists.\n", 
-		node->name, node->id);
-	AddString(errors, buf); 
-	return;
-    }   
+		snprintf(buf, sizeof(buf), "%s(0x%lx) - This widget's window no longer exists.\n",
+			 node->name, node->id);
+		AddString(errors, buf);
+		return;
+	}
 
-    if (attrs.map_state != IsViewable) {
-	char buf[BUFSIZ];
+	if(attrs.map_state != IsViewable) {
+		char buf[BUFSIZ];
 
-	sprintf(buf, "%s(0x%lx) - This widget is not mapped.\n",
-		node->name, node->id);
-	AddString(errors, buf); 
-	return;
-    }   
+		snprintf(buf, sizeof(buf), "%s(0x%lx) - This widget is not mapped.\n",
+			 node->name, node->id);
+		AddString(errors, buf);
+		return;
+	}
 
-    CreateFlashWidget(tree_info, x, y, width, height);
+	CreateFlashWidget(tree_info, x, y, width, height);
 }
 
 /*	Function Name: CreateFlashWidget
@@ -336,47 +307,49 @@ unsigned int width, height;
  *                 x,y,width, height - size and location of the flash widget.
  *	Returns: none.
  */
-    
+
 #define MORE_FLASH_WIDGETS 5
 
 static void
-CreateFlashWidget(tree_info, x, y, width, height)
-TreeInfo * tree_info;
-int x, y;
-unsigned int width, height;
-{
-    Widget shell;
-    Arg args[3];
-    Cardinal num = 0;
-    Dimension bw;
+CreateFlashWidget(TreeInfo* tree_info, int x, int y, unsigned int width, unsigned int height) {
+	Widget	  shell;
+	Arg	  args[3];
+	Cardinal  num = 0;
+	Dimension bw;
 
-    XtSetArg(args[num], XtNx, x); num++;
-    XtSetArg(args[num], XtNy, y); num++;
-    XtSetArg(args[num], XtNbackground, global_resources.flash_color); num++;
+	XtSetArg(args[num], XtNx, x);
+	num++;
+	XtSetArg(args[num], XtNy, y);
+	num++;
+	XtSetArg(args[num], XtNbackground, global_resources.flash_color);
+	num++;
 
-    shell = XtCreatePopupShell("flash", overrideShellWidgetClass, 
-			       tree_info->tree_widget, args, num);
+	shell = XtCreatePopupShell("flash", overrideShellWidgetClass,
+				   tree_info->tree_widget, args, num);
 
-    num = 0;
-    XtSetArg(args[num], XtNborderWidth, &bw); num++;
-    XtGetValues(shell, args, num);
-    
-    bw *= 2;
+	num = 0;
+	XtSetArg(args[num], XtNborderWidth, &bw);
+	num++;
+	XtGetValues(shell, args, num);
 
-    num = 0;
-    XtSetArg(args[num], XtNwidth, (width - bw)); num++;
-    XtSetArg(args[num], XtNheight, (height - bw)); num++;
-    XtSetValues(shell, args, num);    
-    
-    if (tree_info->num_flash_widgets + 1 > tree_info->alloc_flash_widgets) {
-	tree_info->alloc_flash_widgets += MORE_FLASH_WIDGETS;
-	tree_info->flash_widgets =
-	    (Widget *) XtRealloc((char *)tree_info->flash_widgets,
-			      sizeof(Widget) * tree_info->alloc_flash_widgets);
-    }
+	bw *= 2;
 
-    tree_info->flash_widgets[tree_info->num_flash_widgets] = shell;
-    tree_info->num_flash_widgets++;
+	num = 0;
+	XtSetArg(args[num], XtNwidth, (width - bw));
+	num++;
+	XtSetArg(args[num], XtNheight, (height - bw));
+	num++;
+	XtSetValues(shell, args, num);
+
+	if(tree_info->num_flash_widgets + 1 > tree_info->alloc_flash_widgets) {
+		tree_info->alloc_flash_widgets += MORE_FLASH_WIDGETS;
+		tree_info->flash_widgets =
+		    (Widget*)XtRealloc((char*)tree_info->flash_widgets,
+				       sizeof(Widget) * tree_info->alloc_flash_widgets);
+	}
+
+	tree_info->flash_widgets[tree_info->num_flash_widgets] = shell;
+	tree_info->num_flash_widgets++;
 }
 
 /*	Function Name: FlashWidgets
@@ -386,30 +359,28 @@ unsigned int width, height;
  */
 
 static void
-FlashWidgets(tree_info)
-TreeInfo * tree_info;
-{
-    int i;
-    unsigned long wait, half_flash;
-    XtAppContext ac = XtWidgetToApplicationContext(tree_info->tree_widget);
+FlashWidgets(TreeInfo* tree_info) {
+	int	      i;
+	unsigned long wait, half_flash;
+	XtAppContext  ac = XtWidgetToApplicationContext(tree_info->tree_widget);
 
-    if (tree_info->flash_widgets == NULL) /* no widgets to flash. */
-	return;
+	if(tree_info->flash_widgets == NULL) /* no widgets to flash. */
+		return;
 
-    wait = half_flash = global_resources.flash_time/2;
-    for (i = 1; i < global_resources.num_flashes; i++) {
-	XtAppAddTimeOut(ac, wait, FlashWidgetsOff,(XtPointer)tree_info);
+	wait = half_flash = global_resources.flash_time / 2;
+	for(i = 1; i < global_resources.num_flashes; i++) {
+		XtAppAddTimeOut(ac, wait, FlashWidgetsOff, (XtPointer)tree_info);
+		wait += half_flash;
+		XtAppAddTimeOut(ac, wait, FlashWidgetsOn, (XtPointer)tree_info);
+		wait += half_flash;
+	}
+
 	wait += half_flash;
-	XtAppAddTimeOut(ac, wait, FlashWidgetsOn,(XtPointer)tree_info);
-	wait += half_flash;
-    }
+	XtAppAddTimeOut(ac, wait, FlashWidgetsCleanup, (XtPointer)tree_info);
 
-    wait += half_flash;
-    XtAppAddTimeOut(ac, wait, FlashWidgetsCleanup, (XtPointer)tree_info);
-
-    FlashWidgetsOn((XtPointer) tree_info, (XtIntervalId *) NULL);
+	FlashWidgetsOn((XtPointer)tree_info, (XtIntervalId*)NULL);
 }
-    
+
 /*	Function Name: FlashWidgetsOn
  *	Description: Turns on all the Flash Widgets.
  *	Arguments: info_ptr - pointer to the tree info.
@@ -419,19 +390,17 @@ TreeInfo * tree_info;
 
 /* ARGSUSED */
 static void
-FlashWidgetsOn(info_ptr, id)
-XtPointer info_ptr;
-XtIntervalId * id;
-{
+FlashWidgetsOn(XtPointer info_ptr, XtIntervalId* id) {
 
-    int i;
-    TreeInfo * tree_info = (TreeInfo *) info_ptr;
-    
-    for (i = 0; i < tree_info->num_flash_widgets; i++) {
-	XtRealizeWidget(tree_info->flash_widgets[i]);
-	XMapRaised(XtDisplay(tree_info->flash_widgets[i]),
-		   XtWindow(tree_info->flash_widgets[i]));
-    }
+	Cardinal  i;
+	TreeInfo* tree_info = (TreeInfo*)info_ptr;
+	(void)id;
+
+	for(i = 0; i < tree_info->num_flash_widgets; i++) {
+		XtRealizeWidget(tree_info->flash_widgets[i]);
+		XMapRaised(XtDisplay(tree_info->flash_widgets[i]),
+			   XtWindow(tree_info->flash_widgets[i]));
+	}
 }
 
 /*	Function Name: FlashWidgetsOff
@@ -443,15 +412,13 @@ XtIntervalId * id;
 
 /* ARGSUSED */
 static void
-FlashWidgetsOff(info_ptr, id)
-XtPointer info_ptr;
-XtIntervalId * id;
-{
-    int i;
-    TreeInfo * tree_info = (TreeInfo *) info_ptr;
-    
-    for (i = 0; i < tree_info->num_flash_widgets; i++)
-	XtUnmapWidget(tree_info->flash_widgets[i]);
+FlashWidgetsOff(XtPointer info_ptr, XtIntervalId* id) {
+	Cardinal  i;
+	TreeInfo* tree_info = (TreeInfo*)info_ptr;
+	(void)id;
+
+	for(i = 0; i < tree_info->num_flash_widgets; i++)
+		XtUnmapWidget(tree_info->flash_widgets[i]);
 }
 
 /*	Function Name: FlashWidgetsCleanup
@@ -463,26 +430,24 @@ XtIntervalId * id;
 
 /* ARGSUSED */
 static void
-FlashWidgetsCleanup(info_ptr, id)
-XtPointer info_ptr;
-XtIntervalId * id;
-{
-    int i;
-    TreeInfo * tree_info = (TreeInfo *) info_ptr;
+FlashWidgetsCleanup(XtPointer info_ptr, XtIntervalId* id) {
+	Cardinal  i;
+	TreeInfo* tree_info = (TreeInfo*)info_ptr;
+	(void)id;
 
-/*
- * Unmap 'em first for consistency.
- */
-    
-    for (i = 0; i < tree_info->num_flash_widgets; i++)
-	XtUnmapWidget(tree_info->flash_widgets[i]);
+	/*
+	 * Unmap 'em first for consistency.
+	 */
 
-    XFlush(XtDisplay(tree_info->tree_widget));
+	for(i = 0; i < tree_info->num_flash_widgets; i++)
+		XtUnmapWidget(tree_info->flash_widgets[i]);
 
-    for (i = 0; i < tree_info->num_flash_widgets; i++) 
-	XtDestroyWidget(tree_info->flash_widgets[i]);
+	XFlush(XtDisplay(tree_info->tree_widget));
 
-    XtFree((char *)tree_info->flash_widgets);
-    tree_info->flash_widgets = NULL;
-    tree_info->num_flash_widgets = tree_info->alloc_flash_widgets = 0;
+	for(i = 0; i < tree_info->num_flash_widgets; i++)
+		XtDestroyWidget(tree_info->flash_widgets[i]);
+
+	XtFree((char*)tree_info->flash_widgets);
+	tree_info->flash_widgets     = NULL;
+	tree_info->num_flash_widgets = tree_info->alloc_flash_widgets = 0;
 }

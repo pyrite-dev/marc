@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/Xedit: $(TOP)/usr.X11/bin/xedit/Xedit.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xedit/Xedit.ad $@
+
+clean: clean-x11-xedit
+.PHONY: clean-x11-xedit
+clean-x11-xedit:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Xedit

@@ -1,6 +1,6 @@
 /*
-* $XConsortium: Dvi.h,v 1.5 91/07/25 21:33:53 keith Exp $
-*/
+ * $XConsortium: Dvi.h,v 1.5 91/07/25 21:33:53 keith Exp $
+ */
 
 #ifndef _XtDvi_h
 #define _XtDvi_h
@@ -21,26 +21,26 @@
  pageNumber	     PageNumber		int		1
 */
 
-#define XtNfontMap	"fontMap"
-#define XtNpageNumber	"pageNumber"
+#define XtNfontMap	    "fontMap"
+#define XtNpageNumber	    "pageNumber"
 #define XtNlastPageNumber   "lastPageNumber"
-#define XtNnoPolyText	"noPolyText"
-#define XtNseek		"seek"
+#define XtNnoPolyText	    "noPolyText"
+#define XtNseek		    "seek"
 #define XtNscreenResolution "screenResolution"
-#define XtNpageWidth	"pageWidth"
-#define XtNpageHeight	"pageHeight"
+#define XtNpageWidth	    "pageWidth"
+#define XtNpageHeight	    "pageHeight"
 
-#define XtCFontMap	"FontMap"
-#define XtCPageNumber	"PageNumber"
+#define XtCFontMap	    "FontMap"
+#define XtCPageNumber	    "PageNumber"
 #define XtCLastPageNumber   "LastPageNumber"
-#define XtCNoPolyText	"NoPolyText"
-#define XtCSeek		"Seek"
+#define XtCNoPolyText	    "NoPolyText"
+#define XtCSeek		    "Seek"
 #define XtCScreenResolution "ScreenResolution"
-#define XtCPageWidth	"PageWidth"
-#define XtCPageHeight	"PageHeight"
+#define XtCPageWidth	    "PageWidth"
+#define XtCPageHeight	    "PageHeight"
 
-typedef struct _DviRec *DviWidget;  /* completely defined in DviPrivate.h */
-typedef struct _DviClassRec *DviWidgetClass;    /* completely defined in DviPrivate.h */
+typedef struct _DviRec*	     DviWidget;	     /* completely defined in DviPrivate.h */
+typedef struct _DviClassRec* DviWidgetClass; /* completely defined in DviPrivate.h */
 
 extern WidgetClass dviWidgetClass;
 

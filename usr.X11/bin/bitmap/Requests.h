@@ -23,116 +23,43 @@
  * Author:  Davor Matic, MIT X Consortium
  */
 
+#ifndef _Requests_h
+#define _Requests_h
+
+/* One-point and two-point draw functions share BWStatus.draw. */
+typedef void (*BWOnePointProc)(Widget, Position, Position, int);
+typedef void (*BWTwoPointProc)(Widget, Position, Position, Position, Position, int);
+typedef void (*BWTwoPointTimedProc)(Widget, Position, Position, Position, Position, Time);
+
 typedef struct {
-    Boolean  success;
-    Position at_x, at_y;
-    Position from_x, from_y,
-             to_x, to_y;
-    void   (*draw)();
-    int      value;
-    Time     btime;
-    int      state;
+	Boolean	 success;
+	Position at_x, at_y;
+	Position from_x, from_y,
+	    to_x, to_y;
+	union {
+		BWOnePointProc one;
+		BWTwoPointProc two;
+	} draw;
+	int	     value;
+	Time	     btime;
+	unsigned int state;
 } BWStatus;
 
-void OnePointEngage();
-void OnePointTerminate();
-void OnePointTerminateTransparent();
-void DragOnePointEngage();
-void DragOnePointTerminate();
-void TwoPointsEngage();
-void TwoPointsTerminate();
-void TwoPointsTerminateTransparent();
-void TwoPointsTerminateTimed();
-void DragTwoPointsEngage();
-void DragTwoPointsTerminate();
-void Interface();
-void Paste();
+void OnePointEngage(Widget w, BWStatus* status, BWOnePointProc draw, unsigned int* state);
+void OnePointTerminate(Widget w, BWStatus* status, BWOnePointProc draw);
+void OnePointTerminateTransparent(Widget w, BWStatus* status, BWOnePointProc draw);
+void DragOnePointEngage(Widget w, BWStatus* status, BWOnePointProc draw, unsigned int* state);
+void DragOnePointTerminate(Widget w, BWStatus* status, XPointer client_data);
+void TwoPointsEngage(Widget w, BWStatus* status, BWTwoPointProc draw, unsigned int* state);
+void TwoPointsTerminate(Widget w, BWStatus* status, BWTwoPointProc draw);
+void TwoPointsTerminateTransparent(Widget w, BWStatus* status, BWTwoPointProc draw);
+void TwoPointsTerminateTimed(Widget w, BWStatus* status, BWTwoPointTimedProc draw);
+void DragTwoPointsEngage(Widget w, BWStatus* status, BWTwoPointProc draw, unsigned int* state);
+void DragTwoPointsTerminate(Widget w, BWStatus* status, BWTwoPointProc draw);
+void Interface(Widget w, XPointer status, void (*action)(Widget));
+void Paste(Widget w, Position at_x, Position at_y, int value);
+void OnePointImmediateEngage(Widget w, BWStatus* status, BWOnePointProc draw, unsigned int* state);
+void OnePointHandler(Widget w, XtPointer client_data, XEvent* event, Boolean* cont);
+void TwoPointsHandler(Widget w, XtPointer client_data, XEvent* event, Boolean* cont);
 
-void BWMark();
-void BWUnmark();
-void BWStore();
-void BWDragMarked();
-void BWDragStored();
-void BWRestore();
-void BWCopy();
-void BWMove();
-void BWDrawPoint();
-void BWDrawLine();
-void BWBlindLine();
-void BWDrawRectangle();
-void BWDrawFilledRectangle();
-void BWDrawCircle();
-void BWDrawFilledCircle();
-void BWFloodFill();
-void BWDrawHotSpot();
-void BWChangeNotify();
-void BWZoomIn();
-
-static BWRequestRec requests[] = /* SUPPRESS 592 */
-{
-{MarkRequest, sizeof(BWStatus),
-     TwoPointsEngage, (caddr_t) BWDrawRectangle,
-     TwoPointsTerminateTimed, (caddr_t) BWSelect,
-     NULL, (caddr_t) NULL},
-{RestoreRequest, sizeof(BWStatus),
-     OnePointEngage, (caddr_t) BWDragStored,
-     OnePointTerminate, (caddr_t) BWRestore,
-     NULL, (caddr_t) NULL},
-{ImmediateCopyRequest, sizeof(BWStatus),
-     OnePointEngage, (caddr_t) BWDragMarked,
-     OnePointTerminate, (caddr_t) BWCopy,
-     NULL, (caddr_t) NULL},
-{ImmediateMoveRequest, sizeof(BWStatus),
-     OnePointEngage, (caddr_t) BWDragMarked,
-     OnePointTerminate, (caddr_t) BWMove,
-     NULL, (caddr_t) NULL},
-{CopyRequest, sizeof(BWStatus),
-     DragOnePointEngage, (caddr_t) Paste,
-     DragOnePointTerminate, (caddr_t) ImmediateCopyRequest,
-     Interface, (caddr_t) BWUnmark},
-{MoveRequest, sizeof(BWStatus),
-     DragOnePointEngage, (caddr_t) Paste,
-     DragOnePointTerminate, (caddr_t) ImmediateMoveRequest,
-     Interface, (caddr_t) BWUnmark},
-{PointRequest, sizeof(BWStatus),
-     DragOnePointEngage, (caddr_t) BWDrawPoint,
-     DragOnePointTerminate, (caddr_t) BWDrawPoint,
-     NULL, (caddr_t) NULL},
-{CurveRequest, sizeof(BWStatus),
-     DragTwoPointsEngage, (caddr_t) BWBlindLine,
-     DragTwoPointsTerminate, (caddr_t) BWBlindLine,
-     NULL, (caddr_t) NULL},
-{LineRequest, sizeof(BWStatus), 
-     TwoPointsEngage, (caddr_t) BWDrawLine, 
-     TwoPointsTerminate, (caddr_t) BWDrawLine,
-     NULL, (caddr_t) NULL},
-{RectangleRequest, sizeof(BWStatus), 
-     TwoPointsEngage, (caddr_t) BWDrawRectangle,
-     TwoPointsTerminate, (caddr_t) BWDrawRectangle,
-     NULL, (caddr_t) NULL},
-{FilledRectangleRequest, sizeof(BWStatus), 
-     TwoPointsEngage, (caddr_t) BWDrawRectangle,
-     TwoPointsTerminate, (caddr_t) BWDrawFilledRectangle,
-     NULL, (caddr_t) NULL},
-{CircleRequest, sizeof(BWStatus), 
-     TwoPointsEngage, (caddr_t) BWDrawCircle,
-     TwoPointsTerminate, (caddr_t) BWDrawCircle,
-     NULL, (caddr_t) NULL},
-{FilledCircleRequest, sizeof(BWStatus), 
-     TwoPointsEngage, (caddr_t) BWDrawCircle, 
-     TwoPointsTerminate, (caddr_t) BWDrawFilledCircle,
-     NULL, (caddr_t) NULL},
-{FloodFillRequest, sizeof(BWStatus),
-     OnePointEngage, (caddr_t) NULL,
-     OnePointTerminate, (caddr_t) BWFloodFill,
-     NULL, (caddr_t) NULL},
-{HotSpotRequest, sizeof(BWStatus),
-     OnePointEngage, (caddr_t) BWDrawHotSpot,
-     OnePointTerminate, (caddr_t) BWDrawHotSpot,
-     NULL, (caddr_t) NULL},
-{ZoomInRequest, sizeof(BWStatus),
-     TwoPointsEngage, (caddr_t) BWDrawRectangle,
-     TwoPointsTerminate, (caddr_t) BWZoomIn,
-     NULL, (caddr_t) NULL},
-};
-
+#endif /* _Requests_h */

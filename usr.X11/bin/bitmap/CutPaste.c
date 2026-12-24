@@ -27,190 +27,167 @@
 #include <X11/StringDefs.h>
 #include <X11/Xatom.h>
 #include "BitmapP.h"
-    
+
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 
 #ifndef abs
-#define abs(x)                        (((x) > 0) ? (x) : -(x))
+#define abs(x) (((x) > 0) ? (x) : -(x))
 #endif
-#define min(x, y)                     (((x) < (y)) ? (x) : (y))
-#define max(x, y)                     (((x) > (y)) ? (x) : (y))
-
-
-extern Boolean DEBUG;
+#define min(x, y) (((x) < (y)) ? (x) : (y))
+#define max(x, y) (((x) > (y)) ? (x) : (y))
 
 /*****************************************************************************
  *                               Cut and Paste                               *
  *****************************************************************************/
 
 /* ARGSUSED */
-Boolean ConvertSelection(w, selection, target, type, val_ret, length, format)
-    Widget w;
-    Atom *selection, *target, *type;
-    XtPointer *val_ret;
-    unsigned long *length;
-    int *format;
-{
-    caddr_t *value = (caddr_t *)val_ret;
-    BitmapWidget BW = (BitmapWidget) w;
-    Pixmap *pixmap;
-    char *data;
-    XImage *image;
-    Dimension width, height;
- 
-    switch (*target) {
+static Boolean ConvertSelection(Widget w, Atom* selection, Atom* target, Atom* type, XtPointer* val_ret, unsigned long* length, int* format) {
+	XPointer*    value = (XPointer*)val_ret;
+	BitmapWidget BW	   = (BitmapWidget)w;
+	Pixmap*	     pixmap;
+	char*	     data;
+	XImage*	     image;
+	Dimension    width, height;
 
-/*  XA_TARGETS undefined ?!?
+	(void)selection;
+	switch(*target) {
 
-    case XA_TARGETS:
-	*type = XA_ATOM;
-	*value = (caddr_t) bitmapClassRec.bitmap_class.targets;
-	*length = bitmapClassRec.bitmap_class.num_targets;
-	*format = 32;
-	return True;
+		/*  XA_TARGETS undefined ?!?
 
-*/
+		    case XA_TARGETS:
+			*type = XA_ATOM;
+			*value = (XPointer) bitmapClassRec.bitmap_class.targets;
+			*length = bitmapClassRec.bitmap_class.num_targets;
+			*format = 32;
+			return True;
 
-    case XA_BITMAP:
-    case XA_PIXMAP:
-	if (BWQueryMarked(w)) {
-	  width = BW->bitmap.mark.to_x - BW->bitmap.mark.from_x + 1;
-	  height = BW->bitmap.mark.to_y - BW->bitmap.mark.from_y + 1;
-	  data = CreateCleanData(Length(width, height));
-	  image = CreateBitmapImage(BW, data, width, height);
-	  CopyImageData(BW->bitmap.image, image, 
-			BW->bitmap.mark.from_x, BW->bitmap.mark.from_y,
-			BW->bitmap.mark.to_x, BW->bitmap.mark.to_y, 0, 0);
-	  pixmap = (Pixmap *) XtMalloc(sizeof(Pixmap));
-	  *pixmap = GetPixmap(BW, image);
-	  DestroyBitmapImage(&image);
+		*/
+
+	case XA_BITMAP:
+	case XA_PIXMAP:
+		if(BWQueryMarked(w)) {
+			width  = BW->bitmap.mark.to_x - BW->bitmap.mark.from_x + 1;
+			height = BW->bitmap.mark.to_y - BW->bitmap.mark.from_y + 1;
+			data   = CreateCleanData(Length(width, height));
+			image  = CreateBitmapImage(BW, data, width, height);
+			CopyImageData(BW->bitmap.image, image,
+				      BW->bitmap.mark.from_x, BW->bitmap.mark.from_y,
+				      BW->bitmap.mark.to_x, BW->bitmap.mark.to_y, 0, 0);
+			pixmap	= (Pixmap*)XtMalloc(sizeof(Pixmap));
+			*pixmap = GetPixmap(BW, image);
+			DestroyBitmapImage(&image);
+		} else if(BWQueryStored(w)) {
+			pixmap	= (Pixmap*)XtMalloc(sizeof(Pixmap));
+			*pixmap = GetPixmap(BW, BW->bitmap.storage);
+		} else
+			return False;
+		*type	= XA_PIXMAP;
+		*value	= (XPointer)pixmap;
+		*length = 1;
+		*format = 32;
+		return True;
+
+	default:
+		return False;
 	}
-	else if (BWQueryStored(w)) {
-	  pixmap = (Pixmap *) XtMalloc(sizeof(Pixmap));
-	  *pixmap = GetPixmap(BW, BW->bitmap.storage);
+}
+
+/* ARGSUSED */
+static void LoseSelection(Widget w, Atom* selection) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	(void)selection;
+	if(DEBUG)
+		fprintf(stderr, "Lost Selection\n");
+	BW->bitmap.selection.own = False;
+
+	BWUnmark(w);
+}
+
+/* ARGSUSED */
+static void SelectionDone(Widget w, Atom* selection, Atom* target) {
+	(void)w;
+	(void)selection;
+	(void)target;
+	/*  Done Automatically ?!?
+
+	    BitmapWidget BW = (BitmapWidget) w;
+
+	    if (*target != XA_TARGETS)
+		XtFree(BW->bitmap.value);
+
+	*/
+}
+
+void BWGrabSelection(Widget w, Time btime) {
+	BitmapWidget BW = (BitmapWidget)w;
+
+	BW->bitmap.selection.own = XtOwnSelection(w, XA_PRIMARY, btime,
+						  ConvertSelection,
+						  LoseSelection,
+						  SelectionDone);
+	if(DEBUG && BW->bitmap.selection.own)
+		fprintf(stderr, "Own the selection\n");
+}
+
+XImage* GetImage(BitmapWidget BW, Pixmap pixmap);
+/* ARGSUSED */
+static void SelectionCallback(Widget w, XtPointer cldat, Atom* selection, Atom* type, XtPointer val, unsigned long* length, int* format) {
+	XPointer     value = (XPointer)val;
+	BitmapWidget BW	   = (BitmapWidget)w;
+	Pixmap*	     pixmap;
+
+	(void)cldat;
+	(void)selection;
+	(void)length;
+	(void)format;
+	switch(*type) {
+
+	case XA_BITMAP:
+	case XA_PIXMAP:
+		DestroyBitmapImage(&BW->bitmap.storage);
+		pixmap		   = (Pixmap*)value;
+		BW->bitmap.storage = GetImage(BW, *pixmap);
+		XFree((char*)pixmap);
+		break;
+
+	default:
+		XtWarning(" selection request failed.  BitmapWidget");
+		break;
 	}
-	else return False;
-	*type = XA_PIXMAP;
-	*value = (caddr_t) pixmap;
-	*length = 1;
-	*format = 32;
-	return True;
 
-    default:
-	return False;
-    }
+	BW->bitmap.selection.limbo = FALSE;
 }
 
-/* ARGSUSED */
-void LoseSelection(w, selection)
-    Widget w;
-    Atom *selection;
-{
-    BitmapWidget BW = (BitmapWidget) w;
+void BWRequestSelection(Widget w, Time btime, Boolean wait) {
+	BitmapWidget BW = (BitmapWidget)w;
 
-    if (DEBUG)
-	fprintf(stderr, "Lost Selection\n");
-    BW->bitmap.selection.own = False;
+	if(BW->bitmap.selection.own)
+		BWStore(w);
+	else {
+		XtGetSelectionValue(w, XA_PRIMARY, XA_PIXMAP,
+				    SelectionCallback, NULL, btime);
 
-    BWUnmark(w);
-}
+		BW->bitmap.selection.limbo = TRUE;
 
-/* ARGSUSED */
-void SelectionDone(w, selection, target)
-    Widget w;
-    Atom *selection, *target;
-{
-/*  Done Automatically ?!?
-
-    BitmapWidget BW = (BitmapWidget) w; 
-
-    if (*target != XA_TARGETS)
-	XtFree(BW->bitmap.value);
-
-*/
-}
-
-void BWGrabSelection(w, btime)
-    Widget w;
-    Time btime;
-{
-    BitmapWidget BW = (BitmapWidget) w;
-
-    BW->bitmap.selection.own = XtOwnSelection(w, XA_PRIMARY, btime,
-					      ConvertSelection, 
-					      LoseSelection, 
-					      SelectionDone);
-	if (DEBUG && BW->bitmap.selection.own)
-	    fprintf(stderr, "Own the selection\n");
-}
-
-XImage *GetImage();
-
-/* ARGSUSED */
-void SelectionCallback(w, cldat, selection, type, val, length, format)
-    Widget w;
-    XtPointer cldat;
-    Atom *selection, *type;
-    XtPointer val;
-    unsigned long *length;
-    int *format;
-{
-    caddr_t value = (caddr_t)val;
-    BitmapWidget BW = (BitmapWidget) w;
-    Pixmap *pixmap;
-
-   switch (*type) {
-	
-    case XA_BITMAP:
-    case XA_PIXMAP:
-	DestroyBitmapImage(&BW->bitmap.storage);
-	pixmap = (Pixmap *) value;
-	BW->bitmap.storage = GetImage(BW, *pixmap);
-	XFree((char *)pixmap);
-	break;
-	
-    default:
-	XtWarning(" selection request failed.  BitmapWidget");
-	break;
-    }
-
-    BW->bitmap.selection.limbo = FALSE;
-}
-
-void BWRequestSelection(w, btime, wait)
-    Widget w;
-    Time btime;
-    Boolean wait;
-{
-  BitmapWidget BW = (BitmapWidget) w;
-  
-  if (BW->bitmap.selection.own)
-    BWStore(w);
-  else {
-    XtGetSelectionValue(w, XA_PRIMARY, XA_PIXMAP,
-			SelectionCallback, NULL, btime);
-    
-    BW->bitmap.selection.limbo = TRUE;
-    
-    if (wait)
-      while (BW->bitmap.selection.limbo) {
-	XEvent event;
-	XtNextEvent(&event);
-	XtDispatchEvent(&event);
-      }
-  }
+		if(wait)
+			while(BW->bitmap.selection.limbo) {
+				XEvent event;
+				XtNextEvent(&event);
+				XtDispatchEvent(&event);
+			}
+	}
 }
 
 /* ARGSUSED */
 /* Returns true if there is a transferable selection */
-Boolean BWQuerySelection(w, btime)
-    Widget w;
-    Time btime;
-{
-/* To be written.  XA_TARGETS to be used.  So far undefined ?!? */
+Boolean BWQuerySelection(Widget w, Time btime) {
+	/* To be written.  XA_TARGETS to be used.  So far undefined ?!? */
 
-  return True;
+	(void)w;
+	(void)btime;
+	return True;
 }
 /*****************************************************************************/

@@ -1,0 +1,20 @@
+$(ROOT)/usr/X11/lib/app-defaults/Xditview: $(TOP)/usr.X11/bin/xditview/Xditview.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xditview/Xditview.ad $@
+
+$(ROOT)/usr/X11/lib/app-defaults/Xditview-chrtr: $(TOP)/usr.X11/bin/xditview/Xdit-chrtr.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xditview/Xdit-chrtr.ad $@
+
+$(ROOT)/usr/X11/include/X11/bitmaps/ldblarrow: $(TOP)/usr.X11/bin/xditview/ldblarrow
+	mkdir -p $(ROOT)/usr/X11/include/X11/bitmaps
+	cp $(TOP)/usr.X11/bin/xditview/ldblarrow $@
+
+$(ROOT)/usr/X11/include/X11/bitmaps/rdblarrow: $(TOP)/usr.X11/bin/xditview/rdblarrow
+	mkdir -p $(ROOT)/usr/X11/include/X11/bitmaps
+	cp $(TOP)/usr.X11/bin/xditview/rdblarrow $@
+
+clean: clean-x11-xditview
+.PHONY: clean-x11-xditview
+clean-x11-xditview:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Xditview $(ROOT)/usr/X11/lib/app-defaults/Xditview-chrtr $(ROOT)/usr/X11/include/X11/bitmaps/ldblarrow $(ROOT)/usr/X11/include/X11/bitmaps/rdblarrow

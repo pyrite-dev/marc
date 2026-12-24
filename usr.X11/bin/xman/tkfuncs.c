@@ -26,7 +26,12 @@
 #include <X11/StringDefs.h>
 #include <X11/IntrinsicP.h>
 
-/* 
+int   Width(Widget);
+int   Height(Widget);
+int   BorderWidth(Widget);
+char* Name(Widget);
+
+/*
  * I am doing the "wrong" thing here by looking in the core field for the
  * widget to get this info, the "right" thing to do is to do a XtGetValues
  * to get this information.
@@ -38,11 +43,8 @@
  *	Returns: the width of that widget.
  */
 
-int
-Width(w)
-Widget w;
-{
-  return( (int) w->core.width );
+int Width(Widget w) {
+	return ((int)w->core.width);
 }
 
 /*	Function Name: Height
@@ -51,11 +53,8 @@ Widget w;
  *	Returns: the height of that widget.
  */
 
-int
-Height(w)
-Widget w;
-{
-  return( (int) w->core.height );
+int Height(Widget w) {
+	return ((int)w->core.height);
 }
 
 /*	Function Name: BorderWidth
@@ -64,14 +63,11 @@ Widget w;
  *	Returns: the BorderWidth of that widget.
  */
 
-int
-BorderWidth(w)
-Widget w;
-{
-  return( (int) w->core.border_width );
+int BorderWidth(Widget w) {
+	return ((int)w->core.border_width);
 }
 
-/* 
+/*
  * These functions have got to be able to get at the widget tree, I don't see
  * any way around this one.
  */
@@ -82,9 +78,6 @@ Widget w;
  *	Returns: the popup child.
  */
 
-char * 
-Name(w)
-Widget w;
-{
-  return( w->core.name);
+char* Name(Widget w) {
+	return (w->core.name);
 }

@@ -90,8 +90,8 @@ void GetGravityOffsets(TwmWindow* tmp, int* xp, int* yp) {
 	    {0, 0},   /* StaticGravity */
 	};
 	int g = ((tmp->hints.flags & PWinGravity)
-			      ? tmp->hints.win_gravity
-			      : NorthWestGravity);
+		     ? tmp->hints.win_gravity
+		     : NorthWestGravity);
 
 	if(g < ForgetGravity || g > StaticGravity) {
 		*xp = *yp = 0;
@@ -1050,9 +1050,9 @@ void ComputeTitleLocation(TwmWindow* tmp) {
 
 	if(tmp->squeeze_info) {
 		SqueezeInfo* si = tmp->squeeze_info;
-		int		      basex;
-		int		      maxwidth = tmp->frame_width;
-		int		      tw       = tmp->title_width;
+		int	     basex;
+		int	     maxwidth = tmp->frame_width;
+		int	     tw	      = tmp->title_width;
 
 		/*
 		 * figure label base from squeeze info (justification fraction)
@@ -1265,7 +1265,7 @@ ColormapWindow* CreateColormapWindow(Window w, Bool creating_parent, Bool proper
 }
 
 void FetchWmColormapWindows(TwmWindow* tmp) {
-	int	 i, j;
+	int		 i, j;
 	Window*		 cmap_windows	       = NULL;
 	Bool		 can_free_cmap_windows = False;
 	int		 number_cmap_windows   = 0;

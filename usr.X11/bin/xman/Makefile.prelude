@@ -1,0 +1,14 @@
+TARGETS += $(ROOT)/usr/X11/lib/app-defaults/Xman $(ROOT)/usr/X11/lib/xman.help
+CPPFLAGS += -DSYSMANPATH='"/usr/share/man"'
+CPPFLAGS += -DHELPFILE='"/usr/X11/lib/xman.help"'
+CPPFLAGS += -DTBL='"mandoc -Tascii"' -DFORMAT='""'
+CPPFLAGS += -DAPROPOS_FORMAT='"man -M %s -k %s > %s 2>/dev/null"'
+CPPFLAGS += -DNO_COMPRESS
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libXaw.so $(ROOT)/usr/X11/lib/libXt.so $(ROOT)/usr/X11/lib/libXmu.so $(ROOT)/usr/X11/lib/libX11.so
+else
+include $(OBJ)/Makefile.static.x11.libXaw
+include $(OBJ)/Makefile.static.x11.libXt
+include $(OBJ)/Makefile.static.x11.libXmu
+include $(OBJ)/Makefile.static.x11.libX11
+endif

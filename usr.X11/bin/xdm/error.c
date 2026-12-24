@@ -25,84 +25,79 @@
  * we generally do not have a terminal to talk to
  */
 
-# include "dm.h"
-# include <stdio.h>
+#include "dm.h"
+#include <stdio.h>
+#include <stdarg.h>
 
-InitErrorLog ()
-{
-	int	i;
-	if (errorLogFile[0]) {
-		i = creat (errorLogFile, 0666);
-		if (i != -1) {
-			if (i != 2) {
-				dup2 (i, 2);
-				close (i);
+void InitErrorLog(void) {
+	int i;
+	if(errorLogFile[0]) {
+		i = creat(errorLogFile, 0666);
+		if(i != -1) {
+			if(i != 2) {
+				dup2(i, 2);
+				close(i);
 			}
 		} else
-			LogError ("Cannot open errorLogFile %s\n", errorLogFile);
+			LogError("Cannot open errorLogFile %s\n", errorLogFile);
 	}
 }
 
-/*VARARGS1*/
-LogInfo (fmt, arg1, arg2, arg3, arg4, arg5, arg6)
-char	*fmt;
-int	arg1, arg2, arg3, arg4, arg5, arg6;
-{
-    fprintf (stderr, "info (pid %d): ", getpid());
-    fprintf (stderr, fmt, arg1, arg2, arg3, arg4, arg5, arg6);
-    fflush (stderr);
+void LogInfo(const char* fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	fprintf(stderr, "info (pid %d): ", getpid());
+	vfprintf(stderr, fmt, args);
+	va_end(args);
+	fflush(stderr);
 }
 
-/*VARARGS1*/
-LogError (fmt, arg1, arg2, arg3, arg4, arg5, arg6)
-char	*fmt;
-int	arg1, arg2, arg3, arg4, arg5, arg6;
-{
-    fprintf (stderr, "error (pid %d): ", getpid());
-    fprintf (stderr, fmt, arg1, arg2, arg3, arg4, arg5, arg6);
-    fflush (stderr);
+void LogError(const char* fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	fprintf(stderr, "error (pid %d): ", getpid());
+	vfprintf(stderr, fmt, args);
+	va_end(args);
+	fflush(stderr);
 }
 
-/*VARARGS1*/
-LogPanic (fmt, arg1, arg2, arg3, arg4, arg5, arg6)
-char	*fmt;
-int	arg1, arg2, arg3, arg4, arg5, arg6;
-{
-    LogError ("panic (pid %d): ", getpid());
-    LogError (fmt, arg1, arg2, arg3, arg4, arg5, arg6);
-    exit (1);
+void LogPanic(const char* fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	LogError("panic (pid %d): ", getpid());
+	fprintf(stderr, "error (pid %d): ", getpid());
+	vfprintf(stderr, fmt, args);
+	va_end(args);
+	fflush(stderr);
+	exit(1);
 }
 
-/*VARARGS1*/
-LogOutOfMem (fmt, arg1, arg2, arg3, arg4, arg5, arg6)
-char	*fmt;
-int	arg1, arg2, arg3, arg4, arg5, arg6;
-{
-    fprintf (stderr, "xdm: out of memory in routine ");
-    fprintf (stderr, fmt, arg1, arg2, arg3, arg4, arg5, arg6);
-    fflush (stderr);
+void LogOutOfMem(const char* fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	fprintf(stderr, "xdm: out of memory in routine ");
+	vfprintf(stderr, fmt, args);
+	va_end(args);
+	fflush(stderr);
 }
 
-Panic (mesg)
-char	*mesg;
-{
-    int	i;
+void Panic(char* mesg) {
+	int i;
 
-    i = creat ("/dev/console", 0666);
-    write (i, "panic: ", 7);
-    write (i, mesg, strlen (mesg));
-    exit (1);
+	i = creat("/dev/console", 0666);
+	if(i >= 0) {
+		write(i, "panic: ", 7);
+		write(i, mesg, strlen(mesg));
+	}
+	exit(1);
 }
 
-
-/*VARARGS1*/
-Debug (fmt, arg1, arg2, arg3, arg4, arg5, arg6)
-char	*fmt;
-int	arg1, arg2, arg3, arg4, arg5, arg6;
-{
-    if (debugLevel > 0)
-    {
-	printf (fmt, arg1, arg2, arg3, arg4, arg5, arg6);
-	fflush (stdout);
-    }
+void Debug(const char* fmt, ...) {
+	va_list args;
+	if(debugLevel > 0) {
+		va_start(args, fmt);
+		vprintf(fmt, args);
+		va_end(args);
+		fflush(stdout);
+	}
 }

@@ -19,6 +19,8 @@
  */
 
 #include <X11/Xos.h>
+#include <stdlib.h>
+#include <stdlib.h>
 
 #ifdef SVR4
 #include <termios.h>
@@ -30,54 +32,50 @@
 #include <sys/ptyio.h>
 #endif
 
-extern void exit ();
+void BecomeOrphan(void) {
+	/*
+	 * fork so that the process goes into the background automatically. Also
+	 * has a nice side effect of having the child process get inherited by
+	 * init (pid 1).
+	 */
 
-BecomeOrphan ()
-{
-    /*
-     * fork so that the process goes into the background automatically. Also
-     * has a nice side effect of having the child process get inherited by
-     * init (pid 1).
-     */
-
-    if (fork ())
-	exit (0);
+	if(fork())
+		exit(0);
 }
 
-BecomeDaemon ()
-{
-    register int i;
+void BecomeDaemon(void) {
+	int i;
 
-    /*
-     * Close standard file descriptors and get rid of controlling tty
-     */
+	/*
+	 * Close standard file descriptors and get rid of controlling tty
+	 */
 
 #if defined(SYSV) || defined(SVR4)
-    setpgrp ();
+	setpgrp();
 #else
-    setpgrp (0, getpid());
+	setpgid(0, getpid());
 #endif
 
-    close (0); 
-    close (1);
-    close (2);
+	close(0);
+	close(1);
+	close(2);
 
 #ifndef SYSV386
-    if ((i = open ("/dev/tty", O_RDWR)) >= 0) {	/* did open succeed? */
+	if((i = open("/dev/tty", O_RDWR)) >= 0) { /* did open succeed? */
 #if (defined(SYSV) || defined(SVR4)) && defined(TIOCTTY)
-	int zero = 0;
-	(void) ioctl (i, TIOCTTY, &zero);
+		int zero = 0;
+		(void)ioctl(i, TIOCTTY, &zero);
 #else
-	(void) ioctl (i, TIOCNOTTY, (char *) 0);    /* detach, BSD style */
+		(void)ioctl(i, TIOCNOTTY, (char*)0); /* detach, BSD style */
 #endif
-	(void) close (i);
-    }
+		(void)close(i);
+	}
 #endif /* !SYSV386 */
 
-    /*
-     * Set up the standard file descriptors.
-     */
-    (void) open ("/", O_RDONLY);	/* root inode already in core */
-    (void) dup2 (0, 1);
-    (void) dup2 (0, 2);
+	/*
+	 * Set up the standard file descriptors.
+	 */
+	(void)open("/", O_RDONLY); /* root inode already in core */
+	(void)dup2(0, 1);
+	(void)dup2(0, 2);
 }

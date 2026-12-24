@@ -17,36 +17,35 @@
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
  * BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
  * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
- * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN 
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  *
  * Author:  Chris D. Peterson, MIT X Consortium
  */
 
+#include <stdio.h>
 #include <X11/Xmu/EditresP.h>
 #include <X11/Xresource.h>
 
 #define DEBUG
 
 #ifdef DEBUG
-#  define CLIENT_TIME_OUT 60000	/* wait sixty seconds for the client. */
+#define CLIENT_TIME_OUT 60000 /* wait sixty seconds for the client. */
 #else
-#  define CLIENT_TIME_OUT 5000	/* wait five seconds for the client. */
-#endif /* DEBUG */
+#define CLIENT_TIME_OUT 5000 /* wait five seconds for the client. */
+#endif			     /* DEBUG */
 
 #define CURRENT_PROTOCOL_VERSION 4
 
-#define FLASH_TIME  1000	/* Default flash time in microseconds */
-#define NUM_FLASHES 3		/* Default number of flashes. */
+#define FLASH_TIME  1000 /* Default flash time in microseconds */
+#define NUM_FLASHES 3	 /* Default number of flashes. */
 
-#define NO_IDENT 0		/* an ident that will match nothing. */
+#define NO_IDENT 0 /* an ident that will match nothing. */
 
-#define NUM_INC 10		/* amount to increment allocators. */
+#define NUM_INC 10 /* amount to increment allocators. */
 
 #define ANY_RADIO_DATA ("the any widget")
-#define RESOURCE_BOX ("resourceBox")
-
-extern void exit();
+#define RESOURCE_BOX   ("resourceBox")
 
 /*
  * Retrieving ResType and Boolean is the same as retrieving a Card8.
@@ -59,60 +58,79 @@ extern void exit();
  * Contexts to use with the X Context Manager.
  */
 
-#define NODE_INFO ((XContext) 42)
+#define NODE_INFO ((XContext)42)
 
 /*
- * Error codes for X Server errors. 
+ * Error codes for X Server errors.
  */
 
-#define NO_ERROR 0
+#define NO_ERROR  0
 #define NO_WINDOW 1
 
-typedef enum {LocalSendWidgetTree, LocalSetValues, LocalFindChild, 
-	      LocalFlashWidget, LocalGetGeometry, LocalGetResources}ResCommand;
+typedef enum {
+	LocalSendWidgetTree,
+	LocalSetValues,
+	LocalFindChild,
+	LocalFlashWidget,
+	LocalGetGeometry,
+	LocalGetResources
+} ResCommand;
 
-typedef enum {ClassLabel, NameLabel, IDLabel, WindowLabel,
-	      ToggleLabel} LabelTypes;
-typedef enum {SelectWidget, SelectAll, SelectNone, SelectInvert, SelectParent, 
-	      SelectChildren,  SelectDescendants, SelectAncestors} SelectTypes;
+typedef enum {
+	ClassLabel,
+	NameLabel,
+	IDLabel,
+	WindowLabel,
+	ToggleLabel
+} LabelTypes;
+typedef enum {
+	SelectWidget,
+	SelectAll,
+	SelectNone,
+	SelectInvert,
+	SelectParent,
+	SelectChildren,
+	SelectDescendants,
+	SelectAncestors
+} SelectTypes;
 
 typedef struct _NameInfo {
-    struct _NameInfo * next;	/* Next element in the linked list. */
-    Widget sep_leader;		/* The separator toggle group leader. */
-    Widget name_leader;		/* The name toggle group leader. */
+	struct _NameInfo* next;	       /* Next element in the linked list. */
+	Widget		  sep_leader;  /* The separator toggle group leader. */
+	Widget		  name_leader; /* The name toggle group leader. */
 } NameInfo;
 
 typedef struct _ResourceBoxInfo {
-    Widget value_wid;		/* The string containing the value. */
-    Widget res_label;		/* The label containing current resoruce. */
-    Widget shell;		/* Shell widget containing resource box. */
-    Widget norm_list;		/* The List widget for the normal list. */
-    Widget cons_list;		/* The List widget for the 
-				   Constriaint Resources */
-    NameInfo * name_info;	/* The info about the widgets for each
-				   name and class in the instance heirarchy. */
+	Widget value_wid;    /* The string containing the value. */
+	Widget res_label;    /* The label containing current resoruce. */
+	Widget shell;	     /* Shell widget containing resource box. */
+	Widget norm_list;    /* The List widget for the normal list. */
+	Widget cons_list;    /* The List widget for the
+				Constriaint Resources */
+	NameInfo* name_info; /* The info about the widgets for each
+				name and class in the instance heirarchy. */
 } ResourceBoxInfo;
-    
+
 typedef struct _WidgetResourceInfo {
-    char * name, * class, *type; /* Name, Class and Type of each resource. */
+	char *name, *class, *type; /* Name, Class and Type of each resource. */
 } WidgetResourceInfo;
-    
+
 typedef struct _WidgetResources {
-    int num_normal, num_constraint;
-    WidgetResourceInfo *normal, *constraint;
-    ResourceBoxInfo * res_box;
+	int		    num_normal, num_constraint;
+	WidgetResourceInfo *normal, *constraint;
+	ResourceBoxInfo*    res_box;
 } WidgetResources;
 
 typedef struct _WNode {
-    char * name;
-    char * class;
-    unsigned long id, window;
-    struct _WNode * parent;
-    struct _WNode ** children;
-    struct _TreeInfo * tree_info;
-    Cardinal num_children, alloc_children;
-    Widget widget;
-    WidgetResources * resources;
+	char* name;
+	char* class;
+	unsigned long	  id, window;
+	struct _WNode*	  parent;
+	struct _WNode**	  children;
+	struct _TreeInfo* tree_info;
+	Cardinal	  num_children, alloc_children;
+	Widget		  widget;
+	WidgetResources*  resources;
 } WNode;
 
 /*
@@ -121,12 +139,12 @@ typedef struct _WNode {
  */
 
 typedef struct _AnyInfo {
-    WNode * node;		/* A Pointer off to the node corrsponding to
-				   this resource box. */
-    Widget left_dot, left_star;	/* The dot and star widgets to our left. */
-    Widget right_dot, right_star; /* The dot and star widgets to our right. */
-    int left_count, *right_count; /* If count > 0 then desensitize the left or
-				    right dot and star widgets. */
+	WNode* node;			 /* A Pointer off to the node corrsponding to
+					    this resource box. */
+	Widget left_dot, left_star;	 /* The dot and star widgets to our left. */
+	Widget right_dot, right_star;	 /* The dot and star widgets to our right. */
+	int    left_count, *right_count; /* If count > 0 then desensitize the left or
+					   right dot and star widgets. */
 } AnyInfo;
 
 /*
@@ -134,12 +152,12 @@ typedef struct _AnyInfo {
  */
 
 typedef struct _CurrentClient {
-    ResCommand command;		/* the command sent. */
-    ResIdent ident;
-    ProtocolStream stream;	/* protocol stream for this client. */
-    XtIntervalId timeout;	/* timeout set in case he doesn't answer. */
-    Window window;		/* window to communicate with. */
-    Atom atom;			/* Atom used to communicate with this client.*/
+	ResCommand     command; /* the command sent. */
+	ResIdent       ident;
+	ProtocolStream stream;	/* protocol stream for this client. */
+	XtIntervalId   timeout; /* timeout set in case he doesn't answer. */
+	Window	       window;	/* window to communicate with. */
+	Atom	       atom;	/* Atom used to communicate with this client.*/
 } CurrentClient;
 
 /*
@@ -147,12 +165,12 @@ typedef struct _CurrentClient {
  */
 
 typedef struct _TreeInfo {
-    Widget tree_widget;		/* The Tree widget that contains all nodes */
-    WNode * top_node;		/* The top node in the tree. */
-    WNode ** active_nodes;	/* The currently active nodes. */
-    Cardinal num_nodes, alloc_nodes; /* number of active nodes, and space */
-    Widget * flash_widgets;	/* list of widgets to flash on and off. */
-    Cardinal num_flash_widgets, alloc_flash_widgets; /* number of flash wids.*/
+	Widget	 tree_widget;				 /* The Tree widget that contains all nodes */
+	WNode*	 top_node;				 /* The top node in the tree. */
+	WNode**	 active_nodes;				 /* The currently active nodes. */
+	Cardinal num_nodes, alloc_nodes;		 /* number of active nodes, and space */
+	Widget*	 flash_widgets;				 /* list of widgets to flash on and off. */
+	Cardinal num_flash_widgets, alloc_flash_widgets; /* number of flash wids.*/
 } TreeInfo;
 
 /*
@@ -160,20 +178,20 @@ typedef struct _TreeInfo {
  */
 
 typedef struct _ScreenData {
-    Widget set_values_popup;	/* The SetValues popup. */
-    Widget res_text;		/* SetValues resource text widget. */
-    Widget val_text;		/* SetValues value text widget. */
-    Widget info_label;	        /* The information label. */
+	Widget set_values_popup; /* The SetValues popup. */
+	Widget res_text;	 /* SetValues resource text widget. */
+	Widget val_text;	 /* SetValues value text widget. */
+	Widget info_label;	 /* The information label. */
 } ScreenData;
 
 typedef struct _AppResources {
-    Boolean debug;		/* Is debugging on? */
-    int num_flashes, flash_time; /* Number and duration of flashes. */
-    Pixel flash_color;		/* Color of flash window. */
-    char * save_resources_file;	/* File to save the resources into. */
+	Boolean debug;			 /* Is debugging on? */
+	int	num_flashes, flash_time; /* Number and duration of flashes. */
+	Pixel	flash_color;		 /* Color of flash window. */
+	char*	save_resources_file;	 /* File to save the resources into. */
 
-    /* Private state */
-    Boolean allocated_save_resources_file;
+	/* Private state */
+	Boolean allocated_save_resources_file;
 } AppResources;
 
 /*
@@ -181,12 +199,11 @@ typedef struct _AppResources {
  */
 
 typedef struct _ApplyResourcesInfo {
-    char * name, *class;	/* name and class  of this resource. */
-    unsigned short count;
-    ProtocolStream * stream;
-    XrmDatabase database;
+	char *		name, *class; /* name and class  of this resource. */
+	unsigned short	count;
+	ProtocolStream* stream;
+	XrmDatabase	database;
 } ApplyResourcesInfo;
-    
 
 /************************************************************
  *
@@ -195,101 +212,177 @@ typedef struct _ApplyResourcesInfo {
  ************************************************************/
 
 typedef struct _AnyEvent {
-    EditresCommand type;
+	EditresCommand type;
 } AnyEvent;
 
 typedef struct _WidgetTreeInfo {
-    WidgetInfo widgets;
-    char * name;
-    char * class;
-    unsigned long window;
+	WidgetInfo widgets;
+	char*	   name;
+	char* class;
+	unsigned long window;
 } WidgetTreeInfo;
 
 typedef struct _SendWidgetTreeEvent {
-    EditresCommand type;
-    unsigned short num_entries;
-    WidgetTreeInfo * info;
+	EditresCommand	type;
+	unsigned short	num_entries;
+	WidgetTreeInfo* info;
 } SendWidgetTreeEvent;
 
 typedef struct _SetValuesInfo {
-    WidgetInfo widgets;
-    char * message;
+	WidgetInfo widgets;
+	char*	   message;
 } SetValuesInfo;
-    
+
 typedef struct _SetValuesEvent {
-    EditresCommand type;
-    unsigned short num_entries;
-    SetValuesInfo * info;
+	EditresCommand type;
+	unsigned short num_entries;
+	SetValuesInfo* info;
 } SetValuesEvent;
 
 typedef struct _ResourceInfo {
-    ResourceType res_type;
-    char * name, *class, *type;
+	ResourceType res_type;
+	char *	     name, *class, *type;
 } ResourceInfo;
 
 typedef struct _GetResourcesInfo {
-    WidgetInfo widgets;
-    Boolean error;
-    char * message;
-    unsigned short num_resources;
-    ResourceInfo * res_info;
+	WidgetInfo     widgets;
+	Boolean	       error;
+	char*	       message;
+	unsigned short num_resources;
+	ResourceInfo*  res_info;
 } GetResourcesInfo;
 
 typedef struct _GetResourcesEvent {
-    EditresCommand type;
-    unsigned short num_entries;
-    GetResourcesInfo * info;
+	EditresCommand	  type;
+	unsigned short	  num_entries;
+	GetResourcesInfo* info;
 } GetResourcesEvent;
 
 typedef struct _GetGeomInfo {
-    EditresCommand type;
-    WidgetInfo widgets;
-    Boolean error;
-    char * message;
-    Boolean visable;
-    short x, y;
-    unsigned short width, height, border_width;
+	EditresCommand type;
+	WidgetInfo     widgets;
+	Boolean	       error;
+	char*	       message;
+	Boolean	       visable;
+	short	       x, y;
+	unsigned short width, height, border_width;
 } GetGeomInfo;
 
 typedef struct _GetGeomEvent {
-    EditresCommand type;
-    unsigned short num_entries;
-    GetGeomInfo * info;
+	EditresCommand type;
+	unsigned short num_entries;
+	GetGeomInfo*   info;
 } GetGeomEvent;
 
 typedef struct _FindChildEvent {
-    EditresCommand type;
-    WidgetInfo widgets;
+	EditresCommand type;
+	WidgetInfo     widgets;
 } FindChildEvent;
 
 typedef union _Event {
-    AnyEvent any_event;
-    SendWidgetTreeEvent send_widget_tree_event;
-    SetValuesEvent set_values_event;
-    GetResourcesEvent get_resources_event;
-    GetGeomEvent get_geom_event;
-    FindChildEvent find_child_event;
+	AnyEvent	    any_event;
+	SendWidgetTreeEvent send_widget_tree_event;
+	SetValuesEvent	    set_values_event;
+	GetResourcesEvent   get_resources_event;
+	GetGeomEvent	    get_geom_event;
+	FindChildEvent	    find_child_event;
 } Event;
-    
+
 /*
- * Global variables. 
+ * Global variables.
  */
 
 #ifndef THIS_IS_MAIN
-    extern int global_error_code;
-    extern unsigned long global_serial_num;
-    extern int (*global_old_error_handler)();
-    extern Boolean global_resource_box_up;
+extern int	     global_error_code;
+extern unsigned long global_serial_num;
+extern int (*global_old_error_handler)(Display*, XErrorEvent*);
+extern Boolean global_resource_box_up;
 
-    extern TreeInfo *global_tree_info;
-    extern CurrentClient global_client;
-    extern ScreenData global_screen_data;
-    extern Widget global_tree_parent;
-    extern AppResources global_resources;
+extern TreeInfo*     global_tree_info;
+extern CurrentClient global_client;
+extern ScreenData    global_screen_data;
+extern Widget	     global_tree_parent;
+extern AppResources  global_resources;
 #endif
 
 /*
  * Macros.
  */
 
-#define streq(a, b)        ( strcmp((a), (b)) == 0 )
+#define streq(a, b) (strcmp((a), (b)) == 0)
+
+/*
+ * Function prototypes.
+ */
+
+extern Widget toplevel;
+extern Atom   wm_delete_window;
+
+void	     SetApplicationActions(XtAppContext app_con);
+Window	     GetClientWindow(Widget w, int* x, int* y);
+ResIdent     GetNewIdent(void);
+void	     InternAtoms(Display* dpy);
+void	     SetCommand(Widget w, ResCommand command, char* msg);
+void	     DisplayChild(Event* event);
+char*	     HandleFlashWidget(Event* event);
+void	     _FindWidget(Widget w);
+void	     _FlashActiveWidgets(TreeInfo* tree_info);
+void	     ActivateResourceWidgets(Widget w, XtPointer node_ptr, XtPointer junk);
+void	     ActivateWidgetsAndSetResourceString(Widget w, XtPointer node_ptr, XtPointer call_data);
+void	     AnyChosen(Widget w, XtPointer any_info_ptr, XtPointer state_ptr);
+void	     ApplyResource(Widget w, XtPointer node_ptr, XtPointer junk);
+void	     DumpTreeToFile(Widget w, XtPointer junk, XtPointer garbage);
+void	     FindWidget(Widget w, XtPointer client_data, XtPointer call_data);
+void	     FlashActiveWidgets(Widget w, XtPointer junk, XtPointer garbage);
+void	     GetResourceList(Widget w, XtPointer junk, XtPointer garbage);
+void	     InitSetValues(Widget w, XtPointer client_data, XtPointer call_data);
+void	     PannerCallback(Widget w, XtPointer closure, XtPointer report_ptr);
+void	     PopdownResBox(Widget w, XtPointer shell_ptr, XtPointer junk);
+void	     PortholeCallback(Widget w, XtPointer panner_ptr, XtPointer report_ptr);
+void	     Quit(Widget w, XtPointer client_data, XtPointer call_data);
+void	     ResourceListCallback(Widget list, XtPointer node_ptr, XtPointer junk);
+void	     SaveResource(Widget w, XtPointer res_box_ptr, XtPointer junk);
+void	     SendTree(Widget w, XtPointer value, XtPointer call_data);
+void	     SetFile(Widget w, XtPointer junk, XtPointer garbage);
+void	     SetResourceString(Widget w, XtPointer node_ptr, XtPointer junk);
+void	     TreeRelabel(Widget w, XtPointer client_data, XtPointer call_data);
+void	     TreeSelect(Widget w, XtPointer client_data, XtPointer call_data);
+char*	     GetResourceValueForSetValues(WNode* node, unsigned short* size);
+char*	     PrintSetValuesError(Event* event);
+void	     ModifySVEntry(Widget w, XEvent* event, String* params, Cardinal* num_params);
+void	     PopupSetValues(Widget parent, XEvent* event);
+void	     AddString(char** str, char* add);
+Boolean	     CheckDatabase(XrmDatabase db, XrmQuarkList names, XrmQuarkList classes);
+void	     CreateResourceBox(WNode* node, char** errors);
+void	     ExecuteOverAllNodes(WNode* top_node, void (*func)(WNode*, XtPointer), XtPointer data);
+WNode*	     FindNode(WNode* top_node, unsigned long* ids, Cardinal number);
+WNode*	     FindWidgetFromWindow(TreeInfo* tree_info, Window win);
+void	     GetAllStrings(char* in, char sep, char*** out, int* num);
+char*	     GetFailureMessage(ProtocolStream* stream);
+void	     GetNamesAndClasses(WNode* node, char*** names, char*** classes);
+char*	     HandleGetResources(Event* event);
+int	     HandleXErrors(Display* display, XErrorEvent* error);
+void	     InsertWidgetFromNode(ProtocolStream* stream, WNode* node);
+void	     PopupCentered(XEvent* event, Widget w, XtGrabKind mode);
+char*	     ProtocolFailure(ProtocolStream* stream);
+XrmQuarkList Quarkify(char** list, char* ptr);
+void	     SetMessage(Widget w, char* str);
+void	     _DumpTreeToFile(Widget w, XtPointer tree_ptr, XtPointer filename_ptr);
+void	     _PopdownFileDialog(Widget w, XtPointer client_data, XtPointer junk);
+void	     _PopupFileDialog(Widget w, String str, String default_value, void (*func)(Widget, XtPointer, XtPointer), XtPointer data);
+void	     BuildWidgetTree(Widget parent);
+void	     CreateResourceBoxWidgets(WNode* node, char** names, char** cons_names);
+void	     LayoutTree(Widget tree);
+void	     PrepareToLayoutTree(Widget tree);
+void	     AddTreeNode(Widget tree, WNode* top);
+void	     BuildVisualTree(Widget tree_parent, Event* event);
+TreeInfo*    CreateTree(Event* event);
+void	     PerformTreeToFileDump(WNode* node, int num_tabs, FILE* fp);
+void	     PrintNodes(WNode* top);
+void	     SetAndCenterTreeNode(WNode* node);
+void	     TreeToggle(Widget w, XtPointer node_ptr, XtPointer state_ptr);
+void	     _TreeActivateNode(WNode* node, SelectTypes type);
+void	     _TreeRelabel(TreeInfo* tree_info, LabelTypes type);
+void	     _TreeRelabelNode(WNode* node, LabelTypes type, Boolean recurse);
+void	     _TreeSelect(TreeInfo* tree_info, SelectTypes type);
+void	     _TreeSelectNode(WNode* node, SelectTypes type, Boolean recurse);
