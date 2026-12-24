@@ -118,6 +118,7 @@
 #define SYS_swapoff	    111
 #define SYS_mmap	    112
 #define SYS_munmap	    113
+#define SYS_getloadavg	    114
 
 #define HALLOC_UNIT 4096
 

@@ -932,7 +932,7 @@ int file_poll(int fd, int events, int* ready) {
 
 		*ready = tty != NULL ? tty_poll(tty, events) : events;
 	} else if(DEVICE_MAJOR(file->dev) == CDEV_MAJOR_KLOG) {
-		*ready = klog_poll(events);
+		*ready = klog_poll(events, (unsigned int)file->offset);
 	} else if((DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTY || DEVICE_MAJOR(file->dev) == CDEV_MAJOR_PTYSLAVE)) {
 		*ready = pty_poll(file->dev, events);
 	} else if(!file->is_block && cdev_lookup(DEVICE_MAJOR(file->dev)) != NULL && cdev_lookup(DEVICE_MAJOR(file->dev))->poll != NULL) {

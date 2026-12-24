@@ -21,10 +21,10 @@ void klog_wakeup(void) {
 	selwakeup(&klog_sel);
 }
 
-int klog_poll(int events) {
+int klog_poll(int events, unsigned int pos) {
 	int ready = 0;
 
-	if((events & SEL_READ) && msgbuf_avail() > 0) ready |= SEL_READ;
+	if((events & SEL_READ) && msgbuf_avail(pos) > 0) ready |= SEL_READ;
 	if(events & SEL_WRITE) ready |= SEL_WRITE;
 
 	return ready;
@@ -49,10 +49,13 @@ static int klog_read(dev_t dev, struct uio* uio, int flags) {
 	size_t	     i;
 	int	     c;
 	int	     error;
+	unsigned int pos;
+
+	pos = (unsigned int)uio->uio_offset;
 
 	irq = spinlock_lock_irqsave(&klog_lock);
 
-	while(msgbuf_avail() == 0) {
+	while(msgbuf_avail(pos) == 0) {
 		if(flags & O_NONBLOCK) {
 			spinlock_unlock_irqrestore(&klog_lock, irq);
 			return EWOULDBLOCK;
@@ -70,14 +73,15 @@ static int klog_read(dev_t dev, struct uio* uio, int flags) {
 	if(n > sizeof(buf)) n = sizeof(buf);
 
 	for(i = 0; i < n; i++) {
-		c = msgbuf_getc();
+		c = msgbuf_peek(&pos);
 		if(c < 0) break;
 		buf[i] = (char)c;
 	}
 
 	spinlock_unlock_irqrestore(&klog_lock, irq);
 
-	error = uiomove(buf, i, uio);
+	uio->uio_offset = (off_t)(pos - i);
+	error		= uiomove(buf, i, uio);
 
 	return error;
 }
