@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XConsole: $(TOP)/usr.X11/bin/xconsole/XConsole.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xconsole/XConsole.ad $@
+
+clean: clean-x11-xconsole
+.PHONY: clean-x11-xconsole
+clean-x11-xconsole:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XConsole
