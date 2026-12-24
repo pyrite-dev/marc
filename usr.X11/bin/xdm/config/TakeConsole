@@ -3,4 +3,7 @@ if [ -e /dev/console ]; then
 	chmod 622 /dev/console
 	/usr/sbin/chown root /dev/console
 fi
+if [ -n "$DISPLAY" ] && [ -n "$USER" ]; then
+	/usr/X11/bin/sessreg -d -l $DISPLAY -x /usr/X11/lib/X11/xdm/Xservers $USER
+fi
 exit 0

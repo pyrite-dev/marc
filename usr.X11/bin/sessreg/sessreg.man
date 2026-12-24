@@ -46,23 +46,22 @@ System V.  This option is also ignored by the System V version of
 In Xstartup, place a call like:
 .nf
 
-       sessreg -a -l $DISPLAY -x /usr/lib/X11/xdm/Xservers $USER
+       sessreg -a -l $DISPLAY -x /usr/X11/lib/X11/xdm/Xservers $USER
 
 .fi
 and in Xreset:
 .nf
 
-       sessreg -d -l $DISPLAY -x /usr/lib/X11/xdm/Xservers $USER
+       sessreg -d -l $DISPLAY -x /usr/X11/lib/X11/xdm/Xservers $USER
 
 .fi
 .SH OPTIONS
 .IP "\fB-w\fP \fIwtmp-file\fP"
-This specifies an alternate wtmp file, instead of /usr/adm/wtmp for BSD or
-/etc/wtmp for sysV.  The special name "none" disables writing records to
-/usr/adm/wtmp.
+This specifies an alternate wtmp file, instead of /var/log/wtmp.  The
+special name "none" disables writing records to /var/log/wtmp.
 .IP "\fB-u\fP \fIutmp-file\fP"
-This specifies an alternate utmp file, instead of "/etc/utmp".  The special
-name "none" disables writing records to /etc/utmp.
+This specifies an alternate utmp file, instead of "/var/run/utmp".  The
+special name "none" disables writing records to /var/run/utmp.
 .IP "\fB-l\fP \fIline-name\fP"
 This describes the "line" name of the entry.  For terminal sessions,
 this is the final pathname segment of the terminal device filename
