@@ -165,14 +165,15 @@ _syscall_entry:
 	call syscall_dispatch
 	addl $4, %esp
 
-	# a wakeup during the syscall switches before returning to user
+	# a wakeup during the syscall switches before returning to user;
+	# cli so other things do not destroy this stack
+	cli
 	cmpl $0, sched_started
 	je 1f
 	pushl %esp
 	call sched_preempt
 	addl $4, %esp
 1:
-	cli
 
 	jmp i386_trap_restore
 
@@ -210,6 +211,7 @@ _sched_intr:
 	jmp i386_trap_restore
 
 i386_trap_restore:
+	cli			# frame restore + iret must not be preempted
 	movl %esp, %esi
 	subl $IREGS_SIZE, %esp
 	movl %esp, %edi
