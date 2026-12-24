@@ -21,6 +21,7 @@ void mutex_init(mutex_t* mutex);
 
 void mutex_lock(mutex_t* mutex);
 void mutex_unlock(mutex_t* mutex);
+void mutex_wait(mutex_t* mutex, waiter_t* waiter); /* caller holds mutex */
 #endif
 
 __END_EXTERN_C__

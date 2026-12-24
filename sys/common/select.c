@@ -12,8 +12,9 @@
 #include <string.h>
 
 /* FIXME: this seems very inefficient */
-static waiter_t	  selwait;
-static spinlock_t sel_lock;
+static waiter_t	    selwait;
+static spinlock_t   sel_lock;
+static unsigned int sel_gen;
 
 void select_init(void) {
 	waiter_init(&selwait);
@@ -21,7 +22,10 @@ void select_init(void) {
 }
 
 void selrecord(struct selinfo* si, proc_t* proc) {
+	intr_flags_t flags = spinlock_lock_irqsave(&sel_lock);
+
 	si->proc = proc;
+	spinlock_unlock_irqrestore(&sel_lock, flags);
 }
 
 void selwakeup(struct selinfo* si) {
@@ -31,6 +35,7 @@ void selwakeup(struct selinfo* si) {
 
 	if(si->proc != NULL) {
 		si->proc = NULL;
+		sel_gen++;
 
 		waiter_wakeup(&selwait);
 	}
@@ -39,11 +44,20 @@ void selwakeup(struct selinfo* si) {
 }
 
 static void select_clear(struct selinfo** rec, int nrec, proc_t* proc) {
-	int i;
+	intr_flags_t flags = spinlock_lock_irqsave(&sel_lock);
+	int	     i;
 
 	for(i = 0; i < nrec; i++) {
 		if(rec[i]->proc == proc) rec[i]->proc = NULL;
 	}
+	spinlock_unlock_irqrestore(&sel_lock, flags);
+}
+
+static void select_drop(struct selinfo** rec, struct file** recfile, int nrec, proc_t* proc) {
+	int i;
+
+	select_clear(rec, nrec, proc);
+	for(i = 0; i < nrec; i++) file_drop(recfile[i]);
 }
 
 #define SEL_MAXREC (2 * FD_SETSIZE)
@@ -168,7 +182,11 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 	}
 
 	for(;;) {
+		unsigned int gen;
+
 		flags = spinlock_lock_irqsave(&sel_lock);
+		gen   = sel_gen;
+		spinlock_unlock_irqrestore(&sel_lock, flags);
 
 		n = select_scan(proc, nfds, &inr, &inw, &ine, &outr, &outw, rec, recfile, &nrec);
 
@@ -181,6 +199,14 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 
 		if(have_tv && (long)(ticks - deadline) >= 0) break;
 
+		flags = spinlock_lock_irqsave(&sel_lock);
+		if(sel_gen != gen) {
+			spinlock_unlock_irqrestore(&sel_lock, flags);
+			select_drop(rec, recfile, nrec, proc);
+			nrec = 0;
+			continue;
+		}
+
 		if(have_tv) sched_timeout_arm(deadline);
 
 		waiter_sleep(&selwait, &sel_lock, flags);
@@ -189,27 +215,13 @@ int sys_select(int nfds, fd_set* urfds, fd_set* uwfds, fd_set* uefds, struct tim
 
 		waiter_unsleep(&selwait);
 
-		select_clear(rec, nrec, proc);
-
 		spinlock_unlock_irqrestore(&sel_lock, flags);
 
-		{
-			int i;
-
-			for(i = 0; i < nrec; i++) file_drop(recfile[i]);
-		}
+		select_drop(rec, recfile, nrec, proc);
 		nrec = 0;
 	}
 
-	select_clear(rec, nrec, proc);
-
-	spinlock_unlock_irqrestore(&sel_lock, flags);
-
-	{
-		int i;
-
-		for(i = 0; i < nrec; i++) file_drop(recfile[i]);
-	}
+	select_drop(rec, recfile, nrec, proc);
 
 	if(n < 0) return n;
 

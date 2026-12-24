@@ -26,6 +26,7 @@ void	     sbappendrecord(struct sockbuf* sb, struct mbuf* m);
 void	     sbdrop(struct sockbuf* sb, int len);
 void	     sbdroprecord(struct sockbuf* sb);
 struct mbuf* sbdetachrecord(struct sockbuf* sb);
+void	     sbprependrecord(struct sockbuf* sb, struct mbuf* m);
 struct mbuf* sbdetach(struct sockbuf* sb);
 void	     sbflush(struct sockbuf* sb);
 
