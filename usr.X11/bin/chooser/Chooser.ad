@@ -18,7 +18,7 @@
 	<BtnDown>:	Set() CheckWilling() \n\
 	<BtnUp>(2):	Accept()
 *list.defaultColumns:	1
-*list.forceFolumns:	true
+*list.forceColumns:	true
 
 *box.skipAdjust:	true
 *cancel.fromHoriz:	viewport

@@ -29,18 +29,16 @@
  * simple wtmp/utmp frobber
  *
  * usage: sessreg [ -w <wtmp-file> ] [ -u <utmp-file> ]
- *		  [ -l <line> ]
- *		  [ -h <host-name> ]				/ BSD only
- *		  [ -s <slot-number> ] [ -x Xservers-file ]	/ BSD only
- *		  [ -t <ttys-file> ]				/ BSD only
+ *		  [ -l <line> ] [ -h <host-name> ]
+ *		  [ -s <slot-number> ] [ -x Xservers-file ]
+ *		  [ -t <ttys-file> ]
  *	          [ -a ] [ -d ] user-name
  *
  * one of -a or -d must be specified
  */
 
-#include <X11/Xos.h>
-#include <X11/Xfuncs.h>
 #include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -48,65 +46,56 @@
 #include <time.h>
 #include <utmp.h>
 
-#ifdef SVR4
-#define SYSV /* nice System V utmp interface still the same */
-#endif
-
 #ifndef WTMP_FILE
 #ifdef _PATH_WTMP
 #define WTMP_FILE _PATH_WTMP
 #else
-#define WTMP_FILE "/usr/adm/wtmp"
+#define WTMP_FILE "/var/log/wtmp"
 #endif
 #endif
 #ifndef UTMP_FILE
 #ifdef _PATH_UTMP
 #define UTMP_FILE _PATH_UTMP
 #else
-#define UTMP_FILE "/etc/utmp"
+#define UTMP_FILE "/var/run/utmp"
 #endif
 #endif
-#ifndef SYSV
 #ifndef SERVERS_FILE
 #define SERVERS_FILE "/usr/X11/lib/X11/xdm/Xservers"
 #endif
 #ifndef TTYS_FILE
 #define TTYS_FILE "/etc/ttys"
 #endif
-#endif
 
-static void set_utmp(struct utmp*, char*, char*, char*, long, int);
-#ifndef SYSV
-static int Xslot(char*, char*, char*);
-#endif
+static void usage(int x);
+static char* getstring(char*** avp, int* flagp);
+static void syserr(int x, char* s);
+static void sysnerr(int x, char* s);
+static void set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp);
+static int Xslot(char* ttys_file, char* servers_file, char* display_name);
+static void write_utmp(char* file, int slot, struct utmp* entry);
 
-int   wflag, uflag, lflag;
-char *wtmp_file, *utmp_file, *line;
-int   utmp_none, wtmp_none;
-/*
- * BSD specific variables.  To make life much easier for Xstartup/Xreset
- * maintainers, these arguments are accepted but ignored for sysV
- */
-int   hflag, sflag, xflag, tflag;
-char* host_name;
-int   slot_number;
-char *xservers_file, *ttys_file;
-char* user_name;
-int   aflag, dflag;
+static int   wflag, uflag, lflag;
+static char *wtmp_file, *utmp_file, *line;
+static int   utmp_none, wtmp_none;
+static int   hflag, sflag, xflag, tflag;
+static char* host_name;
+static int   slot_number;
+static char *xservers_file, *ttys_file;
+static char* user_name;
+static int   aflag, dflag;
+static char* program_name;
 
-char* program_name;
-
-int usage(int x) {
+static void usage(int x) {
 	if(x) {
 		fprintf(stderr, "%s: usage %s {-a -d} [-w wtmp-file] [-u utmp-file]\n", program_name, program_name);
 		fprintf(stderr, "             [-t ttys-file] [-l line-name] [-h host-name]\n");
 		fprintf(stderr, "             [-s slot-number] [-x servers-file] user-name\n");
 		exit(1);
 	}
-	return x;
 }
 
-char* getstring(char*** avp, int* flagp) {
+static char* getstring(char*** avp, int* flagp) {
 	char** a = *avp;
 
 	usage((*flagp)++);
@@ -118,32 +107,27 @@ char* getstring(char*** avp, int* flagp) {
 	return *a;
 }
 
-int syserr(int x, char* s) {
+static void syserr(int x, char* s) {
 	if(x == -1) {
 		perror(s);
 		exit(1);
 	}
-	return x;
 }
 
-int sysnerr(int x, char* s) {
+static void sysnerr(int x, char* s) {
 	if(x == 0) {
 		perror(s);
 		exit(1);
 	}
-	return x;
 }
 
 int main(int argc, char** argv) {
-	(void)argc;
-#ifndef SYSV
-	int utmp;
-#endif
 	char*	    line_tmp;
 	int	    wtmp;
 	long	    current_time;
 	struct utmp utmp_entry;
 
+	(void)argc;
 	program_name = argv[0];
 	while(*++argv && **argv == '-') {
 		switch(*++*argv) {
@@ -195,102 +179,87 @@ int main(int argc, char** argv) {
 		wtmp_file = WTMP_FILE;
 	if(!uflag)
 		utmp_file = UTMP_FILE;
-#ifndef SYSV
 	if(!tflag)
 		ttys_file = TTYS_FILE;
 	if(!sflag) {
 		if(xflag)
-			sysnerr(slot_number = Xslot(ttys_file, xservers_file, line), "Xslot");
+			slot_number = Xslot(ttys_file, xservers_file, line);
 		else
-			sysnerr(slot_number = ttyslot(), "ttyslot");
+			slot_number = ttyslot();
 	}
-#endif
 	if(!lflag) {
 		if(!(line_tmp = ttyname(0)))
 			sysnerr(0, "ttyname");
-		line = rindex(line_tmp, '/');
-		if(line)
-			line = line + 1;
+		if(strncmp(line_tmp, "/dev/", 5) == 0)
+			line = line_tmp + 5;
 		else
 			line = line_tmp;
 	}
-	current_time = time((time_t*)0);
+	current_time = (long)time((time_t*)0);
 	set_utmp(&utmp_entry, line, user_name, host_name, current_time, aflag);
-	if(!utmp_none) {
-#ifdef SYSV
-		utmpname(utmp_file);
-		setutent();
-		(void)getutid(&utmp_entry);
-		pututline(&utmp_entry);
-		endutent();
-#else
-		utmp = open(utmp_file, O_RDWR);
-		if(utmp != -1) {
-			syserr((int)lseek(utmp, (long)(slot_number - 1) * sizeof(struct utmp), 0), "lseek");
-			sysnerr(write(utmp, (char*)&utmp_entry, sizeof(utmp_entry)) == sizeof(utmp_entry), "write utmp entry");
-			close(utmp);
-		}
-#endif
-	}
+	if(!utmp_none)
+		write_utmp(utmp_file, slot_number, &utmp_entry);
 	if(!wtmp_none) {
-		wtmp = open(wtmp_file, O_WRONLY | O_APPEND);
+		wtmp = open(wtmp_file, O_WRONLY | O_APPEND | O_CREAT, 0644);
 		if(wtmp != -1) {
-			sysnerr(write(wtmp, (char*)&utmp_entry, sizeof(utmp_entry)) == sizeof(utmp_entry), "write wtmp entry");
+			sysnerr(write(wtmp, (char*)&utmp_entry, sizeof(utmp_entry)) == (int)sizeof(utmp_entry), "write wtmp entry");
 			close(wtmp);
 		}
 	}
 	return 0;
 }
 
+static void write_utmp(char* file, int slot, struct utmp* entry) {
+	struct utmp cur;
+	off_t	    pos;
+	off_t	    freepos;
+	int	    fd;
+
+	fd = open(file, O_RDWR | O_CREAT, 0644);
+	if(fd == -1)
+		return;
+	if(slot > 0) {
+		pos = (off_t)slot * (off_t)sizeof(struct utmp);
+	} else {
+		pos	= -1;
+		freepos = -1;
+		while(read(fd, &cur, sizeof(cur)) == (int)sizeof(cur)) {
+			off_t here;
+
+			here = lseek(fd, 0, SEEK_CUR) - (off_t)sizeof(cur);
+			if(strncmp(cur.ut_line, entry->ut_line, UT_LINESIZE) == 0) {
+				pos = here;
+				break;
+			}
+			if(freepos < 0 && cur.ut_name[0] == '\0')
+				freepos = here;
+		}
+		if(pos < 0)
+			pos = freepos;
+	}
+	if(pos >= 0)
+		syserr((int)lseek(fd, pos, SEEK_SET), "lseek");
+	else
+		syserr((int)lseek(fd, 0, SEEK_END), "lseek");
+	sysnerr(write(fd, (char*)entry, sizeof(*entry)) == (int)sizeof(*entry), "write utmp entry");
+	close(fd);
+}
+
 /*
  * fill in the appropriate records of the utmp entry
  */
 
-static void
-set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp) {
+static void set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp) {
+	memset(u, 0, sizeof(*u));
 	if(line)
 		(void)strncpy(u->ut_line, line, sizeof(u->ut_line));
-	else
-		bzero(u->ut_line, sizeof(u->ut_line));
 	if(addp && user)
 		(void)strncpy(u->ut_name, user, sizeof(u->ut_name));
-	else
-		bzero(u->ut_name, sizeof(u->ut_name));
-#ifdef SYSV
-	if(line) {
-		int i;
-		/*
-		 * this is a bit crufty, but
-		 * follows the apparent conventions in
-		 * the ttys file.  ut_id is only 4 bytes
-		 * long, and the last 4 bytes of the line
-		 * name are written into it, left justified.
-		 */
-		i = strlen(line);
-		if(i >= sizeof(u->ut_id))
-			i -= sizeof(u->ut_id);
-		else
-			i = 0;
-		(void)strncpy(u->ut_id, line + i, sizeof(u->ut_id));
-	} else
-		bzero(u->ut_id, sizeof(u->ut_id));
-	if(addp) {
-		u->ut_pid  = getppid();
-		u->ut_type = USER_PROCESS;
-	} else {
-		u->ut_pid  = 0;
-		u->ut_type = DEAD_PROCESS;
-	}
-#else
 	if(addp && host)
 		(void)strncpy(u->ut_host, host, sizeof(u->ut_host));
-	else
-		bzero(u->ut_host, sizeof(u->ut_host));
-#endif
 	u->ut_time = date;
 }
 
-#ifndef SYSV
 /*
  * compute the slot-number for an X display.  This is computed
  * by counting the lines in /etc/ttys and adding the line-number
@@ -298,54 +267,56 @@ set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp
  * design, but is limited by the non-existant interface to utmp.
  */
 
-static int
-Xslot(char* ttys_file, char* servers_file, char* display_name) {
+static int Xslot(char* ttys_file, char* servers_file, char* display_name) {
 	FILE *ttys, *servers;
-	int   c;
 	int   slot    = 1;
 	int   column0 = 1;
 	char  servers_line[1024];
 	char  disp_name[512];
 	int   len;
-	char* pos;
+	char *pos, *p;
 
 	/* remove screen number from the display name */
 	strncpy(disp_name, display_name, sizeof(disp_name) - 1);
 	disp_name[sizeof(disp_name) - 1] = '\0';
-	pos				 = rindex(disp_name, ':');
+	pos				 = strrchr(disp_name, ':');
 	if(pos) {
-		pos = index(pos, '.');
+		pos = strchr(pos, '.');
 		if(pos)
 			*pos = '\0';
 	}
 	if(!(ttys = fopen(ttys_file, "r")))
 		sysnerr(0, ttys_file);
-	while((c = getc(ttys)) != EOF)
-		if(c == '\n') {
+	while(fgets(servers_line, sizeof(servers_line), ttys)) {
+		p = servers_line;
+		while(isspace(*p))
+			++p;
+		if(*p && *p != '#')
 			++slot;
-			column0 = 1;
-		} else
-			column0 = 0;
-	if(!column0)
-		++slot;
+	}
 	(void)fclose(ttys);
 	if(!(servers = fopen(servers_file, "r")))
 		sysnerr(0, servers_file);
 	len	= strlen(disp_name);
 	column0 = 1;
 	while(fgets(servers_line, sizeof(servers_line), servers)) {
-		if(column0 && *servers_line != '#') {
+		p = servers_line;
+		while(*p == ' ' || *p == '\t')
+			++p;
+		if(column0 && *p && *p != '\n' && *p != '#') {
 			if(!strncmp(disp_name, servers_line, len) &&
 			   (servers_line[len] == ' ' ||
-			    servers_line[len] == '\t'))
+			    servers_line[len] == '\t')) {
+				(void)fclose(servers);
 				return slot;
+			}
 			++slot;
 		}
-		if(servers_line[strlen(servers_line) - 1] != '\n')
+		if(servers_line[0] && servers_line[strlen(servers_line) - 1] != '\n')
 			column0 = 0;
 		else
 			column0 = 1;
 	}
+	(void)fclose(servers);
 	return 0;
 }
-#endif

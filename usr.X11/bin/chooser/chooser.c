@@ -57,15 +57,16 @@
 #include <X11/Xaw/Box.h>
 #include <X11/Xaw/Command.h>
 
-#include "dm.h"
+#include "../xdm/dm.h"
 #include <arpa/inet.h>
-
-static void FromHex(char*, char*, int);
 
 #include <X11/Xdmcp.h>
 
 #include <sys/types.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include <ctype.h>
 
 #ifdef SVR4
@@ -92,9 +93,10 @@ static void FromHex(char*, char*, int);
 
 #include <netdb.h>
 
-Widget toplevel, label, viewport, paned, list, box, cancel, acceptit, ping;
+static Widget toplevel, label, viewport, paned, list, box, cancel, acceptit, ping;
 
-static void CvtStringToARRAY8();
+static void FromHex(char* s, char* d, int len);
+static void CvtStringToARRAY8(XrmValuePtr args, Cardinal* num_args, XrmValuePtr fromVal, XrmValuePtr toVal);
 
 static struct _app_resources {
 	ARRAY8Ptr xdmAddress;
@@ -154,9 +156,10 @@ static XdmcpBuffer buffer;
 /* ARGSUSED */
 static void
 PingHosts(XtPointer closure, XtIntervalId* id) {
+	HostAddr* hosts;
+
 	(void)closure;
 	(void)id;
-	HostAddr* hosts;
 
 	for(hosts = hostAddrdb; hosts; hosts = hosts->next) {
 		if(hosts->type == QUERY)
@@ -168,8 +171,8 @@ PingHosts(XtPointer closure, XtIntervalId* id) {
 		XtAddTimeOut(PING_INTERVAL, PingHosts, (XtPointer)0);
 }
 
-char** NameTable;
-int    NameTableSize;
+static char** NameTable;
+static int    NameTableSize;
 
 static int
 HostnameCompare(const void* a, const void* b) {
@@ -202,6 +205,7 @@ AddHostname(ARRAY8Ptr hostname, ARRAY8Ptr status, struct sockaddr* addr, int wil
 	HostName* new, **names, *name;
 	ARRAY8 hostAddr;
 	CARD16 connectionType;
+	char*  fullname;
 	int    fulllen;
 
 	switch(addr->sa_family) {
@@ -226,60 +230,60 @@ AddHostname(ARRAY8Ptr hostname, ARRAY8Ptr status, struct sockaddr* addr, int wil
 			break;
 		}
 	}
-	if(!*names) {
+	new = *names;
+	if(!new) {
 		new = (HostName*)malloc(sizeof(HostName));
 		if(!new)
 			return 0;
-		if(hostname->length) {
-			switch(addr->sa_family) {
-			case AF_INET:
-			{
-				struct hostent* hostent;
-				char*		host;
+		new->fullname = NULL;
+		if(hostname->length && addr->sa_family == AF_INET) {
+			struct hostent* hostent;
 
-				hostent = gethostbyaddr(hostAddr.data, hostAddr.length, AF_INET);
-				if(hostent) {
+			hostent = gethostbyaddr(hostAddr.data, hostAddr.length, AF_INET);
+			if(hostent) {
+				ARRAY8 newname;
+
+				if(XdmcpAllocARRAY8(&newname, strlen(hostent->h_name))) {
+					bcopy(hostent->h_name, newname.data, newname.length);
 					XdmcpDisposeARRAY8(hostname);
-					host = hostent->h_name;
-					XdmcpAllocARRAY8(hostname, strlen(host));
-					bcopy(host, hostname->data, hostname->length);
+					*hostname = newname;
 				}
-			}
 			}
 		}
 		if(!XdmcpAllocARRAY8(&new->hostaddr, hostAddr.length)) {
-			free((char*)new->fullname);
 			free((char*)new);
 			return 0;
 		}
 		bcopy(hostAddr.data, new->hostaddr.data, hostAddr.length);
 		new->connectionType = connectionType;
 		new->hostname	    = *hostname;
-
+	}
+	fulllen = new->hostname.length;
+	if(fulllen < 30)
+		fulllen = 30;
+	fullname = malloc(fulllen + status->length + 10);
+	if(!fullname) {
+		if(!*names) {
+			XdmcpDisposeARRAY8(&new->hostaddr);
+			free((char*)new);
+		}
+		return 0;
+	}
+	sprintf(fullname, "%-30.*s %*.*s",
+		new->hostname.length, (char*)new->hostname.data,
+		status->length, status->length, (char*)status->data);
+	if(!*names) {
 		*names	  = new;
 		new->next = 0;
 		NameTableSize++;
 	} else {
-		new = *names;
 		free(new->fullname);
 		XdmcpDisposeARRAY8(&new->status);
 		XdmcpDisposeARRAY8(hostname);
 	}
-	new->willing = willing;
-	new->status  = *status;
-
-	hostname = &new->hostname;
-	fulllen	 = hostname->length;
-	if(fulllen < 30)
-		fulllen = 30;
-	new->fullname = malloc(fulllen + status->length + 10);
-	if(!new->fullname) {
-		new->fullname = "Unknown";
-	} else {
-		sprintf(new->fullname, "%-30.*s %*.*s",
-			hostname->length, hostname->data,
-			status->length, status->length, status->data);
-	}
+	new->fullname = fullname;
+	new->willing  = willing;
+	new->status   = *status;
 	RebuildTable(NameTableSize);
 	return 1;
 }
@@ -298,7 +302,6 @@ RemoveHostname(HostName* host) {
 	HostName **prev, *hosts;
 
 	prev = &hostNamedb;
-	;
 	for(hosts = hostNamedb; hosts; hosts = hosts->next) {
 		if(hosts == host)
 			break;
@@ -328,9 +331,6 @@ EmptyHostnames(void) {
 /* ARGSUSED */
 static void
 ReceivePacket(XtPointer closure, int* source, XtInputId* id) {
-	(void)closure;
-	(void)source;
-	(void)id;
 	XdmcpHeader	header;
 	ARRAY8		authenticationName;
 	ARRAY8		hostname;
@@ -339,6 +339,9 @@ ReceivePacket(XtPointer closure, int* source, XtInputId* id) {
 	struct sockaddr addr;
 	int		addrlen;
 
+	(void)closure;
+	(void)source;
+	(void)id;
 	addrlen = sizeof(addr);
 	if(!XdmcpFill(socketFD, &buffer, (XdmcpNetaddr)&addr, &addrlen))
 		return;
@@ -380,7 +383,7 @@ ReceivePacket(XtPointer closure, int* source, XtInputId* id) {
 	}
 }
 
-void RegisterHostaddr(struct sockaddr* addr, int len, xdmOpCode type) {
+static void RegisterHostaddr(struct sockaddr* addr, int len, xdmOpCode type) {
 	HostAddr *host, **prev;
 
 	host = (HostAddr*)malloc(sizeof(HostAddr));
@@ -406,7 +409,7 @@ void RegisterHostaddr(struct sockaddr* addr, int len, xdmOpCode type) {
  *  addresses on the local host.
  */
 
-void RegisterHostname(char* name) {
+static void RegisterHostname(char* name) {
 	struct hostent*	   hostent;
 	struct sockaddr_in in_addr;
 	struct ifconf	   ifc;
@@ -451,18 +454,19 @@ void RegisterHostname(char* name) {
 					 BROADCAST_QUERY);
 		}
 	} else {
-#ifndef ishexdigit
-#define ishexdigit(c) (isdigit(c) || ('a' <= (c) && (c) <= 'f'))
-#endif
+		int i, ishex;
 
-		if(isascii(name[0]) && ishexdigit(name[0])) {
-			if(!index(name, '.'))
-				FromHex(name, (char*)&in_addr.sin_addr.s_addr, strlen(name));
-			else
-				in_addr.sin_addr.s_addr = inet_addr(name);
-			if(in_addr.sin_addr.s_addr == (unsigned int)-1)
-				return;
+		ishex = (int)strlen(name) == 8;
+		for(i = 0; ishex && i < 8; i++)
+			if(!isxdigit((unsigned char)name[i]))
+				ishex = 0;
+		memset(&in_addr, 0, sizeof(in_addr));
+		if(ishex) {
+			FromHex(name, (char*)&in_addr.sin_addr.s_addr, 8);
 			in_addr.sin_family = AF_INET;
+		} else if(inet_addr(name) != (unsigned int)-1) {
+			in_addr.sin_addr.s_addr = inet_addr(name);
+			in_addr.sin_family	= AF_INET;
 		} else {
 			hostent = gethostbyname(name);
 			if(!hostent)
@@ -480,22 +484,21 @@ void RegisterHostname(char* name) {
 
 static ARRAYofARRAY8 AuthenticationNames;
 
-void RegisterAuthenticationName(char* name, int namelen) {
-	ARRAY8Ptr authName;
-	if(!XdmcpReallocARRAYofARRAY8(&AuthenticationNames,
-				      AuthenticationNames.length + 1))
-		return;
-	authName = &AuthenticationNames.data[AuthenticationNames.length - 1];
-	if(!XdmcpAllocARRAY8(authName, namelen))
-		return;
-	bcopy(name, authName->data, namelen);
-}
-
-int InitXDMCP(char** argv) {
+static int InitXDMCP(char** argv) {
 	int	    soopts = 1;
 	XdmcpHeader header;
 	int	    i;
 
+	directBuffer.data    = (BYTE*)malloc(XDM_MAX_MSGLEN);
+	broadcastBuffer.data = (BYTE*)malloc(XDM_MAX_MSGLEN);
+	if(!directBuffer.data || !broadcastBuffer.data)
+		return 0;
+	directBuffer.size	 = XDM_MAX_MSGLEN;
+	directBuffer.pointer	 = 0;
+	directBuffer.count	 = 0;
+	broadcastBuffer.size	 = XDM_MAX_MSGLEN;
+	broadcastBuffer.pointer	 = 0;
+	broadcastBuffer.count	 = 0;
 	header.version = XDM_PROTOCOL_VERSION;
 	header.opcode  = (CARD16)BROADCAST_QUERY;
 	header.length  = 1;
@@ -530,34 +533,42 @@ int InitXDMCP(char** argv) {
 	return 1;
 }
 
-Boolean
+static void
 Choose(HostName* h) {
-	if(app_resources.xdmAddress) {
+	if(app_resources.xdmAddress && app_resources.xdmAddress->length >= 8) {
 		struct sockaddr_in in_addr;
-		struct sockaddr*   addr;
+		ARRAY8		   empty;
+		ARRAY8Ptr	   clientAddress;
+		char*		   xdm;
 		int		   family;
-		int		   len;
 		int		   fd;
 		char		   buf[1024];
 		XdmcpBuffer	   buffer;
-		char*		   xdm;
 
 		xdm    = (char*)app_resources.xdmAddress->data;
-		family = (xdm[0] << 8) + xdm[1];
-		switch(family) {
-		case AF_INET:
-			in_addr.sin_family = family;
-			bcopy(xdm + 2, &in_addr.sin_port, 2);
-			bcopy(xdm + 4, &in_addr.sin_addr.s_addr, 4);
-			addr = (struct sockaddr*)&in_addr;
-			len  = sizeof(in_addr);
-			break;
+		family = ((unsigned char)xdm[0] << 8) + (unsigned char)xdm[1];
+		if(family != AF_INET) {
+			fprintf(stderr, "Unknown chooser address family %d\n", family);
+			exit(REMANAGE_DISPLAY);
+		}
+		memset(&in_addr, 0, sizeof(in_addr));
+		in_addr.sin_family = family;
+		bcopy(xdm + 2, &in_addr.sin_port, 2);
+		bcopy(xdm + 4, &in_addr.sin_addr.s_addr, 4);
+		empty.length  = 0;
+		empty.data    = NULL;
+		clientAddress = app_resources.clientAddress;
+		if(!clientAddress)
+			clientAddress = &empty;
+		if(clientAddress->length + h->hostaddr.length + 6 > (int)sizeof(buf)) {
+			fprintf(stderr, "Chooser response too large\n");
+			exit(REMANAGE_DISPLAY);
 		}
 		if((fd = socket(family, SOCK_STREAM, 0)) == -1) {
 			fprintf(stderr, "Cannot create response socket\n");
 			exit(REMANAGE_DISPLAY);
 		}
-		if(connect(fd, addr, len) == -1) {
+		if(connect(fd, (struct sockaddr*)&in_addr, sizeof(in_addr)) == -1) {
 			fprintf(stderr, "Cannot connect to xdm\n");
 			exit(REMANAGE_DISPLAY);
 		}
@@ -565,10 +576,13 @@ Choose(HostName* h) {
 		buffer.size    = sizeof(buf);
 		buffer.pointer = 0;
 		buffer.count   = 0;
-		XdmcpWriteARRAY8(&buffer, app_resources.clientAddress);
+		XdmcpWriteARRAY8(&buffer, clientAddress);
 		XdmcpWriteCARD16(&buffer, (CARD16)app_resources.connectionType);
 		XdmcpWriteARRAY8(&buffer, &h->hostaddr);
-		write(fd, buffer.data, buffer.pointer);
+		if(write(fd, buffer.data, buffer.pointer) != buffer.pointer) {
+			fprintf(stderr, "Cannot write to xdm\n");
+			exit(REMANAGE_DISPLAY);
+		}
 		close(fd);
 	} else {
 		int i;
@@ -583,12 +597,13 @@ Choose(HostName* h) {
 /* ARGSUSED */
 static void
 DoAccept(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	XawListReturnStruct* r;
+	HostName*	     h;
+
 	(void)w;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	XawListReturnStruct* r;
-	HostName*	     h;
 
 	r = XawListShowCurrent(list);
 	if(r->list_index == XAW_LIST_NONE)
@@ -597,6 +612,7 @@ DoAccept(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 		for(h = hostNamedb; h; h = h->next)
 			if(!strcmp(r->string, h->fullname)) {
 				Choose(h);
+				break;
 			}
 		exit(OBEYSESS_DISPLAY);
 	}
@@ -605,12 +621,13 @@ DoAccept(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 /* ARGSUSED */
 static void
 DoCheckWilling(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	XawListReturnStruct* r;
+	HostName*	     h;
+
 	(void)w;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	XawListReturnStruct* r;
-	HostName*	     h;
 
 	r = XawListShowCurrent(list);
 	if(r->list_index == XAW_LIST_NONE)
@@ -691,19 +708,33 @@ int main(int argc, char** argv) {
 	 * Run
 	 */
 	XtMapWidget(toplevel);
-	InitXDMCP(argv + 1);
+	if(!InitXDMCP(argv + 1)) {
+		fprintf(stderr, "Cannot create XDMCP socket\n");
+		exit(REMANAGE_DISPLAY);
+	}
 	XtMainLoop();
 	exit(0);
 	/*NOTREACHED*/
 }
 
-void FromHex(char* s, char* d, int len) {
+static int
+HexVal(char c) {
+	if('0' <= c && c <= '9')
+		return c - '0';
+	if('a' <= c && c <= 'f')
+		return c - 'a' + 10;
+	if('A' <= c && c <= 'F')
+		return c - 'A' + 10;
+	return 0;
+}
+
+static void
+FromHex(char* s, char* d, int len) {
 	int t;
 	while(len >= 2) {
-#define HexChar(c) ('0' <= (c) && (c) <= '9' ? (c) - '0' : (c) - 'a' + 10)
-		t = HexChar(*s) << 4;
+		t = HexVal(*s) << 4;
 		s++;
-		t += HexChar(*s);
+		t += HexVal(*s);
 		s++;
 		*d++ = t;
 		len -= 2;
@@ -713,20 +744,21 @@ void FromHex(char* s, char* d, int len) {
 /*ARGSUSED*/
 static void
 CvtStringToARRAY8(XrmValuePtr args, Cardinal* num_args, XrmValuePtr fromVal, XrmValuePtr toVal) {
-	(void)args;
-	(void)num_args;
 	static ARRAY8Ptr dest;
 	char*		 s;
 	int		 len;
 
-	dest = (ARRAY8Ptr)XtMalloc(sizeof(ARRAY8));
-	len  = fromVal->size;
-	s    = (char*)fromVal->addr;
-	if(!XdmcpAllocARRAY8(dest, len >> 1))
-		XtStringConversionWarning((char*)fromVal->addr, XtRARRAY8);
-	else {
+	(void)args;
+	(void)num_args;
+	dest	     = (ARRAY8Ptr)XtMalloc(sizeof(ARRAY8));
+	dest->length = 0;
+	dest->data   = NULL;
+	len	     = fromVal->size;
+	s	     = (char*)fromVal->addr;
+	if(!s || (len & 1) || !XdmcpAllocARRAY8(dest, len >> 1))
+		XtStringConversionWarning(s ? s : "", XtRARRAY8);
+	else
 		FromHex(s, (char*)dest->data, len);
-	}
 	toVal->addr = (XPointer)&dest;
 	toVal->size = sizeof(ARRAY8Ptr);
 }
