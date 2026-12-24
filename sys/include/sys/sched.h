@@ -18,6 +18,7 @@ void sched_add(thread_t* thread);
 void sched_remove(thread_t* thread);
 
 void sched_tick(void);
+int  sys_getloadavg(long* buf);
 void sched_preempt(thread_context_t* context);
 
 void sched_block(intr_flags_t flags);

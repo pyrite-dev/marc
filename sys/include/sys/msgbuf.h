@@ -16,9 +16,8 @@ __BEGIN_EXTERN_C__
 
 #ifdef __KERNEL__
 void msgbuf_putc(int c);
-int  msgbuf_getc(void);
 int  msgbuf_peek(unsigned int* pos);
-int  msgbuf_avail(void);
+int  msgbuf_avail(unsigned int pos);
 #endif
 
 __END_EXTERN_C__

@@ -12,7 +12,7 @@ extern struct cdevsw klog_cdevsw;
 
 void		klog_init(void);
 void		klog_wakeup(void);
-int		klog_poll(int events);
+int		klog_poll(int events, unsigned int pos);
 struct selinfo* klog_selinfo(void);
 #endif
 

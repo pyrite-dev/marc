@@ -5,6 +5,8 @@
 #include <sys/time.h>
 #include <sys/waiter.h>
 #include <sys/swap.h>
+#include <sys/uaccess.h>
+#include <sys/errno.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -479,10 +481,52 @@ void sched_sleep_until(unsigned long deadline) {
 	_intr_restore(flags);
 }
 
+#define FSHIFT	11
+#define FIXED_1 (1 << FSHIFT)
+
+static long	  avenrun[3];
+static const long cexp[3] = {2014, 2041, 2046}; /* exp(-1/60), exp(-1/300), exp(-1/900) */
+
+static void loadavg_sample(void) {
+	thread_t* thread;
+	long	  n;
+	int	  i;
+
+	n = 0;
+	if(current_thread != NULL && current_thread->proc != NULL) n++;
+	for(thread = ready_head; thread != NULL; thread = thread->sched_next) {
+		if(thread->proc != NULL) n++;
+	}
+	for(thread = swap_head; thread != NULL; thread = thread->sched_next) {
+		if(thread->proc != NULL) n++;
+	}
+
+	for(i = 0; i < 3; i++) {
+		avenrun[i] = (avenrun[i] * cexp[i] + n * FIXED_1 * (FIXED_1 - cexp[i])) >> FSHIFT;
+	}
+}
+
+int sys_getloadavg(long* buf) {
+	long avg[3];
+	int  error;
+	int  i;
+
+	if(buf == NULL) return -EFAULT;
+
+	for(i = 0; i < 3; i++) avg[i] = avenrun[i];
+
+	error = copyout(buf, avg, sizeof(avg));
+	if(error != 0) return -error;
+
+	return 3;
+}
+
 void sched_tick(void) {
 	thread_t* thread;
 
 	ticks++;
+
+	if(hz > 0 && ticks % (unsigned long)hz == 0) loadavg_sample();
 
 	timeout_check();
 	proc_alarm_check();

@@ -5,7 +5,6 @@
 
 static char	    msgbuf[MSGBUF_SIZE];
 static unsigned int msgbuf_written;
-static unsigned int msgbuf_read;
 
 void msgbuf_putc(int c) {
 	msgbuf[msgbuf_written % MSGBUF_SIZE] = (char)c;
@@ -24,12 +23,8 @@ int msgbuf_peek(unsigned int* pos) {
 	return c;
 }
 
-int msgbuf_getc(void) {
-	return msgbuf_peek(&msgbuf_read);
-}
-
-int msgbuf_avail(void) {
-	unsigned int avail = msgbuf_written - msgbuf_read;
+int msgbuf_avail(unsigned int pos) {
+	unsigned int avail = msgbuf_written - pos;
 
 	return avail > MSGBUF_SIZE ? MSGBUF_SIZE : (int)avail;
 }
