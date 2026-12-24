@@ -220,13 +220,13 @@ int CreateTitleButton(char* name, int func, char* action, MenuRoot* menuroot, Bo
 		tb->next	 = Scr->TBInfo.head;
 		Scr->TBInfo.head = tb;
 	} else if(append && rightside) { /* 3 */
-		register TitleButton* t;
+		TitleButton* t;
 	for /* SUPPRESS 530 */
 	  (t = Scr->TBInfo.head; t->next; t = t->next);
 	t->next				    = tb;
 	tb->next			    = NULL;
 	} else { /* 2 */
-		register TitleButton *t, *prev = NULL;
+		TitleButton *t, *prev = NULL;
 		for(t = Scr->TBInfo.head; t && !t->rightside; t = t->next) {
 			prev = t;
 		}
@@ -1037,15 +1037,15 @@ MenuRoot* FindMenuRoot(char* name) {
 	return NULL;
 }
 
-static Bool belongs_to_twm_window(register TwmWindow* t, register Window w) {
+static Bool belongs_to_twm_window(TwmWindow* t, Window w) {
 	if(!t) return False;
 
 	if(w == t->frame || w == t->title_w || w == t->hilite_w ||
 	   w == t->icon_w || w == t->icon_bm_w) return True;
 
 	if(t && t->titlebuttons) {
-		register TBWindow* tbw;
-		register int	   nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
+		TBWindow* tbw;
+		int	   nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 		for(tbw = t->titlebuttons; nb > 0; tbw++, nb--) {
 			if(tbw->window == w) return True;
 		}
@@ -1879,7 +1879,7 @@ int ExecuteFunction(int func, char* action, Window w, TwmWindow* tmp_win, XEvent
 
 	case F_WARPTO:
 	{
-		register TwmWindow* t;
+		TwmWindow* t;
 		int		    len;
 
 		len = strlen(action);

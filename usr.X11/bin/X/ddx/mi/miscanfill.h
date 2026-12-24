@@ -92,7 +92,7 @@
  *     to run the bresenham algorithm.
  *     The variables may be hardcoded into the declarations
  *     instead of using this structure to make use of
- *     register declarations.
+ *     declarations.
  */
 typedef struct {
 	int minor;	  /* minor axis        */

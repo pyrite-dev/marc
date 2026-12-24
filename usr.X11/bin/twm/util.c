@@ -80,7 +80,7 @@ void MoveOutline(Window root, int x, int y, int width, int height, int bw, int t
 	int		   xl, xr, yt, yb, xinnerl, xinnerr, yinnert, yinnerb;
 	int		   xthird, ythird;
 	XSegment	   outline[18];
-	register XSegment* r;
+	XSegment* r;
 
 	if(x == lastx && y == lasty && width == lastWidth && height == lastHeight && lastBW == bw && th == lastTH)
 		return;
@@ -601,7 +601,7 @@ int putenv(char* s) {
 	if(v[1] == 0)
 		return 0;
 	if(virgin) {
-		register i;
+		i;
 
 		newenv = (char**)malloc((unsigned)((idx + 2) * sizeof(char*)));
 		if(newenv == 0)

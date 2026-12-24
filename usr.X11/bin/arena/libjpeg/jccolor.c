@@ -73,7 +73,7 @@ typedef my_color_converter* my_cconvert_ptr;
 
 /* We allocate one big table and divide it up into eight parts, instead of
  * doing eight alloc_small requests.  This lets us use a single table base
- * address, which can be held in a register in the inner loops on many
+ * address, which can be held in a in the inner loops on many
  * machines (more than can hold all eight addresses, anyway).
  */
 
@@ -138,11 +138,11 @@ rgb_ycc_convert(j_compress_ptr cinfo,
 		JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		JDIMENSION output_row, int num_rows) {
 	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	register int	    r, g, b;
-	register INT32*	    ctab = cconvert->rgb_ycc_tab;
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr0, outptr1, outptr2;
-	register JDIMENSION col;
+	int	    r, g, b;
+	INT32*	    ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr0, outptr1, outptr2;
+	JDIMENSION col;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -185,11 +185,11 @@ rgb_gray_convert(j_compress_ptr cinfo,
 		 JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		 JDIMENSION output_row, int num_rows) {
 	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	register INT32	    y;
-	register INT32*	    ctab = cconvert->rgb_ycc_tab;
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr;
-	register JDIMENSION col;
+	INT32	    y;
+	INT32*	    ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr;
+	JDIMENSION col;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -218,11 +218,11 @@ cmyk_ycck_convert(j_compress_ptr cinfo,
 		  JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		  JDIMENSION output_row, int num_rows) {
 	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	register int	    r, g, b;
-	register INT32*	    ctab = cconvert->rgb_ycc_tab;
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr0, outptr1, outptr2, outptr3;
-	register JDIMENSION col;
+	int	    r, g, b;
+	INT32*	    ctab = cconvert->rgb_ycc_tab;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr0, outptr1, outptr2, outptr3;
+	JDIMENSION col;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -267,10 +267,10 @@ METHODDEF(void)
 rgb_rgb1_convert(j_compress_ptr cinfo,
 		 JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		 JDIMENSION output_row, int num_rows) {
-	register int	    r, g, b;
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr0, outptr1, outptr2;
-	register JDIMENSION col;
+	int	    r, g, b;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr0, outptr1, outptr2;
+	JDIMENSION col;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -304,10 +304,10 @@ METHODDEF(void)
 grayscale_convert(j_compress_ptr cinfo,
 		  JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 		  JDIMENSION output_row, int num_rows) {
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr;
-	register JDIMENSION count;
-	register int	    instride = cinfo->input_components;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr;
+	JDIMENSION count;
+	int	    instride = cinfo->input_components;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -330,9 +330,9 @@ METHODDEF(void)
 rgb_convert(j_compress_ptr cinfo,
 	    JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 	    JDIMENSION output_row, int num_rows) {
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr0, outptr1, outptr2;
-	register JDIMENSION col;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr0, outptr1, outptr2;
+	JDIMENSION col;
 	JDIMENSION	    num_cols = cinfo->image_width;
 
 	while(--num_rows >= 0) {
@@ -361,10 +361,10 @@ METHODDEF(void)
 null_convert(j_compress_ptr cinfo,
 	     JSAMPARRAY input_buf, JSAMPIMAGE output_buf,
 	     JDIMENSION output_row, int num_rows) {
-	register JSAMPROW   inptr;
-	register JSAMPROW   outptr;
-	register JDIMENSION count;
-	register int	    num_comps = cinfo->num_components;
+	JSAMPROW   inptr;
+	JSAMPROW   outptr;
+	JDIMENSION count;
+	int	    num_comps = cinfo->num_components;
 	JDIMENSION	    num_cols  = cinfo->image_width;
 	int		    ci;
 

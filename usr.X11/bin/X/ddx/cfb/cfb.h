@@ -247,7 +247,7 @@ typedef struct {
 #define cfbGetWindowByteWidthAndPointer(pWin, width, pointer) \
 	cfbGetWindowTypedWidthAndPointer(pWin, width, pointer, unsigned char, unsigned char)
 
-/* Macros which handle a coordinate in a single register */
+/* Macros which handle a coordinate in a single */
 
 /* Most compilers will convert divide by 65536 into a shift, if signed
  * shifts exist.  If your machine does arithmetic shifts and your compiler

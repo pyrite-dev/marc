@@ -35,7 +35,7 @@
 #endif
 
 #if RROP == GXcopy
-#define RROP_DECLARE		   register unsigned long rrop_xor;
+#define RROP_DECLARE		   unsigned long rrop_xor;
 #define RROP_FETCH_GCPRIV(devPriv) rrop_xor = (devPriv)->xor ;
 #define RROP_SOLID(dst)		   (*(dst) = (rrop_xor))
 #define RROP_SOLID_MASK(dst, mask) (*(dst) = (*(dst) & ~(mask)) | ((rrop_xor) & (mask)))
@@ -43,7 +43,7 @@
 #endif
 
 #if RROP == GXxor
-#define RROP_DECLARE		   register unsigned long rrop_xor;
+#define RROP_DECLARE		   unsigned long rrop_xor;
 #define RROP_FETCH_GCPRIV(devPriv) rrop_xor = (devPriv)->xor ;
 #define RROP_SOLID(dst)		   (*(dst) ^= (rrop_xor))
 #define RROP_SOLID_MASK(dst, mask) (*(dst) ^= ((rrop_xor) & (mask)))
@@ -51,7 +51,7 @@
 #endif
 
 #if RROP == GXand
-#define RROP_DECLARE		   register unsigned long rrop_and;
+#define RROP_DECLARE		   unsigned long rrop_and;
 #define RROP_FETCH_GCPRIV(devPriv) rrop_and = (devPriv)->and;
 #define RROP_SOLID(dst)		   (*(dst) &= (rrop_and))
 #define RROP_SOLID_MASK(dst, mask) (*(dst) &= ((rrop_and) | ~(mask)))
@@ -59,7 +59,7 @@
 #endif
 
 #if RROP == GXor
-#define RROP_DECLARE		   register unsigned long rrop_or;
+#define RROP_DECLARE		   unsigned long rrop_or;
 #define RROP_FETCH_GCPRIV(devPriv) rrop_or = (devPriv)->xor ;
 #define RROP_SOLID(dst)		   (*(dst) |= (rrop_or))
 #define RROP_SOLID_MASK(dst, mask) (*(dst) |= ((rrop_or) & (mask)))
@@ -75,7 +75,7 @@
 #endif
 
 #if RROP == GXset
-#define RROP_DECLARE register unsigned long rrop_and, rrop_xor;
+#define RROP_DECLARE unsigned long rrop_and, rrop_xor;
 #define RROP_FETCH_GCPRIV(devPriv) \
 	rrop_and = (devPriv)->and; \
 	rrop_xor = (devPriv)->xor ;

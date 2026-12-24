@@ -41,7 +41,7 @@ typedef struct _ScreenInfo ScreenInfo;
 
 #define NullClient ((ClientPtr)0)
 #define REQUEST(type) \
-	register type* stuff = (type*)client->requestBuffer
+	type* stuff = (type*)client->requestBuffer
 
 #define REQUEST_SIZE_MATCH(req) \
 	if((sizeof(req) >> 2) != stuff->length) \
