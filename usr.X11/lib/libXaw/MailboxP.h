@@ -22,15 +22,7 @@
 #include <X11/Xaw/Mailbox.h>
 #include <X11/Xaw/SimpleP.h>
 
-#ifdef SYSV
-#define MAILBOX_DIRECTORY "/usr/mail"
-#else
-#ifdef SVR4
 #define MAILBOX_DIRECTORY "/var/mail"
-#else
-#define MAILBOX_DIRECTORY "/usr/spool/mail"
-#endif
-#endif
 
 typedef struct {			/* new fields for mailbox widget */
     /* resources */
