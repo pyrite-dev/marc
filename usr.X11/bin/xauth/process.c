@@ -26,12 +26,16 @@
 #include "xauth.h"
 #include <ctype.h>
 #include <errno.h>
-extern int errno;			/* for stupid errno.h files */
+#include <fcntl.h>
 #include <signal.h>
+#include <sys/stat.h>			/* for umask() */
 #include <X11/X.h>			/* for Family constants */
 
-extern char *get_hostname();
-extern Bool nameserver_timedout;
+#ifdef SIGNALRETURNSINT
+#define _signal_t int
+#else
+#define _signal_t void
+#endif
 
 #ifndef DEFAULT_PROTOCOL_ABBREV		/* to make add command easier */
 #define DEFAULT_PROTOCOL_ABBREV "."
@@ -51,13 +55,11 @@ typedef struct _AuthList {		/* linked list of entries */
     Xauth *auth;
 } AuthList;
 
-#define add_to_list(h,t,e) {if (t) (t)->next = (e); else (h) = (e); (t) = (e);}
-
 typedef struct _CommandTable {		/* commands that are understood */
     char *name;				/* full name */
     int minlen;				/* unique prefix */
     int maxlen;				/* strlen(name) */
-    int (*processfunc)();		/* handler */
+    int (*processfunc)(char *, int, int, char **);	/* handler */
     char *helptext;			/* what to print for help */
 } CommandTable;
 
@@ -84,9 +86,56 @@ static char *stdout_filename = "(stdout)";  /* for messages */
 static char *Yes = "yes";		/* for messages */
 static char *No = "no";			/* for messages */
 
-static int do_list(), do_merge(), do_extract(), do_add(), do_remove();
-static int do_help(), do_source(), do_info(), do_exit();
-static int do_quit(), do_questionmark();
+static void prefix(char *fn, int n);
+static void baddisplayname(char *dpy, char *cmd);
+static void badcommandline(char *cmd);
+static char *skip_space(char *s);
+static char *skip_nonspace(char *s);
+static char **split_into_words(char *src, int *argcp);
+static FILE *open_file(char **filenamep, char *mode, Bool *usedstdp,
+		       char *srcfn, int srcln, char *cmd);
+static int getinput(FILE *fp);
+static int get_short(FILE *fp, unsigned short *sp);
+static int get_bytes(FILE *fp, unsigned int n, char **ptr);
+static Xauth *read_numeric(FILE *fp);
+static int read_auth_entries(FILE *fp, Bool numeric,
+			     AuthList **headp, AuthList **tailp);
+static Bool get_displayname_auth(char *displayname, Xauth *auth);
+static int cvthexkey(char *hexstr, char **ptrp);
+static int dispatch_command(char *inputfilename, int lineno, int argc,
+			    char **argv, CommandTable *tab, int *statusp);
+static _signal_t die(int sig);
+static _signal_t catchsig(int sig);
+static void register_signals(void);
+static int write_auth_file(char *tmpnam, size_t tmpnamsize);
+static void fprintfhex(FILE *fp, unsigned int len, char *cp);
+static int dump_entry(char *inputfilename, int lineno, Xauth *auth,
+		      char *data);
+static int extract_entry(char *inputfilename, int lineno, Xauth *auth,
+			 char *data);
+static int match_auth_dpy(Xauth *a, Xauth *b);
+static int match_auth(Xauth *a, Xauth *b);
+static int merge_entries(AuthList **firstp, AuthList *second,
+			 int *nnewp, int *nreplp);
+static int iterdpy(char *inputfilename, int lineno, int start,
+		   int argc, char *argv[],
+		   int (*yfunc)(char *, int, Xauth *, char *),
+		   int (*nfunc)(char *, int, Xauth *, char *),
+		   char *data);
+static int remove_entry(char *inputfilename, int lineno, Xauth *auth,
+			char *data);
+static int do_list(char *inputfilename, int lineno, int argc, char **argv);
+static int do_merge(char *inputfilename, int lineno, int argc, char **argv);
+static int do_extract(char *inputfilename, int lineno, int argc, char **argv);
+static int do_add(char *inputfilename, int lineno, int argc, char **argv);
+static int do_remove(char *inputfilename, int lineno, int argc, char **argv);
+static int do_help(char *inputfilename, int lineno, int argc, char **argv);
+static int do_source(char *inputfilename, int lineno, int argc, char **argv);
+static int do_info(char *inputfilename, int lineno, int argc, char **argv);
+static int do_exit(char *inputfilename, int lineno, int argc, char **argv);
+static int do_quit(char *inputfilename, int lineno, int argc, char **argv);
+static int do_questionmark(char *inputfilename, int lineno, int argc,
+			   char **argv);
 
 static CommandTable command_table[] = {	/* table of known commands */
     { "add",      2, 3, do_add,
@@ -169,51 +218,45 @@ static int original_umask = 0;		/* for restoring */
  * private utility procedures
  */
 
-static void prefix (fn, n)
-    char *fn;
-    int n;
+static void prefix (char *fn, int n)
 {
     fprintf (stderr, "%s: %s:%d:  ", ProgramName, fn, n);
 }
 
-static void baddisplayname (dpy, cmd)
-    char *dpy, *cmd;
+static void baddisplayname (char *dpy, char *cmd)
 {
     fprintf (stderr, "bad display name \"%s\" in \"%s\" command\n",
 	     dpy, cmd);
 }
 
-static void badcommandline (cmd)
-    char *cmd;
+static void badcommandline (char *cmd)
 {
     fprintf (stderr, "bad \"%s\" command line\n", cmd);
 }
 
-static char *skip_space (s)
-    register char *s;
+static char *skip_space (char *s)
 {
     if (!s) return NULL;
 
-    for ( ; *s && isascii(*s) && isspace(*s); s++)
+    for ( ; *s && isascii((unsigned char) *s) &&
+	 isspace((unsigned char) *s); s++)
 	;
     return s;
 }
 
 
-static char *skip_nonspace (s)
-    register char *s;
+static char *skip_nonspace (char *s)
 {
     if (!s) return NULL;
 
     /* put quoting into loop if need be */
-    for ( ; *s && isascii(*s) && !isspace(*s); s++)
+    for ( ; *s && isascii((unsigned char) *s) &&
+	 !isspace((unsigned char) *s); s++)
 	;
     return s;
 }
 
-static char **split_into_words (src, argcp)  /* argvify string */
-    char *src;
-    int *argcp;
+static char **split_into_words (char *src, int *argcp)  /* argvify string */
 {
     char *jword;
     char savec;
@@ -239,9 +282,16 @@ static char **split_into_words (src, argcp)  /* argvify string */
 	savec = *src;
 	*src = '\0';
 	if (cur == total) {
+	    char **newargv;
+
 	    total += WORDSTOALLOC;
-	    argv = (char **) realloc (argv, total * sizeof (char *));
-	    if (!argv) return NULL;
+	    newargv = (char **) realloc (argv,
+					 (size_t) total * sizeof (char *));
+	    if (!newargv) {
+		free ((char *) argv);
+		return NULL;
+	    }
+	    argv = newargv;
 	}
 	argv[cur++] = jword;
 	if (savec) src++;		/* if not last on line advance */
@@ -253,15 +303,12 @@ static char **split_into_words (src, argcp)  /* argvify string */
 }
 
 
-static FILE *open_file (filenamep, mode, usedstdp, srcfn, srcln, cmd)
-    char **filenamep;
-    char *mode;
-    Bool *usedstdp;
-    char *srcfn;
-    int srcln;
-    char *cmd;
+static FILE *open_file (char **filenamep, char *mode, Bool *usedstdp,
+			char *srcfn, int srcln, char *cmd)
 {
     FILE *fp;
+
+    *usedstdp = False;
 
     if (strcmp (*filenamep, "-") == 0) {
 	*usedstdp = True;
@@ -290,18 +337,16 @@ static FILE *open_file (filenamep, mode, usedstdp, srcfn, srcln, cmd)
     return fp;
 }
 
-static int getinput (fp)
-    FILE *fp;
+static int getinput (FILE *fp)
 {
-    register int c;
+    int c;
 
     while ((c = getc (fp)) != EOF && isascii(c) && c != '\n' && isspace(c)) ;
     return c;
 }
 
-static int get_short (fp, sp)		/* for reading numeric input */
-    FILE *fp;
-    unsigned short *sp;
+static int get_short (FILE *fp, unsigned short *sp)
+					/* for reading numeric input */
 {
     int c;
     int i;
@@ -316,28 +361,26 @@ static int get_short (fp, sp)		/* for reading numeric input */
 	  case '\n':
 	    return 0;
 	}
-	if (c < 0 || c > 255) return 0;
-	us = (us * 16) + hexvalues[c];	/* since msb */
+	if (!isxdigit(c)) return 0;
+	us = (unsigned short) ((us * 16) + hexvalues[c]);	/* since msb */
     }
     *sp = us;
     return 1;
 }
 
-static int get_bytes (fp, n, ptr)	/* for reading numeric input */
-    FILE *fp;
-    unsigned int n;
-    char **ptr;
+static int get_bytes (FILE *fp, unsigned int n, char **ptr)
+					/* for reading numeric input */
 {
     char *s;
-    register char *cp;
+    char *cp;
     int c1, c2;
 
-    cp = s = malloc (n);
+    cp = s = malloc (n ? n : 1);
     if (!cp) return 0;
 
     while (n > 0) {
-	if ((c1 = getinput (fp)) == EOF || c1 == '\n' ||
-	    (c2 = getinput (fp)) == EOF || c2 == '\n') {
+	if ((c1 = getinput (fp)) == EOF || c1 == '\n' || !isxdigit(c1) ||
+	    (c2 = getinput (fp)) == EOF || c2 == '\n' || !isxdigit(c2)) {
 	    free (s);
 	    return 0;
 	}
@@ -351,8 +394,7 @@ static int get_bytes (fp, n, ptr)	/* for reading numeric input */
 }
 
 
-static Xauth *read_numeric (fp)
-    FILE *fp;
+static Xauth *read_numeric (FILE *fp)
 {
     Xauth *auth;
 
@@ -391,6 +433,8 @@ static Xauth *read_numeric (fp)
       case EOF:
       case '\n':
 	return auth;
+      default:
+	break;
     }
 
   bad:
@@ -398,12 +442,10 @@ static Xauth *read_numeric (fp)
     return NULL;
 }
 
-static int read_auth_entries (fp, numeric, headp, tailp)
-    FILE *fp;
-    Bool numeric;
-    AuthList **headp, **tailp;
+static int read_auth_entries (FILE *fp, Bool numeric,
+			      AuthList **headp, AuthList **tailp)
 {
-    Xauth *((*readfunc)()) = (numeric ? read_numeric : XauReadAuth);
+    Xauth *(*readfunc)(FILE *) = (numeric ? read_numeric : XauReadAuth);
     Xauth *auth;
     AuthList *head, *tail;
     int n;
@@ -433,16 +475,14 @@ static int read_auth_entries (fp, numeric, headp, tailp)
     return n;
 }
 
-static Bool get_displayname_auth (displayname, auth)
-    char *displayname;
-    Xauth *auth;			/* fill in */
+static Bool get_displayname_auth (char *displayname, Xauth *auth)
+					/* fill in auth */
 {
     int family;
     char *host = NULL, *rest = NULL;
     int dpynum, scrnum;
     char *cp;
-    int len;
-    extern char *get_address_info();
+    int len = 0;
     Xauth proto;
     int prelen = 0;
 
@@ -452,27 +492,37 @@ static Bool get_displayname_auth (displayname, auth)
      */
     cp = index (displayname, '/');
     if (cp && strncmp (cp, "/unix:", 6) == 0)
-      prelen = (cp - displayname);
+      prelen = (int) (cp - displayname);
 
     if (!parse_displayname (displayname + ((prelen > 0) ? prelen + 1 : 0),
 			    &family, &host, &dpynum, &scrnum, &rest)) {
 	return False;
     }
 
-    proto.family = family;
+    proto.family = (unsigned short) family;
+    proto.address = NULL;
+    proto.number = NULL;
     proto.address = get_address_info (family, displayname, prelen, host, &len);
+    if (proto.address && (len < 0 || len > 0xffff)) {
+	free (proto.address);
+	proto.address = NULL;
+    }
     if (proto.address) {
 	char buf[40];			/* want to hold largest display num */
 
-	proto.address_length = len;
+	proto.address_length = (unsigned short) len;
 	buf[0] = '\0';
 	sprintf (buf, "%d", dpynum);
-	proto.number_length = strlen (buf);
-	if (proto.number_length <= 0) {
+	proto.number_length = (unsigned short) strlen (buf);
+	if (proto.number_length == 0) {
 	    free (proto.address);
 	    proto.address = NULL;
 	} else {
 	    proto.number = copystring (buf, proto.number_length);
+	    if (!proto.number) {
+		free (proto.address);
+		proto.address = NULL;
+	    }
 	}
     }
 
@@ -495,9 +545,8 @@ static Bool get_displayname_auth (displayname, auth)
     }
 }
 
-static int cvthexkey (hexstr, ptrp)	/* turn hex key string into octets */
-    char *hexstr;
-    char **ptrp;
+static int cvthexkey (char *hexstr, char **ptrp)
+					/* turn hex key string into octets */
 {
     int i;
     int len = 0;
@@ -508,9 +557,9 @@ static int cvthexkey (hexstr, ptrp)	/* turn hex key string into octets */
 
     /* count */
     for (s = hexstr; *s; s++) {
-	if (!isascii(*s)) return -1;
-	if (isspace(*s)) continue;
-	if (!isxdigit(*s)) return -1;
+	if (!isascii((unsigned char) *s)) return -1;
+	if (isspace((unsigned char) *s)) continue;
+	if (!isxdigit((unsigned char) *s)) return -1;
 	len++;
     }
 
@@ -520,7 +569,7 @@ static int cvthexkey (hexstr, ptrp)	/* turn hex key string into octets */
 
     /* now we know that the input is good */
     len >>= 1;
-    retval = malloc (len);
+    retval = malloc (len ? (size_t) len : 1);
     if (!retval) {
 	fprintf (stderr, "%s:  unable to allocate %d bytes for hexkey\n",
 		 ProgramName, len);
@@ -529,9 +578,9 @@ static int cvthexkey (hexstr, ptrp)	/* turn hex key string into octets */
 
     for (us = (unsigned char *) retval, i = len; i > 0; hexstr++) {
 	c = *hexstr;
-	if (isspace(c)) continue;	 /* already know it is ascii */
-	if (isupper(c))
-	    c = tolower(c);
+	if (isspace((unsigned char) c)) continue;	/* already ascii */
+	if (isupper((unsigned char) c))
+	    c = (char) tolower((unsigned char) c);
 	if (savec) {
 #define atoh(c) ((c) - (((c) >= '0' && (c) <= '9') ? '0' : ('a'-10)))
 	    *us = (unsigned char)((atoh(savec) << 4) + atoh(c));
@@ -547,20 +596,15 @@ static int cvthexkey (hexstr, ptrp)	/* turn hex key string into octets */
     return len;
 }
 
-static int dispatch_command (inputfilename, lineno, argc, argv, tab, statusp)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
-    CommandTable *tab;
-    int *statusp;
+static int dispatch_command (char *inputfilename, int lineno, int argc,
+			     char **argv, CommandTable *tab, int *statusp)
 {
     CommandTable *ct;
     char *cmd;
     int n;
 					/* scan table for command */
     cmd = argv[0];
-    n = strlen (cmd);
+    n = (int) strlen (cmd);
     for (ct = tab; ct->name; ct++) {
 					/* look for unique prefix */
 	if (n >= ct->minlen && n <= ct->maxlen &&
@@ -582,16 +626,10 @@ static Bool xauth_allowed = True;	/* if allowed to write auth file */
 static char *xauth_filename = NULL;
 static Bool dieing = False;
 
-#ifdef SIGNALRETURNSINT
-#define _signal_t int
-#else
-#define _signal_t void
-#endif
-
 /* ARGSUSED */
-static _signal_t die (sig)
-    int sig;
+static _signal_t die (int sig)
 {
+    (void) sig;
     dieing = True;
     exit (auth_finalize ());
     /* NOTREACHED */
@@ -600,8 +638,7 @@ static _signal_t die (sig)
 #endif
 }
 
-static _signal_t catchsig (sig)
-    int sig;
+static _signal_t catchsig (int sig)
 {
 #ifdef SYSV
     if (sig > 0) signal (sig, die);	/* re-establish signal handler */
@@ -614,7 +651,7 @@ static _signal_t catchsig (sig)
 #endif
 }
 
-static void register_signals ()
+static void register_signals (void)
 {
     signal (SIGINT, catchsig);
     signal (SIGTERM, catchsig);
@@ -627,11 +664,10 @@ static void register_signals ()
  * public procedures for parsing lines of input
  */
 
-int auth_initialize (authfilename)
-    char *authfilename;
+int auth_initialize (char *authfilename)
 {
     int n;
-    AuthList *head, *tail;
+    AuthList *head = NULL, *tail = NULL;
     FILE *authfp;
     Bool exists;
 
@@ -700,6 +736,7 @@ int auth_initialize (authfilename)
 					/* if file there then error */
 	if (access (authfilename, F_OK) == 0) {	 /* then file does exist! */
 	    errno = olderrno;
+	    if (!ignore_locks) XauUnlockAuth (authfilename);
 	    return -1;
 	}				/* else ignore it */
 	fprintf (stderr, 
@@ -713,14 +750,19 @@ int auth_initialize (authfilename)
 	    fprintf (stderr,
 		     "%s:  unable to read auth entries from file \"%s\"\n",
 		     ProgramName, authfilename);
+	    if (!ignore_locks) XauUnlockAuth (authfilename);
 	    return -1;
 	}
 	xauth_head = head;
     }
 
-    n = strlen (authfilename);
-    xauth_filename = malloc (n + 1);
-    if (xauth_filename) strcpy (xauth_filename, authfilename);
+    n = (int) strlen (authfilename);
+    xauth_filename = malloc ((size_t) n + 1);
+    if (!xauth_filename) {
+	if (!ignore_locks) XauUnlockAuth (authfilename);
+	return -1;
+    }
+    strcpy (xauth_filename, authfilename);
     xauth_modified = False;
 
     if (verbose) {
@@ -730,24 +772,38 @@ int auth_initialize (authfilename)
     return 0;
 }
 
-static int write_auth_file (tmpnam)
-    char *tmpnam;
+static int write_auth_file (char *tmpnam, size_t tmpnamsize)
 {
     FILE *fp;
     AuthList *list;
+    int fd;
+    int ok = 1;
 
     /*
      * xdm and auth spec assumes auth file is 12 or fewer characters
      */
+    if (strlen (xauth_filename) + 3 > tmpnamsize) {
+	fprintf (stderr, "%s:  authority file name too long \"%s\"\n",
+		 ProgramName, xauth_filename);
+	return -1;
+    }
     strcpy (tmpnam, xauth_filename);
     strcat (tmpnam, "-n");		/* for new */
     (void) unlink (tmpnam);
-    fp = fopen (tmpnam, "w");		/* umask is still set to 0077 */
-    if (!fp) {
+    fd = open (tmpnam, O_WRONLY | O_CREAT | O_EXCL, 0600);
+    if (fd < 0) {
 	fprintf (stderr, "%s:  unable to open tmp file \"%s\"\n",
 		 ProgramName, tmpnam);
 	return -1;
-    } 
+    }
+    fp = fdopen (fd, "w");
+    if (!fp) {
+	fprintf (stderr, "%s:  unable to open tmp file \"%s\"\n",
+		 ProgramName, tmpnam);
+	(void) close (fd);
+	(void) unlink (tmpnam);
+	return -1;
+    }
 
     /*
      * Write MIT-MAGIC-COOKIE-1 first, because R4 Xlib knows
@@ -757,22 +813,28 @@ static int write_auth_file (tmpnam)
 	if (list->auth->name_length == 18
 	    && strncmp(list->auth->name, "MIT-MAGIC-COOKIE-1", 18) == 0)
 	{
-	    XauWriteAuth (fp, list->auth);
+	    if (!XauWriteAuth (fp, list->auth)) ok = 0;
 	}
     }
     for (list = xauth_head; list; list = list->next) {
 	if (list->auth->name_length != 18
 	    || strncmp(list->auth->name, "MIT-MAGIC-COOKIE-1", 18) != 0)
 	{
-	    XauWriteAuth (fp, list->auth);
+	    if (!XauWriteAuth (fp, list->auth)) ok = 0;
 	}
     }
 
-    (void) fclose (fp);
+    if (fclose (fp) != 0) ok = 0;
+    if (!ok) {
+	fprintf (stderr, "%s:  unable to write tmp file \"%s\"\n",
+		 ProgramName, tmpnam);
+	(void) unlink (tmpnam);
+	return -1;
+    }
     return 0;
 }
 
-int auth_finalize ()
+int auth_finalize (void)
 {
     char tmpnam[1024];			/* large filename size */
 
@@ -793,35 +855,26 @@ int auth_finalize ()
 			"Writing", xauth_filename);
 	    }
 	    tmpnam[0] = '\0';
-	    if (write_auth_file (tmpnam) == -1) {
+	    if (write_auth_file (tmpnam, sizeof tmpnam) == -1) {
 		fprintf (stderr,
 			 "%s:  unable to write authority file %s\n",
 			 ProgramName, tmpnam);
-	    } else {
-		(void) unlink (xauth_filename);
-		if (link (tmpnam, xauth_filename) == -1) {
-		    fprintf (stderr,
-		     "%s:  unable to link authority file %s, use %s\n",
-			     ProgramName, xauth_filename, tmpnam);
-		} else {
-		    (void) unlink (tmpnam);
-		}
+	    } else if (rename (tmpnam, xauth_filename) == -1) {
+		fprintf (stderr,
+		 "%s:  unable to rename authority file %s, use %s\n",
+			 ProgramName, xauth_filename, tmpnam);
 	    }
 	}
     }
 
-    if (!ignore_locks) {
+    if (!ignore_locks && xauth_filename) {
 	XauUnlockAuth (xauth_filename);
     }
     (void) umask (original_umask);
     return 0;
 }
 
-int process_command (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+int process_command (char *inputfilename, int lineno, int argc, char **argv)
 {
     int status;
 
@@ -841,47 +894,42 @@ int process_command (inputfilename, lineno, argc, argv)
  * utility routines
  */
 
-static void fprintfhex (fp, len, cp)
-    register FILE *fp;
-    unsigned int len;
-    char *cp;
+static void fprintfhex (FILE *fp, unsigned int len, char *cp)
 {
     unsigned char *ucp = (unsigned char *) cp;
 
     for (; len > 0; len--, ucp++) {
-	register char *s = hex_table[*ucp];
+	char *s = hex_table[*ucp];
 	putc (s[0], fp);
 	putc (s[1], fp);
     }
     return;
 }
 
-dump_numeric (fp, auth)
-    register FILE *fp;
-    register Xauth *auth;
+int dump_numeric (FILE *fp, Xauth *auth)
 {
-    fprintf (fp, "%04x", auth->family);  /* unsigned short */
-    fprintf (fp, " %04x ", auth->address_length);  /* short */
+    fprintf (fp, "%04x", (unsigned int) auth->family);
+    fprintf (fp, " %04x ", (unsigned int) auth->address_length);
     fprintfhex (fp, auth->address_length, auth->address);
-    fprintf (fp, " %04x ", auth->number_length);  /* short */
+    fprintf (fp, " %04x ", (unsigned int) auth->number_length);
     fprintfhex (fp, auth->number_length, auth->number);
-    fprintf (fp, " %04x ", auth->name_length);  /* short */
+    fprintf (fp, " %04x ", (unsigned int) auth->name_length);
     fprintfhex (fp, auth->name_length, auth->name);
-    fprintf (fp, " %04x ", auth->data_length);  /* short */
+    fprintf (fp, " %04x ", (unsigned int) auth->data_length);
     fprintfhex (fp, auth->data_length, auth->data);
     putc ('\n', fp);
-    return;
+    return 1;				/* like XauWriteAuth */
 }
 
 /* ARGSUSED */
-static int dump_entry (inputfilename, lineno, auth, data)
-    char *inputfilename;
-    int lineno;
-    Xauth *auth;
-    char *data;
+static int dump_entry (char *inputfilename, int lineno, Xauth *auth,
+		       char *data)
 {
     struct _list_data *ld = (struct _list_data *) data;
     FILE *fp = ld->fp;
+
+    (void) inputfilename;
+    (void) lineno;
 
     if (ld->numeric) {
 	dump_numeric (fp, auth);
@@ -900,9 +948,9 @@ static int dump_entry (inputfilename, lineno, auth, data)
 		fprintf (fp, "%s", dpyname);
 		break;
 	    }
-	    /* else fall through to default */
+	    /* fall through */
 	  default:
-	    fprintf (fp, "#%04x#", auth->family);
+	    fprintf (fp, "#%04x#", (unsigned int) auth->family);
 	    fprintfhex (fp, auth->address_length, auth->address);
 	    putc ('#', fp);
 	}
@@ -913,7 +961,8 @@ static int dump_entry (inputfilename, lineno, auth, data)
 	fwrite (auth->name, sizeof (char), auth->name_length, fp);
 	putc (' ', fp);
 	putc (' ', fp);
-	if (!strncmp(auth->name, SECURERPC, auth->name_length))
+	if (auth->name_length == strlen (SECURERPC) &&
+	    !strncmp(auth->name, SECURERPC, auth->name_length))
 	    fwrite (auth->data, sizeof (char), auth->data_length, fp);
 	else
 	    fprintfhex (fp, auth->data_length, auth->data);
@@ -922,11 +971,8 @@ static int dump_entry (inputfilename, lineno, auth, data)
     return 0;
 }
 
-static int extract_entry (inputfilename, lineno, auth, data)
-    char *inputfilename;
-    int lineno;
-    Xauth *auth;
-    char *data;
+static int extract_entry (char *inputfilename, int lineno, Xauth *auth,
+			  char *data)
 {
     struct _extract_data *ed = (struct _extract_data *) data;
 
@@ -948,8 +994,7 @@ static int extract_entry (inputfilename, lineno, auth, data)
 }
 
 
-static int match_auth_dpy (a, b)
-    register Xauth *a, *b;
+static int match_auth_dpy (Xauth *a, Xauth *b)
 {
     return ((a->family == b->family &&
 	     a->address_length == b->address_length &&
@@ -960,8 +1005,7 @@ static int match_auth_dpy (a, b)
 
 /* return non-zero iff display and authorization type are the same */
 
-static int match_auth (a, b)
-    register Xauth *a, *b;
+static int match_auth (Xauth *a, Xauth *b)
 {
     return ((match_auth_dpy(a, b)
 	     && a->name_length == b->name_length
@@ -969,9 +1013,8 @@ static int match_auth (a, b)
 }
 
 
-static int merge_entries (firstp, second, nnewp, nreplp)
-    AuthList **firstp, *second;
-    int *nnewp, *nreplp;
+static int merge_entries (AuthList **firstp, AuthList *second,
+			  int *nnewp, int *nreplp)
 {
     AuthList *a, *b, *first, *tail;
     int n = 0, nnew = 0, nrepl = 0;
@@ -1010,7 +1053,7 @@ static int merge_entries (firstp, second, nnewp, nreplp)
 		*b = tmp;
 		a->next = b->next;
 		XauDisposeAuth (b->auth);
-		free ((char *) b);
+		free (b);
 		b = NULL;
 		tail->next = next;
 		nrepl++;
@@ -1035,18 +1078,14 @@ static int merge_entries (firstp, second, nnewp, nreplp)
 }
 
 
-static int iterdpy (inputfilename, lineno, start,
-		    argc, argv, yfunc, nfunc, data)
-    char *inputfilename;
-    int lineno;
-    int start;
-    int argc;
-    char *argv[];
-    int (*yfunc)(), (*nfunc)();
-    char *data;
+static int iterdpy (char *inputfilename, int lineno, int start,
+		    int argc, char *argv[],
+		    int (*yfunc)(char *, int, Xauth *, char *),
+		    int (*nfunc)(char *, int, Xauth *, char *),
+		    char *data)
 {
     int i;
-    int status;
+    int status = 0;
     int errors = 0;
     Xauth proto;
     AuthList *l, *next;
@@ -1092,21 +1131,22 @@ static int iterdpy (inputfilename, lineno, start,
 }
 
 /* ARGSUSED */
-static int remove_entry (inputfilename, lineno, auth, data)
-    char *inputfilename;
-    int lineno;
-    Xauth *auth;
-    char *data;
+static int remove_entry (char *inputfilename, int lineno, Xauth *auth,
+			 char *data)
 {
     int *nremovedp = (int *) data;
     AuthList **listp = &xauth_head;
     AuthList *list;
 
+    (void) inputfilename;
+    (void) lineno;
     /*
      * unlink the auth we were asked to
      */
-    while ((list = *listp)->auth != auth)
-	listp = &list->next;
+    while (*listp && (*listp)->auth != auth)
+	listp = &(*listp)->next;
+    if (!*listp) return 0;
+    list = *listp;
     *listp = list->next;
     XauDisposeAuth (list->auth);                    /* free the auth */
     free (list);				    /* free the link */
@@ -1122,10 +1162,7 @@ static int remove_entry (inputfilename, lineno, auth, data)
 /*
  * help
  */
-int print_help (fp, cmd, prefix)
-    FILE *fp;
-    char *cmd;
-    char *prefix;
+int print_help (FILE *fp, char *cmd, char *prefix)
 {
     CommandTable *ct;
     int n = 0;
@@ -1138,7 +1175,7 @@ int print_help (fp, cmd, prefix)
 	    n++;
 	}
     } else {
-	int len = strlen (cmd);
+	int len = (int) strlen (cmd);
 	for (ct = command_table; ct->name; ct++) {
 	    if (strncmp (cmd, ct->name, len) == 0) {
 		fprintf (fp, "%s%s\n", prefix, ct->helptext);
@@ -1150,11 +1187,7 @@ int print_help (fp, cmd, prefix)
     return n;
 }
 
-static int do_help (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_help (char *inputfilename, int lineno, int argc, char **argv)
 {
     char *cmd = (argc > 1 ? argv[1] : NULL);
     int n;
@@ -1184,16 +1217,17 @@ static int do_help (inputfilename, lineno, argc, argv)
  * questionmark
  */
 /* ARGSUSED */
-static int do_questionmark (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_questionmark (char *inputfilename, int lineno, int argc, char **argv)
 {
     CommandTable *ct;
     int i;
 #define WIDEST_COLUMN 72
     int col = WIDEST_COLUMN;
+
+    (void) inputfilename;
+    (void) lineno;
+    (void) argc;
+    (void) argv;
 
     printf ("Commands:\n");
     for (ct = command_table; ct->name; ct++) {
@@ -1222,11 +1256,7 @@ static int do_questionmark (inputfilename, lineno, argc, argv)
 /*
  * list [displayname ...]
  */
-static int do_list (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_list (char *inputfilename, int lineno, int argc, char **argv)
 {
     struct _list_data ld;
 
@@ -1234,7 +1264,7 @@ static int do_list (inputfilename, lineno, argc, argv)
     ld.numeric = (argv[0][0] == 'n');
 
     if (argc == 1) {
-	register AuthList *l;
+	AuthList *l;
 
 	if (xauth_head) {
 	    for (l = xauth_head; l; l = l->next) {
@@ -1251,11 +1281,7 @@ static int do_list (inputfilename, lineno, argc, argv)
 /*
  * merge filename [filename ...]
  */
-static int do_merge (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_merge (char *inputfilename, int lineno, int argc, char **argv)
 {
     int i;
     int errors = 0;
@@ -1292,8 +1318,10 @@ static int do_merge (inputfilename, lineno, argc, argv)
 		     filename);
 	    errors++;
 	} else {			/* link it in */
-	    add_to_list (listhead, listtail, head);
- 	}
+	    if (listtail) listtail->next = head;
+	    else listhead = head;
+	    listtail = tail;
+	}
 
 	if (!used_stdin) (void) fclose (fp);
     }
@@ -1309,17 +1337,13 @@ static int do_merge (inputfilename, lineno, argc, argv)
 	if (nentries > 0) xauth_modified = True;
     }
 
-    return 0;
+    return errors;
 }
 
 /*
  * extract filename displayname [displayname ...]
  */
-static int do_extract (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_extract (char *inputfilename, int lineno, int argc, char **argv)
 {
     int errors;
     struct _extract_data ed;
@@ -1331,6 +1355,7 @@ static int do_extract (inputfilename, lineno, argc, argv)
     }
 
     ed.fp = NULL;
+    ed.used_stdout = False;
     ed.filename = argv[1];
     ed.numeric = (argv[0][0] == 'n');
     ed.nwritten = 0;
@@ -1360,11 +1385,7 @@ static int do_extract (inputfilename, lineno, argc, argv)
 /*
  * add displayname protocolname hexkey
  */
-static int do_add (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_add (char *inputfilename, int lineno, int argc, char **argv)
 { 
     int n, nnew, nrepl;
     int len;
@@ -1385,14 +1406,23 @@ static int do_add (inputfilename, lineno, argc, argv)
     protoname = argv[2];
     hexkey = argv[3];
 
-    len = strlen(hexkey);
-    if (hexkey[0] == '"' && hexkey[len-1] == '"') {
-	key = malloc(len-1);
-	strncpy(key, hexkey+1, len-2);
+    if (strlen (protoname) > 0xffff) {
+	prefix (inputfilename, lineno);
+	badcommandline (argv[0]);
+	return 1;
+    }
+
+    len = (int) strlen(hexkey);
+    if (len >= 2 && hexkey[0] == '"' && hexkey[len-1] == '"') {
+	key = malloc((size_t) len - 1);
+	if (key) {
+	    strncpy(key, hexkey+1, (size_t) len - 2);
+	    key[len-2] = '\0';
+	}
 	len -= 2;
     } else if (!strcmp(protoname, SECURERPC)) {
-	key = malloc(len+1);
-	strcpy(key, hexkey);
+	key = malloc((size_t) len + 1);
+	if (key) strcpy(key, hexkey);
     } else {
 	len = cvthexkey (hexkey, &key);
 	if (len < 0) {
@@ -1402,12 +1432,23 @@ static int do_add (inputfilename, lineno, argc, argv)
 	    return 1;
 	}
     }
+    if (!key) {
+	prefix (inputfilename, lineno);
+	fprintf (stderr, "unable to allocate %d bytes for key\n", len);
+	return 1;
+    }
+    if (len > 0xffff) {
+	prefix (inputfilename, lineno);
+	badcommandline (argv[0]);
+	free (key);
+	return 1;
+    }
 
     auth = (Xauth *) malloc (sizeof (Xauth));
     if (!auth) {
 	prefix (inputfilename, lineno);
 	fprintf (stderr, "unable to allocate %d bytes for Xauth structure\n",
-		 sizeof (Xauth));
+		 (int) sizeof (Xauth));
 	free (key);
 	return 1;
     }
@@ -1427,27 +1468,25 @@ static int do_add (inputfilename, lineno, argc, argv)
 	protoname = DEFAULT_PROTOCOL;
     }
 
-    auth->name_length = strlen (protoname);
+    auth->name_length = (unsigned short) strlen (protoname);
     auth->name = copystring (protoname, auth->name_length);
     if (!auth->name) {
 	prefix (inputfilename, lineno);
 	fprintf (stderr, "unable to allocate %d character protocol name\n",
 		 auth->name_length);
-	free (auth);
+	XauDisposeAuth (auth);		/* frees address/number */
 	free (key);
 	return 1;
     }
-    auth->data_length = len;
+    auth->data_length = (unsigned short) len;
     auth->data = key;
 
     list = (AuthList *) malloc (sizeof (AuthList));
     if (!list) {
 	prefix (inputfilename, lineno);
 	fprintf (stderr, "unable to allocate %d bytes for auth list\n",
-		 sizeof (AuthList));
-	free (auth);
-	free (key);
-	free (auth->name);
+		 (int) sizeof (AuthList));
+	XauDisposeAuth (auth);		/* frees address/number/name/data */
 	return 1;
     }
 
@@ -1471,11 +1510,7 @@ static int do_add (inputfilename, lineno, argc, argv)
 /*
  * remove displayname
  */
-static int do_remove (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_remove (char *inputfilename, int lineno, int argc, char **argv)
 {
     int nremoved = 0;
     int errors;
@@ -1495,11 +1530,7 @@ static int do_remove (inputfilename, lineno, argc, argv)
 /*
  * info
  */
-static int do_info (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_info (char *inputfilename, int lineno, int argc, char **argv)
 {
     int n;
     AuthList *l;
@@ -1530,12 +1561,12 @@ static int do_info (inputfilename, lineno, argc, argv)
 static Bool alldone = False;
 
 /* ARGSUSED */
-static int do_exit (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_exit (char *inputfilename, int lineno, int argc, char **argv)
 {
+    (void) inputfilename;
+    (void) lineno;
+    (void) argc;
+    (void) argv;
     /* allow bogus stuff */
     alldone = True;
     return 0;
@@ -1545,12 +1576,12 @@ static int do_exit (inputfilename, lineno, argc, argv)
  * quit
  */
 /* ARGSUSED */
-static int do_quit (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_quit (char *inputfilename, int lineno, int argc, char **argv)
 {
+    (void) inputfilename;
+    (void) lineno;
+    (void) argc;
+    (void) argv;
     /* allow bogus stuff */
     die (0);
     /* NOTREACHED */
@@ -1561,11 +1592,7 @@ static int do_quit (inputfilename, lineno, argc, argv)
 /*
  * source filename
  */
-static int do_source (inputfilename, lineno, argc, argv)
-    char *inputfilename;
-    int lineno;
-    int argc;
-    char **argv;
+static int do_source (char *inputfilename, int lineno, int argc, char **argv)
 {
     char *script;
     char buf[BUFSIZ];
@@ -1601,20 +1628,22 @@ static int do_source (inputfilename, lineno, argc, argv)
 	}
 	if (fgets (buf, sizeof buf, fp) == NULL) break;
 	sublineno++;
-	len = strlen (buf);
+	len = (int) strlen (buf);
 	if (len == 0 || buf[0] == '#') continue;
-	if (buf[len-1] != '\n') {
+	if (buf[len-1] != '\n' && !feof (fp)) {
 	    prefix (script, sublineno);
 	    fprintf (stderr, "line too long\n");
 	    errors++;
 	    break;
 	}
-	buf[--len] = '\0';		/* remove new line */
+	if (buf[len-1] == '\n') buf[--len] = '\0';	/* remove new line */
 	subargv = split_into_words (buf, &subargc);
 	if (subargv) {
-	    status = process_command (script, sublineno, subargc, subargv);
+	    if (subargc > 0) {
+		status = process_command (script, sublineno, subargc, subargv);
+		errors += status;
+	    }
 	    free ((char *) subargv);
-	    errors += status;
 	} else {
 	    prefix (script, sublineno);
 	    fprintf (stderr, "unable to break line into words\n");

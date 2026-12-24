@@ -20,16 +20,42 @@
 #include <X11/extensions/shape.h>
 #include <X11/Xmu/WinUtil.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* Include routines to handle parsing defaults */
 #include "dsimple.h"
 
 static char *window_id_format = "0x%lx";
 
+typedef struct {
+	long code;
+	char *name;
+} binding;
+
+void scale_init(void);
+char *nscale(int n, int np, int nmm, char *nbuf);
+char *xscale(int x);
+char *yscale(int y);
+char *bscale(int b);
+int bad_window_handler(Display *disp, XErrorEvent *err);
+char *Lookup(long code, binding *table);
+void Display_Window_Id(Window window, Bool newline_wanted);
+void Display_Stats_Info(Window window);
+void Display_Bits_Info(Window window);
+void Display_Event_Mask(unsigned long mask);
+void Display_Events_Info(Window window);
+void Display_Tree_Info(Window window, int recurse);
+void display_tree_info_1(Window window, int recurse, int level);
+void Display_Hints(XSizeHints *hints);
+void Display_Size_Hints(Window window);
+void Display_Window_Shape(Window window);
+void Display_WM_Info(Window window);
+
 /*
  * Report the syntax for calling xwininfo:
  */
-usage()
+void usage(void)
 {
     fprintf (stderr,
 	"usage:  %s [-options ...]\n\n", program_name);
@@ -93,7 +119,7 @@ int yp=0, ymm=0;
 int bp=0, bmm=0;
 int english = 0, metric = 0;
 
-void scale_init()
+void scale_init(void)
 {
   getdsp(yp,  DisplayHeight);
   getdsp(ymm, DisplayHeightMM);
@@ -103,15 +129,11 @@ void scale_init()
   bmm = xmm + ymm;
 }
 
-double drem();
-
 #define MILE (5280*12)
 #define YARD (3*12)
 #define FOOT (12)
 
-char *nscale(n, np, nmm, nbuf)
-     int n, np, nmm;
-     char *nbuf;
+char *nscale(int n, int np, int nmm, char *nbuf)
 {
   sprintf(nbuf, "%d", n);
   if(metric||english) {
@@ -150,8 +172,7 @@ char *nscale(n, np, nmm, nbuf)
 }	  
   
 char xbuf[BUFSIZ];
-char *xscale(x)
-     int x;
+char *xscale(int x)
 {
   if(!xp) {
     scale_init();
@@ -160,8 +181,7 @@ char *xscale(x)
 }
 
 char ybuf[BUFSIZ];
-char *yscale(y)
-     int y;
+char *yscale(int y)
 {
   if(!yp) {
     scale_init();
@@ -170,8 +190,7 @@ char *yscale(y)
 }
 
 char bbuf[BUFSIZ];
-char *bscale(b)
-     int b;
+char *bscale(int b)
 {
   if(!bp) {
     scale_init();
@@ -185,23 +204,22 @@ char *bscale(b)
    to see if the -id the user specified is valid. */
 
 /* ARGSUSED */
-bad_window_handler(disp, err)
-    Display *disp;
-    XErrorEvent *err;
+int bad_window_handler(Display *disp, XErrorEvent *err)
 {
     char badid[20];
+
+    (void)disp;
 
     sprintf(badid, window_id_format, err->resourceid);
     Fatal_Error("No such window with id %s.", badid);
     exit (1);
+    return (0);
 }
 
 
-main(argc, argv)
-     int argc;
-     char **argv;
+int main(int argc, char **argv)
 {
-  register int i;
+  int i;
   int tree = 0, stats = 0, bits = 0, events = 0, wm = 0, size  = 0, shape = 0;
   int frame = 0, children = 0;
   Window window;
@@ -305,7 +323,7 @@ main(argc, argv)
     Window root;
     int x, y;
     unsigned width, height, bw, depth;
-    int (*old_handler)();
+    int (*old_handler)(Display *, XErrorEvent *);
 
     old_handler = XSetErrorHandler(bad_window_handler);
     XGetGeometry (dpy, window, &root, &x, &y, &width, &height, &bw, &depth);
@@ -331,26 +349,21 @@ main(argc, argv)
     Display_Window_Shape(window);
   printf("\n");
   exit(0);
+  return (0);
 }
 
 
 /*
  * Lookup: lookup a code in a table.
  */
-typedef struct {
-	long code;
-	char *name;
-} binding;
-
 static char _lookup_buffer[100];
 
-char *Lookup(code, table)
-    int code;
-    binding *table;
+char *Lookup(long code, binding *table)
 {
 	char *name;
 
-	sprintf(_lookup_buffer, "unknown (code = %ld. = 0x%lx)", code, code);
+	sprintf(_lookup_buffer, "unknown (code = %ld. = 0x%lx)",
+		code, (unsigned long)code);
 	name = _lookup_buffer;
 
 	while (table->name) {
@@ -369,9 +382,7 @@ char *Lookup(code, table)
  * Routine to display a window id in dec/hex with name if window has one
  */
 
-Display_Window_Id(window, newline_wanted)
-    Window window;
-    Bool newline_wanted;
+void Display_Window_Id(Window window, Bool newline_wanted)
 {
     char *win_name;
     
@@ -456,8 +467,7 @@ static binding _visual_classes[] = {
 	{ DirectColor, "DirectColor" },
 	{ 0, 0 }};
 
-Display_Stats_Info(window)
-     Window window;
+void Display_Stats_Info(Window window)
 {
   XWindowAttributes win_attributes;
   XVisualInfo vistemplate, *vinfo;
@@ -494,7 +504,8 @@ Display_Stats_Info(window)
   printf("  Width: %s\n", xscale(win_attributes.width));
   printf("  Height: %s\n", yscale(win_attributes.height));
   printf("  Depth: %d\n", win_attributes.depth);
-  printf("  Visual Class: %s\n", Lookup(vinfo->class, _visual_classes));
+  printf("  Visual Class: %s\n",
+	 Lookup(vinfo ? vinfo->class : -1, _visual_classes));
   printf("  Border width: %s\n", bscale(win_attributes.border_width));
   printf("  Class: %s\n",
   	 Lookup(win_attributes.class, _window_classes));
@@ -521,6 +532,7 @@ Display_Stats_Info(window)
   printf("  -geometry ");
 
   /* compute size in appropriate units */
+  hints.flags = 0;
   status = XGetWMNormalHints(dpy, window, &hints, &longjunk);
   if (status  &&  hints.flags & PResizeInc  &&
               hints.width_inc != 0  &&  hints.height_inc != 0) {
@@ -647,8 +659,7 @@ static binding _bool[] = {
 	{ 1, "Yes" },
 	{ 0, 0 } };
 
-Display_Bits_Info(window)
-     Window window;
+void Display_Bits_Info(Window window)
 {
   XWindowAttributes win_attributes;
 
@@ -662,9 +673,9 @@ Display_Bits_Info(window)
 	 Lookup(win_attributes.win_gravity, _gravities));
   printf("  Backing-store hint: %s\n",
 	 Lookup(win_attributes.backing_store, _backing_store_hint));
-  printf("  Backing-planes to be preserved: 0x%x\n",
+  printf("  Backing-planes to be preserved: 0x%lx\n",
 	 win_attributes.backing_planes);
-  printf("  Backing pixel: %d\n", win_attributes.backing_pixel);
+  printf("  Backing pixel: %lu\n", win_attributes.backing_pixel);
   printf("  Save-unders: %s\n",
 	 Lookup(win_attributes.save_under, _bool));
 }
@@ -701,12 +712,12 @@ static binding _event_mask_names[] = {
 	{ OwnerGrabButtonMask, "OwnerGrabButton" },
 	{ 0, 0 } };
 
-Display_Event_Mask(mask)
-     long mask;
+void Display_Event_Mask(unsigned long mask)
 {
-  long bit, bit_mask;
+  int bit;
+  unsigned long bit_mask;
 
-  for (bit=0, bit_mask=1; bit<sizeof(long)*8; bit++, bit_mask <<= 1)
+  for (bit=0, bit_mask=1; bit<(int)(sizeof(long)*8); bit++, bit_mask <<= 1)
     if (mask & bit_mask)
       printf("      %s\n",
 	     Lookup(bit_mask, _event_mask_names));
@@ -716,8 +727,7 @@ Display_Event_Mask(mask)
 /*
  * Display info on events
  */
-Display_Events_Info(window)
-     Window window;
+void Display_Events_Info(Window window)
 {
   XWindowAttributes win_attributes;
 
@@ -744,17 +754,14 @@ Display_Events_Info(window)
 /*
  * Display root, parent, and (recursively) children information
  */
-Display_Tree_Info(window, recurse)
-     Window window;
-     int recurse;		/* true if should show children's children */
+void Display_Tree_Info(Window window, int recurse)
+		/* recurse: true if should show children's children */
 {
     display_tree_info_1(window, recurse, 0);
 }
 
-display_tree_info_1(window, recurse, level)
-     Window window;
-     int recurse;
-     int level;			/* recursion level */
+void display_tree_info_1(Window window, int recurse, int level)
+			/* level: recursion level */
 {
   int i, j;
   int rel_x, rel_y, abs_x, abs_y;
@@ -825,8 +832,7 @@ display_tree_info_1(window, recurse, level)
 /*
  * Display a set of size hints
  */
-Display_Hints(hints)
-     XSizeHints *hints;
+void Display_Hints(XSizeHints *hints)
 {
 	long flags;
 
@@ -903,8 +909,7 @@ Display_Hints(hints)
 /*
  * Display Size Hints info
  */
-Display_Size_Hints(window)
-     Window window;
+void Display_Size_Hints(Window window)
 {
 	XSizeHints *hints = XAllocSizeHints();
 	long supplied;
@@ -929,8 +934,7 @@ Display_Size_Hints(window)
 }
 
 
-Display_Window_Shape (window)
-    Window  window;
+void Display_Window_Shape(Window window)
 {
     Bool    ws, bs;
     int	    xws, yws, xbs, ybs;
@@ -969,8 +973,7 @@ static binding _state_hints[] = {
 	{ InactiveState, "Inactive State" },
 	{ 0, 0 } };
 
-Display_WM_Info(window)
-     Window window;
+void Display_WM_Info(Window window)
 {
         XWMHints *wmhints;
 	long flags;

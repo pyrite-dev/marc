@@ -43,9 +43,14 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xos.h>
+#include <X11/Xmu/SysUtil.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
 #include <ctype.h>
 #include <errno.h>
+#include <unistd.h>
 
 #define SCREEN_RESOURCES "SCREEN_RESOURCES"
 
@@ -58,10 +63,6 @@ static Bool quiet = False;
 
 #define RESOURCE_PROPERTY_NAME "RESOURCE_MANAGER"
 #define BACKUP_SUFFIX ".bak"		/* for editting */
-
-#ifndef sgi
-extern FILE *popen();
-#endif
 
 typedef struct _Entry {
     char *tag, *value;
@@ -80,9 +81,36 @@ typedef struct _Entries {
 #define INIT_BUFFER_SIZE 10000
 #define INIT_ENTRY_SIZE 500
 
+void InitBuffer(Buffer *b);
+void FreeBuffer(Buffer *b);
+void AppendToBuffer(Buffer *b, char *str, int len);
+void InitEntries(Entries *e);
+void FreeEntries(Entries *e);
+void AddEntry(Entries *e, Entry *entry);
+int CompareEntries(const void *e1, const void *e2);
+void AppendEntryToBuffer(Buffer *buffer, Entry *entry);
+char *FindFirst(char *string, char dest, int *lines);
+void GetEntries(Entries *entries, Buffer *buff, int dosort);
+void MergeEntries(Buffer *buffer, Entries *new, Entries *old);
+void ReadFile(Buffer *buffer, FILE *input);
+void AddDef(char *buff, char *title, char *value);
+void AddDefQ(char *buff, char *title, char *value);
+void AddNum(char *buff, char *title, int value);
+void AddSimpleDef(char *buff, char *title);
+int Resolution(int pixels, int mm);
+void DoDisplayDefines(Display *display, char *defs, char *host);
+void DoScreenDefines(Display *display, int scrno, char *defs);
+Entry *FindEntry(Entries *db, Buffer *b);
+void EditFile(Entries *new, FILE *in, FILE *out);
+void Syntax(void);
+void StoreProperty(Display *dpy, Window root, Atom res_prop);
+void Process(int scrno, Bool doScreen, Bool execute);
+void ShuffleEntries(Entries *db, Entries *dbs, int num);
+void ReProcess(int scrno, Bool doScreen);
+void fatal(const char *msg, ...);
+
 #if defined(USG) && !defined(CRAY) && !defined(MOTOROLA)
-int rename (from, to)
-    char *from, *to;
+int rename(const char *from, const char *to)
 {
     (void) unlink (to);
     if (link (from, to) == 0) {
@@ -94,24 +122,19 @@ int rename (from, to)
 }
 #endif
 
-void InitBuffer(b)
-    Buffer *b;
+void InitBuffer(Buffer *b)
 {
     b->room = INIT_BUFFER_SIZE;
     b->used = 0;
     b->buff = (char *)malloc(INIT_BUFFER_SIZE*sizeof(char));
 }
 
-void FreeBuffer(b)
-    Buffer *b;
+void FreeBuffer(Buffer *b)
 {
     free(b->buff);
 }
 
-void AppendToBuffer(b, str, len)
-    register Buffer *b;
-    char *str;
-    register int len;
+void AppendToBuffer(Buffer *b, char *str, int len)
 {
     while (b->used + len > b->room) {
 	b->buff = (char *)realloc(b->buff, 2*b->room*(sizeof(char)));
@@ -121,18 +144,16 @@ void AppendToBuffer(b, str, len)
     b->used += len;
 }
 
-void InitEntries(e)
-    Entries *e;
+void InitEntries(Entries *e)
 {
     e->room = INIT_ENTRY_SIZE;
     e->used = 0;
     e->entry = (Entry *)malloc(INIT_ENTRY_SIZE*sizeof(Entry));
 }
 
-void FreeEntries(e)
-    Entries *e;
+void FreeEntries(Entries *e)
 {
-    register int i;
+    int i;
 
     for (i = 0; i < e->used; i++) {
 	if (e->entry[i].usable) {
@@ -143,11 +164,9 @@ void FreeEntries(e)
     free((char *)e->entry);
 }
 
-void AddEntry(e, entry)
-    register Entries *e;
-    Entry *entry;
+void AddEntry(Entries *e, Entry *entry)
 {
-    register int n;
+    int n;
 
     for (n = 0; n < e->used; n++) {
 	if (!strcmp(e->entry[n].tag, entry->tag)) {
@@ -158,6 +177,9 @@ void AddEntry(e, entry)
 			 ProgramName, entry->tag, entry->lineno, 
 			 e->entry[n].lineno);
 	    }
+	    free(e->entry[n].tag);
+	    free(e->entry[n].value);
+	    entry->usable = True;
 	    e->entry[n] = *entry;
 	    return ;  /* ok to leave, now there's only one of each tag in db */
 	}
@@ -173,15 +195,12 @@ void AddEntry(e, entry)
 }
 
 
-int CompareEntries(e1, e2)
-    Entry *e1, *e2;
+int CompareEntries(const void *e1, const void *e2)
 {
-    return strcmp(e1->tag, e2->tag);
+    return strcmp(((const Entry *)e1)->tag, ((const Entry *)e2)->tag);
 }
 
-void AppendEntryToBuffer(buffer, entry)
-    register Buffer *buffer;
-    Entry *entry;
+void AppendEntryToBuffer(Buffer *buffer, Entry *entry)
 {
     AppendToBuffer(buffer, entry->tag, strlen(entry->tag));
     AppendToBuffer(buffer, ":\t", 2);
@@ -193,10 +212,7 @@ void AppendEntryToBuffer(buffer, entry)
  * Return the position of the first unescaped occurrence of dest in string.
  * If lines is non-null, return the number of newlines skipped over.
  */
-char *FindFirst(string, dest, lines)
-    register char *string;
-    register char dest;
-    register int *lines;	/* RETURN */
+char *FindFirst(char *string, char dest, int *lines)	/* lines: RETURN */
 {
     if (lines)
 	*lines = 0;
@@ -214,16 +230,13 @@ char *FindFirst(string, dest, lines)
     }
 }
 
-void GetEntries(entries, buff, dosort)
-    register Entries *entries;
-    Buffer *buff;
-    int dosort;
+void GetEntries(Entries *entries, Buffer *buff, int dosort)
 {
-    register char *line, *colon, *temp, *str;
+    char *line, *colon, *temp, *str;
     Entry entry;
-    register int length;
+    int length;
     int lineno = 0;
-    int lines_skipped;
+    int lines_skipped = 0;
 
     str = buff->buff;
     if (!str) return;
@@ -243,7 +256,7 @@ void GetEntries(entries, buff, dosort)
 	    continue;
 	}
 	for (temp = str; 
-	     *temp && *temp != '\n' && isascii(*temp) && isspace(*temp); 
+	     *temp && *temp != '\n' && isascii((unsigned char)*temp) && isspace((unsigned char)*temp); 
 	     temp++) ;
 	if (!*temp || *temp == '\n') continue;
 
@@ -286,9 +299,7 @@ void GetEntries(entries, buff, dosort)
 	qsort(entries->entry, entries->used, sizeof(Entry), CompareEntries);
 }
 
-int MergeEntries(buffer, new, old)
-    Entries *new, *old;
-    Buffer *buffer;
+void MergeEntries(Buffer *buffer, Entries *new, Entries *old)
 {
     int n, o, cmp;
 
@@ -310,22 +321,19 @@ int MergeEntries(buffer, new, old)
     AppendToBuffer(buffer, "", 1);
 }
 
-void ReadFile(buffer, input)
-	register Buffer *buffer;
-	FILE *input;
+void ReadFile(Buffer *buffer, FILE *input)
 {
-	     char	buf[BUFSIZ];
-    register int	bytes;
+    char buf[BUFSIZ];
+    size_t bytes;
 
     buffer->used = 0;
     while (!feof(input) && (bytes = fread(buf, 1, BUFSIZ, input)) > 0) {
-	AppendToBuffer(buffer, buf, bytes);
+	AppendToBuffer(buffer, buf, (int)bytes);
     }
     AppendToBuffer(buffer, "", 1);
 }
 
-AddDef(buff, title, value)
-    char *buff, *title, *value;
+void AddDef(char *buff, char *title, char *value)
 {
     strcat(buff, " -D");
     strcat(buff, title);
@@ -335,8 +343,7 @@ AddDef(buff, title, value)
     }
 }
 
-AddDefQ(buff, title, value)
-    char *buff, *title, *value;
+void AddDefQ(char *buff, char *title, char *value)
 {
     strcat(buff, " -D");
     strcat(buff, title);
@@ -347,40 +354,33 @@ AddDefQ(buff, title, value)
     }
 }
 
-AddNum(buff, title, value)
-    char *buff, *title;
-    int value;
+void AddNum(char *buff, char *title, int value)
 {
     char num[20];
     sprintf(num, "%d", value);
     AddDef(buff, title, num);
 }
 
-AddSimpleDef(buff, title)
-    char *buff, *title;
+void AddSimpleDef(char *buff, char *title)
 {
     strcat(buff, " -D");
     strcat(buff, title);
 }
 
-int Resolution(pixels, mm)
-    int pixels, mm;
+int Resolution(int pixels, int mm)
 {
     return ((pixels * 100000 / mm) + 50) / 100;
 }
 
 
-void
-DoDisplayDefines(display, defs, host)
-    Display *display;
-    register char *defs;
-    char *host;
+void DoDisplayDefines(Display *display, char *defs, char *host)
 {
 #define MAXHOSTNAME 255
     char client[MAXHOSTNAME], server[MAXHOSTNAME], *colon;
     
     XmuGetHostname(client, MAXHOSTNAME);
-    strcpy(server, XDisplayName(host));
+    strncpy(server, XDisplayName(host), MAXHOSTNAME - 1);
+    server[MAXHOSTNAME - 1] = '\0';
     colon = index(server, ':');
     if (colon)
 	*colon = '\0';
@@ -400,11 +400,7 @@ DoDisplayDefines(display, defs, host)
  * rather than just using the defaults. However, most of the current
  * servers only have one screen/visual.
  */
-void
-DoScreenDefines(display, scrno, defs)
-    Display *display;
-    int scrno;
-    register char *defs;
+void DoScreenDefines(Display *display, int scrno, char *defs)
 {
     Screen *screen;
     Visual *visual;
@@ -446,12 +442,10 @@ DoScreenDefines(display, scrno, defs)
     }
 }
 
-Entry *FindEntry(db, b)
-    register Entries *db;
-    Buffer *b;
+Entry *FindEntry(Entries *db, Buffer *b)
 {
     int i;
-    register Entry *e;
+    Entry *e;
     Entries phoney;
     Entry entry;
 
@@ -478,14 +472,12 @@ Entry *FindEntry(db, b)
     return NULL;
 }
 
-void EditFile(new, in, out)
-    register Entries *new;
-    FILE *in, *out;
+void EditFile(Entries *new, FILE *in, FILE *out)
 {
     Buffer b;
     char buff[BUFSIZ];
-    register Entry *e;
-    register char *c;
+    Entry *e;
+    char *c;
     int i;
 
     InitBuffer(&b);
@@ -500,7 +492,7 @@ void EditFile(new, in, out)
 	    if ((*(c--) == '\n') && (b.used == 1 || *c != '\\'))
 		break;
 	}
-	if (e = FindEntry(new, &b))
+	if ((e = FindEntry(new, &b)))
 	    fprintf(out, "%s:\t%s\n", e->tag, e->value);
 	else
 	    fwrite(b.buff, 1, b.used, out);
@@ -513,7 +505,7 @@ cleanup:
     }
 }
 
-void Syntax ()
+void Syntax(void)
 {
     fprintf (stderr, 
 	     "usage:  %s [-options ...] [filename]\n\n",
@@ -571,10 +563,7 @@ void Syntax ()
  * whether or not the given string is an abbreviation of the arg.
  */
 
-static Bool isabbreviation (arg, s, minslen)
-    char *arg;
-    char *s;
-    int minslen;
+static Bool isabbreviation(char *arg, char *s, int minslen)
 {
     int arglen;
     int slen;
@@ -614,15 +603,13 @@ char *editFile = NULL;
 char *cpp_program = CPP;
 char *backup_suffix = BACKUP_SUFFIX;
 Bool dont_execute = False;
-char defines[BUFSIZ];
+char defines[8192];	/* Marc BUFSIZ is only 1024 */
 int defines_base;
 Display *dpy;
 Buffer buffer;
 Entries newDB;
 
-main (argc, argv)
-    int argc;
-    char **argv;
+int main(int argc, char **argv)
 {
     int i;
     char *displayname = NULL;
@@ -708,6 +695,8 @@ main (argc, argv)
 		quiet = True;
 		continue;
 	    } else if (arg[1] == 'I' || arg[1] == 'U' || arg[1] == 'D') {
+		if (strlen(defines) + strlen(arg) + 4 >= sizeof(defines))
+		    fatal("%s: too many preprocessor options\n", ProgramName);
 		strcat(defines, " \"");
 		strcat(defines, arg);
 		strcat(defines, "\"");
@@ -803,13 +792,10 @@ main (argc, argv)
     if (retainProp)
 	XSetCloseDownMode(dpy, RetainPermanent);
     XCloseDisplay(dpy);
-    exit (0);
+    return 0;
 }
 
-StoreProperty(dpy, root, res_prop)
-    Display *dpy;
-    Window root;
-    Atom res_prop;
+void StoreProperty(Display *dpy, Window root, Atom res_prop)
 {
     int len = buffer.used;
     int mode = PropModeReplace;
@@ -830,16 +816,13 @@ StoreProperty(dpy, root, res_prop)
 	XUngrabServer(dpy);
 }
 
-Process(scrno, doScreen, execute)
-    int scrno;
-    Bool doScreen;
-    Bool execute;
+void Process(int scrno, Bool doScreen, Bool execute)
 {
     char *xdefs;
     Window root;
     Atom res_prop;
     FILE *input, *output;
-    char cmd[BUFSIZ];
+    char cmd[sizeof(defines) + 512];
     Entries oldDB;
 
     defines[defines_base] = '\0';
@@ -865,7 +848,7 @@ Process(scrno, doScreen, execute)
 	if (xdefs)
 	    XDeleteProperty(dpy, root, res_prop);
     } else if (oper == OPEDIT) {
-	char template[100], old[100];
+	char template[BUFSIZ], old[BUFSIZ];
 	char *saveBuff;
 
 	input = fopen(editFile, "r");
@@ -884,8 +867,9 @@ Process(scrno, doScreen, execute)
 		/* doesn't return */
 	    }
 	}
-	strcpy(template, editFile);
-	strcat(template, "XXXXXX");
+	if (snprintf(template, sizeof(template), "%sXXXXXX", editFile) >=
+	    (int)sizeof(template))
+	    fatal("%s: edit filename too long\n", ProgramName);
 	(void) mktemp(template);
 	output = fopen(template, "w");
 	if (!output)
@@ -899,11 +883,12 @@ Process(scrno, doScreen, execute)
 	EditFile(&newDB, input, output);
 	fclose(input);
 	fclose(output);
-	strcpy(old, editFile);
-	strcat(old, backup_suffix);
+	if (snprintf(old, sizeof(old), "%s%s", editFile, backup_suffix) >=
+	    (int)sizeof(old))
+	    fatal("%s: edit filename too long\n", ProgramName);
 	if (dont_execute) {		/* then write to standard out */
 	    char buf[BUFSIZ];
-	    int n;
+	    size_t n;
 
 	    output = fopen (template, "r");
 	    if (output) {
@@ -923,15 +908,18 @@ Process(scrno, doScreen, execute)
 		fatal("%s: can't open file '%s'\n", ProgramName, filename);
 	}
 	if (cpp_program) {
-	    sprintf(cmd, "%s %s", cpp_program, defines);
+	    if (snprintf(cmd, sizeof(cmd), "%s %s", cpp_program, defines) >=
+		(int)sizeof(cmd))
+		fatal("%s: preprocessor command too long\n", ProgramName);
 	    if (!(input = popen(cmd, "r")))
 		fatal("%s: cannot run '%s'\n", ProgramName, cmd);
 	} else {
 	    input = stdin;
 	}
 	ReadFile(&buffer, input);
-	if (cpp_program)
-	    pclose(input);
+	/* a failed cpp must not silently load an empty database */
+	if (cpp_program && pclose(input) != 0)
+	    fatal("%s: preprocessor failed: '%s'\n", ProgramName, cmd);
 	GetEntries(&newDB, &buffer, oper == OPMERGE);
 	if (oper == OPMERGE && xdefs) {
 	    char *saveBuff = buffer.buff;
@@ -962,13 +950,10 @@ Process(scrno, doScreen, execute)
 	XFree(xdefs);
 }
 
-ShuffleEntries(db, dbs, num)
-    Entries *db;
-    Entries *dbs;
-    int num;
+void ShuffleEntries(Entries *db, Entries *dbs, int num)
 {
     int *hits;
-    register int i, j, k;
+    int i, j, k;
     Entries cur, cmp;
     char *curtag, *curvalue;
 
@@ -1001,13 +986,11 @@ ShuffleEntries(db, dbs, num)
     free((char *)hits);
 }
 
-ReProcess(scrno, doScreen)
-    int scrno;
-    Bool doScreen;
+void ReProcess(int scrno, Bool doScreen)
 {
     Window root;
     Atom res_prop;
-    register int i;
+    int i;
 
     if (!doScreen && oper == OPMERGE && XResourceManagerString(dpy)) {
 	char *saveBuff = buffer.buff;
@@ -1048,14 +1031,14 @@ ReProcess(scrno, doScreen)
     FreeEntries(&newDB);
 }
 
-fatal(msg, prog, x1, x2, x3, x4, x5)
-    char *msg, *prog;
-    int x1, x2, x3, x4, x5;
+void fatal(const char *msg, ...)
 {
-    extern int errno;
+    va_list ap;
 
     if (errno)
-	perror(prog);
-    (void) fprintf(stderr, msg, prog, x1, x2, x3, x4, x5);
+	perror(ProgramName);
+    va_start(ap, msg);
+    (void) vfprintf(stderr, msg, ap);
+    va_end(ap);
     exit(1);
 }
