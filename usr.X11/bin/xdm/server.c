@@ -123,23 +123,21 @@ int StartServer(struct display* d) {
  * the sleep finishes, 0 else
  */
 
-static Jmp_buf pauseAbort;
-static int     serverPauseRet;
+static int serverPauseRet;
+static int pauseTimedOut;
 
 /* ARGSUSED */
 static SIGVAL
 serverPauseAbort(int n) {
 	(void)n;
-	Longjmp(pauseAbort, 1);
+	pauseTimedOut = 1;
 }
 
 /* ARGSUSED */
 static SIGVAL
 serverPauseUsr1(int n) {
 	(void)n;
-	Debug("display manager paused til SIGUSR1\n");
 	++receivedUsr1;
-	Longjmp(pauseAbort, 1);
 }
 
 static int
@@ -147,47 +145,48 @@ serverPause(unsigned t, int serverPid) {
 	int pid;
 
 	serverPauseRet = 0;
-	if(!Setjmp(pauseAbort)) {
-		(void)Signal(SIGALRM, serverPauseAbort);
-		(void)Signal(SIGUSR1, serverPauseUsr1);
+	pauseTimedOut  = 0;
+	(void)Signal(SIGALRM, serverPauseAbort);
+	(void)Signal(SIGUSR1, serverPauseUsr1);
 #ifdef SYSV
-		if(receivedUsr1)
-			(void)alarm((unsigned)1);
-		else
-			(void)alarm(t);
+	if(receivedUsr1)
+		(void)alarm((unsigned)1);
+	else
+		(void)alarm(t);
+#else
+	if(!receivedUsr1)
+		(void)alarm(t);
+	else
+		Debug("Already received USR1\n");
+#endif
+	for(;;) {
+		if(pauseTimedOut)
+			break;
+#if defined(SYSV) && defined(X_NOT_POSIX)
+		pid = wait((waitType*)0);
 #else
 		if(!receivedUsr1)
-			(void)alarm(t);
-		else
-			Debug("Already received USR1\n");
-#endif
-		for(;;) {
-#if defined(SYSV) && defined(X_NOT_POSIX)
 			pid = wait((waitType*)0);
-#else
-			if(!receivedUsr1)
-				pid = wait((waitType*)0);
-			else
+		else
 #ifndef X_NOT_POSIX
-				pid = waitpid(-1, (int*)0, WNOHANG);
+			pid = waitpid(-1, (int*)0, WNOHANG);
 #else
-				pid = wait3((waitType*)0, WNOHANG,
-					    (struct rusage*)0);
+			pid = wait3((waitType*)0, WNOHANG,
+				    (struct rusage*)0);
 #endif /* X_NOT_POSIX */
 #endif /* SYSV */
-			if(pid == serverPid ||
-			   (pid == -1 && errno == ECHILD)) {
-				Debug("Server dead\n");
-				serverPauseRet = 1;
-				break;
-			}
-#if !defined(SYSV) || !defined(X_NOT_POSIX)
-			if(pid == 0) {
-				Debug("Server alive and kicking\n");
-				break;
-			}
-#endif
+		if(pid == serverPid ||
+		   (pid == -1 && errno == ECHILD)) {
+			Debug("Server dead\n");
+			serverPauseRet = 1;
+			break;
 		}
+#if !defined(SYSV) || !defined(X_NOT_POSIX)
+		if(pid == 0) {
+			Debug("Server alive and kicking\n");
+			break;
+		}
+#endif
 	}
 	(void)alarm((unsigned)0);
 	(void)Signal(SIGALRM, SIG_DFL);

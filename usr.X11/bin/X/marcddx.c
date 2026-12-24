@@ -62,7 +62,6 @@ static unsigned int   marcTable[256];
 static ColormapPtr    marcInstalledMap;
 static Bool	      marcForceFlush = TRUE;
 static Bool	      marcForceDepth8; /* -depth8: conversion flush even on a deep fb */
-static Bool	      marcBlockRegistered;
 static Bool (*marcPrevCloseScreen)(int, ScreenPtr);
 static DevicePtr marcPointer, marcKeyboard;
 static int	 marcEscState;
@@ -455,11 +454,9 @@ void InitOutput(ScreenInfo* pScreenInfo, int argc, char** argv) {
 	if(marcDepth == 24) formats = formats24;
 	pScreenInfo->numPixmapFormats = (marcDepth == 1) ? 1 : 2;
 	for(i = 0; i < pScreenInfo->numPixmapFormats; i++) pScreenInfo->formats[i] = formats[i];
-	if(!marcBlockRegistered) {
-		RegisterBlockAndWakeupHandlers(marcBlockHandler,
-					       marcWakeupHandler, (pointer)NULL);
-		marcBlockRegistered = TRUE;
-	}
+	/* handler list is freed each server generation (xdm reset) */
+	RegisterBlockAndWakeupHandlers(marcBlockHandler,
+				       marcWakeupHandler, (pointer)NULL);
 	AddScreen(marcScreenInit, argc, argv);
 }
 
