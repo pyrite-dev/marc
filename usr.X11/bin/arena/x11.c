@@ -34,18 +34,22 @@ int myLoadFont(char* name) {
 	int	     direction_hint, font_ascent, font_descent;
 	XCharStruct  overall;
 	XFontStruct* font = NULL;
-	static int   fix  = 0;
+	static int   fix  = 16; /* 0..15 are the IDX_*FONT slots */
 	/* janet 24/07/95: not used:    int use_fix = -1; */
 	int   i;
 	char* test = "Testing";
 
-	for(i = 0; i < fix; i++) {
+	for(i = 16; i < fix; i++) {
 		if(strcmp(name, FontsName[i]) == 0) {
 			if(FONT_TRACE)
 				fprintf(stderr, "font: %s found in cache, fix = %d\n", name, i);
-			return i;
+			/* cached failure: do not query the server again */
+			return Fonts[i] ? i : -1;
 		}
 	}
+
+	if(fix >= FONTS)
+		return 0;
 
 	/* a font with the same name has not been loaded, so try it.. */
 
@@ -72,9 +76,13 @@ int myLoadFont(char* name) {
 		return (fix - 1);
 	}
 
+	FontsName[fix] = strdup(name);
+	Fonts[fix]     = NULL;
+	fix++;
+
 	if(FONT_TRACE)
 		fprintf(stderr, "font: mloadFont failed %s\n", name);
-	return (0); /* default font returned on error */
+	return (-1);
 }
 
 int GetFont(char* family_l, long px, long weight, long style, BOOL small_caps) {
@@ -128,7 +136,8 @@ int GetFont(char* family_l, long px, long weight, long style, BOOL small_caps) {
 
 	/*    l = family_l; */
 
-	while((fix < 0) && (family = (char*)family_l /*HTList_nextObject(l)*/)) {
+	/* family_l is a single family, not a list: try it once */
+	if((family = (char*)family_l) != NULL) {
 		if(strcasecmp(family, "symbol") == 0)
 			rgstry = "*-*";
 		else
@@ -190,7 +199,7 @@ int GetFont(char* family_l, long px, long weight, long style, BOOL small_caps) {
 		Exit(0);
 	}
 
-	return fix;
+	return fix < 0 ? 0 : fix;
 }
 
 float dpi(void) {

@@ -415,6 +415,7 @@ int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
 	if(pmap == NULL || pmap == &kernel_pmap) return -1;
 	if(va >= VM_USER_TOP) return -1;
 	if(prot & VM_PROT_WRITE) flags |= PTE_WRITE;
+	if(prot & VM_PROT_NOCACHE) flags |= PTE_PCD;
 
 	pt = pmap_private_pt(pmap, pdi);
 	if(pt == NULL) return -1;

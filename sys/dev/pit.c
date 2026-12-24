@@ -22,7 +22,7 @@ static int pit_match(struct device* parent, struct device_attach_args* args) {
 
 static int pit_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct pit_softc* softc;
-	int		  clock = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_CLOCK], 1931816);
+	int		  clock = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_CLOCK], 1193182);
 	int		  speed = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_SPEED], HZ);
 	int		  div;
 

@@ -71,6 +71,7 @@ static unsigned char	  i386_df_stack[8192];
 
 extern void* i386_idt_stubs[IDT_VECTORS];
 extern void  _syscall_entry(void);
+extern void  _sched_yield_entry(void);
 extern char  _int_stack[]; /* trap.s, 16384 bytes */
 #define INT_STACK_TOP ((unsigned int)_int_stack + 16384)
 extern void _double_fault_entry(void);
@@ -200,6 +201,7 @@ void _intr_init(void) {
 	for(i = 0; i < IDT_VECTORS; i++) i386_set_gate(i, (void (*)(void))i386_idt_stubs[i], GATE_INTR_32);
 
 	i386_set_gate(SYSCALL_GATE, _syscall_entry, GATE_USER_32);
+	i386_set_gate(0x81, _sched_yield_entry, GATE_INTR_32);
 
 	i386_idt[8].offset_lo = 0;
 	i386_idt[8].selector  = I386_SEG_DF_TSS;

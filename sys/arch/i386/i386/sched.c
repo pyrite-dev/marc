@@ -5,6 +5,14 @@
 #include <machine/pmap.h>
 #include <machine/interrupt.h>
 
+void _sched_yield(void) {
+	__asm__ __volatile__("int $0x81" ::: "memory");
+}
+
+void _sched_idle(void) {
+	__asm__ __volatile__("sti; hlt" ::: "memory");
+}
+
 void _sched_save(thread_context_t* dest, thread_context_t* src) {
 	thread_t* thread = thread_current();
 

@@ -165,16 +165,34 @@ _syscall_entry:
 	call syscall_dispatch
 	addl $4, %esp
 
+	# a wakeup during the syscall switches before returning to user
+	cmpl $0, sched_started
+	je 1f
+	pushl %esp
+	call sched_preempt
+	addl $4, %esp
+1:
 	cli
 
+	jmp i386_trap_restore
+
+.global _sched_yield_entry
+_sched_yield_entry:
+	pushl $129
+	TRAP_SAVE
+
+	cmpl $0, sched_started
+	je 1f
+	pushl %esp
+	call sched_preempt
+	addl $4, %esp
+1:
 	jmp i386_trap_restore
 
 .global _sched_intr
 _sched_intr:
 	pushl $0
 	TRAP_SAVE
-
-	incl ticks
 
 	cmpl $0, sched_started
 	je 1f

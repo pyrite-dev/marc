@@ -11,6 +11,7 @@
 #include <machine/syscall.h>
 #include <machine/pmap.h>
 #include <sys/thread.h>
+#include <sys/sched.h>
 
 #define VECTOR_IRQ_FIRST 0x20
 #define VECTOR_IRQ_LAST	 0x2f
@@ -79,6 +80,9 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 
 		if(vector >= VECTOR_IRQ_FIRST + 8) outb(0xa0, 0x20);
 		outb(0x20, 0x20);
+
+		if(sched_started && (iregs->cs & 3) == 3)
+			sched_preempt((thread_context_t*)iregs);
 
 		return;
 	}
