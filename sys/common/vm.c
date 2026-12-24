@@ -667,7 +667,7 @@ static int vm_evict_one(void) {
 				if(pmap_clear_referenced(scan->region->owner->pmap, scan->va)) scan->referenced = 1;
 				if(scan->referenced) {
 					scan->referenced = 0;
-				} else if(scan->clean_file) {
+				} else if(scan->clean_file || (scan->swap_be != NULL && !scan->dirty)) {
 					victim	      = scan;
 					vm_clock_hand = next == scan ? NULL : next;
 					break;
@@ -694,12 +694,12 @@ static int vm_evict_one(void) {
 
 	if(victim == NULL) return -1;
 
-	if(victim->clean_file) {
+	if(victim->clean_file || (victim->swap_be != NULL && !victim->dirty)) {
 		unsigned int pa = victim->pa;
 		pmap_remove(victim->region->owner->pmap, victim->va);
 		victim->pa    = 0;
 		victim->cow   = 0;
-		victim->state = 4;
+		victim->state = victim->clean_file ? 4 : 2;
 		vm_entry_wake();
 		vm_phys_free_page((void*)pa);
 		vm_stat_evicts++;
@@ -729,6 +729,7 @@ static int vm_evict_one(void) {
 		if(victim->swap_be != NULL) swap_extent_free(victim->swap_be, victim->swap_off, VM_PAGE_SIZE);
 		victim->swap_be	 = be;
 		victim->swap_off = off;
+		victim->dirty	 = 0;
 		victim->pa	 = 0;
 		victim->cow	 = 0;
 		victim->state	 = 2;
@@ -772,7 +773,7 @@ int vm_pressure_relief(void) {
 			break;
 		}
 	}
-	flags = spinlock_lock_irqsave(&vm_relief_lock);
+	flags		= spinlock_lock_irqsave(&vm_relief_lock);
 	vm_relief_owner = NULL;
 	spinlock_unlock_irqrestore(&vm_relief_lock, flags);
 	waiter_wakeup(&vm_relief_wait);
@@ -960,15 +961,24 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 	}
 
 	if(entry->state == 1) {
-		if(!write || (!entry->cow && !entry->clean_file)) {
+		if(!write || (!entry->cow && !entry->clean_file && (entry->dirty || entry->swap_be == NULL))) {
 			sched_preempt_enable();
 			return 0;
+		}
+		if(!entry->cow && !entry->clean_file) {
+			int error;
+
+			entry->dirty = 1;
+			error	     = pmap_protect(proc->pmap, va, VM_PROT_READ | VM_PROT_WRITE);
+			sched_preempt_enable();
+			return error;
 		}
 		if(!entry->clean_file && vm_phys_refcount(entry->pa) <= 1) {
 			int error;
 
-			entry->cow = 0;
-			error	   = pmap_protect(proc->pmap, va, VM_PROT_READ | VM_PROT_WRITE);
+			entry->cow   = 0;
+			entry->dirty = 1;
+			error	     = pmap_protect(proc->pmap, va, VM_PROT_READ | VM_PROT_WRITE);
 			sched_preempt_enable();
 			return error;
 		}
@@ -1001,6 +1011,7 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 		entry->pa	  = (unsigned int)page;
 		entry->cow	  = 0;
 		entry->clean_file = 0;
+		entry->dirty	  = 1;
 		entry->referenced = 1;
 		vm_clock_add(entry);
 		entry->state = 1;
@@ -1059,7 +1070,8 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 	}
 
 	if(pmap_enter(proc->pmap, va, (unsigned int)page,
-		      entry->clean_file ? VM_PROT_READ : VM_PROT_READ | VM_PROT_WRITE) != 0) {
+		      entry->clean_file || (oldstate == 2 && !write) ? VM_PROT_READ
+								     : VM_PROT_READ | VM_PROT_WRITE) != 0) {
 		vm_phys_free_page(page);
 		entry->state = oldstate;
 		vm_entry_wake();
@@ -1067,6 +1079,7 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 	}
 	entry->pa	  = (unsigned int)page;
 	entry->cow	  = 0;
+	entry->dirty	  = !(oldstate == 2 && !write);
 	entry->referenced = 1;
 	if(entry->clean_file) vm_phys_pin(entry->pa);
 	vm_clock_add(entry);
@@ -1201,6 +1214,7 @@ int vm_fork(struct proc* parent, struct proc* child) {
 			while(src->state == 3) vm_entry_wait(src);
 
 			dst->clean_file = src->clean_file;
+			dst->dirty	= src->dirty;
 			dst->file_vnode = src->file_vnode;
 			dst->file_off	= src->file_off;
 			if(src->state == 0 || src->state == 4 || src->state == 5) {

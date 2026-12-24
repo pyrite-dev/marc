@@ -2,7 +2,7 @@
 #define __SYS_INET_GLUE_H__
 
 #include <sys/types.h>
-#include <sys/spinlock.h>
+#include <sys/mutex.h>
 #include <sys/socket.h>
 
 struct mbuf;
@@ -10,10 +10,10 @@ struct inpcb;
 struct ifnet;
 
 #ifdef __KERNEL__
-extern spinlock_t net_lock;
+extern mutex_t net_lock;
 
-#define splnet() spinlock_lock_irqsave(&net_lock)
-#define splx(s)	 spinlock_unlock_irqrestore(&net_lock, (s))
+#define splnet() (mutex_lock(&net_lock), 0)
+#define splx(s)	 mutex_unlock(&net_lock)
 #define splimp() splnet()
 
 void inet_init(void);

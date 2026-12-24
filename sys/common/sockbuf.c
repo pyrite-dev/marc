@@ -140,6 +140,17 @@ struct mbuf* sbdetachrecord(struct sockbuf* sb) {
 	return m;
 }
 
+void sbprependrecord(struct sockbuf* sb, struct mbuf* m) {
+	if(m == NULL) return;
+
+	m->m_nextpkt = sb->sb_mb;
+	sb->sb_mb    = m;
+	if(sb->sb_mbtail == NULL) sb->sb_mbtail = m;
+
+	sb->sb_cc += sb_data_len(m);
+	sb->sb_mbcnt += sb_chain_bytes(m);
+}
+
 void sbdroprecord(struct sockbuf* sb) {
 	m_freem(sbdetachrecord(sb));
 }

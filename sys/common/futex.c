@@ -7,6 +7,7 @@
 #include <sys/time.h>
 #include <sys/uaccess.h>
 #include <sys/errno.h>
+#include <sys/vm.h>
 
 #include <stddef.h>
 
@@ -58,6 +59,7 @@ int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeo
 	int	      cur;
 	int	      error;
 	int	      have_timeout = 0;
+	int	      pinned	   = 0;
 	unsigned long deadline	   = 0;
 	waiter_t*     w;
 	intr_flags_t  flags;
@@ -104,21 +106,17 @@ int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeo
 		have_timeout = 1;
 	}
 
+	pinned = vm_pin_range(proc_current(), (const void*)uaddr, sizeof(cur), 0) == 0;
+
 	w     = futex_bucket((unsigned int)uaddr);
 	flags = spinlock_lock_irqsave(&w->lock);
 
 	error = copyin(&cur, (const void*)uaddr, sizeof(cur));
-	if(error) {
+	if(error || cur != val || (have_timeout && (long)(ticks - deadline) >= 0)) {
 		spinlock_unlock_irqrestore(&w->lock, flags);
-		return -error;
-	}
-	if(cur != val) {
-		spinlock_unlock_irqrestore(&w->lock, flags);
-		return -EAGAIN;
-	}
-	if(have_timeout && (long)(ticks - deadline) >= 0) {
-		spinlock_unlock_irqrestore(&w->lock, flags);
-		return -ETIMEDOUT;
+		if(pinned) vm_unpin_range(proc_current(), (const void*)uaddr, sizeof(cur));
+		if(error) return -error;
+		return cur != val ? -EAGAIN : -ETIMEDOUT;
 	}
 
 	if(have_timeout) sched_timeout_arm(deadline);
@@ -128,6 +126,7 @@ int sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeo
 	thread->state	   = THREAD_WAITING;
 
 	spinlock_unlock(&w->lock);
+	if(pinned) vm_unpin_range(proc_current(), (const void*)uaddr, sizeof(cur));
 	sched_block(flags);
 
 	{

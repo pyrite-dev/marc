@@ -181,7 +181,7 @@ static struct mbuf* ne_rx(struct ne_softc* softc) {
 	struct mbuf** tail = &list;
 	int	      guard;
 
-	for(guard = 0; guard < 32; guard++) {
+	for(guard = 0; guard < 128; guard++) {
 		unsigned char hdr[4];
 		unsigned char curr;
 		int	      len, page;
@@ -244,27 +244,33 @@ static struct mbuf* ne_rx(struct ne_softc* softc) {
 static void ne_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 	struct ne_softc* softc = ((struct device*)arg)->softc;
 	struct ifnet*	 ifp   = &softc->ifnet;
-	struct mbuf*	 list;
+	struct mbuf*	 list  = NULL;
+	struct mbuf**	 tail  = &list;
 	unsigned char	 isr;
 	intr_flags_t	 flags;
+	int		 guard;
 
 	flags = spinlock_lock_irqsave(&softc->lock);
-	isr   = ne_read(softc, NE_ISR);
-	if(isr == 0) {
-		spinlock_unlock_irqrestore(&softc->lock, flags);
-		return;
+	for(guard = 0; guard < 256; guard++) {
+		isr = ne_read(softc, NE_ISR);
+		if(isr == 0) break;
+		ne_write(softc, NE_ISR, isr & ~(NE_ISR_RST));
+		if(isr & (NE_ISR_PTX | NE_ISR_TXE)) {
+			if(isr & NE_ISR_TXE) ifp->if_oerrors++;
+			softc->tx_busy = 0;
+		}
+		if(isr & (NE_ISR_PRX | NE_ISR_RXE | NE_ISR_OVW)) {
+			struct mbuf* m;
+
+			if(isr & NE_ISR_OVW) ifp->if_ierrors++;
+			m = ne_rx(softc);
+			if(m != NULL) {
+				*tail = m;
+				while(*tail != NULL) tail = &(*tail)->m_nextpkt;
+			}
+		}
+		ne_start_locked(softc);
 	}
-	ne_write(softc, NE_ISR, isr & ~(NE_ISR_RST));
-	if(isr & (NE_ISR_PTX | NE_ISR_TXE)) {
-		if(isr & NE_ISR_TXE) ifp->if_oerrors++;
-		softc->tx_busy = 0;
-	}
-	list = NULL;
-	if(isr & (NE_ISR_PRX | NE_ISR_RXE | NE_ISR_OVW)) {
-		if(isr & NE_ISR_OVW) ifp->if_ierrors++;
-		list = ne_rx(softc);
-	}
-	ne_start_locked(softc);
 	spinlock_unlock_irqrestore(&softc->lock, flags);
 
 	while(list != NULL) {

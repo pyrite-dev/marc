@@ -799,11 +799,23 @@ static int un_recv_dgram(struct socket* so, struct uio* uio, int nonblock, int f
 	un_fill_addr(sun->sun_path, sun->sun_path[0] != '\0', addr, addrlen);
 
 	if(flags & MSG_PEEK) {
-		for(; data != NULL && uio->uio_resid > 0; data = data->m_next) {
+		m = sbdetachrecord(&un->rcv);
+		spinlock_unlock_irqrestore(&un->lock, lflags);
+
+		for(data = m->m_next; data != NULL && uio->uio_resid > 0; data = data->m_next) {
 			error = uiomove(data->m_data, (size_t)data->m_len, uio);
 			if(error != 0) break;
 		}
-		spinlock_unlock_irqrestore(&un->lock, lflags);
+
+		lflags = spinlock_lock_irqsave(&un->lock);
+		if(un->closed || un->shut_rd) {
+			un->dg_count--;
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+			m_freem(m);
+		} else {
+			sbprependrecord(&un->rcv, m);
+			spinlock_unlock_irqrestore(&un->lock, lflags);
+		}
 		return error;
 	}
 

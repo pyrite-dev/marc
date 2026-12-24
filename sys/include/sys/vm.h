@@ -64,6 +64,7 @@ struct vm_entry {
 	int		     referenced;
 	int		     cow;
 	int		     clean_file;
+	int		     dirty; /* swap extent copy is stale */
 	struct vnode*	     file_vnode;
 	long		     file_off;
 	unsigned int	     pa;
