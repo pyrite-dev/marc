@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/Viewres: $(TOP)/usr.X11/bin/viewres/Viewres.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/viewres/Viewres.ad $@
+
+clean: clean-x11-viewres
+.PHONY: clean-x11-viewres
+clean-x11-viewres:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Viewres

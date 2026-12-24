@@ -17,7 +17,7 @@
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
  * BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
  * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
- * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN 
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
@@ -31,17 +31,16 @@
 #include <X11/Xaw/Dialog.h>
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <X11/Xmu/Error.h>
 
 #include "editresP.h"
 
-static WidgetResources * ParseResources();
-static int CompareResourceEntries();
-static void FreeResources(), AddResource();
-static WNode * FindWidgetFromWindowGivenNode();
-
-void CreateResourceBox();
-
-extern void PopupCentered(), PerformTreeToFileDump();
+static WidgetResources* ParseResources(GetResourcesInfo* info, char** error);
+static int		CompareResourceEntries(const void* e1, const void* e2);
+static void		FreeResources(WidgetResources* resources);
+static void		AddResource(ResourceInfo* res_info, WidgetResourceInfo* resource);
+static WNode*		FindWidgetFromWindowGivenNode(WNode* node, Window win);
 
 /*	Function Name: ShowMessage(w, str)
  *	Description: shows the message to the user.
@@ -50,15 +49,11 @@ extern void PopupCentered(), PerformTreeToFileDump();
  *	Returns: none.
  */
 
-void
-SetMessage(w, str)
-Widget w;
-char * str;
-{
-    Arg args[1];
+void SetMessage(Widget w, char* str) {
+	Arg args[1];
 
-    XtSetArg(args[0], XtNlabel, str);
-    XtSetValues(w, args, ONE);
+	XtSetArg(args[0], XtNlabel, str);
+	XtSetValues(w, args, ONE);
 }
 
 /*	Function Name: GetAllStrings
@@ -71,55 +66,51 @@ char * str;
  *	Returns: none
  */
 
-void
-GetAllStrings(in, sep, out, num)
-char *in, sep, ***out;
-int * num;
-{
-    int size, i;
-    char * ptr;
+void GetAllStrings(char* in, char sep, char*** out, int* num) {
+	int   size, i;
+	char* ptr;
 
-    if (*in == sep)		/* jump over first char if it is the sep. */
-	in++;
+	if(*in == sep) /* jump over first char if it is the sep. */
+		in++;
 
-    /*
-     * count the number of strings.
-     */
+	/*
+	 * count the number of strings.
+	 */
 
-    for (*num = 1, ptr = in; (ptr = index(ptr, sep)) != NULL; (*num)++)
-	ptr++;
+	for(*num = 1, ptr = in; (ptr = index(ptr, sep)) != NULL; (*num)++)
+		ptr++;
 
-/*
- * Create Enough space for pointers and string.
- */
+	/*
+	 * Create Enough space for pointers and string.
+	 */
 
-    size = (sizeof(char *) * *num) + (sizeof(char) * (strlen(in) + 1));
-    *out = (char **) XtMalloc( (Cardinal) size);
+	size = (sizeof(char*) * *num) + (sizeof(char) * (strlen(in) + 1));
+	*out = (char**)XtMalloc((Cardinal)size);
 
-    ptr = (char *) (*out + *num);
-    strcpy(ptr, in);
+	ptr = (char*)(*out + *num);
+	strcpy(ptr, in);
 
-/*
- * Change all `sep' characters to '\0' and stuff the pointer into
- * the next pointer slot.
- */
+	/*
+	 * Change all `sep' characters to '\0' and stuff the pointer into
+	 * the next pointer slot.
+	 */
 
-    i = 1;
-    (*out)[0] = ptr;
-    while (TRUE) {
-	if ((ptr = index(ptr, sep)) == NULL)
-	    break;
+	i	  = 1;
+	(*out)[0] = ptr;
+	while(TRUE) {
+		if((ptr = index(ptr, sep)) == NULL)
+			break;
 
-	*ptr++ = '\0';
-	(*out)[i++] = ptr;
-    }
+		*ptr++	    = '\0';
+		(*out)[i++] = ptr;
+	}
 
-/*
- * If last string is empty then strip it off.
- */
+	/*
+	 * If last string is empty then strip it off.
+	 */
 
-    if ( *((*out)[i - 1]) == '\0' )
-	(*num)--;
+	if(*((*out)[i - 1]) == '\0')
+		(*num)--;
 }
 
 /*	Function Name: AddString
@@ -130,21 +121,18 @@ int * num;
  *	Returns: none.
  */
 
-void
-AddString(str, add)
-char ** str, *add;
-{
-    int len_str, len_add;
-    char * ptr;
+void AddString(char** str, char* add) {
+	int   len_str, len_add;
+	char* ptr;
 
-    len_str = ((*str) ? strlen(*str) : 0);
-    len_add = strlen(add);
+	len_str = ((*str) ? strlen(*str) : 0);
+	len_add = strlen(add);
 
-    *str = XtRealloc(*str, sizeof(char) * (len_str + len_add + 1));
-    ptr = *str + len_str;
-    strcpy(ptr, add);
+	*str = XtRealloc(*str, sizeof(char) * (len_str + len_add + 1));
+	ptr  = *str + len_str;
+	strcpy(ptr, add);
 }
- 
+
 /*	Function Name: FindNode
  *	Description: Finds a node give the top node, and a node id number.
  *	Arguments: top_node - the top node.
@@ -152,35 +140,31 @@ char ** str, *add;
  *	Returns: node.
  */
 
-WNode *
-FindNode(top_node, ids, number)
-WNode *top_node;
-unsigned long * ids;
-Cardinal number;
-{
-    int i, j;
-    WNode *node;
+WNode*
+FindNode(WNode* top_node, unsigned long* ids, Cardinal number) {
+	Cardinal i, j;
+	WNode*	 node;
 
-    if (top_node == NULL)
-	return(NULL);
+	if(top_node == NULL)
+		return (NULL);
 
-    if (ids[0] != top_node->id)
-	return(NULL);
+	if(ids[0] != top_node->id)
+		return (NULL);
 
-    for (node = top_node, i = 1 ; i < number; i++) {
-	Boolean found_it = FALSE;
+	for(node = top_node, i = 1; i < number; i++) {
+		Boolean found_it = FALSE;
 
-	for (j = 0; j < node->num_children; j++) {
-	    if (node->children[j]->id == ids[i]) {
-		node = node->children[j];
-		found_it = TRUE;
-		break;
-	    }
+		for(j = 0; j < node->num_children; j++) {
+			if(node->children[j]->id == ids[i]) {
+				node	 = node->children[j];
+				found_it = TRUE;
+				break;
+			}
+		}
+		if(!found_it)
+			return (NULL);
 	}
-	if (!found_it)
-	    return(NULL);
-    }	    
-    return(node);
+	return (node);
 }
 
 /*	Function Name: FindWidgetFromWindow
@@ -190,15 +174,12 @@ Cardinal number;
  *	Returns: node - the node corrosponding to this widget.
  */
 
-WNode * 
-FindWidgetFromWindow(tree_info, win)
-TreeInfo * tree_info;
-Window win;
-{
-    if (tree_info == NULL)
-	return(NULL);
+WNode*
+FindWidgetFromWindow(TreeInfo* tree_info, Window win) {
+	if(tree_info == NULL)
+		return (NULL);
 
-    return(FindWidgetFromWindowGivenNode(tree_info->top_node, win));
+	return (FindWidgetFromWindowGivenNode(tree_info->top_node, win));
 }
 
 /*	Function Name: FindWidgetFromWindowGivenNode
@@ -208,23 +189,20 @@ Window win;
  *	Returns: node - the node corrosponding to this widget.
  */
 
-static WNode *
-FindWidgetFromWindowGivenNode(node, win)
-WNode * node;
-Window win;
-{
-    int i;
-    WNode * ret_node;
+static WNode*
+FindWidgetFromWindowGivenNode(WNode* node, Window win) {
+	Cardinal i;
+	WNode*	 ret_node;
 
-    if (node->window == win)
-	return(node);
+	if(node->window == win)
+		return (node);
 
-    for (i = 0; i < node->num_children; i++) {
-	ret_node = FindWidgetFromWindowGivenNode(node->children[i], win);
-	if (ret_node != NULL)
-	    return(ret_node);
-    }
-    return(NULL);
+	for(i = 0; i < node->num_children; i++) {
+		ret_node = FindWidgetFromWindowGivenNode(node->children[i], win);
+		if(ret_node != NULL)
+			return (ret_node);
+	}
+	return (NULL);
 }
 
 /*	Function Name: HandleXErrors
@@ -235,23 +213,19 @@ Window win;
  */
 
 /* ARGSUSED */
-int
-HandleXErrors(display, error)
-Display * display;
-XErrorEvent * error;
-{
-    if (error->serial != global_serial_num) {
-	(*global_old_error_handler) (display, error);
-	return(0);
-    }
+int HandleXErrors(Display* display, XErrorEvent* error) {
+	if(error->serial != global_serial_num) {
+		(*global_old_error_handler)(display, error);
+		return (0);
+	}
 
-    if (error->error_code == BadWindow)
-	global_error_code = NO_WINDOW;    
-    else {
-	if (XmuPrintDefaultErrorMessage(display, error, stderr) != 0)
-	    exit(1);
-    }
-    return(0);
+	if(error->error_code == BadWindow)
+		global_error_code = NO_WINDOW;
+	else {
+		if(XmuPrintDefaultErrorMessage(display, error, stderr) != 0)
+			exit(1);
+	}
+	return (0);
 }
 
 /*	Function Name: _DumpTreeToFile
@@ -265,35 +239,32 @@ XErrorEvent * error;
 
 /* ARGSUSED */
 
-void
-_DumpTreeToFile(w, tree_ptr, filename)
-Widget w;
-XtPointer tree_ptr;
-char * filename;
-{
-    TreeInfo * tree_info = (TreeInfo *) tree_ptr;
-    FILE * fp; 
+void _DumpTreeToFile(Widget w, XtPointer tree_ptr, XtPointer filename_ptr) {
+	TreeInfo* tree_info = (TreeInfo*)tree_ptr;
+	char*	  filename  = (char*)filename_ptr;
+	FILE*	  fp;
+	(void)w;
 
-    if (tree_info == NULL) {
-	SetMessage(global_screen_data.info_label,
-		   "No widget Tree is avaliable.");
-	return;
-    }
+	if(tree_info == NULL) {
+		SetMessage(global_screen_data.info_label,
+			   "No widget Tree is avaliable.");
+		return;
+	}
 
-    if ( (fp = fopen(filename, "w")) == NULL ) {
-	char buf[BUFSIZ];
+	if((fp = fopen(filename, "w")) == NULL) {
+		char buf[BUFSIZ];
 
-	sprintf(buf, "Unable to open the file `%s' for writing.", filename);
-	SetMessage(global_screen_data.info_label, buf);
-	return;
-    }
+		snprintf(buf, sizeof(buf), "Unable to open the file `%s' for writing.", filename);
+		SetMessage(global_screen_data.info_label, buf);
+		return;
+	}
 
-    PerformTreeToFileDump(tree_info->top_node, 0, fp);
-    fclose(fp);
+	PerformTreeToFileDump(tree_info->top_node, 0, fp);
+	fclose(fp);
 }
 
 /************************************************************
- * 
+ *
  * The file dialog boxes are handled with this code.
  *
  * It automatically calls the function specified when the
@@ -315,52 +286,47 @@ char * filename;
 static XContext file_dialog_context = None;
 
 typedef struct _FileDialogInfo {
-    void (*func)();
-    XtPointer data;
+	void (*func)(Widget, XtPointer, XtPointer);
+	XtPointer data;
 } FileDialogInfo;
 
-void
-_PopupFileDialog(w, str, default_value, func, data)
-Widget w;
-String str, default_value;
-void (*func)();
-XtPointer data;
-{
-    FileDialogInfo * file_info;
-    Widget shell, dialog;
-    Arg args[2];
-    Cardinal num_args;
-    void _PopdownFileDialog();
+void _PopupFileDialog(Widget w, String str, String default_value, void (*func)(Widget, XtPointer, XtPointer), XtPointer data) {
+	FileDialogInfo* file_info;
+	Widget		shell, dialog;
+	Arg		args[2];
+	Cardinal	num_args;
 
-    if (file_dialog_context == None)
-	file_dialog_context = XUniqueContext();
+	if(file_dialog_context == None)
+		file_dialog_context = XUniqueContext();
 
-    shell = XtCreatePopupShell("fileDialog", transientShellWidgetClass, w,
-			       NULL, ZERO);
+	shell = XtCreatePopupShell("fileDialog", transientShellWidgetClass, w,
+				   NULL, ZERO);
 
-    num_args = 0;
-    XtSetArg(args[num_args], XtNlabel, str); num_args++;
-    XtSetArg(args[num_args], XtNvalue, default_value); num_args++;
-    dialog = XtCreateManagedWidget("dialog", dialogWidgetClass, 
-				   shell, args, num_args);
+	num_args = 0;
+	XtSetArg(args[num_args], XtNlabel, str);
+	num_args++;
+	XtSetArg(args[num_args], XtNvalue, default_value);
+	num_args++;
+	dialog = XtCreateManagedWidget("dialog", dialogWidgetClass,
+				       shell, args, num_args);
 
-    file_info = XtNew(FileDialogInfo);
+	file_info = XtNew(FileDialogInfo);
 
-    file_info->func = func;
-    file_info->data = data;
+	file_info->func = func;
+	file_info->data = data;
 
-    if  (XSaveContext(XtDisplay(dialog), (Window) dialog, file_dialog_context, 
-		      (caddr_t) file_info) != 0) {
-	SetMessage(global_screen_data.info_label,
-	    "Error while trying to save Context\nAborting file dialog popup.");
-	XtDestroyWidget(shell);
-	return;
-    }
+	if(XSaveContext(XtDisplay(dialog), (Window)dialog, file_dialog_context,
+			(XPointer)file_info) != 0) {
+		SetMessage(global_screen_data.info_label,
+			   "Error while trying to save Context\nAborting file dialog popup.");
+		XtDestroyWidget(shell);
+		return;
+	}
 
-    XawDialogAddButton(dialog, "okay", _PopdownFileDialog, (XtPointer) TRUE);
-    XawDialogAddButton(dialog, "cancel", _PopdownFileDialog,(XtPointer) FALSE);
+	XawDialogAddButton(dialog, "okay", _PopdownFileDialog, (XtPointer)(long)TRUE);
+	XawDialogAddButton(dialog, "cancel", _PopdownFileDialog, (XtPointer)(long)FALSE);
 
-    PopupCentered(NULL, shell, XtGrabNone);
+	PopupCentered(NULL, shell, XtGrabNone);
 }
 
 /*	Function Name: PopupCentered
@@ -372,76 +338,76 @@ XtPointer data;
  *	Returns: none
  */
 
-void
-PopupCentered(event, w, mode)
-XEvent * event;
-Widget w;
-XtGrabKind mode;
-{
-    Boolean get_from_cursor = FALSE;
-    Arg args[3];
-    Cardinal num_args;
-    Dimension width, height, b_width;
-    int x, y, max_x, max_y;
+void PopupCentered(XEvent* event, Widget w, XtGrabKind mode) {
+	Boolean	  get_from_cursor = FALSE;
+	Arg	  args[3];
+	Cardinal  num_args;
+	Dimension width, height, b_width;
+	int	  x, y, max_x, max_y;
 
-    XtRealizeWidget(w);
+	XtRealizeWidget(w);
 
-    if (event == NULL)
-	get_from_cursor = TRUE;
-    else {
-	switch (event->type) {
-	case ButtonPress:
-	case ButtonRelease:
-	    x = event->xbutton.x_root;
-	    y = event->xbutton.y_root;
-	    break;
-	case KeyPress:
-	case KeyRelease:
-	    x = event->xkey.x_root;
-	    y = event->xkey.y_root;
-	    break;
-	default:
-	    get_from_cursor = TRUE;
-	    break;
+	if(event == NULL)
+		get_from_cursor = TRUE;
+	else {
+		switch(event->type) {
+		case ButtonPress:
+		case ButtonRelease:
+			x = event->xbutton.x_root;
+			y = event->xbutton.y_root;
+			break;
+		case KeyPress:
+		case KeyRelease:
+			x = event->xkey.x_root;
+			y = event->xkey.y_root;
+			break;
+		default:
+			get_from_cursor = TRUE;
+			break;
+		}
 	}
-    }
 
-    if (get_from_cursor) {
-	Window root, child;
-	int win_x, win_y;
-	unsigned int mask;
-	
-	XQueryPointer(XtDisplay(w), XtWindow(w),
-		      &root, &child, &x, &y, &win_x, &win_y, &mask);
-    }
+	if(get_from_cursor) {
+		Window	     root, child;
+		int	     win_x, win_y;
+		unsigned int mask;
 
-    num_args = 0;
-    XtSetArg(args[num_args], XtNwidth, &width); num_args++;
-    XtSetArg(args[num_args], XtNheight, &height); num_args++;
-    XtSetArg(args[num_args], XtNborderWidth, &b_width); num_args++;
-    XtGetValues(w, args, num_args);
+		XQueryPointer(XtDisplay(w), XtWindow(w),
+			      &root, &child, &x, &y, &win_x, &win_y, &mask);
+	}
 
-    width += 2 * b_width;
-    height += 2 * b_width;
+	num_args = 0;
+	XtSetArg(args[num_args], XtNwidth, &width);
+	num_args++;
+	XtSetArg(args[num_args], XtNheight, &height);
+	num_args++;
+	XtSetArg(args[num_args], XtNborderWidth, &b_width);
+	num_args++;
+	XtGetValues(w, args, num_args);
 
-    x -= ((int) width/2);
-    if (x < 0) 
-	x = 0;
-    if ( x > (max_x = (int) (XtScreen(w)->width - width)) )
-	x = max_x;
+	width += 2 * b_width;
+	height += 2 * b_width;
 
-    y -= ( (Position) height/2 );
-    if (y < 0) 
-	y = 0;
-    if ( y > (max_y = (int) (XtScreen(w)->height - height)) )
-	y = max_y;
-  
-    num_args = 0;
-    XtSetArg(args[num_args], XtNx, x); num_args++;
-    XtSetArg(args[num_args], XtNy, y); num_args++;
-    XtSetValues(w, args, num_args);
+	x -= ((int)width / 2);
+	if(x < 0)
+		x = 0;
+	if(x > (max_x = (int)(XtScreen(w)->width - width)))
+		x = max_x;
 
-    XtPopup(w, mode);
+	y -= ((Position)height / 2);
+	if(y < 0)
+		y = 0;
+	if(y > (max_y = (int)(XtScreen(w)->height - height)))
+		y = max_y;
+
+	num_args = 0;
+	XtSetArg(args[num_args], XtNx, x);
+	num_args++;
+	XtSetArg(args[num_args], XtNy, y);
+	num_args++;
+	XtSetValues(w, args, num_args);
+
+	XtPopup(w, mode);
 }
 
 /*	Function Name: _PopdownFileDialog
@@ -454,36 +420,36 @@ XtGrabKind mode;
 
 /* ARGSUSED */
 
-void 
-_PopdownFileDialog(w, client_data, junk)
-Widget w;
-XtPointer client_data, junk;
-{
-    Widget dialog = XtParent(w);
-    caddr_t file_info_ptr;
-    FileDialogInfo * file_info;
+void _PopdownFileDialog(Widget w, XtPointer client_data, XtPointer junk) {
+	Widget		dialog = XtParent(w);
+	XPointer	file_info_ptr;
+	FileDialogInfo* file_info;
+	(void)junk;
 
-    if (XFindContext(XtDisplay(dialog), (Window) dialog, file_dialog_context,
-		     &file_info_ptr) == XCNOENT) {
-	SetMessage(global_screen_data.info_label,	
-		   "Error while trying to find Context\nAborting...");	
-    }
+	if(XFindContext(XtDisplay(dialog), (Window)dialog, file_dialog_context,
+			&file_info_ptr) == XCNOENT) {
+		SetMessage(global_screen_data.info_label,
+			   "Error while trying to find Context\nAborting...");
+		XtPopdown(XtParent(dialog));
+		XtDestroyWidget(XtParent(dialog));
+		return;
+	}
 
-    (void) XDeleteContext(XtDisplay(dialog), (Window)dialog, 
-			  file_dialog_context);
+	(void)XDeleteContext(XtDisplay(dialog), (Window)dialog,
+			     file_dialog_context);
 
-    file_info = (FileDialogInfo *) file_info_ptr;
+	file_info = (FileDialogInfo*)file_info_ptr;
 
-    if ( ((Boolean) client_data) == TRUE ) {
-	String filename = XawDialogGetValueString(dialog);
+	if(((Boolean)(long)client_data) == TRUE) {
+		String filename = XawDialogGetValueString(dialog);
 
-	(*file_info->func)(w, file_info->data, filename); /* call handler */
-    }
+		(*file_info->func)(w, file_info->data, filename); /* call handler */
+	}
 
-    XtFree( (XtPointer) file_info); /* Free data. */
+	XtFree((XtPointer)file_info); /* Free data. */
 
-    XtPopdown(XtParent(dialog));
-    XtDestroyWidget(XtParent(dialog)); /* Remove file dialog. */
+	XtPopdown(XtParent(dialog));
+	XtDestroyWidget(XtParent(dialog)); /* Remove file dialog. */
 }
 
 /************************************************************
@@ -499,26 +465,23 @@ XtPointer client_data, junk;
  *    Returns: none.
  */
 
-void
-GetNamesAndClasses(node, names, classes)
-WNode * node;
-char *** names, ***classes;
-{
-    int i, total_widgets;
-    WNode * temp = node;
+void GetNamesAndClasses(WNode* node, char*** names, char*** classes) {
+	int    i, total_widgets;
+	WNode* temp = node;
 
-    for (total_widgets = 1 ; temp->parent != NULL ;
-       total_widgets++, temp = temp->parent) { } /* empty for */
+	for(total_widgets = 1; temp->parent != NULL;
+	    total_widgets++, temp = temp->parent) {
+	} /* empty for */
 
-    *names = (char **) XtMalloc(sizeof(char *) * (total_widgets + 1));
-    *classes = (char **) XtMalloc(sizeof(char *) * (total_widgets + 1));
+	*names	 = (char**)XtMalloc(sizeof(char*) * (total_widgets + 1));
+	*classes = (char**)XtMalloc(sizeof(char*) * (total_widgets + 1));
 
-    (*names)[total_widgets] = (*classes)[total_widgets] = NULL;
+	(*names)[total_widgets] = (*classes)[total_widgets] = NULL;
 
-    for ( i = (total_widgets - 1); i >= 0 ; node = node->parent, i--) {
-      (*names)[i] = node->name;
-      (*classes)[i] = node->class;
-    }
+	for(i = (total_widgets - 1); i >= 0; node = node->parent, i--) {
+		(*names)[i]   = node->name;
+		(*classes)[i] = node->class;
+	}
 }
 
 /*	Function Name: HandleGetResources
@@ -527,40 +490,36 @@ char *** names, ***classes;
  *	Returns: an error message to display.
  */
 
-char *
-HandleGetResources(event)
-Event * event;
-{
-    GetResourcesEvent * get_event = (GetResourcesEvent *) event;
-    char buf[BUFSIZ], * errors = NULL;
-    int i;
-    WNode * node;
+char* HandleGetResources(Event* event) {
+	GetResourcesEvent* get_event = (GetResourcesEvent*)event;
+	char		   buf[BUFSIZ], *errors = NULL;
+	int		   i;
+	WNode*		   node;
 
-    for (i = 0; i < (int)get_event->num_entries; i++) {
-	node = FindNode(global_tree_info->top_node,
-			get_event->info[i].widgets.ids, 
-			get_event->info[i].widgets.num_widgets);
+	for(i = 0; i < (int)get_event->num_entries; i++) {
+		node = FindNode(global_tree_info->top_node,
+				get_event->info[i].widgets.ids,
+				get_event->info[i].widgets.num_widgets);
 
-	if (node == NULL) {
-	    sprintf(buf, "Editres Internal Error: Unable to FindNode.\n");
-	    AddString(&errors, buf); 
-	    continue;	
+		if(node == NULL) {
+			snprintf(buf, sizeof(buf), "Editres Internal Error: Unable to FindNode.\n");
+			AddString(&errors, buf);
+			continue;
+		}
+
+		if(node->resources != NULL)
+			FreeResources(node->resources);
+
+		if(!get_event->info[i].error) {
+			node->resources = ParseResources(get_event->info + i, &errors);
+			CreateResourceBox(node, &errors);
+		} else {
+			AddString(&errors, get_event->info[i].message);
+			AddString(&errors, "\n");
+		}
 	}
 
-	if (node->resources != NULL) 
-	    FreeResources(node->resources);
-
-	if (!get_event->info[i].error) {
-	    node->resources = ParseResources(get_event->info + i, &errors);
-	    CreateResourceBox(node, &errors);
-	}
-	else {
-	    AddString(&errors, get_event->info[i].message);
-	    AddString(&errors, "\n");
-	}
-    }
-
-    return(errors);
+	return (errors);
 }
 
 /*	Function Name: CreateResourceBox
@@ -570,45 +529,37 @@ Event * event;
  *	Returns: none.
  */
 
-void
-CreateResourceBox(node, errors)
-WNode * node;
-char ** errors;
-{
-    void CreateResourceBoxWidgets();
-    WidgetResources * resources = node->resources;
-    char ** names, ** cons_names;
-    int i;
+void CreateResourceBox(WNode* node, char** errors) {
+	WidgetResources* resources = node->resources;
+	char **		 names, **cons_names;
+	int		 i;
 
-    if (global_resource_box_up) {
-	AddString(errors, "Only one Resource Box can be active at a time.");
-	return;
-    }
-    else
-	global_resource_box_up = TRUE;
+	if(global_resource_box_up) {
+		AddString(errors, "Only one Resource Box can be active at a time.");
+		return;
+	} else
+		global_resource_box_up = TRUE;
 
-    if (resources->num_normal > 0) {
-	names = (char **) XtMalloc(sizeof(char *) *
-				   (resources->num_normal + 1));
-	for (i = 0 ; i < resources->num_normal ; i++) 
-	    names[i] = resources->normal[i].name;
-	names[i] = NULL;
-    }
-    else
-	names = NULL;
+	if(resources->num_normal > 0) {
+		names = (char**)XtMalloc(sizeof(char*) *
+					 (resources->num_normal + 1));
+		for(i = 0; i < resources->num_normal; i++)
+			names[i] = resources->normal[i].name;
+		names[i] = NULL;
+	} else
+		names = NULL;
 
-    if (resources->num_constraint > 0) {
-	cons_names = (char **) XtMalloc(sizeof(char *) *
-					(resources->num_constraint + 1));
-	
-	for (i = 0 ; i < resources->num_constraint ; i++) 
-	    cons_names[i] = resources->constraint[i].name;
-	cons_names[i] = NULL;
-    }
-    else
-	cons_names = NULL;
+	if(resources->num_constraint > 0) {
+		cons_names = (char**)XtMalloc(sizeof(char*) *
+					      (resources->num_constraint + 1));
 
-    CreateResourceBoxWidgets(node, names, cons_names);
+		for(i = 0; i < resources->num_constraint; i++)
+			cons_names[i] = resources->constraint[i].name;
+		cons_names[i] = NULL;
+	} else
+		cons_names = NULL;
+
+	CreateResourceBoxWidgets(node, names, cons_names);
 }
 
 /*	Function Name: ParseResources
@@ -619,69 +570,64 @@ char ** errors;
  *	Returns: The resource information.
  */
 
-static WidgetResources * 
-ParseResources(info, error)
-GetResourcesInfo * info;
-char **error;
-{
-    WidgetResources * resources;
-    WidgetResourceInfo * normal;
-    int i;
+static WidgetResources*
+ParseResources(GetResourcesInfo* info, char** error) {
+	WidgetResources*    resources;
+	WidgetResourceInfo* normal;
+	int		    i;
 
-    resources = (WidgetResources *) XtMalloc(sizeof(WidgetResources)); 
-    
-    /*
-     * Allocate enough space for both the normal and constraint resources,
-     * then add the normal resources from the top, and the constraint resources
-     * from the bottom.  This assures that enough memory is allocated, and
-     * that there is no overlap.
-     */
+	resources = (WidgetResources*)XtMalloc(sizeof(WidgetResources));
 
-    resources->normal = (WidgetResourceInfo *) 
-	            XtMalloc(sizeof(WidgetResourceInfo) * info->num_resources);
+	/*
+	 * Allocate enough space for both the normal and constraint resources,
+	 * then add the normal resources from the top, and the constraint resources
+	 * from the bottom.  This assures that enough memory is allocated, and
+	 * that there is no overlap.
+	 */
 
-    normal = resources->normal;
-    resources->constraint = resources->normal + info->num_resources - 1;
+	resources->normal = (WidgetResourceInfo*)
+	    XtMalloc(sizeof(WidgetResourceInfo) * info->num_resources);
 
-    resources->num_constraint = resources->num_normal = 0;
+	normal		      = resources->normal;
+	resources->constraint = resources->normal + info->num_resources - 1;
 
-    for (i = 0; i < (int)info->num_resources; i++) {
-	switch((int) info->res_info[i].res_type) {
-	case NormalResource:
-	    resources->num_normal++;
-	    AddResource(info->res_info + i, normal++);	    
-	    break;
-	case ConstraintResource:
-	    resources->num_constraint++;
-	    AddResource(info->res_info + i, resources->constraint--);
-	    break;
-	default:
-	    {
-		char buf[BUFSIZ];
-		sprintf(buf, "Unknown resource type %d\n", 
-			info->res_info[i].res_type);
-		AddString(error, buf);
-	    }
-	    break;
+	resources->num_constraint = resources->num_normal = 0;
+
+	for(i = 0; i < (int)info->num_resources; i++) {
+		switch((int)info->res_info[i].res_type) {
+		case NormalResource:
+			resources->num_normal++;
+			AddResource(info->res_info + i, normal++);
+			break;
+		case ConstraintResource:
+			resources->num_constraint++;
+			AddResource(info->res_info + i, resources->constraint--);
+			break;
+		default:
+		{
+			char buf[BUFSIZ];
+			snprintf(buf, sizeof(buf), "Unknown resource type %d\n",
+				 info->res_info[i].res_type);
+			AddString(error, buf);
+		} break;
+		}
 	}
-    }
 
-    /*
-     * Sort the resources alphabetically. 
-     */
+	/*
+	 * Sort the resources alphabetically.
+	 */
 
-    qsort(resources->normal, resources->num_normal,
-	  sizeof(WidgetResourceInfo), CompareResourceEntries);
-
-    if (resources->num_constraint > 0) {
-	resources->constraint++;
-	qsort(resources->constraint, resources->num_constraint,
+	qsort(resources->normal, resources->num_normal,
 	      sizeof(WidgetResourceInfo), CompareResourceEntries);
-    }
-    else
-	resources->constraint = NULL;
 
-    return(resources);
+	if(resources->num_constraint > 0) {
+		resources->constraint++;
+		qsort(resources->constraint, resources->num_constraint,
+		      sizeof(WidgetResourceInfo), CompareResourceEntries);
+	} else
+		resources->constraint = NULL;
+
+	return (resources);
 }
 
 /*	Function Name: CompareResourceEntries
@@ -690,11 +636,10 @@ char **error;
  *	Returns: an integer >, < or = 0.
  */
 
-static int 
-CompareResourceEntries(e1, e2) 
-WidgetResourceInfo *e1, *e2;
-{
-    return (strcmp(e1->name, e2->name));
+static int
+CompareResourceEntries(const void* e1, const void* e2) {
+	return (strcmp(((const WidgetResourceInfo*)e1)->name,
+		       ((const WidgetResourceInfo*)e2)->name));
 }
 
 /*	Function Name: AddResource
@@ -706,18 +651,14 @@ WidgetResourceInfo *e1, *e2;
  */
 
 static void
-AddResource(res_info, resource) 
-ResourceInfo * res_info;
-WidgetResourceInfo * resource;
-{
-    resource->name = res_info->name;
-    res_info->name = NULL;	/* Keeps it from being deallocated. */
-    resource->class = res_info->class;
-    res_info->class = NULL;	/* Keeps it from being deallocated. */
-    resource->type = res_info->type;
-    res_info->type = NULL;	/* Keeps it from being deallocated. */
+AddResource(ResourceInfo* res_info, WidgetResourceInfo* resource) {
+	resource->name	= res_info->name;
+	res_info->name	= NULL; /* Keeps it from being deallocated. */
+	resource->class = res_info->class;
+	res_info->class = NULL; /* Keeps it from being deallocated. */
+	resource->type	= res_info->type;
+	res_info->type	= NULL; /* Keeps it from being deallocated. */
 }
-
 
 /*	Function Name: FreeResources
  *	Description: frees the resource inforation.
@@ -726,32 +667,29 @@ WidgetResourceInfo * resource;
  */
 
 static void
-FreeResources(resources) 
-WidgetResources * resources;
-{
-    int i;
+FreeResources(WidgetResources* resources) {
+	int i;
 
-    if (resources->num_normal > 0) {
-	for (i = 0; i < resources->num_normal; i++) {
-	    XtFree(resources->normal[i].name);
-	    XtFree(resources->normal[i].class);
-	    XtFree(resources->normal[i].type);
+	if(resources->num_normal > 0) {
+		for(i = 0; i < resources->num_normal; i++) {
+			XtFree(resources->normal[i].name);
+			XtFree(resources->normal[i].class);
+			XtFree(resources->normal[i].type);
+		}
+		XFree((char*)resources->normal);
 	}
-	XFree((char *)resources->normal);
-    }
 
-    if (resources->num_constraint > 0) {
-	for (i = 0; i < resources->num_constraint; i++) {
-	    XtFree(resources->constraint[i].name);
-	    XtFree(resources->constraint[i].class);
-	    XtFree(resources->constraint[i].type);
+	if(resources->num_constraint > 0) {
+		for(i = 0; i < resources->num_constraint; i++) {
+			XtFree(resources->constraint[i].name);
+			XtFree(resources->constraint[i].class);
+			XtFree(resources->constraint[i].type);
+		}
+		XFree((char*)resources->constraint);
 	}
-	XFree((char *)resources->constraint);
-    }
 
-    XFree((char *)resources);
+	XFree((char*)resources);
 }
-	
 
 /*	Function Name: CheckDatabase
  *	Description: Checks to see if the node is in the database.
@@ -761,14 +699,11 @@ WidgetResources * resources;
  */
 
 Boolean
-CheckDatabase(db, names, classes)
-XrmDatabase db;
-XrmQuarkList names, classes;
-{
-    XrmRepresentation junk;
-    XrmValue garbage;
+CheckDatabase(XrmDatabase db, XrmQuarkList names, XrmQuarkList classes) {
+	XrmRepresentation junk;
+	XrmValue	  garbage;
 
-    return(XrmQGetResource(db, names, classes, &junk, &garbage));
+	return (XrmQGetResource(db, names, classes, &junk, &garbage));
 }
 
 /*	Function Name: Quarkify
@@ -779,29 +714,27 @@ XrmQuarkList names, classes;
  */
 
 XrmQuarkList
-Quarkify(list, ptr)
-char ** list;
-char * ptr;
-{
-    int i;
-    char ** tlist;
-    XrmQuarkList quarks, tquarks;
+Quarkify(char** list, char* ptr) {
+	int	     i;
+	char**	     tlist;
+	XrmQuarkList quarks, tquarks;
 
-    for (i = 0, tlist = list; *tlist != NULL; tlist++, i++) {}
-    if (ptr != NULL)
-	i++;
-    i++;			/* leave space for NULLQUARK */
+	for(i = 0, tlist = list; *tlist != NULL; tlist++, i++) {
+	}
+	if(ptr != NULL)
+		i++;
+	i++; /* leave space for NULLQUARK */
 
-    quarks = (XrmQuarkList) XtMalloc(sizeof(XrmQuark) * i);
+	quarks = (XrmQuarkList)XtMalloc(sizeof(XrmQuark) * i);
 
-    for (tlist = list, tquarks = quarks; *tlist != NULL; tlist++, tquarks++) 
-	*tquarks = XrmStringToQuark(*tlist);
+	for(tlist = list, tquarks = quarks; *tlist != NULL; tlist++, tquarks++)
+		*tquarks = XrmStringToQuark(*tlist);
 
-    if (ptr != NULL) 
-	*tquarks++ = XrmStringToQuark(ptr);
-	
-    *tquarks = NULLQUARK;
-    return(quarks);
+	if(ptr != NULL)
+		*tquarks++ = XrmStringToQuark(ptr);
+
+	*tquarks = NULLQUARK;
+	return (quarks);
 }
 
 /*	Function Name: ExecuteOverAllNodes
@@ -812,18 +745,13 @@ char * ptr;
  *	Returns: none
  */
 
-void
-ExecuteOverAllNodes(top_node, func, data)
-WNode * top_node;
-void (*func)();
-XtPointer data;
-{
-    int i;
+void ExecuteOverAllNodes(WNode* top_node, void (*func)(WNode*, XtPointer), XtPointer data) {
+	Cardinal i;
 
-    (*func)(top_node, data);
+	(*func)(top_node, data);
 
-    for (i = 0; i < top_node->num_children; i++) 
-	ExecuteOverAllNodes(top_node->children[i], func, data);
+	for(i = 0; i < top_node->num_children; i++)
+		ExecuteOverAllNodes(top_node->children[i], func, data);
 }
 
 /*	Function Name: InsertWidgetFromNode
@@ -834,34 +762,31 @@ XtPointer data;
  *	Returns: none
  */
 
-void
-InsertWidgetFromNode(stream, node)
-ProtocolStream * stream;
-WNode * node;
-{
-    WNode *temp;
-    unsigned long * widget_list;
-    register int i, num_widgets;
+void InsertWidgetFromNode(ProtocolStream* stream, WNode* node) {
+	WNode*	       temp;
+	unsigned long* widget_list;
+	int	       i, num_widgets;
 
-    for (temp = node, i = 0; temp != 0; temp = temp->parent, i++) {}
+	for(temp = node, i = 0; temp != 0; temp = temp->parent, i++) {
+	}
 
-    num_widgets = i;
-    widget_list = (unsigned long *) 
-	          XtMalloc(sizeof(unsigned long) * num_widgets);
+	num_widgets = i;
+	widget_list = (unsigned long*)
+	    XtMalloc(sizeof(unsigned long) * num_widgets);
 
-    /*
-     * Put the widgets into the list.
-     * Make sure that they are inserted in the list from parent -> child.
-     */
+	/*
+	 * Put the widgets into the list.
+	 * Make sure that they are inserted in the list from parent -> child.
+	 */
 
-    for (i--, temp = node; temp != 0; temp = temp->parent, i--) 
-	widget_list[i] = temp->id;
-	
-    _XEditResPut16(stream, num_widgets);	/* insert number of widgets. */
-    for (i = 0; i < num_widgets; i++) 	/* insert Widgets themselves. */
-	_XEditResPut32(stream, widget_list[i]);
-    
-    XtFree((char *)widget_list);
+	for(i--, temp = node; temp != 0; temp = temp->parent, i--)
+		widget_list[i] = temp->id;
+
+	_XEditResPut16(stream, num_widgets); /* insert number of widgets. */
+	for(i = 0; i < num_widgets; i++)     /* insert Widgets themselves. */
+		_XEditResPut32(stream, widget_list[i]);
+
+	XtFree((char*)widget_list);
 }
 
 /*	Function Name: GetFailureMesssage
@@ -870,16 +795,13 @@ WNode * node;
  *	Returns: message to show.
  */
 
-char * 
-GetFailureMessage(stream)
-ProtocolStream * stream;
-{
-    char * return_str;
+char* GetFailureMessage(ProtocolStream* stream) {
+	char* return_str;
 
-    if (_XEditResGetString8(stream, &return_str)) 
-	return(return_str);
+	if(_XEditResGetString8(stream, &return_str))
+		return (return_str);
 
-    return(XtNewString("Unable to unpack protocol request."));
+	return (XtNewString("Unable to unpack protocol request."));
 }
 
 /*	Function Name: ProtocolFailure
@@ -889,19 +811,15 @@ ProtocolStream * stream;
  *	Returns: message to show.
  */
 
-char * 
-ProtocolFailure(stream)
-ProtocolStream * stream;
-{
-    char buf[BUFSIZ];
-    unsigned char version;
+char* ProtocolFailure(ProtocolStream* stream) {
+	char	      buf[BUFSIZ];
+	unsigned char version;
 
-    if (!_XEditResGet8(stream, &version)) 
-	return(XtNewString("Unable to unpack protocol request."));
+	if(!_XEditResGet8(stream, &version))
+		return (XtNewString("Unable to unpack protocol request."));
 
-    sprintf(buf, "This version of editres uses protocol version %d.\n%s%d",
-	    CURRENT_PROTOCOL_VERSION,
-	    "But the client speaks version ", (int) version);
-    return(XtNewString(buf));
+	snprintf(buf, sizeof(buf), "This version of editres uses protocol version %d.\n%s%d",
+		 CURRENT_PROTOCOL_VERSION,
+		 "But the client speaks version ", (int)version);
+	return (XtNewString(buf));
 }
-	

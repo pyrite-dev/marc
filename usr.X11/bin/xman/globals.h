@@ -21,27 +21,27 @@
 
 #include "man.h"
 
-extern Xman_Resources resources;	/* Resource manager sets these. */
+extern Xman_Resources resources; /* Resource manager sets these. */
 
 /* bookkeeping global variables. */
 
-extern Widget help_widget;		/* The help widget. */
+extern Widget help_widget; /* The help widget. */
 
-extern int default_height,default_width; /* Approximately the default with and
-					    height, of the manpage when shown,
-					    the the top level manual page 
-					    window */
-extern int man_pages_shown;		/* The current number of manual
-					   pages being shown, if 0 we exit. */
+extern int default_height, default_width; /* Approximately the default with and
+					     height, of the manpage when shown,
+					     the the top level manual page
+					     window */
+extern int man_pages_shown;		  /* The current number of manual
+					     pages being shown, if 0 we exit. */
 
-extern Manual * manual;		        /* The manual structure. */
-extern int sections;			/* The number of manual sections. */
+extern Manual* manual;	 /* The manual structure. */
+extern int     sections; /* The number of manual sections. */
 
-extern XContext manglobals_context;	/* The context for man_globals. */
+extern XContext manglobals_context; /* The context for man_globals. */
 
-extern Widget initial_widget;	      /* The initial widget, never realized. */
+extern Widget initial_widget; /* The initial widget, never realized. */
 
-extern char * option_names[];
+extern Widget top; /* top box, buttons.c */
 
-extern char **saved_argv;
-extern int saved_argc;
+extern char** saved_argv;
+extern int    saved_argc;

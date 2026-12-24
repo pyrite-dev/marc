@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XClipboard: $(TOP)/usr.X11/bin/xclipboard/XClipboard.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xclipboard/XClipboard.ad $@
+
+clean: clean-x11-xclipboard
+.PHONY: clean-x11-xclipboard
+clean-x11-xclipboard:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XClipboard

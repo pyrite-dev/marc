@@ -5,84 +5,67 @@
 #include <ctype.h>
 #include "DviP.h"
 
-DviGetAndPut(dw, cp)
-    DviWidget	dw;
-    int		*cp;
-{
-    if (dw->dvi.ungot)
-    {
-	dw->dvi.ungot = 0;
-	*cp = getc (dw->dvi.file);
-    }
-    else
-    {
-	*cp = getc (dw->dvi.file);
-	putc (*cp, dw->dvi.tmpFile);
-    }
-    return *cp;
+int DviGetAndPut(DviWidget dw, int* cp) {
+	if(dw->dvi.ungot) {
+		dw->dvi.ungot = 0;
+		*cp	      = getc(dw->dvi.file);
+	} else {
+		*cp = getc(dw->dvi.file);
+		putc(*cp, dw->dvi.tmpFile);
+	}
+	return *cp;
 }
 
-char *
-GetLine(dw, Buffer, Length)
-	DviWidget	dw;
-	char	*Buffer;
-	int	Length;
-{
-	int 	i = 0, c;
-	char	*p = Buffer;
-	
-	Length--;			    /* Save room for final NULL */
-	
-	while (i < Length && DviGetC (dw, &c) != EOF && c != '\n')
-		if (p)
+char* GetLine(DviWidget dw, char* Buffer, int Length) {
+	int   i = 0, c = EOF;
+	char* p = Buffer;
+
+	Length--; /* Save room for final NULL */
+
+	while(i < Length && DviGetC(dw, &c) != EOF && c != '\n') {
+		if(p)
 			*p++ = c;
-	if (c == '\n' && p)		    /* Retain the newline like fgets */
+		i++;
+	}
+	if(c == '\n' && p && i < Length) /* Retain the newline like fgets */
 		*p++ = c;
-	if (c == '\n')
+	if(c == '\n')
 		DviUngetC(dw, c);
-	if (p)	
-		*p = NULL;
+	if(p)
+		*p = '\0';
 	return (Buffer);
-} 
+}
 
-char *
-GetWord(dw, Buffer, Length)
-	DviWidget	dw;
-	char	*Buffer;
-	int	Length;
-{
-	int 	i = 0, c;
-	char	*p = Buffer;
-	
-	Length--;			    /* Save room for final NULL */
-	while (DviGetC(dw, &c) != EOF && isspace(c))
-		;
-	if (c != EOF)
+char* GetWord(DviWidget dw, char* Buffer, int Length) {
+	int   i = 0, c = EOF;
+	char* p = Buffer;
+
+	Length--; /* Save room for final NULL */
+	while(DviGetC(dw, &c) != EOF && isspace(c));
+	if(c != EOF)
 		DviUngetC(dw, c);
-	while (i < Length && DviGetC(dw, &c) != EOF && !isspace(c))
-		if (p)
+	while(i < Length && DviGetC(dw, &c) != EOF && !isspace(c)) {
+		if(p)
 			*p++ = c;
-	if (c != EOF)
+		i++;
+	}
+	if(c != EOF)
 		DviUngetC(dw, c);
-	if (p)
-		*p = NULL;
+	if(p)
+		*p = '\0';
 	return (Buffer);
-} 
+}
 
-GetNumber(dw)
-	DviWidget	dw;
-{
-	int	i = 0,  c;
+int GetNumber(DviWidget dw) {
+	int i = 0, c = EOF;
 
-	while (DviGetC(dw, &c) != EOF && isspace(c))
-		;
-	if (c != EOF)
+	while(DviGetC(dw, &c) != EOF && isspace(c));
+	if(c != EOF)
 		DviUngetC(dw, c);
-	while (DviGetC(dw, &c) != EOF && isdigit(c))
-		i = i*10 + c - '0';
-	if (c != EOF)
+	while(DviGetC(dw, &c) != EOF && isdigit(c))
+		if(i < 100000000)
+			i = i * 10 + c - '0';
+	if(c != EOF)
 		DviUngetC(dw, c);
 	return (i);
 }
-	
-	    

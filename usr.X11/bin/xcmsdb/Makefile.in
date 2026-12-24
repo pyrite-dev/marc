@@ -1,0 +1,12 @@
+$(ROOT)/usr/X11/lib/xcmsdb/sample1.dcc: $(TOP)/usr.X11/bin/xcmsdb/datafiles/sample1.dcc
+	mkdir -p $(ROOT)/usr/X11/lib/xcmsdb
+	cp $(TOP)/usr.X11/bin/xcmsdb/datafiles/sample1.dcc $@
+
+$(ROOT)/usr/X11/lib/xcmsdb/sample2.dcc: $(TOP)/usr.X11/bin/xcmsdb/datafiles/sample2.dcc
+	mkdir -p $(ROOT)/usr/X11/lib/xcmsdb
+	cp $(TOP)/usr.X11/bin/xcmsdb/datafiles/sample2.dcc $@
+
+clean: clean-x11-xcmsdb
+.PHONY: clean-x11-xcmsdb
+clean-x11-xcmsdb:
+	rm -f $(ROOT)/usr/X11/lib/xcmsdb/sample1.dcc $(ROOT)/usr/X11/lib/xcmsdb/sample2.dcc

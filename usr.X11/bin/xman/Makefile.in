@@ -1,0 +1,12 @@
+$(ROOT)/usr/X11/lib/app-defaults/Xman: $(TOP)/usr.X11/bin/xman/Xman.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xman/Xman.ad $@
+
+$(ROOT)/usr/X11/lib/xman.help: $(TOP)/usr.X11/bin/xman/xman.help
+	mkdir -p $(ROOT)/usr/X11/lib
+	cp $(TOP)/usr.X11/bin/xman/xman.help $@
+
+clean: clean-x11-xman
+.PHONY: clean-x11-xman
+clean-x11-xman:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Xman $(ROOT)/usr/X11/lib/xman.help

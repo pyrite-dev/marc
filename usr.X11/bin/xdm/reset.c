@@ -24,17 +24,17 @@
  * a client remains connected with no windows.
  */
 
-# include	"dm.h"
-# include	<X11/Xlib.h>
-# include	<signal.h>
+#include "dm.h"
+#include <X11/Xlib.h>
+#include <signal.h>
 
 /*ARGSUSED*/
 static int
-ignoreErrors (dpy, event)
-Display	*dpy;
-XErrorEvent	*event;
-{
-	Debug ("ignoring error\n");
+ignoreErrors(Display* dpy, XErrorEvent* event) {
+	(void)dpy;
+	(void)event;
+	Debug("ignoring error\n");
+	return 0;
 }
 
 /*
@@ -43,62 +43,54 @@ XErrorEvent	*event;
  * this code wouldn't have to be this kludgy.
  */
 
-static
-killWindows (dpy, window)
-Display	*dpy;
-Window	window;
-{
-	Window	root, parent, *children;
-	int	child;
+static void
+killWindows(Display* dpy, Window window) {
+	Window	     root, parent, *children;
+	int	     child;
 	unsigned int nchildren = 0;
-	
-	while (XQueryTree (dpy, window, &root, &parent, &children, &nchildren)
-	       && nchildren > 0)
-	{
-		for (child = 0; child < nchildren; child++) {
-			Debug ("XKillClient 0x%x\n", children[child]);
-			XKillClient (dpy, children[child]);
+
+	while(XQueryTree(dpy, window, &root, &parent, &children, &nchildren) && nchildren > 0) {
+		for(child = 0; child < (int)nchildren; child++) {
+			Debug("XKillClient 0x%x\n", children[child]);
+			XKillClient(dpy, children[child]);
 		}
-		XFree ((char *)children);
+		XFree((char*)children);
 	}
 }
 
-static Jmp_buf	resetJmp;
+static Jmp_buf resetJmp;
 
 /* ARGSUSED */
 static SIGVAL
-abortReset (n)
-    int n;
-{
-	Longjmp (resetJmp, 1);
+abortReset(int n) {
+	(void)n;
+	Longjmp(resetJmp, 1);
 }
 
 /*
  * this display connection better not have any windows...
  */
- 
-pseudoReset (dpy)
-Display	*dpy;
-{
-	Window	root;
-	int	screen;
 
-	if (Setjmp (resetJmp)) {
-		LogError ("pseudoReset timeout\n");
+void pseudoReset(Display* dpy) {
+	Window root;
+	int    screen;
+
+	if(Setjmp(resetJmp)) {
+		LogError("pseudoReset timeout\n");
 	} else {
-		(void) Signal (SIGALRM, abortReset);
-		(void) alarm (30);
-		XSetErrorHandler (ignoreErrors);
-		for (screen = 0; screen < ScreenCount (dpy); screen++) {
-			Debug ("pseudoReset screen %d\n", screen);
-			root = RootWindow (dpy, screen);
-			killWindows (dpy, root);
+		(void)Signal(SIGALRM, abortReset);
+		(void)alarm(30);
+		XSetErrorHandler(ignoreErrors);
+		for(screen = 0; screen < ScreenCount(dpy); screen++) {
+			Debug("pseudoReset screen %d\n", screen);
+			root = RootWindow(dpy, screen);
+			killWindows(dpy, root);
 		}
-		Debug ("before XSync\n");
-		XSync (dpy, False);
-		(void) alarm (0);
+		Debug("before XSync\n");
+		XSync(dpy, False);
+		(void)alarm(0);
 	}
-	Signal (SIGALRM, SIG_DFL);
-	XSetErrorHandler ((int (*)()) 0);
-	Debug ("pseudoReset done\n");
+	Signal(SIGALRM, SIG_DFL);
+	XSetErrorHandler((int (*)(Display*, XErrorEvent*))0);
+	Debug("pseudoReset done\n");
 }

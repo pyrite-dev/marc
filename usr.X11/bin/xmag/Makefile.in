@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/Xmag: $(TOP)/usr.X11/bin/xmag/Xmag.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xmag/Xmag.ad $@
+
+clean: clean-x11-xmag
+.PHONY: clean-x11-xmag
+clean-x11-xmag:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Xmag

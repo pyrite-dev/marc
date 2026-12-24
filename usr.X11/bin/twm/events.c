@@ -1010,10 +1010,10 @@ void	    HandleExpose(void) {
 			       flush_expose(Event.xany.window);
 			       return;
 		       } else if(Tmp_win->titlebuttons) {
-			       int		  i;
-			       Window		  w = Event.xany.window;
+			       int	 i;
+			       Window	 w = Event.xany.window;
 			       TBWindow* tbw;
-			       int		  nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
+			       int	 nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 
 			       for(i = 0, tbw = Tmp_win->titlebuttons; i < nb; i++, tbw++) {
 				       if(w == tbw->window) {
@@ -1630,9 +1630,9 @@ void HandleButtonPress(void) {
 
 	/* check the title bar buttons */
 	if(Tmp_win && Tmp_win->title_height && Tmp_win->titlebuttons) {
-		int	   i;
+		int	  i;
 		TBWindow* tbw;
-		int		   nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
+		int	  nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 
 		for(i = 0, tbw = Tmp_win->titlebuttons; i < nb; i++, tbw++) {
 			if(Event.xany.window == tbw->window) {

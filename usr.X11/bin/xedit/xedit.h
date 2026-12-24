@@ -1,7 +1,7 @@
 /*
  *	rcs_id[] = "$XConsortium: xedit.h,v 1.19 89/10/07 14:59:46 kit Exp $";
  */
- 
+
 /*
  *			  COPYRIGHT 1987
  *		   DIGITAL EQUIPMENT CORPORATION
@@ -22,7 +22,7 @@
  * documentation for any purpose and without fee is hereby granted, provided
  * that the above copyright notice appear in all copies and that both that
  * copyright notice and this permission notice appear in supporting
- * documentation, and that the name of Digital Equipment Corporation not be 
+ * documentation, and that the name of Digital Equipment Corporation not be
  * used in advertising or publicity pertaining to distribution of the software
  * without specific, written prior permission.
  */
@@ -42,28 +42,34 @@
 #include <X11/Xaw/Cardinals.h>
 
 extern struct _app_resources {
-    Boolean enableBackups;
-    char *backupNamePrefix;
-    char *backupNameSuffix;
+	Boolean enableBackups;
+	char*	backupNamePrefix;
+	char*	backupNameSuffix;
 } app_resources;
 
-typedef enum {NO_READ, READ_OK, WRITE_OK} FileAccess;
+typedef enum {
+	NO_READ,
+	READ_OK,
+	WRITE_OK
+} FileAccess;
 
 /*	externals in xedit.c 	*/
 
-extern void Feep();
+extern void Feep(void);
 
 /*	externals in util.c 	*/
 
-extern void   XeditPrintf();
-extern Widget MakeCommandButton();
-extern Widget MakeStringBox();
-extern String GetString();
-extern FileAccess MaybeCreateFile(), CheckFilePermissions();
+extern void	  XeditPrintf(char* str);
+extern Widget	  MakeCommandButton(Widget box, char* name,
+				    XtCallbackProc function);
+extern Widget	  MakeStringBox(Widget parent, String name, String string);
+extern String	  GetString(Widget w);
+extern FileAccess MaybeCreateFile(char* file);
+extern FileAccess CheckFilePermissions(char* file, Boolean* exists);
 
 /*	externs in commands.c 	*/
 
-extern void DoQuit();
-extern void DoSave();
-extern void DoLoad();
-
+extern void DoQuit(void);
+extern void DoSave(void);
+extern void DoLoad(void);
+extern void ResetSourceChanged(Widget widget);

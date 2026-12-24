@@ -1,0 +1,8 @@
+TARGETS += $(ROOT)/usr/X11/lib/app-defaults/Xedit
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libXaw.so $(ROOT)/usr/X11/lib/libXt.so $(ROOT)/usr/X11/lib/libX11.so
+else
+include $(OBJ)/Makefile.static.x11.libXaw
+include $(OBJ)/Makefile.static.x11.libXt
+include $(OBJ)/Makefile.static.x11.libX11
+endif

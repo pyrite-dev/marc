@@ -1,0 +1,12 @@
+$(ROOT)/usr/X11/lib/app-defaults/Editres: $(TOP)/usr.X11/bin/editres/Editres.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/editres/Editres.ad $@
+
+$(ROOT)/usr/X11/lib/app-defaults/Editres-color: $(TOP)/usr.X11/bin/editres/Edit-col.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/editres/Edit-col.ad $@
+
+clean: clean-x11-editres
+.PHONY: clean-x11-editres
+clean-x11-editres:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Editres $(ROOT)/usr/X11/lib/app-defaults/Editres-color

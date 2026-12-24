@@ -17,7 +17,7 @@
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL M.I.T.
  * BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
  * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
- * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN 
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
  * CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
@@ -28,25 +28,21 @@
 
 #include <X11/Xaw/Cardinals.h>
 #include <X11/Xaw/Toggle.h>
-#include <X11/Xaw/Viewport.h>	
+#include <X11/Xaw/Viewport.h>
 #include <X11/Xaw/Tree.h>
 
 #include "editresP.h"
 
 extern ScreenData global_screen_data;
-extern void SetMessage();
 
-static Boolean IsActiveNode();
-static void AddChild(), FillNode();
-static void AddNode();
-static void AddNodeToActiveList(), RemoveNodeFromActiveList();
+static Boolean IsActiveNode(WNode* node);
+static void    AddChild(WNode* parent, WNode* child);
+static void    FillNode(WidgetTreeInfo* info, WNode* node, TreeInfo* tree_info);
+static void    AddNode(WNode** top_node, WidgetTreeInfo* info, TreeInfo* tree_info);
+static void    AddNodeToActiveList(WNode* node);
+static void    RemoveNodeFromActiveList(WNode* node);
 
-extern void PrepareToLayoutTree(), LayoutTree();
-
-extern void _TreeSelectNode(), _TreeActivateNode(), _TreeRelabelNode();
-static WNode ** CopyActiveNodes();
-
-void TreeToggle();
+static WNode** CopyActiveNodes(TreeInfo* tree_info);
 
 /*	Function Name: BuildVisualTree
  *	Description: Creates the Tree and shows it.
@@ -56,43 +52,37 @@ void TreeToggle();
  */
 
 /* ARGSUSED */
-void
-BuildVisualTree(tree_parent, event)
-Widget tree_parent;
-Event * event;
-{
-    WNode * top;
-    TreeInfo *CreateTree();
-    void AddTreeNode();
-    char msg[BUFSIZ];
+void BuildVisualTree(Widget tree_parent, Event* event) {
+	WNode* top;
+	char   msg[BUFSIZ];
 
-    if (global_tree_info != NULL) {
-	XtDestroyWidget(global_tree_info->tree_widget);
-	XtFree((char *)global_tree_info->active_nodes);
-	XtFree((char *)global_tree_info);
-    }
+	if(global_tree_info != NULL) {
+		XtDestroyWidget(global_tree_info->tree_widget);
+		XtFree((char*)global_tree_info->active_nodes);
+		XtFree((char*)global_tree_info);
+	}
 
-    global_tree_info = CreateTree(event);
-    top = global_tree_info->top_node;
+	global_tree_info = CreateTree(event);
+	top		 = global_tree_info->top_node;
 
-    global_tree_info->tree_widget = XtCreateWidget("tree", treeWidgetClass,
-						   tree_parent, NULL, ZERO);
+	global_tree_info->tree_widget = XtCreateWidget("tree", treeWidgetClass,
+						       tree_parent, NULL, ZERO);
 
-    if (top == NULL) {
-	SetMessage(global_screen_data.info_label,
-		   "There is no widget tree to display.");
-	return;
-    }
+	if(top == NULL) {
+		SetMessage(global_screen_data.info_label,
+			   "There is no widget tree to display.");
+		return;
+	}
 
-    AddTreeNode(global_tree_info->tree_widget, top);
+	AddTreeNode(global_tree_info->tree_widget, top);
 
-    if (XtIsRealized(tree_parent)) /* hack around problems in Xt. */
-	XtRealizeWidget(global_tree_info->tree_widget);
+	if(XtIsRealized(tree_parent)) /* hack around problems in Xt. */
+		XtRealizeWidget(global_tree_info->tree_widget);
 
-    XtManageChild(global_tree_info->tree_widget);
+	XtManageChild(global_tree_info->tree_widget);
 
-    sprintf(msg, "Widget Tree for client %s(%s).", top->name, top->class);
-    SetMessage(global_screen_data.info_label, msg);
+	snprintf(msg, sizeof(msg), "Widget Tree for client %s(%s).", top->name, top->class);
+	SetMessage(global_screen_data.info_label, msg);
 }
 
 /*	Function Name: AddTreeNode
@@ -104,39 +94,35 @@ Event * event;
  * NOTE: This is a recursive function.
  */
 
-void
-AddTreeNode(tree, top) 
-Widget tree;
-WNode * top;
-{
-    int i;
-    Arg args[1];
-    Cardinal num_args = 0;
-    char msg[BUFSIZ];
+void AddTreeNode(Widget tree, WNode* top) {
+	Cardinal i;
+	Arg	 args[1];
+	Cardinal num_args = 0;
+	char	 msg[BUFSIZ];
 
-    if (top->parent != NULL) {
-	if (top->parent->widget == NULL) {
-	    sprintf( msg, "Loop in tree: node %s's parent (%s) has %s.\n",
-		    top->name, top->parent->name, "not been created yet");
-	    SetMessage(global_screen_data.info_label, msg);
+	if(top->parent != NULL) {
+		if(top->parent->widget == NULL) {
+			snprintf(msg, sizeof(msg), "Loop in tree: node %s's parent (%s) has %s.\n",
+				 top->name, top->parent->name, "not been created yet");
+			SetMessage(global_screen_data.info_label, msg);
+		}
+		XtSetArg(args[num_args], XtNtreeParent, top->parent->widget);
+		num_args++;
 	}
-	XtSetArg(args[num_args], XtNtreeParent, top->parent->widget);
-	num_args++;
-    }
 
-    top->widget = XtCreateManagedWidget(top->name, toggleWidgetClass, tree,
-					args, num_args);
+	top->widget = XtCreateManagedWidget(top->name, toggleWidgetClass, tree,
+					    args, num_args);
 
-    if (XSaveContext(XtDisplay(top->widget), (Window) top->widget, 
-		     NODE_INFO, (caddr_t) top) != 0) {
-	sprintf( msg, "XSaveContext failed on widget %s.", top->name);
-	SetMessage(global_screen_data.info_label, msg);
-    }	
+	if(XSaveContext(XtDisplay(top->widget), (Window)top->widget,
+			NODE_INFO, (XPointer)top) != 0) {
+		snprintf(msg, sizeof(msg), "XSaveContext failed on widget %s.", top->name);
+		SetMessage(global_screen_data.info_label, msg);
+	}
 
-    XtAddCallback(top->widget, XtNcallback, TreeToggle, (XtPointer) top);
+	XtAddCallback(top->widget, XtNcallback, TreeToggle, (XtPointer)top);
 
-    for (i = 0; i < top->num_children; i++) 
-	AddTreeNode(tree, top->children[i]);
+	for(i = 0; i < top->num_children; i++)
+		AddTreeNode(tree, top->children[i]);
 }
 
 /*	Function Name: TreeToggle
@@ -148,18 +134,15 @@ WNode * top;
  */
 
 /* ARGSUSED */
-void
-TreeToggle(w, node_ptr, state_ptr)
-Widget w;
-caddr_t node_ptr, state_ptr;
-{
-    Boolean state = (Boolean) state_ptr;
-    WNode * node = (WNode *) node_ptr;
+void TreeToggle(Widget w, XtPointer node_ptr, XtPointer state_ptr) {
+	Boolean state = (Boolean)(long)state_ptr;
+	WNode*	node  = (WNode*)node_ptr;
+	(void)w;
 
-    if (state) 
-	AddNodeToActiveList(node);
-    else
-	RemoveNodeFromActiveList(node);
+	if(state)
+		AddNodeToActiveList(node);
+	else
+		RemoveNodeFromActiveList(node);
 }
 
 /*	Function Name: AddNodeToActiveList
@@ -169,22 +152,20 @@ caddr_t node_ptr, state_ptr;
  */
 
 static void
-AddNodeToActiveList(node)
-WNode * node;
-{
-    TreeInfo * info = node->tree_info;
+AddNodeToActiveList(WNode* node) {
+	TreeInfo* info = node->tree_info;
 
-    if (IsActiveNode(node))	/* node already active. */
-	return;
+	if(IsActiveNode(node)) /* node already active. */
+		return;
 
-    if (info->num_nodes >= info->alloc_nodes) {
-	info->alloc_nodes += NUM_INC;
-	info->active_nodes =(WNode **)XtRealloc((XtPointer) info->active_nodes,
-						sizeof(WNode *) * 
-						     info->alloc_nodes);
-    }
+	if(info->num_nodes >= info->alloc_nodes) {
+		info->alloc_nodes += NUM_INC;
+		info->active_nodes = (WNode**)XtRealloc((XtPointer)info->active_nodes,
+							sizeof(WNode*) *
+							    info->alloc_nodes);
+	}
 
-    info->active_nodes[info->num_nodes++] = node;
+	info->active_nodes[info->num_nodes++] = node;
 }
 
 /*	Function Name: RemoveNodeFromActiveList
@@ -194,24 +175,22 @@ WNode * node;
  */
 
 static void
-RemoveNodeFromActiveList(node)
-WNode * node;
-{
-    TreeInfo * info = node->tree_info;
-    Boolean found_node = FALSE;
-    int i;
+RemoveNodeFromActiveList(WNode* node) {
+	TreeInfo* info	     = node->tree_info;
+	Boolean	  found_node = FALSE;
+	Cardinal  i;
 
-    if (!IsActiveNode(node))	/* This node is not active. */
-	return;
+	if(!IsActiveNode(node)) /* This node is not active. */
+		return;
 
-    for (i = 0; i < info->num_nodes; i++) {
-	if (found_node)
-	    info->active_nodes[i - 1] = info->active_nodes[i];
-	else if (info->active_nodes[i] == node) 
-	    found_node = TRUE;
-    }
+	for(i = 0; i < info->num_nodes; i++) {
+		if(found_node)
+			info->active_nodes[i - 1] = info->active_nodes[i];
+		else if(info->active_nodes[i] == node)
+			found_node = TRUE;
+	}
 
-    info->num_nodes--;
+	info->num_nodes--;
 }
 
 /*	Function Name: IsActiveNode
@@ -221,47 +200,43 @@ WNode * node;
  */
 
 static Boolean
-IsActiveNode(node)
-WNode * node;
-{
-    TreeInfo * info = node->tree_info;
-    int i;
+IsActiveNode(WNode* node) {
+	TreeInfo* info = node->tree_info;
+	Cardinal  i;
 
-    for (i = 0; i < info->num_nodes; i++) 
-	if (info->active_nodes[i] == node)
-	    return(TRUE);
+	for(i = 0; i < info->num_nodes; i++)
+		if(info->active_nodes[i] == node)
+			return (TRUE);
 
-    return(FALSE);
+	return (FALSE);
 }
-    
+
 /*	Function Name: CreateTree
  *	Description: Creates a widget tree give a list of names and classes.
  *	Arguments: event - the information from the client.
  *	Returns: The tree_info about this new tree.
  */
-    
-TreeInfo *
-CreateTree(event)
-Event * event;
-{
-    SendWidgetTreeEvent * send_event = (SendWidgetTreeEvent *) event;
-    int i;
 
-    TreeInfo * tree_info;
+TreeInfo*
+CreateTree(Event* event) {
+	SendWidgetTreeEvent* send_event = (SendWidgetTreeEvent*)event;
+	int		     i;
 
-    tree_info = (TreeInfo *) XtMalloc( (Cardinal) sizeof(TreeInfo));
+	TreeInfo* tree_info;
 
-    tree_info->tree_widget = NULL;
-    tree_info->top_node = NULL;
-    tree_info->active_nodes = NULL;
-    tree_info->num_nodes = tree_info->alloc_nodes = 0;
-    tree_info->flash_widgets = NULL;
-    tree_info->num_flash_widgets = tree_info->alloc_flash_widgets = 0;
+	tree_info = (TreeInfo*)XtMalloc((Cardinal)sizeof(TreeInfo));
 
-    for ( i = 0; i < (int)send_event->num_entries; i++)
-	AddNode(&(tree_info->top_node), (send_event->info + i), tree_info);
+	tree_info->tree_widget	= NULL;
+	tree_info->top_node	= NULL;
+	tree_info->active_nodes = NULL;
+	tree_info->num_nodes = tree_info->alloc_nodes = 0;
+	tree_info->flash_widgets		      = NULL;
+	tree_info->num_flash_widgets = tree_info->alloc_flash_widgets = 0;
 
-    return(tree_info);
+	for(i = 0; i < (int)send_event->num_entries; i++)
+		AddNode(&(tree_info->top_node), (send_event->info + i), tree_info);
+
+	return (tree_info);
 }
 
 /*	Function Name: PrintNodes
@@ -270,21 +245,18 @@ Event * event;
  *	Returns: none.
  */
 
-void
-PrintNodes(top)
-WNode * top;
-{
-    int i;
+void PrintNodes(WNode* top) {
+	Cardinal i;
 
-    if (top->parent == NULL) 
-	printf("Top of Tree, Name: %10s, ID: %10ld, Class: %10s\n", 
-	       top->name, top->id, top->class);
-    else
-	printf("Parent %10s, Name: %10s, ID: %10ld, Class: %10s\n", 
-	       top->parent->name, top->name, top->id, top->class);
+	if(top->parent == NULL)
+		printf("Top of Tree, Name: %10s, ID: %10lu, Class: %10s\n",
+		       top->name, top->id, top->class);
+	else
+		printf("Parent %10s, Name: %10s, ID: %10lu, Class: %10s\n",
+		       top->parent->name, top->name, top->id, top->class);
 
-    for (i = 0; i < top->num_children; i++) 
-	PrintNodes(top->children[i]);
+	for(i = 0; i < top->num_children; i++)
+		PrintNodes(top->children[i]);
 }
 
 /*	Function Name: _TreeRelabel
@@ -294,24 +266,20 @@ WNode * top;
  *	Returns: none.
  */
 
-void
-_TreeRelabel(tree_info, type)
-TreeInfo * tree_info;
-LabelTypes type;
-{
-    WNode * top;
+void _TreeRelabel(TreeInfo* tree_info, LabelTypes type) {
+	WNode* top;
 
-    if (tree_info == NULL) {
-	SetMessage(global_screen_data.info_label,
-		   "No widget Tree is avaliable.");
-	return;
-    }
+	if(tree_info == NULL) {
+		SetMessage(global_screen_data.info_label,
+			   "No widget Tree is avaliable.");
+		return;
+	}
 
-    top = tree_info->top_node;
+	top = tree_info->top_node;
 
-    PrepareToLayoutTree(tree_info->tree_widget); 
-    _TreeRelabelNode(top, type, TRUE);
-    LayoutTree(tree_info->tree_widget); 
+	PrepareToLayoutTree(tree_info->tree_widget);
+	_TreeRelabelNode(top, type, TRUE);
+	LayoutTree(tree_info->tree_widget);
 }
 
 /*	Function Name: _TreeSelect
@@ -322,44 +290,40 @@ LabelTypes type;
  *	Returns: none.
  */
 
-void
-_TreeSelect(tree_info, type)
-TreeInfo * tree_info;
-SelectTypes type;
-{
-    WNode ** active_nodes;
-    Cardinal num_active_nodes;
-    int i;
+void _TreeSelect(TreeInfo* tree_info, SelectTypes type) {
+	WNode**	 active_nodes;
+	Cardinal num_active_nodes;
+	Cardinal i;
 
-    if (tree_info == NULL) {
-	SetMessage(global_screen_data.info_label,
-		   "No widget Tree is avaliable.");
-	return;
-    }
+	if(tree_info == NULL) {
+		SetMessage(global_screen_data.info_label,
+			   "No widget Tree is avaliable.");
+		return;
+	}
 
-    switch(type) {
-    case SelectNone:
-    case SelectAll:
-    case SelectInvert:
-	_TreeSelectNode(tree_info->top_node, type, TRUE);
-	return;
-    default:
-	break;			/* otherwise continue. */
-    }
+	switch(type) {
+	case SelectNone:
+	case SelectAll:
+	case SelectInvert:
+		_TreeSelectNode(tree_info->top_node, type, TRUE);
+		return;
+	default:
+		break; /* otherwise continue. */
+	}
 
-    if (tree_info->num_nodes == 0) {
-	SetMessage(global_screen_data.info_label,
-		   "There are no active nodes.");
-	return;
-    }
+	if(tree_info->num_nodes == 0) {
+		SetMessage(global_screen_data.info_label,
+			   "There are no active nodes.");
+		return;
+	}
 
-    active_nodes = CopyActiveNodes(tree_info);
-    num_active_nodes = tree_info->num_nodes;
+	active_nodes	 = CopyActiveNodes(tree_info);
+	num_active_nodes = tree_info->num_nodes;
 
-    for (i = 0; i < num_active_nodes; i++)
-	_TreeActivateNode(active_nodes[i], type);
+	for(i = 0; i < num_active_nodes; i++)
+		_TreeActivateNode(active_nodes[i], type);
 
-    XtFree((XtPointer) active_nodes);
+	XtFree((XtPointer)active_nodes);
 }
 
 /*	Function Name: _TreeSelectNode
@@ -370,44 +334,39 @@ SelectTypes type;
  *	Returns: none.
  */
 
-void
-_TreeSelectNode(node, type, recurse)
-WNode * node;
-SelectTypes type;
-Boolean recurse;
-{
-    int i;
-    Arg args[1];
-    Boolean state;
+void _TreeSelectNode(WNode* node, SelectTypes type, Boolean recurse) {
+	Cardinal i;
+	Arg	 args[1];
+	Boolean	 state;
 
-    switch(type) {
-    case SelectAll:
-	state = TRUE;
-	break;
-    case SelectNone:
-	state = FALSE;
-	break;
-    case SelectInvert:
-	XtSetArg(args[0], XtNstate, &state);
-	XtGetValues(node->widget, args, ONE);
-	
-	state = !state;
-	break;
-    default:
-	SetMessage(global_screen_data.info_label,
-		   "Internal Error: Unknown select type.");
-	return;
-    }
+	switch(type) {
+	case SelectAll:
+		state = TRUE;
+		break;
+	case SelectNone:
+		state = FALSE;
+		break;
+	case SelectInvert:
+		XtSetArg(args[0], XtNstate, &state);
+		XtGetValues(node->widget, args, ONE);
 
-    XtSetArg(args[0], XtNstate, state);
-    XtSetValues(node->widget, args, ONE);
-    TreeToggle(node->widget, (XtPointer) node, (XtPointer) state);
+		state = !state;
+		break;
+	default:
+		SetMessage(global_screen_data.info_label,
+			   "Internal Error: Unknown select type.");
+		return;
+	}
 
-    if (!recurse)
-	return;
+	XtSetArg(args[0], XtNstate, state);
+	XtSetValues(node->widget, args, ONE);
+	TreeToggle(node->widget, (XtPointer)node, (XtPointer)(long)state);
 
-    for (i = 0; i < node->num_children; i++) 
-	_TreeSelectNode(node->children[i], type, recurse);
+	if(!recurse)
+		return;
+
+	for(i = 0; i < node->num_children; i++)
+		_TreeSelectNode(node->children[i], type, recurse);
 }
 
 /*	Function Name: _TreeRelabelNodes
@@ -418,59 +377,54 @@ Boolean recurse;
  *	Returns: none.
  */
 
-void
-_TreeRelabelNode(node, type, recurse)
-WNode * node;
-LabelTypes type;
-Boolean recurse;
-{
-    int i;
-    Arg args[1];
-    char buf[30];
-    char *label;
+void _TreeRelabelNode(WNode* node, LabelTypes type, Boolean recurse) {
+	Cardinal i;
+	Arg	 args[1];
+	char	 buf[30];
+	char*	 label;
 
-    switch(type) {
-    case ClassLabel:
-	XtSetArg(args[0], XtNlabel, node->class);
-	break;
-    case NameLabel:
-	XtSetArg(args[0], XtNlabel, node->name);
-	break;
-    case IDLabel:
-	sprintf(buf, "id: 0x%lx", node->id);
-	XtSetArg(args[0], XtNlabel, buf);
-	break;
-    case WindowLabel:
-	if (node->window == EDITRES_IS_UNREALIZED) 
-	    strcpy(buf, "unrealized widget");
-	else if (node->window == EDITRES_IS_OBJECT) 
-	    strcpy(buf, "non windowed object");	    
-	else
-	    sprintf(buf, "win: 0x%lx", node->window);
-	    
-	XtSetArg(args[0], XtNlabel, buf);
-	break;
-    case ToggleLabel:
-	XtSetArg(args[0], XtNlabel, &label);
-	XtGetValues(node->widget, args, ONE);
-	if (label && !strcmp(label, node->name))
-	    XtSetArg(args[0], XtNlabel, node->class);
-	else
-	    XtSetArg(args[0], XtNlabel, node->name);
-	break;
-    default:
-	SetMessage(global_screen_data.info_label,
-		   "Internal Error: Unknown label type.");
-	return;
-    }
+	switch(type) {
+	case ClassLabel:
+		XtSetArg(args[0], XtNlabel, node->class);
+		break;
+	case NameLabel:
+		XtSetArg(args[0], XtNlabel, node->name);
+		break;
+	case IDLabel:
+		snprintf(buf, sizeof(buf), "id: 0x%lx", node->id);
+		XtSetArg(args[0], XtNlabel, buf);
+		break;
+	case WindowLabel:
+		if(node->window == EDITRES_IS_UNREALIZED)
+			strcpy(buf, "unrealized widget");
+		else if(node->window == EDITRES_IS_OBJECT)
+			strcpy(buf, "non windowed object");
+		else
+			snprintf(buf, sizeof(buf), "win: 0x%lx", node->window);
 
-    XtSetValues(node->widget, args, ONE);
+		XtSetArg(args[0], XtNlabel, buf);
+		break;
+	case ToggleLabel:
+		XtSetArg(args[0], XtNlabel, &label);
+		XtGetValues(node->widget, args, ONE);
+		if(label && !strcmp(label, node->name))
+			XtSetArg(args[0], XtNlabel, node->class);
+		else
+			XtSetArg(args[0], XtNlabel, node->name);
+		break;
+	default:
+		SetMessage(global_screen_data.info_label,
+			   "Internal Error: Unknown label type.");
+		return;
+	}
 
-    if (!recurse)
-	return;
+	XtSetValues(node->widget, args, ONE);
 
-    for (i = 0; i < node->num_children; i++) 
-	_TreeRelabelNode(node->children[i], type, recurse);
+	if(!recurse)
+		return;
+
+	for(i = 0; i < node->num_children; i++)
+		_TreeRelabelNode(node->children[i], type, recurse);
 }
 
 /*	Function Name: _TreeActivateNode
@@ -481,46 +435,39 @@ Boolean recurse;
  *	Returns: none.
  */
 
-void
-_TreeActivateNode(node, type)
-WNode * node;
-SelectTypes type;
-{
-    Arg args[1];
-    int i;
+void _TreeActivateNode(WNode* node, SelectTypes type) {
+	Arg	 args[1];
+	Cardinal i;
 
-    XtSetArg(args[0], XtNstate, TRUE);
+	XtSetArg(args[0], XtNstate, TRUE);
 
-    if ((type == SelectParent) || (type == SelectAncestors)) {
-	node = node->parent;
-	if (node == NULL)
-	    return;
+	if((type == SelectParent) || (type == SelectAncestors)) {
+		node = node->parent;
+		if(node == NULL)
+			return;
 
-	XtSetValues(node->widget, args, ONE);	
-	AddNodeToActiveList(node);
+		XtSetValues(node->widget, args, ONE);
+		AddNodeToActiveList(node);
 
-	if (type == SelectAncestors)
-	    _TreeActivateNode(node, type);	
-    }
-    else if ((type == SelectChildren) || (type == SelectDescendants)) 
-	for (i = 0; i < node->num_children; i++) {
-	    AddNodeToActiveList(node->children[i]);
-	    XtSetValues(node->children[i]->widget, args, ONE);
-	    if (type == SelectDescendants)
-		_TreeActivateNode(node->children[i], type);
-	}
-    else
-	SetMessage(global_screen_data.info_label,
-		   "Internal Error: Unknown activate type.");	
+		if(type == SelectAncestors)
+			_TreeActivateNode(node, type);
+	} else if((type == SelectChildren) || (type == SelectDescendants))
+		for(i = 0; i < node->num_children; i++) {
+			AddNodeToActiveList(node->children[i]);
+			XtSetValues(node->children[i]->widget, args, ONE);
+			if(type == SelectDescendants)
+				_TreeActivateNode(node->children[i], type);
+		}
+	else
+		SetMessage(global_screen_data.info_label,
+			   "Internal Error: Unknown activate type.");
 }
 
 /************************************************************
  *
- * Non - Exported Functions. 
+ * Non - Exported Functions.
  *
  ************************************************************/
-
-WNode * FindNode();
 
 /*	Function Name: AddNode
  *	Description: adds a node to the widget tree.
@@ -531,45 +478,39 @@ WNode * FindNode();
  */
 
 static void
-AddNode(top_node, info, tree_info)
-WNode ** top_node;
-WidgetTreeInfo * info;
-TreeInfo * tree_info;
-{
-    WNode *node, *parent;
-    Boolean early_break = FALSE;
-    Cardinal number = info->widgets.num_widgets;
+AddNode(WNode** top_node, WidgetTreeInfo* info, TreeInfo* tree_info) {
+	WNode *	 node, *parent;
+	Boolean	 early_break = FALSE;
+	Cardinal number	     = info->widgets.num_widgets;
 
-    if ( (node = FindNode(*top_node, info->widgets.ids, number)) == NULL) {
-	node = (WNode *) XtCalloc(sizeof(WNode), ONE);
+	if((node = FindNode(*top_node, info->widgets.ids, number)) == NULL) {
+		node = (WNode*)XtCalloc(sizeof(WNode), ONE);
 
-	node->id = info->widgets.ids[number - 1];
-	FillNode(info, node, tree_info);
+		node->id = info->widgets.ids[number - 1];
+		FillNode(info, node, tree_info);
 
-	for ( number--; number > 0; number--, node = parent) {
-	    parent = FindNode(*top_node, info->widgets.ids, number);
-	    if (parent == NULL) {
-		parent = (WNode *) XtCalloc(sizeof(WNode), ONE);
-		parent->id = info->widgets.ids[number - 1];
-	    }
-	    else
-		early_break = TRUE;
+		for(number--; number > 0; number--, node = parent) {
+			parent = FindNode(*top_node, info->widgets.ids, number);
+			if(parent == NULL) {
+				parent	   = (WNode*)XtCalloc(sizeof(WNode), ONE);
+				parent->id = info->widgets.ids[number - 1];
+			} else
+				early_break = TRUE;
 
-	    AddChild(parent, node);
+			AddChild(parent, node);
 
-	    if (early_break) 
-		break;
-	}
+			if(early_break)
+				break;
+		}
 
-	if (!early_break) {
-	    if (node->parent == NULL)
-		*top_node = node;
-	    else
-		*top_node = node->parent;
-	}
-    }
-    else
-	FillNode(info, node, tree_info);
+		if(!early_break) {
+			if(node->parent == NULL)
+				*top_node = node;
+			else
+				*top_node = node->parent;
+		}
+	} else
+		FillNode(info, node, tree_info);
 }
 
 /*	Function Name: FillNode
@@ -581,17 +522,13 @@ TreeInfo * tree_info;
  */
 
 static void
-FillNode(info, node, tree_info)
-WidgetTreeInfo * info;
-WNode * node;
-TreeInfo * tree_info;
-{
-    node->class = info->class;
-    info->class = NULL;	/* keeps it from deallocating. */
-    node->name = info->name;
-    info->name = NULL;
-    node->window = info->window;
-    node->tree_info = tree_info;
+FillNode(WidgetTreeInfo* info, WNode* node, TreeInfo* tree_info) {
+	node->class	= info->class;
+	info->class	= NULL; /* keeps it from deallocating. */
+	node->name	= info->name;
+	info->name	= NULL;
+	node->window	= info->window;
+	node->tree_info = tree_info;
 }
 
 /*	Function Name: AddChild
@@ -602,49 +539,45 @@ TreeInfo * tree_info;
  */
 
 static void
-AddChild(parent, child)
-WNode * parent, * child;
-{
-    if (parent->num_children >= parent->alloc_children) {
-	parent->alloc_children += NUM_INC;
-	parent->children = (WNode **) XtRealloc((char *)parent->children, 
-				     sizeof(WNode *) * parent->alloc_children);
-    }
+AddChild(WNode* parent, WNode* child) {
+	if(parent->num_children >= parent->alloc_children) {
+		parent->alloc_children += NUM_INC;
+		parent->children = (WNode**)XtRealloc((char*)parent->children,
+						      sizeof(WNode*) * parent->alloc_children);
+	}
 
-    parent->children[parent->num_children] = child;
-    (parent->num_children)++;
+	parent->children[parent->num_children] = child;
+	(parent->num_children)++;
 
-    child->parent = parent;
+	child->parent = parent;
 }
 
 /************************************************************
  *
  *  Functions that operate of the current tree.
- * 
+ *
  ************************************************************/
-    
+
 /*	Function Name: CopyActiveNodes
  *	Description: returns a copy of the currently selected nodes.
  *	Arguments: tree_info - the tree info struct.
  *	Returns: a copy of the selected nodes.
  */
 
-static WNode ** 
-CopyActiveNodes(tree_info)
-TreeInfo * tree_info;
-{
-    WNode ** list;
-    int i;
+static WNode**
+CopyActiveNodes(TreeInfo* tree_info) {
+	WNode**	 list;
+	Cardinal i;
 
-    if ( (tree_info == NULL) || (tree_info->num_nodes == 0))
-	return(NULL);
+	if((tree_info == NULL) || (tree_info->num_nodes == 0))
+		return (NULL);
 
-    list = (WNode **) XtMalloc(sizeof(WNode *) * tree_info->num_nodes);
+	list = (WNode**)XtMalloc(sizeof(WNode*) * tree_info->num_nodes);
 
-    for (i = 0; i < tree_info->num_nodes; i++)
-	list[i] = tree_info->active_nodes[i];
+	for(i = 0; i < tree_info->num_nodes; i++)
+		list[i] = tree_info->active_nodes[i];
 
-    return(list);
+	return (list);
 }
 
 /*	Function Name: SetAndCenterTreeNode
@@ -654,77 +587,78 @@ TreeInfo * tree_info;
  *	Returns: none.
  */
 
-void
-SetAndCenterTreeNode(node)
-WNode * node;
-{
-    Arg args[5];
-    Cardinal num_args;
-    Position node_x, node_y;
-    Dimension port_width, port_height;
-    Dimension node_width, node_height, node_bw;
+void SetAndCenterTreeNode(WNode* node) {
+	Arg	  args[5];
+	Cardinal  num_args;
+	Position  node_x, node_y;
+	Dimension port_width, port_height;
+	Dimension node_width, node_height, node_bw;
 
-    _TreeSelect(node->tree_info, SelectNone); /* Unselect all nodes */
-    _TreeSelectNode(node, SelectAll, FALSE);  /* Select this node */
+	_TreeSelect(node->tree_info, SelectNone); /* Unselect all nodes */
+	_TreeSelectNode(node, SelectAll, FALSE);  /* Select this node */
 
-    /*
-     * Get porthole dimensions.
-     */
+	/*
+	 * Get porthole dimensions.
+	 */
 
-    num_args = 0;
-    XtSetArg(args[num_args], XtNwidth, &port_width); num_args++;
-    XtSetArg(args[num_args], XtNheight, &port_height); num_args++;
-    XtGetValues(XtParent(node->tree_info->tree_widget), args, num_args);
+	num_args = 0;
+	XtSetArg(args[num_args], XtNwidth, &port_width);
+	num_args++;
+	XtSetArg(args[num_args], XtNheight, &port_height);
+	num_args++;
+	XtGetValues(XtParent(node->tree_info->tree_widget), args, num_args);
 
-    /*
-     * Get node widget dimensions.
-     */
+	/*
+	 * Get node widget dimensions.
+	 */
 
-    num_args = 0;
-    XtSetArg(args[num_args], XtNwidth, &node_width); num_args++;
-    XtSetArg(args[num_args], XtNheight, &node_height); num_args++;
-    XtSetArg(args[num_args], XtNborderWidth, &node_bw); num_args++;
-    XtSetArg(args[num_args], XtNx, &node_x); num_args++;
-    XtSetArg(args[num_args], XtNy, &node_y); num_args++;
-    XtGetValues(node->widget, args, num_args);
+	num_args = 0;
+	XtSetArg(args[num_args], XtNwidth, &node_width);
+	num_args++;
+	XtSetArg(args[num_args], XtNheight, &node_height);
+	num_args++;
+	XtSetArg(args[num_args], XtNborderWidth, &node_bw);
+	num_args++;
+	XtSetArg(args[num_args], XtNx, &node_x);
+	num_args++;
+	XtSetArg(args[num_args], XtNy, &node_y);
+	num_args++;
+	XtGetValues(node->widget, args, num_args);
 
-    /*
-     * reset the node x and y location to be the new x and y location of
-     * the tree relative to the porthole.
-     */
- 
-    node_x = port_width/2 - (node_x + node_width/2 + node_bw);
-    node_y = port_height/2 - (node_y + node_height/2 + node_bw);
+	/*
+	 * reset the node x and y location to be the new x and y location of
+	 * the tree relative to the porthole.
+	 */
 
-    num_args = 0;
-    XtSetArg(args[num_args], XtNx, node_x); num_args++;
-    XtSetArg(args[num_args], XtNy, node_y); num_args++;
-    XtSetValues(node->tree_info->tree_widget, args, num_args);    
+	node_x = port_width / 2 - (node_x + node_width / 2 + node_bw);
+	node_y = port_height / 2 - (node_y + node_height / 2 + node_bw);
+
+	num_args = 0;
+	XtSetArg(args[num_args], XtNx, node_x);
+	num_args++;
+	XtSetArg(args[num_args], XtNy, node_y);
+	num_args++;
+	XtSetValues(node->tree_info->tree_widget, args, num_args);
 }
 
 /*	Function Name: PerformTreeToFileDump
  *	Description: Dumps the contents of the current widget tree to
- *                   the file specified. 
+ *                   the file specified.
  *	Arguments: node - node to dump.
  *                 num_tabs - number of spaces to indent.
  *                 fp - pointer to the file to write to.
  *	Returns: none.
  */
 
-void
-PerformTreeToFileDump(node, num_tabs, fp)
-WNode * node;
-int num_tabs;
-FILE * fp;
-{
-    int i;
+void PerformTreeToFileDump(WNode* node, int num_tabs, FILE* fp) {
+	int	 i;
+	Cardinal j;
 
-    for (i = 0; i < num_tabs; i++) 
-	fprintf(fp, "\t");
-    fprintf(fp, "%s  %s\n", node->class, node->name);
+	for(i = 0; i < num_tabs; i++)
+		fprintf(fp, "\t");
+	fprintf(fp, "%s  %s\n", node->class, node->name);
 
-    num_tabs++;
-    for (i = 0; i < node->num_children; i++)
-	PerformTreeToFileDump(node->children[i], num_tabs, fp);
+	num_tabs++;
+	for(j = 0; j < node->num_children; j++)
+		PerformTreeToFileDump(node->children[j], num_tabs, fp);
 }
-

@@ -1,0 +1,30 @@
+CPPFLAGS += -DUNIXCONN -DTCPCONN
+CPPFLAGS += -DBINDIR='"/usr/X11/bin"'
+CPPFLAGS += -DDEF_XDM_CONFIG='"/usr/X11/lib/X11/xdm/xdm-config"'
+CPPFLAGS += -DDEF_AUTH_DIR='"/usr/X11/lib/X11/xdm"'
+CPPFLAGS += -DDEF_CHOOSER='"/usr/X11/lib/X11/xdm/chooser"'
+CPPFLAGS += -DDEF_SERVER_LINE='":0 local /usr/X11/bin/X :0"'
+CPPFLAGS += -DXRDB_PROGRAM='"/usr/X11/bin/xrdb"'
+CPPFLAGS += -DDEF_SESSION='"/usr/X11/bin/xterm -ls"'
+CPPFLAGS += -DDEF_FAILSAFE_CLIENT='"/usr/X11/bin/xterm"'
+CPPFLAGS += -DDEF_USER_PATH='":/bin:/usr/bin:/usr/X11/bin"'
+CPPFLAGS += -DDEF_SYSTEM_PATH='"/etc:/bin:/usr/bin:/usr/X11/bin"'
+TARGETS += $(ROOT)/usr/X11/lib/app-defaults/Chooser
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/xdm-config
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/Xservers
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/Xresources
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/Xaccess
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/Xsession
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/Xsetup_0
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/GiveConsole
+TARGETS += $(ROOT)/usr/X11/lib/X11/xdm/TakeConsole
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libXaw.so $(ROOT)/usr/X11/lib/libXmu.so $(ROOT)/usr/X11/lib/libXt.so $(ROOT)/usr/X11/lib/libX11.so $(ROOT)/usr/X11/lib/libXau.so $(ROOT)/usr/X11/lib/libXdmcp.so
+else
+include $(OBJ)/Makefile.static.x11.libXaw
+include $(OBJ)/Makefile.static.x11.libXmu
+include $(OBJ)/Makefile.static.x11.libXt
+include $(OBJ)/Makefile.static.x11.libX11
+include $(OBJ)/Makefile.static.x11.libXau
+include $(OBJ)/Makefile.static.x11.libXdmcp
+endif

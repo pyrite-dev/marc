@@ -1,0 +1,5 @@
+ifeq ($(SHARED),1)
+LIBS += $(ROOT)/usr/X11/lib/libX11.so
+else
+include $(OBJ)/Makefile.static.x11.libX11
+endif

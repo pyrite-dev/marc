@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/Xfd: $(TOP)/usr.X11/bin/xfd/Xfd.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xfd/Xfd.ad $@
+
+clean: clean-x11-xfd
+.PHONY: clean-x11-xfd
+clean-x11-xfd:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Xfd

@@ -30,25 +30,25 @@
 #include <X11/CoreP.h>
 
 typedef struct {
-    int empty;
+	int empty;
 } RootWindowClassPart;
 
 typedef struct _RootWindowClassRec {
-    CoreClassPart	core_class;
-    RootWindowClassPart	root_class;
+	CoreClassPart	    core_class;
+	RootWindowClassPart root_class;
 } RootWindowClassRec;
 
-extern RootWindowClassRec rootClassRec;
+extern RootWindowClassRec rootWindowClassRec;
 
 typedef struct {
-    /* resources */
-    char* resource;
-    /* private state */
+	/* resources */
+	char* resource;
+	/* private state */
 } RootWindowPart;
 
 typedef struct _RootWindowRec {
-    CorePart	core;
-    RootWindowPart	root;
+	CorePart       core;
+	RootWindowPart root;
 } RootWindowRec;
 
 #endif /* _RootWindoP_h */

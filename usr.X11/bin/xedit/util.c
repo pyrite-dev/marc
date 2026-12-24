@@ -22,66 +22,61 @@ static char Xrcsid[] = "$XConsortium: util.c,v 1.14 89/10/07 14:59:43 kit Exp $"
  * documentation for any purpose and without fee is hereby granted, provided
  * that the above copyright notice appear in all copies and that both that
  * copyright notice and this permission notice appear in supporting
- * documentation, and that the name of Digital Equipment Corporation not be 
+ * documentation, and that the name of Digital Equipment Corporation not be
  * used in advertising or publicity pertaining to distribution of the software
  * without specific, written prior permission.
  */
 
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
 #include "xedit.h"
 
-#include <X11/Xos.h>		/* for types.h */
+#include <X11/Xos.h> /* for types.h */
 #include <sys/stat.h>
 
 extern Widget messwidget;
 
-void
-XeditPrintf(str)
-char * str;
-{
-  XawTextBlock text;
-  static XawTextPosition pos = 0;
+void XeditPrintf(char* str) {
+	XawTextBlock	       text;
+	static XawTextPosition pos = 0;
 
-  text.length = strlen(str);
-  text.ptr = str;
-  text.firstPos = 0;
-  text.format = FMT8BIT;
+	text.length   = (int)strlen(str);
+	text.ptr      = str;
+	text.firstPos = 0;
+	text.format   = FMT8BIT;
 
-  XawTextReplace( messwidget, pos, pos, &text);
+	XawTextReplace(messwidget, pos, pos, &text);
 
-  pos += text.length;
-  XawTextSetInsertionPoint(messwidget, pos);
+	pos += text.length;
+	XawTextSetInsertionPoint(messwidget, pos);
 }
 
 Widget
-MakeCommandButton(box, name, function)
-Widget box;
-char *name;
-XtCallbackProc function;
-{
-  Widget w = XtCreateManagedWidget(name, commandWidgetClass, box, NULL, ZERO);
-  if (function != NULL)
-    XtAddCallback(w, XtNcallback, function, (caddr_t) NULL);
-  return w;
+MakeCommandButton(Widget box, char* name, XtCallbackProc function) {
+	Widget w = XtCreateManagedWidget(name, commandWidgetClass, box, NULL, ZERO);
+	if(function != NULL)
+		XtAddCallback(w, XtNcallback, function, (XtPointer)NULL);
+	return w;
 }
 
-Widget 
-MakeStringBox(parent, name, string)
-Widget parent;
-String name, string;
-{
-  Arg args[5];
-  Cardinal numargs = 0;
-  Widget StringW;
+Widget
+MakeStringBox(Widget parent, String name, String string) {
+	Arg	 args[5];
+	Cardinal numargs = 0;
+	Widget	 StringW;
 
-  XtSetArg(args[numargs], XtNeditType, XawtextEdit); numargs++;
-  XtSetArg(args[numargs], XtNstring, string); numargs++;
+	XtSetArg(args[numargs], XtNeditType, XawtextEdit);
+	numargs++;
+	XtSetArg(args[numargs], XtNstring, string);
+	numargs++;
 
-  StringW = XtCreateManagedWidget(name, asciiTextWidgetClass, 
-				  parent, args, numargs);
-  return(StringW);  
+	StringW = XtCreateManagedWidget(name, asciiTextWidgetClass,
+					parent, args, numargs);
+	return (StringW);
 }
- 
+
 /*	Function Name: GetString
  *	Description: retrieves the string from a asciiText widget.
  *	Arguments: w - the ascii text widget.
@@ -89,15 +84,13 @@ String name, string;
  */
 
 String
-GetString(w)
-Widget w;
-{
-  String str;
-  Arg arglist[1];
-  
-  XtSetArg(arglist[0], XtNstring, &str);
-  XtGetValues( w, arglist, ONE);
-  return(str);
+GetString(Widget w) {
+	String str;
+	Arg    arglist[1];
+
+	XtSetArg(arglist[0], XtNstring, &str);
+	XtGetValues(w, arglist, ONE);
+	return (str);
 }
 
 /*	Function Name: MaybeCreateFile
@@ -107,19 +100,21 @@ Widget w;
  */
 
 FileAccess
-MaybeCreateFile(file)
-char * file;
-{
-    Boolean exists;
+MaybeCreateFile(char* file) {
+	Boolean exists;
+	int	fd;
 
-/*
- * If file doesn't exit create it.
- */
+	/*
+	 * If file doesn't exit create it.
+	 */
 
-    if (access(file, F_OK) != 0) 
-	creat(file, 0777);
+	if(access(file, F_OK) != 0) {
+		fd = creat(file, 0666);
+		if(fd >= 0)
+			close(fd);
+	}
 
-    return(CheckFilePermissions(file, &exists));
+	return (CheckFilePermissions(file, &exists));
 }
 
 /*	Function Name: MaybeCreateFile
@@ -129,33 +124,33 @@ char * file;
  */
 
 FileAccess
-CheckFilePermissions(file, exists)
-char * file;
-Boolean *exists;
-{
-    char temp[BUFSIZ], *ptr;
+CheckFilePermissions(char* file, Boolean* exists) {
+	char temp[BUFSIZ], *ptr;
 
-    if (access(file, F_OK) == 0) {
-	*exists = TRUE;
+	if(access(file, F_OK) == 0) {
+		*exists = TRUE;
 
-	if (access(file, R_OK) != 0) 
-	    return(NO_READ);
-	
-	if (access(file, R_OK | W_OK) == 0) 
-	    return(WRITE_OK);
-	return(READ_OK);
-    }
+		if(access(file, R_OK) != 0)
+			return (NO_READ);
 
-    *exists = FALSE;
-    
-    strcpy(temp, file);
-    if ( (ptr = rindex(temp, '/')) == NULL) 
-	strcpy(temp, ".");
-    else 
-	*ptr = '\0';
-    
-    if (access(temp, R_OK | W_OK | X_OK) == 0)
-	return(WRITE_OK);
-    return(NO_READ);
+		if(access(file, R_OK | W_OK) == 0)
+			return (WRITE_OK);
+		return (READ_OK);
+	}
+
+	*exists = FALSE;
+
+	if(strlen(file) >= sizeof(temp))
+		return (NO_READ);
+	strcpy(temp, file);
+	if((ptr = strrchr(temp, '/')) == NULL)
+		strcpy(temp, ".");
+	else if(ptr == temp)
+		strcpy(temp, "/");
+	else
+		*ptr = '\0';
+
+	if(access(temp, R_OK | W_OK | X_OK) == 0)
+		return (WRITE_OK);
+	return (NO_READ);
 }
-

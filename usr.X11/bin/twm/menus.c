@@ -1045,7 +1045,7 @@ static Bool belongs_to_twm_window(TwmWindow* t, Window w) {
 
 	if(t && t->titlebuttons) {
 		TBWindow* tbw;
-		int	   nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
+		int	  nb = Scr->TBInfo.nleft + Scr->TBInfo.nright;
 		for(tbw = t->titlebuttons; nb > 0; tbw++, nb--) {
 			if(tbw->window == w) return True;
 		}
@@ -1880,7 +1880,7 @@ int ExecuteFunction(int func, char* action, Window w, TwmWindow* tmp_win, XEvent
 	case F_WARPTO:
 	{
 		TwmWindow* t;
-		int		    len;
+		int	   len;
 
 		len = strlen(action);
 

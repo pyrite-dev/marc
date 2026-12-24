@@ -23,189 +23,178 @@
  *
  */
 
-# include <X11/Intrinsic.h>
-# include <X11/StringDefs.h>
-# include <X11/Shell.h>
+#include <X11/Intrinsic.h>
+#include <X11/StringDefs.h>
+#include <X11/Shell.h>
 
-# include <X11/Xaw/Command.h>
-# include <X11/Xaw/Logo.h>
+#include <X11/Xaw/Command.h>
+#include <X11/Xaw/Logo.h>
 
-# include "Login.h"
-# include "dm.h"
+#include "Login.h"
+#include "dm.h"
 
-extern Display	*dpy;
+extern Display* dpy;
 
-static int	done, code;
-static char	name[128], password[128];
-static Widget		toplevel;
-static Widget		login;
-static XtAppContext	context;
-static XtIntervalId	pingTimeout;
+static int	    done, code;
+static char	    name[128], password[128];
+static Widget	    toplevel;
+static Widget	    login;
+static XtAppContext context;
+static XtIntervalId pingTimeout;
 
 /*ARGSUSED*/
 static void
-GreetPingServer (closure, intervalId)
-    XtPointer	    closure;
-    XtIntervalId    *intervalId;
-{
-    struct display *d;
+GreetPingServer(XtPointer closure, XtIntervalId* intervalId) {
+	(void)intervalId;
+	struct display* d;
 
-    d = (struct display *) closure;
-    if (!PingServer (d, XtDisplay (toplevel)))
-	SessionPingFailed (d);
-    pingTimeout = XtAppAddTimeOut (context, d->pingInterval * 60 * 1000,
-				   GreetPingServer, (closure));
+	d = (struct display*)closure;
+	if(!PingServer(d, XtDisplay(toplevel)))
+		SessionPingFailed(d);
+	pingTimeout = XtAppAddTimeOut(context, d->pingInterval * 60 * 1000,
+				      GreetPingServer, (closure));
 }
 
 /*ARGSUSED*/
-GreetDone (w, data, status)
-    Widget	w;
-    LoginData	*data;
-    int		status;
-{
-    Debug ("GreetDone: %s, (password is %d long)\n",
-	    data->name, strlen (data->passwd));
-    switch (status) {
-    case NOTIFY_OK:
-	strcpy (name, data->name);
-	strcpy (password, data->passwd);
-	code = 0;
-	done = 1;
-	break;
-    case NOTIFY_ABORT:
-	Debug ("RESERVER_DISPLAY\n");
-	code = RESERVER_DISPLAY;
-	done = 1;
-	break;
-    case NOTIFY_RESTART:
-	Debug ("REMANAGE_DISPLAY\n");
-	code = REMANAGE_DISPLAY;
-	done = 1;
-	break;
-    case NOTIFY_ABORT_DISPLAY:
-	Debug ("UNMANAGE_DISPLAY\n");
-	code = UNMANAGE_DISPLAY;
-	done = 1;
-	break;
-    }
+void GreetDone(Widget w, LoginData* data, int status) {
+	(void)w;
+	Debug("GreetDone: %s, (password is %d long)\n",
+	      data->name, (int)strlen(data->passwd));
+	switch(status) {
+	case NOTIFY_OK:
+		strcpy(name, data->name);
+		strcpy(password, data->passwd);
+		code = 0;
+		done = 1;
+		break;
+	case NOTIFY_ABORT:
+		Debug("RESERVER_DISPLAY\n");
+		code = RESERVER_DISPLAY;
+		done = 1;
+		break;
+	case NOTIFY_RESTART:
+		Debug("REMANAGE_DISPLAY\n");
+		code = REMANAGE_DISPLAY;
+		done = 1;
+		break;
+	case NOTIFY_ABORT_DISPLAY:
+		Debug("UNMANAGE_DISPLAY\n");
+		code = UNMANAGE_DISPLAY;
+		done = 1;
+		break;
+	}
 }
 
-Display *
-InitGreet (d)
-struct display	*d;
-{
-    Arg		arglist[10];
-    int		i;
-    static int	argc;
-    Screen		*scrn;
-    static char	*argv[] = { "xlogin", 0 };
-    Display		*dpy;
+Display*
+InitGreet(struct display* d) {
+	Arg	     arglist[10];
+	int	     i;
+	static int   argc;
+	Screen*	     scrn;
+	static char* argv[] = {"xlogin", 0};
+	Display*     dpy;
 
-    Debug ("greet %s\n", d->name);
-    argc = 1;
-    XtToolkitInitialize ();
-    context = XtCreateApplicationContext();
-    dpy = XtOpenDisplay (context, d->name, "xlogin", "Xlogin", 0,0,
-			 &argc, argv);
+	Debug("greet %s\n", d->name);
+	argc = 1;
+	XtToolkitInitialize();
+	context = XtCreateApplicationContext();
+	dpy	= XtOpenDisplay(context, d->name, "xlogin", "Xlogin", 0, 0,
+				&argc, argv);
 
-    if (!dpy)
-	return 0;
+	if(!dpy)
+		return 0;
 
-    RegisterCloseOnFork (ConnectionNumber (dpy));
+	RegisterCloseOnFork(ConnectionNumber(dpy));
 
-    SecureDisplay (d, dpy);
+	SecureDisplay(d, dpy);
 
-    i = 0;
-    scrn = DefaultScreenOfDisplay(dpy);
-    XtSetArg(arglist[i], XtNscreen, scrn);	i++;
-    XtSetArg(arglist[i], XtNargc, argc);	i++;
-    XtSetArg(arglist[i], XtNargv, argv);	i++;
+	i    = 0;
+	scrn = DefaultScreenOfDisplay(dpy);
+	XtSetArg(arglist[i], XtNscreen, scrn);
+	i++;
+	XtSetArg(arglist[i], XtNargc, argc);
+	i++;
+	XtSetArg(arglist[i], XtNargv, argv);
+	i++;
 
-    toplevel = XtAppCreateShell ((String) NULL, "Xlogin",
-		    applicationShellWidgetClass, dpy, arglist, i);
+	toplevel = XtAppCreateShell((String)NULL, "Xlogin",
+				    applicationShellWidgetClass, dpy, arglist, i);
 
-    i = 0;
-    XtSetArg (arglist[i], XtNnotifyDone, GreetDone); i++;
-    if (!d->authorize || d->authorizations || !d->authComplain)
-    {
-	XtSetArg (arglist[i], XtNsecureSession, True); i++;
-    }
-    login = XtCreateManagedWidget ("login", loginWidgetClass, toplevel,
-				    arglist, i);
-    XtRealizeWidget (toplevel);
+	i = 0;
+	XtSetArg(arglist[i], XtNnotifyDone, GreetDone);
+	i++;
+	if(!d->authorize || d->authorizations || !d->authComplain) {
+		XtSetArg(arglist[i], XtNsecureSession, True);
+		i++;
+	}
+	login = XtCreateManagedWidget("login", loginWidgetClass, toplevel,
+				      arglist, i);
+	XtRealizeWidget(toplevel);
 
-    XWarpPointer(dpy, None, RootWindowOfScreen (scrn),
-		    0, 0, 0, 0,
-		    WidthOfScreen(scrn) / 2,
-		    HeightOfScreen(scrn) / 2);
+	XWarpPointer(dpy, None, RootWindowOfScreen(scrn),
+		     0, 0, 0, 0,
+		     WidthOfScreen(scrn) / 2,
+		     HeightOfScreen(scrn) / 2);
 
-    if (d->pingInterval)
-    {
-    	pingTimeout = XtAppAddTimeOut (context, d->pingInterval * 60 * 1000,
-				       GreetPingServer, (XtPointer) d);
-    }
-    return dpy;
+	if(d->pingInterval) {
+		pingTimeout = XtAppAddTimeOut(context, d->pingInterval * 60 * 1000,
+					      GreetPingServer, (XtPointer)d);
+	}
+	return dpy;
 }
 
-CloseGreet (d)
-struct display	*d;
-{
-    Boolean	    allow;
-    Arg	    arglist[1];
+void CloseGreet(struct display* d) {
+	Boolean allow;
+	Arg	arglist[1];
 
-    if (pingTimeout)
-    {
-	XtRemoveTimeOut (pingTimeout);
-	pingTimeout = 0;
-    }
-    UnsecureDisplay (d, XtDisplay (toplevel));
-    XtSetArg (arglist[0], XtNallowAccess, (char *) &allow);
-    XtGetValues (login, arglist, 1);
-    if (allow)
-    {
-	Debug ("Disabling access control\n");
-	XSetAccessControl (XtDisplay (toplevel), DisableAccess);
-    }
-    XtDestroyWidget (toplevel);
-    ClearCloseOnFork (ConnectionNumber (XtDisplay (toplevel)));
-    XCloseDisplay (XtDisplay (toplevel));
-    Debug ("Greet connection closed\n");
+	if(pingTimeout) {
+		XtRemoveTimeOut(pingTimeout);
+		pingTimeout = 0;
+	}
+	UnsecureDisplay(d, XtDisplay(toplevel));
+	XtSetArg(arglist[0], XtNallowAccess, (char*)&allow);
+	XtGetValues(login, arglist, 1);
+	if(allow) {
+		Debug("Disabling access control\n");
+		XSetAccessControl(XtDisplay(toplevel), DisableAccess);
+	}
+	{
+		Display* dpy = XtDisplay(toplevel);
+		XtDestroyWidget(toplevel);
+		ClearCloseOnFork(ConnectionNumber(dpy));
+		XCloseDisplay(dpy);
+	}
+	Debug("Greet connection closed\n");
 }
 
-Greet (d, greet)
-struct display		*d;
-struct greet_info	*greet;
-{
-    XEvent		event;
-    Arg		arglist[1];
+int Greet(struct display* d, struct greet_info* greet) {
+	XEvent event;
+	Arg    arglist[1];
 
-    XtSetArg (arglist[0], XtNallowAccess, False);
-    XtSetValues (login, arglist, 1);
+	XtSetArg(arglist[0], XtNallowAccess, False);
+	XtSetValues(login, arglist, 1);
 
-    Debug ("dispatching %s\n", d->name);
-    done = 0;
-    while (!done) {
-	    XtAppNextEvent (context, &event);
-	    XtDispatchEvent (&event);
-    }
-    XFlush (XtDisplay (toplevel));
-    Debug ("Done dispatch %s\n", d->name);
-    if (code == 0)
-    {
-	greet->name = name;
-	greet->password = password;
-	XtSetArg (arglist[0], XtNsessionArgument, (char *) &(greet->string));
-	XtGetValues (login, arglist, 1);
-	Debug ("sessionArgument: %s\n", greet->string ? greet->string : "<NULL>");
-    }
-    return code;
+	Debug("dispatching %s\n", d->name);
+	done = 0;
+	while(!done) {
+		XtAppNextEvent(context, &event);
+		XtDispatchEvent(&event);
+	}
+	XFlush(XtDisplay(toplevel));
+	Debug("Done dispatch %s\n", d->name);
+	if(code == 0) {
+		greet->name	= name;
+		greet->password = password;
+		XtSetArg(arglist[0], XtNsessionArgument, (char*)&(greet->string));
+		XtGetValues(login, arglist, 1);
+		Debug("sessionArgument: %s\n", greet->string ? greet->string : "<NULL>");
+	}
+	return code;
 }
-
 
 /*ARGSUSED*/
-FailedLogin (d, greet)
-struct display	*d;
-struct greet_info	*greet;
-{
-    DrawFail (login);
+void FailedLogin(struct display* d, struct greet_info* greet) {
+	(void)d;
+	(void)greet;
+	DrawFail(login);
 }

@@ -24,29 +24,22 @@
  * typical unix verification routine.
  */
 
-# include	"dm.h"
-# include	<pwd.h>
-# ifdef NGROUPS_MAX
-# include	<grp.h>
-# endif
+#include "dm.h"
+#include <pwd.h>
+#ifdef NGROUPS_MAX
+#include <grp.h>
+#endif
 #ifdef USESHADOW
-# include	<shadow.h>
+#include <shadow.h>
 #endif
-#ifdef X_NOT_STDC_ENV
-char *getenv();
-#endif
-
-struct passwd joeblow = {
-	"Nobody", "***************"
-};
+struct passwd joeblow;
 
 #ifdef USESHADOW
 struct spwd spjoeblow = {
-	"Nobody", "**************"
-};
+    "Nobody", "**************"};
 #endif
 
-static char *envvars[] = {
+static char* envvars[] = {
 #if defined(sony) && !defined(SYSTYPE_SYSV)
     "bootdev",
     "boothowto",
@@ -59,178 +52,161 @@ static char *envvars[] = {
     "SYS_CODE",
     "TZ",
 #endif
-    NULL
-};
+    NULL};
 
-Verify (d, greet, verify)
-struct display		*d;
-struct greet_info	*greet;
-struct verify_info	*verify;
-{
-	struct passwd	*p;
+int Verify(struct display* d, struct greet_info* greet, struct verify_info* verify) {
+	struct passwd* p;
 #ifdef USESHADOW
-	struct spwd	*sp;
+	struct spwd* sp;
 #endif
-	char		*crypt ();
-	char		**userEnv (), **systemEnv (), **parseArgs ();
-	char		*shell, *home;
-	char		**argv;
+	char * shell, *home;
+	char** argv;
 
-	Debug ("Verify %s ...\n", greet->name);
-	p = getpwnam (greet->name);
-	if (!p || strlen (greet->name) == 0)
+	if(!joeblow.pw_name) {
+		joeblow.pw_name	  = "Nobody";
+		joeblow.pw_passwd = "***************";
+	}
+	if(!joeblow.pw_name) {
+		joeblow.pw_name	  = "Nobody";
+		joeblow.pw_passwd = "***************";
+	}
+	Debug("Verify %s ...\n", greet->name);
+	p = getpwnam(greet->name);
+	if(!p || strlen(greet->name) == 0)
 		p = &joeblow;
 #ifdef USESHADOW
 	sp = getspnam(greet->name);
-	if (sp == NULL) {
+	if(sp == NULL) {
 		sp = &spjoeblow;
-		Debug ("getspnam() failed.  Are you root?\n");
+		Debug("getspnam() failed.  Are you root?\n");
 	}
 	endspent();
 
-	if (strcmp (crypt (greet->password, sp->sp_pwdp), sp->sp_pwdp))
+	if(strcmp(crypt(greet->password, sp->sp_pwdp), sp->sp_pwdp))
 #else
-	if (strcmp (crypt (greet->password, p->pw_passwd), p->pw_passwd))
+	if(!crypt(greet->password, p->pw_passwd) ||
+	   strcmp(crypt(greet->password, p->pw_passwd), p->pw_passwd))
 #endif
 	{
-		Debug ("verify failed\n");
+		Debug("verify failed\n");
 		bzero(greet->password, strlen(greet->password));
 		return 0;
 	}
-	Debug ("verify succeeded\n");
-/*	bzero(greet->password, strlen(greet->password)); */
+	Debug("verify succeeded\n");
+	/*	bzero(greet->password, strlen(greet->password)); */
 	verify->uid = p->pw_uid;
 #ifdef NGROUPS_MAX
-	getGroups (greet->name, verify, p->pw_gid);
+	getGroups(greet->name, verify, p->pw_gid);
 #else
 	verify->gid = p->pw_gid;
 #endif
-	home = p->pw_dir;
+	home  = p->pw_dir;
 	shell = p->pw_shell;
-	argv = 0;
-	if (d->session)
-		argv = parseArgs (argv, d->session);
-	if (greet->string)
-		argv = parseArgs (argv, greet->string);
-	if (!argv)
-		argv = parseArgs (argv, "xsession");
-	verify->argv = argv;
-	verify->userEnviron = userEnv (d, p->pw_uid == 0,
-				       greet->name, home, shell);
-	Debug ("user environment:\n");
-	printEnv (verify->userEnviron);
-	verify->systemEnviron = systemEnv (d, greet->name, home);
-	Debug ("system environment:\n");
-	printEnv (verify->systemEnviron);
-	Debug ("end of environments\n");
+	argv  = 0;
+	if(d->session)
+		argv = parseArgs(argv, d->session);
+	if(greet->string)
+		argv = parseArgs(argv, greet->string);
+	if(!argv)
+		argv = parseArgs(argv, "xsession");
+	verify->argv	    = argv;
+	verify->userEnviron = userEnv(d, p->pw_uid == 0,
+				      greet->name, home, shell);
+	Debug("user environment:\n");
+	printEnv(verify->userEnviron);
+	verify->systemEnviron = systemEnv(d, greet->name, home);
+	Debug("system environment:\n");
+	printEnv(verify->systemEnviron);
+	Debug("end of environments\n");
 	return 1;
 }
 
-extern char **setEnv ();
+char**
+defaultEnv(void) {
+	char **env, **exp, *value;
 
-char **
-defaultEnv ()
-{
-    char    **env, **exp, *value;
-
-    env = 0;
-    for (exp = exportList; exp && *exp; ++exp)
-    {
-	value = getenv (*exp);
-	if (value)
-	    env = setEnv (env, *exp, value);
-    }
-    return env;
+	env = 0;
+	for(exp = exportList; exp && *exp; ++exp) {
+		value = getenv(*exp);
+		if(value)
+			env = setEnv(env, *exp, value);
+	}
+	return env;
 }
 
-char **
-userEnv (d, useSystemPath, user, home, shell)
-struct display	*d;
-int	useSystemPath;
-char	*user, *home, *shell;
-{
-    char	**env;
-    char	**envvar;
-    char	*str;
-    
-    env = defaultEnv ();
-    env = setEnv (env, "DISPLAY", d->name);
-    env = setEnv (env, "HOME", home);
-    env = setEnv (env, "USER", user);
-    env = setEnv (env, "PATH", useSystemPath ? d->systemPath : d->userPath);
-    env = setEnv (env, "SHELL", shell);
-    for (envvar = envvars; *envvar; envvar++)
-    {
-	if (str = getenv(*envvar))
-	    env = setEnv (env, *envvar, str);
-    }
-    return env;
+char**
+userEnv(struct display* d, int useSystemPath, char* user, char* home, char* shell) {
+	char** env;
+	char** envvar;
+	char*  str;
+
+	env = defaultEnv();
+	env = setEnv(env, "DISPLAY", d->name);
+	env = setEnv(env, "HOME", home);
+	env = setEnv(env, "USER", user);
+	env = setEnv(env, "PATH", useSystemPath ? d->systemPath : d->userPath);
+	env = setEnv(env, "SHELL", shell);
+	for(envvar = envvars; *envvar; envvar++) {
+		if((str = getenv(*envvar)))
+			env = setEnv(env, *envvar, str);
+	}
+	return env;
 }
 
-char **
-systemEnv (d, user, home)
-struct display	*d;
-char	*user, *home;
-{
-    char	**env;
-    
-    env = defaultEnv ();
-    env = setEnv (env, "DISPLAY", d->name);
-    if (home)
-	env = setEnv (env, "HOME", home);
-    if (user)
-	env = setEnv (env, "USER", user);
-    env = setEnv (env, "PATH", d->systemPath);
-    env = setEnv (env, "SHELL", d->systemShell);
-    if (d->authFile)
-	    env = setEnv (env, "XAUTHORITY", d->authFile);
-    return env;
+char**
+systemEnv(struct display* d, char* user, char* home) {
+	char** env;
+
+	env = defaultEnv();
+	env = setEnv(env, "DISPLAY", d->name);
+	if(home)
+		env = setEnv(env, "HOME", home);
+	if(user)
+		env = setEnv(env, "USER", user);
+	env = setEnv(env, "PATH", d->systemPath);
+	env = setEnv(env, "SHELL", d->systemShell);
+	if(d->authFile)
+		env = setEnv(env, "XAUTHORITY", d->authFile);
+	return env;
 }
 
 #ifdef NGROUPS_MAX
-groupMember (name, members)
-char	*name;
-char	**members;
-{
-	while (*members) {
-		if (!strcmp (name, *members))
+int groupMember(char* name, char** members) {
+	while(*members) {
+		if(!strcmp(name, *members))
 			return 1;
 		++members;
 	}
 	return 0;
 }
 
-getGroups (name, verify, gid)
-char			*name;
-struct verify_info	*verify;
-int			gid;
-{
-	int		ngroups;
-	struct group	*g;
-	int		i;
+void getGroups(char* name, struct verify_info* verify, int gid) {
+	int	      ngroups;
+	struct group* g;
+	int	      i;
 
-	ngroups = 0;
+	ngroups			  = 0;
 	verify->groups[ngroups++] = gid;
-	setgrent ();
+	setgrent();
 	/* SUPPRESS 560 */
-	while (g = getgrent()) {
+	while((g = getgrent())) {
 		/*
 		 * make the list unique
 		 */
-		for (i = 0; i < ngroups; i++)
-			if (verify->groups[i] == g->gr_gid)
+		for(i = 0; i < ngroups; i++)
+			if(verify->groups[i] == (int)g->gr_gid)
 				break;
-		if (i != ngroups)
+		if(i != ngroups)
 			continue;
-		if (groupMember (name, g->gr_mem)) {
-			if (ngroups >= NGROUPS_MAX)
-				LogError ("%s belongs to more than %d groups, %s ignored\n",
-					name, NGROUPS_MAX, g->gr_name);
+		if(groupMember(name, g->gr_mem)) {
+			if(ngroups >= NGROUPS_MAX)
+				LogError("%s belongs to more than %d groups, %s ignored\n",
+					 name, NGROUPS_MAX, g->gr_name);
 			else
 				verify->groups[ngroups++] = g->gr_gid;
 		}
 	}
 	verify->ngroups = ngroups;
-	endgrent ();
+	endgrent();
 }
 #endif

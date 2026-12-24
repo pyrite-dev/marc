@@ -21,15 +21,16 @@
 
 #include "globals.h"
 #include "vendor.h"
-#include <X11/Xos.h> 		/* sys/types.h and unistd.h included in here */
+#include <X11/Xos.h> /* sys/types.h and unistd.h included in here */
 #include <sys/stat.h>
 #include <errno.h>
+#include <unistd.h>
 #include <X11/Xaw/Dialog.h>
 #include <X11/Shell.h>
 
-static FILE * Uncompress();
-static Boolean UncompressNamed(), UncompressUnformatted();
-extern int errno;		/* error codes. */
+static FILE*   Uncompress(ManpageGlobals*, char*);
+static Boolean UncompressNamed(ManpageGlobals*, char*, char*);
+static Boolean UncompressUnformatted(ManpageGlobals*, char*, char*);
 
 /*	Function Name: PopupWarning
  *	Description: This function pops upa warning message.
@@ -37,65 +38,56 @@ extern int errno;		/* error codes. */
  *	Returns: none
  */
 
-extern Widget initial_widget, top;
 static Widget warnShell, warnDialog;
 
-void 
-PopdownWarning(w, client, call)
-     Widget w; XtPointer client, call;
-{
-  XtPopdown((Widget)client);
+void PopdownWarning(Widget w, XtPointer client, XtPointer call) {
+	(void)w;
+	(void)call;
+	XtPopdown((Widget)client);
 }
 
-void
-PopupWarning(man_globals, string)
-ManpageGlobals * man_globals;
-char * string;
-{
-  int n;
-  Arg wargs[3];
-  Dimension topX, topY;
-  char buffer[BUFSIZ];
-  Widget positionto;
-  Boolean hasPosition;
+void PopupWarning(ManpageGlobals* man_globals, char* string) {
+	int	  n;
+	Arg	  wargs[3];
+	Dimension topX, topY;
+	char	  buffer[BUFSIZ];
+	Boolean	  hasPosition;
 
-  sprintf( buffer, "Xman Warning: %s", string);
-  hasPosition = FALSE;
-  if (man_globals->This_Manpage)
-    positionto = man_globals->This_Manpage;
-  else
-    positionto = top;
-  if (top)
-  {
-    n=0;
-    XtSetArg(wargs[n], XtNx, &topX); n++;
-    XtSetArg(wargs[n], XtNy, &topY); n++;
-    XtGetValues(top, wargs, n);
-    hasPosition = TRUE;
-  }
+	sprintf(buffer, "Xman Warning: %s", string);
+	hasPosition = FALSE;
+	if(top) {
+		n = 0;
+		XtSetArg(wargs[n], XtNx, &topX);
+		n++;
+		XtSetArg(wargs[n], XtNy, &topY);
+		n++;
+		XtGetValues(top, wargs, n);
+		hasPosition = TRUE;
+	}
 
-  if (man_globals != NULL) 
-    ChangeLabel(man_globals->label, buffer);
-  if (man_globals->label == NULL) {
-    n=0;
-    if (hasPosition)
-    {
-      XtSetArg(wargs[n], XtNx, topX); n++;
-      XtSetArg(wargs[n], XtNy, topY); n++;
-    }
-    XtSetArg(wargs[n], XtNtransientFor, top); n++;
-    warnShell = XtCreatePopupShell("warnShell", transientShellWidgetClass, 
-				   initial_widget, wargs, n);
-    XtSetArg(wargs[0], XtNlabel, buffer); 
-    warnDialog = XtCreateManagedWidget("warnDialog", dialogWidgetClass, 
-				       warnShell, wargs, 1);
-    XawDialogAddButton(warnDialog, "dismiss", PopdownWarning, 
-		       (XtPointer)warnShell);
-    XtRealizeWidget(warnShell);
-    Popup(warnShell, XtGrabNone);
-  }
+	if(man_globals != NULL)
+		ChangeLabel(man_globals->label, buffer);
+	if(man_globals == NULL || man_globals->label == NULL) {
+		n = 0;
+		if(hasPosition) {
+			XtSetArg(wargs[n], XtNx, topX);
+			n++;
+			XtSetArg(wargs[n], XtNy, topY);
+			n++;
+		}
+		XtSetArg(wargs[n], XtNtransientFor, top);
+		n++;
+		warnShell = XtCreatePopupShell("warnShell", transientShellWidgetClass,
+					       initial_widget, wargs, n);
+		XtSetArg(wargs[0], XtNlabel, buffer);
+		warnDialog = XtCreateManagedWidget("warnDialog", dialogWidgetClass,
+						   warnShell, wargs, 1);
+		XawDialogAddButton(warnDialog, "dismiss", PopdownWarning,
+				   (XtPointer)warnShell);
+		XtRealizeWidget(warnShell);
+		Popup(warnShell, XtGrabNone);
+	}
 }
-
 
 /*      THIS ROUTINE IS OBSOLETE...
  *	Function Name: PrintWarning
@@ -104,19 +96,15 @@ char * string;
  *	Returns: none
  */
 
-void
-PrintWarning(man_globals, string)
-ManpageGlobals * man_globals;
-char * string;
-{
-  char buffer[BUFSIZ];
+void PrintWarning(ManpageGlobals* man_globals, char* string) {
+	char buffer[BUFSIZ];
 
-  sprintf( buffer, "Xman Warning: %s", string);
+	sprintf(buffer, "Xman Warning: %s", string);
 
-  if (man_globals != NULL) 
-    ChangeLabel(man_globals->label, buffer);
+	if(man_globals != NULL)
+		ChangeLabel(man_globals->label, buffer);
 
-  fprintf(stderr, "%s\n", buffer);
+	fprintf(stderr, "%s\n", buffer);
 }
 
 /*	Function Name: PrintError
@@ -125,12 +113,9 @@ char * string;
  *	Returns: none. - exits tho.
  */
 
-void
-PrintError(string)
-char * string;
-{
-  fprintf(stderr,"Xman Error: %s\n",string);
-  exit(1);
+void PrintError(char* string) {
+	fprintf(stderr, "Xman Error: %s\n", string);
+	exit(1);
 }
 
 /*	Function Name: OpenFile
@@ -140,18 +125,14 @@ char * string;
  *	Returns: none
  */
 
-void
-OpenFile(man_globals, file)
-ManpageGlobals * man_globals;
-FILE * file;
-{
-  Arg arglist[1];
-  Cardinal num_args = 0;
+void OpenFile(ManpageGlobals* man_globals, FILE* file) {
+	Arg	 arglist[1];
+	Cardinal num_args = 0;
 
-  XtSetArg(arglist[num_args], XtNfile, file); num_args++;
-  XtSetValues(man_globals->manpagewidgets.manpage, arglist, num_args);
+	XtSetArg(arglist[num_args], XtNfile, file);
+	num_args++;
+	XtSetValues(man_globals->manpagewidgets.manpage, arglist, num_args);
 }
-
 
 /*	Function Name: FindManualFile
  *	Description: Opens the manual page file given the entry information.
@@ -162,67 +143,65 @@ FILE * file;
  *
  * NOTES:
  *
- * If there is a uncompressed section it will look there for uncompresed 
- * manual pages first and then for individually comressed file in the 
+ * If there is a uncompressed section it will look there for uncompresed
+ * manual pages first and then for individually comressed file in the
  * uncompressed section.
- * 
- * If there is a compressed directory then it will also look there for 
+ *
+ * If there is a compressed directory then it will also look there for
  * the manual pages.
  *
  * If both of these fail then it will attempt to format the manual page.
  */
 
-FILE *
-FindManualFile(man_globals, section_num, entry_num)
-ManpageGlobals * man_globals;
-int section_num, entry_num;
-{
-  FILE * file;
-  char path[BUFSIZ], page[BUFSIZ], section[BUFSIZ], *temp;
-  char filename[BUFSIZ];
-  char * entry = manual[section_num].entries[entry_num];
-  int len_cat = strlen(CAT);
+FILE* FindManualFile(ManpageGlobals* man_globals, int section_num,
+		     int entry_num) {
+	FILE* file;
+	char  path[BUFSIZ], page[BUFSIZ], section[BUFSIZ], *temp;
+	char  filename[BUFSIZ];
+	char* entry   = manual[section_num].entries[entry_num];
+	int   len_cat = strlen(CAT);
 
-  temp = CreateManpageName(entry);
-  sprintf(man_globals->manpage_title, "The current manual page is: %s.", temp);
-  XtFree(temp);
-  
-  ParseEntry(entry, path, section, page);
+	temp = CreateManpageName(entry, section_num,
+				 manual[section_num].flags);
+	sprintf(man_globals->manpage_title, "The current manual page is: %s.", temp);
+	XtFree(temp);
 
-/*
- * Look for uncompressed files first.
- */
+	ParseEntry(entry, path, section, page);
 
-  sprintf(filename, "%s/%s%s/%s", path, CAT, section + len_cat, page);
-  if ( (file = fopen(filename,"r")) != NULL)
-    return(file);
+	/*
+	 * Look for uncompressed files first.
+	 */
 
-/*
- * Then for compressed files in an uncompressed directory.
- */
+	sprintf(filename, "%s/%s%s/%s", path, CAT, section + len_cat, page);
+	if((file = fopen(filename, "r")) != NULL)
+		return (file);
 
-  sprintf(filename, "%s/%s%s/%s.%s", path, CAT, 
-	  section + len_cat, page, COMPRESSION_EXTENSION);
-  if ( (file = Uncompress(man_globals, filename)) != NULL) 
-    return(file);
+	/*
+	 * Then for compressed files in an uncompressed directory.
+	 */
 
-/*
- * And lastly files in a compressed directory.
- *
- * The directory is not actually compressed it is just named man#.Z
- * and all files in it are compressed without the .Z extension.
- * HP does it this way (really :-).
- */
+	sprintf(filename, "%s/%s%s/%s.%s", path, CAT,
+		section + len_cat, page, COMPRESSION_EXTENSION);
+	if((file = Uncompress(man_globals, filename)) != NULL)
+		return (file);
 
-  sprintf(filename, "%s/%s%s.%s/%s", path, CAT, section + len_cat,
-	  COMPRESSION_EXTENSION, page);
-  if ( (file = Uncompress(man_globals, filename)) != NULL)
-    return(file);
-/*
- * We did not find any preformatted manual pages, try to format it.
- */
+	/*
+	 * And lastly files in a compressed directory.
+	 *
+	 * The directory is not actually compressed it is just named man#.Z
+	 * and all files in it are compressed without the .Z extension.
+	 * HP does it this way (really :-).
+	 */
 
-  return(Format(man_globals, entry));
+	sprintf(filename, "%s/%s%s.%s/%s", path, CAT, section + len_cat,
+		COMPRESSION_EXTENSION, page);
+	if((file = Uncompress(man_globals, filename)) != NULL)
+		return (file);
+	/*
+	 * We did not find any preformatted manual pages, try to format it.
+	 */
+
+	return (Format(man_globals, entry));
 }
 
 /*	Function Namecompress
@@ -233,26 +212,22 @@ int section_num, entry_num;
  *	Returns:; a pointer to the file or NULL.
  */
 
-static FILE *
-Uncompress(man_globals, filename)
-ManpageGlobals * man_globals;
-char * filename;
-{
-  char tmpfile[BUFSIZ], error_buf[BUFSIZ];
-  FILE * file;
+static FILE* Uncompress(ManpageGlobals* man_globals, char* filename) {
+	char  tmpfile[BUFSIZ], error_buf[BUFSIZ];
+	FILE* file;
 
-  if ( !UncompressNamed(man_globals, filename, tmpfile) )
-    return(NULL);
+	if(!UncompressNamed(man_globals, filename, tmpfile))
+		return (NULL);
 
-  else if ((file = fopen(tmpfile, "r")) == NULL) {  
-    sprintf(error_buf, "Something went wrong in retrieving the %s",
-	    "uncompressed manual page try cleaning up /tmp.");
-    PopupWarning(man_globals, error_buf);
-  }
+	else if((file = fopen(tmpfile, "r")) == NULL) {
+		sprintf(error_buf, "Something went wrong in retrieving the %s",
+			"uncompressed manual page try cleaning up /tmp.");
+		PopupWarning(man_globals, error_buf);
+	}
 
-  unlink(tmpfile);		/* remove name in tree, it will remain
-				   until we close the fd, however. */
-  return(file);
+	unlink(tmpfile); /* remove name in tree, it will remain
+			    until we close the fd, however. */
+	return (file);
 }
 
 /*	Function Name: UncompressNamed
@@ -264,39 +239,40 @@ char * filename;
  *	Returns:; TRUE if the file was found.
  */
 
-static Boolean
-UncompressNamed(man_globals, filename, output)
-ManpageGlobals * man_globals;
-char * filename, * output;
-{
-  char tmp[BUFSIZ], cmdbuf[BUFSIZ], error_buf[BUFSIZ];
-  struct stat junk;
+static Boolean UncompressNamed(ManpageGlobals* man_globals,
+			       char* filename, char* output) {
+	char	    tmp[BUFSIZ], cmdbuf[BUFSIZ], error_buf[BUFSIZ];
+	struct stat junk;
 
-  if (stat(filename, &junk) != 0) { /* Check for existance of the file. */
-    if (errno != ENOENT) {
-      sprintf(error_buf, "Error while stating file %s, errno = %d",
-	      filename, errno);
-      PopupWarning(man_globals, error_buf);
-    }
-    return(FALSE);
-  }
+	if(stat(filename, &junk) != 0) { /* Check for existance of the file. */
+		if(errno != ENOENT) {
+			sprintf(error_buf, "Error while stating file %s, errno = %d",
+				filename, errno);
+			PopupWarning(man_globals, error_buf);
+		}
+		return (FALSE);
+	}
 
-/*
- * Using stdin is necessary to fool zcat since we cannot guarentee
- * the .Z extension.
- */
+	/*
+	 * Using stdin is necessary to fool zcat since we cannot guarentee
+	 * the .Z extension.
+	 */
 
-  strcpy(tmp, MANTEMP);		/* get a temp file. */
-  (void) mktemp(tmp);
-  strcpy(output, tmp);
+	strcpy(tmp, MANTEMP); /* get a temp file. */
+	{
+		int fd = mkstemp(tmp);
+		if(fd >= 0)
+			close(fd);
+	}
+	strcpy(output, tmp);
 
-  sprintf(cmdbuf, UNCOMPRESS_FORMAT, filename, output);
-  if(system(cmdbuf) == 0) 	/* execute search. */
-    return(TRUE);
+	sprintf(cmdbuf, UNCOMPRESS_FORMAT, filename, output);
+	if(system(cmdbuf) == 0) /* execute search. */
+		return (TRUE);
 
-  sprintf(error_buf, "Error while uncompressing, command was: %s", cmdbuf);
-  PopupWarning(man_globals, error_buf);
-  return(FALSE);
+	sprintf(error_buf, "Error while uncompressing, command was: %s", cmdbuf);
+	PopupWarning(man_globals, error_buf);
+	return (FALSE);
 }
 
 /*	Function Name: Format
@@ -305,100 +281,97 @@ char * filename, * output;
  *	Arguments: man_globals - the psuedo globals
  *                 file - the file pointer to use and return
  *                 entry - the current entry struct.
- *                 current_box - The current directory being displayed. 
+ *                 current_box - The current directory being displayed.
  *	Returns: none.
  */
 
 /* ARGSUSED */
 
-FILE *
-Format(man_globals, entry)
-ManpageGlobals * man_globals; 
-char * entry;
-{
-  FILE * file;
-  Widget manpage = man_globals->manpagewidgets.manpage;
-  char cmdbuf[BUFSIZ], tmp[BUFSIZ], filename[BUFSIZ], error_buf[BUFSIZ];
-  char path[BUFSIZ];
-  XEvent event;
-  Position x,y;			/* location to pop up the
-				   "would you like to save" widget. */
+FILE* Format(ManpageGlobals* man_globals, char* entry) {
+	FILE*	 file;
+	Widget	 manpage = man_globals->manpagewidgets.manpage;
+	char	 cmdbuf[BUFSIZ], tmp[BUFSIZ], filename[BUFSIZ], error_buf[BUFSIZ];
+	char	 path[BUFSIZ];
+	XEvent	 event;
+	Position x, y; /* location to pop up the
+			  "would you like to save" widget. */
 
-  Popup(XtParent(man_globals->standby), XtGrabExclusive);
-  while ( !XCheckTypedWindowEvent(XtDisplay(man_globals->standby), 
-				  XtWindow(man_globals->standby), 
-				  Expose, &event) );
-  XtDispatchEvent( &event );
-  XFlush(XtDisplay(man_globals->standby));
+	Popup(XtParent(man_globals->standby), XtGrabExclusive);
+	while(!XCheckTypedWindowEvent(XtDisplay(man_globals->standby),
+				      XtWindow(man_globals->standby),
+				      Expose, &event));
+	XtDispatchEvent(&event);
+	XFlush(XtDisplay(man_globals->standby));
 
-  if ( !UncompressUnformatted(man_globals, entry, filename) ) {
-    /* We Really could not find it, this should never happen, yea right. */
-    sprintf(error_buf, "Could not open manual page, %s", entry);
-    PopupWarning(man_globals, error_buf);
-    XtPopdown( XtParent(man_globals->standby) );
-    return(NULL);
-  }
-
-  strcpy(tmp,MANTEMP);		          /* Get a temp file. */
-  (void) mktemp(tmp);
-  strcpy(man_globals->tmpfile, tmp);
-  ParseEntry(entry, path, NULL, NULL);
-
-  sprintf(cmdbuf,"cd %s ; %s %s %s > %s %s", path, TBL,
-	  filename, FORMAT, man_globals->tmpfile, "2> /dev/null");
-
-  if(system(cmdbuf) != 0) {	/* execute search. */
-    sprintf(error_buf,
-	    "Something went wrong trying to run the command: %s", cmdbuf);
-    PopupWarning(man_globals, error_buf);
-    file = NULL;
-  }
-  else {
-    if ((file = fopen(man_globals->tmpfile,"r")) == NULL) {  
-      sprintf(error_buf, "Something went wrong in retrieving the %s",
-	      "temp file, try cleaning up /tmp");
-      PopupWarning(man_globals, error_buf);
-    }
-    else {
-
-      XtPopdown( XtParent(man_globals->standby) );
-  
-      if ( (man_globals->save == NULL) ||
-	   (man_globals->manpagewidgets.manpage == NULL) ) 
-	unlink(man_globals->tmpfile);
-      else {
-	char * ptr, catdir[BUFSIZ];
-
-	/*
-	 * If the catdir is writeable then ask the user if he/she wants to
-	 * write the man page to it. 
-	 */
-
-	strcpy(catdir, man_globals->save_file);
-	if ( (ptr = rindex(catdir, '/')) != NULL) {
-	  *ptr = '\0';
-
-	  if ( access(catdir, W_OK) != 0 )
-	    unlink(man_globals->tmpfile);
-	  else {
-	    x = (Position) Width(man_globals->manpagewidgets.manpage)/2;
-	    y = (Position) Height(man_globals->manpagewidgets.manpage)/2;
-	    XtTranslateCoords(manpage, x, y, &x, &y);
-	    PositionCenter( man_globals->save, (int) x, (int) y, 0, 0, 0, 0);
-	    XtPopup( man_globals->save, XtGrabExclusive);
-	  }
+	if(!UncompressUnformatted(man_globals, entry, filename)) {
+		/* We Really could not find it, this should never happen, yea right. */
+		sprintf(error_buf, "Could not open manual page, %s", entry);
+		PopupWarning(man_globals, error_buf);
+		XtPopdown(XtParent(man_globals->standby));
+		return (NULL);
 	}
-	else 
-	  unlink(man_globals->tmpfile);
-      }
-    }
-  }
 
-  if (man_globals->compress)	/* If the original was compressed
-				   then this is a tempory file. */
-    unlink(filename);
-  
-  return(file);
+	strcpy(tmp, MANTEMP); /* Get a temp file. */
+	{
+		int fd = mkstemp(tmp);
+		if(fd >= 0)
+			close(fd);
+	}
+	strcpy(man_globals->tmpfile, tmp);
+	ParseEntry(entry, path, NULL, NULL);
+
+	sprintf(cmdbuf, "cd %s ; %s %s %s > %s %s", path, TBL,
+		filename, FORMAT, man_globals->tmpfile, "2> /dev/null");
+
+	if(system(cmdbuf) != 0) { /* execute search. */
+		sprintf(error_buf,
+			"Something went wrong trying to run the command: %s", cmdbuf);
+		PopupWarning(man_globals, error_buf);
+		file = NULL;
+	} else {
+		if((file = fopen(man_globals->tmpfile, "r")) == NULL) {
+			sprintf(error_buf, "Something went wrong in retrieving the %s",
+				"temp file, try cleaning up /tmp");
+			PopupWarning(man_globals, error_buf);
+		} else {
+
+			XtPopdown(XtParent(man_globals->standby));
+
+			if((man_globals->save == NULL) ||
+			   (man_globals->manpagewidgets.manpage == NULL))
+				unlink(man_globals->tmpfile);
+			else {
+				char *ptr, catdir[BUFSIZ];
+
+				/*
+				 * If the catdir is writeable then ask the user if he/she wants to
+				 * write the man page to it.
+				 */
+
+				strcpy(catdir, man_globals->save_file);
+				if((ptr = strrchr(catdir, '/')) != NULL) {
+					*ptr = '\0';
+
+					if(access(catdir, W_OK) != 0)
+						unlink(man_globals->tmpfile);
+					else {
+						x = (Position)Width(man_globals->manpagewidgets.manpage) / 2;
+						y = (Position)Height(man_globals->manpagewidgets.manpage) / 2;
+						XtTranslateCoords(manpage, x, y, &x, &y);
+						PositionCenter(man_globals->save, (int)x, (int)y, 0, 0, 0, 0);
+						XtPopup(man_globals->save, XtGrabExclusive);
+					}
+				} else
+					unlink(man_globals->tmpfile);
+			}
+		}
+	}
+
+	if(man_globals->compress) /* If the original was compressed
+				     then this is a tempory file. */
+		unlink(filename);
+
+	return (file);
 }
 
 /*	Function Name: UncompressUnformatted
@@ -409,54 +382,51 @@ char * entry;
  *	Returns: TRUE if the file was found.
  */
 
-static Boolean
-UncompressUnformatted(man_globals, entry, filename)
-ManpageGlobals * man_globals;
-char * entry, * filename;
-{
-  char path[BUFSIZ], page[BUFSIZ], section[BUFSIZ], input[BUFSIZ];
-  int len_cat = strlen(CAT), len_man = strlen(MAN);
+static Boolean UncompressUnformatted(ManpageGlobals* man_globals,
+				     char* entry, char* filename) {
+	char path[BUFSIZ], page[BUFSIZ], section[BUFSIZ], input[BUFSIZ];
+	int  len_cat = strlen(CAT), len_man = strlen(MAN);
 
-  ParseEntry(entry, path, section, page);
+	ParseEntry(entry, path, section, page);
 
-/*
- * Look for uncompressed file first.
- */
+	/*
+	 * Look for uncompressed file first.
+	 */
 
-  sprintf(filename, "%s/%s%s/%s", path, MAN, section + len_man, page);
-  if ( access( filename, R_OK ) == 0 ) {
-    man_globals->compress = FALSE;
-    sprintf(man_globals->save_file, "%s/%s%s/%s", path,
-	    CAT, section + len_cat, page);
-    return(TRUE);
-  }
+	sprintf(filename, "%s/%s%s/%s", path, MAN, section + len_man, page);
+	if(access(filename, R_OK) == 0) {
+		man_globals->compress = FALSE;
+		sprintf(man_globals->save_file, "%s/%s%s/%s", path,
+			CAT, section + len_cat, page);
+		return (TRUE);
+	}
 
-/*
- * Then for compressed files in an uncompressed directory.
- */
+	/*
+	 * Then for compressed files in an uncompressed directory.
+	 */
 
-  sprintf(input, "%s.%s", filename, COMPRESSION_EXTENSION);
-  if ( UncompressNamed(man_globals, input, filename) ) {
-    man_globals->compress = TRUE;
-    sprintf(man_globals->save_file, "%s/%s%s/%s.%s", path,
-	    CAT, section + len_cat, page, COMPRESSION_EXTENSION);
-    return(TRUE);
-  }
-/*
- * And lastly files in a compressed directory.
- */
+	sprintf(input, "%s.%s", filename, COMPRESSION_EXTENSION);
+	if(UncompressNamed(man_globals, input, filename)) {
+		man_globals->compress = TRUE;
+		sprintf(man_globals->save_file, "%s/%s%s/%s.%s", path,
+			CAT, section + len_cat, page, COMPRESSION_EXTENSION);
+		return (TRUE);
+	}
+	/*
+	 * And lastly files in a compressed directory.
+	 */
 
-  sprintf(input, "%s/%s%s.%s/%s", path, 
-	  MAN, section + len_man, COMPRESSION_EXTENSION, page);
-  if ( UncompressNamed(man_globals, input, filename) ) {
-    man_globals->compress = TRUE;
-    sprintf(man_globals->save_file, "%s/%s%s.%s/%s", path, 
-	    CAT, section + len_cat, COMPRESSION_EXTENSION, page);
-    return(TRUE);
-  }
-  return(FALSE);
+	sprintf(input, "%s/%s%s.%s/%s", path,
+		MAN, section + len_man, COMPRESSION_EXTENSION, page);
+	if(UncompressNamed(man_globals, input, filename)) {
+		man_globals->compress = TRUE;
+		sprintf(man_globals->save_file, "%s/%s%s.%s/%s", path,
+			CAT, section + len_cat, COMPRESSION_EXTENSION, page);
+		return (TRUE);
+	}
+	return (FALSE);
 }
-  
+
 /*	Function Name: AddCursor
  *	Description: This function adds the cursor to the window.
  *	Arguments: w - the widget to add the cursor to.
@@ -464,30 +434,27 @@ char * entry, * filename;
  *	Returns: none
  */
 
-void
-AddCursor(w,cursor)
-Widget w;
-Cursor cursor;
-{
-  XColor colors[2];
-  Arg args[10];
-  Cardinal num_args = 0;
-  Colormap c_map;
-  
-  if (!XtIsRealized(w)) {
-    PopupWarning(NULL, "Widget is not realized, no cursor added.\n");
-    return;
-  }
+void AddCursor(Widget w, Cursor cursor) {
+	XColor	 colors[2];
+	Arg	 args[10];
+	Cardinal num_args = 0;
+	Colormap c_map;
 
-  XtSetArg( args[num_args], XtNcolormap, &c_map); num_args++;
-  XtGetValues( w, args, num_args);
+	if(!XtIsRealized(w)) {
+		PopupWarning(NULL, "Widget is not realized, no cursor added.\n");
+		return;
+	}
 
-  colors[0].pixel = resources.cursors.fg_color;
-  colors[1].pixel = resources.cursors.bg_color;
+	XtSetArg(args[num_args], XtNcolormap, &c_map);
+	num_args++;
+	XtGetValues(w, args, num_args);
 
-  XQueryColors (XtDisplay(w), c_map, colors, 2);
-  XRecolorCursor(XtDisplay(w), cursor, colors, colors+1);
-  XDefineCursor(XtDisplay(w),XtWindow(w),cursor);
+	colors[0].pixel = resources.cursors.fg_color;
+	colors[1].pixel = resources.cursors.bg_color;
+
+	XQueryColors(XtDisplay(w), c_map, colors, 2);
+	XRecolorCursor(XtDisplay(w), cursor, colors, colors + 1);
+	XDefineCursor(XtDisplay(w), XtWindow(w), cursor);
 }
 
 /*	Function Name: ChangeLabel
@@ -498,22 +465,18 @@ Cursor cursor;
  *	Returns: none
  */
 
-void
-ChangeLabel(w,str)
-Widget w;
-char * str;
-{
-  Arg arglist[3];		/* An argument list. */
+void ChangeLabel(Widget w, char* str) {
+	Arg arglist[3]; /* An argument list. */
 
-  if (w == NULL) return;
+	if(w == NULL) return;
 
-  XtSetArg(arglist[0], XtNlabel, str);
+	XtSetArg(arglist[0], XtNlabel, str);
 
-/* shouldn't really have to do this. */
-  XtSetArg(arglist[1], XtNwidth, 0);
-  XtSetArg(arglist[2], XtNheight, 0);
+	/* shouldn't really have to do this. */
+	XtSetArg(arglist[1], XtNwidth, 0);
+	XtSetArg(arglist[2], XtNheight, 0);
 
-  XtSetValues(w, arglist, (Cardinal) 1);
+	XtSetValues(w, arglist, (Cardinal)1);
 }
 
 /*
@@ -535,43 +498,39 @@ char * str;
  *             redirect set.
  */
 
-void
-PositionCenter(widget,x,y,above,left,v_space,h_space)
-Widget widget;
-int x,y,above,left;
-int h_space,v_space;
-{
-  Arg wargs[2];
-  int x_temp,y_temp;		/* location of the new window. */
-  int parent_height,parent_width; /* Height and width of the parent widget or
-				   the root window if it has no parent. */
+void PositionCenter(Widget widget, int x, int y, int above, int left,
+		    int v_space, int h_space) {
+	Arg wargs[2];
+	int x_temp, y_temp;		 /* location of the new window. */
+	int parent_height, parent_width; /* Height and width of the parent widget or
+					  the root window if it has no parent. */
 
-  x_temp = x - left - Width(widget) / 2 + BorderWidth(widget);
-  y_temp = y - above -  Height(widget) / 2 + BorderWidth(widget);
+	x_temp = x - left - Width(widget) / 2 + BorderWidth(widget);
+	y_temp = y - above - Height(widget) / 2 + BorderWidth(widget);
 
-  parent_height = HeightOfScreen(XtScreen(widget));
-  parent_width = WidthOfScreen(XtScreen(widget));
+	parent_height = HeightOfScreen(XtScreen(widget));
+	parent_width  = WidthOfScreen(XtScreen(widget));
 
-/*
- * Check to make sure that all edges are within the viewable part of the
- * root window, and if not then force them to be.
- */
+	/*
+	 * Check to make sure that all edges are within the viewable part of the
+	 * root window, and if not then force them to be.
+	 */
 
-  if (x_temp < h_space) 
-    x_temp = v_space;
-  if (y_temp < v_space)
-    (y_temp = 2);
+	if(x_temp < h_space)
+		x_temp = h_space;
+	if(y_temp < v_space)
+		(y_temp = 2);
 
-  if ( y_temp + Height(widget) + v_space > parent_height )
-      y_temp = parent_height - Height(widget) - v_space; 
+	if(y_temp + Height(widget) + v_space > parent_height)
+		y_temp = parent_height - Height(widget) - v_space;
 
-  if ( x_temp + Width(widget) + h_space > parent_width )
-      x_temp = parent_width - Width(widget) - h_space; 
+	if(x_temp + Width(widget) + h_space > parent_width)
+		x_temp = parent_width - Width(widget) - h_space;
 
-  XtSetArg(wargs[0], XtNx, x_temp); 
-  XtSetArg(wargs[1], XtNy, y_temp); 
-  XtSetValues(widget, wargs, 2);
-}  
+	XtSetArg(wargs[0], XtNx, x_temp);
+	XtSetArg(wargs[1], XtNy, y_temp);
+	XtSetValues(widget, wargs, 2);
+}
 
 /*	Function Name: ParseEntry(entry, path, sect, page)
  *	Description: Parses the manual pages entry filenames.
@@ -582,30 +541,27 @@ int h_space,v_space;
  *	Returns: none.
  */
 
-void
-ParseEntry(entry, path, sect, page)
-char *entry, *path, *page, *sect;
-{
-  char *c, temp[BUFSIZ];
+void ParseEntry(char* entry, char* path, char* sect, char* page) {
+	char *c, temp[BUFSIZ];
 
-  strcpy(temp, entry);
+	strcpy(temp, entry);
 
-  c = rindex(temp, '/');
-  if (c == NULL) 
-    PrintError("index failure in ParseEntry.");
-  *c++ = '\0';
-  if (page != NULL)
-    strcpy(page, c);
+	c = strrchr(temp, '/');
+	if(c == NULL)
+		PrintError("index failure in ParseEntry.");
+	*c++ = '\0';
+	if(page != NULL)
+		strcpy(page, c);
 
-  c = rindex(temp, '/');
-  if (c == NULL) 
-    PrintError("index failure in ParseEntry.");
-  *c++ = '\0';
-  if (sect != NULL)
-    strcpy(sect, c);
+	c = strrchr(temp, '/');
+	if(c == NULL)
+		PrintError("index failure in ParseEntry.");
+	*c++ = '\0';
+	if(sect != NULL)
+		strcpy(sect, c);
 
-  if (path != NULL)
-    strcpy(path, temp);
+	if(path != NULL)
+		strcpy(path, temp);
 }
 
 /*      Function Name: GetGlobals
@@ -617,28 +573,25 @@ char *entry, *path, *page, *sect;
  *             manglobals_context is a global variable.
  */
 
-ManpageGlobals *
-GetGlobals(w)
-Widget w;
-{
-  Widget temp;
-  caddr_t data;
+ManpageGlobals* GetGlobals(Widget w) {
+	Widget	 temp;
+	XPointer data;
 
-  while ( (temp = XtParent(w)) != initial_widget && (temp != NULL))
-    w = temp;
+	while((temp = XtParent(w)) != initial_widget && (temp != NULL))
+		w = temp;
 
-  if (temp == NULL) 
-    XtAppError(XtWidgetToApplicationContext(w), 
-	       "Xman: Could not locate widget in tree, exiting");
+	if(temp == NULL)
+		XtAppError(XtWidgetToApplicationContext(w),
+			   "Xman: Could not locate widget in tree, exiting");
 
-  if (XFindContext(XtDisplay(w), XtWindow(w),
-		   manglobals_context, &data) != XCSUCCESS)
-    XtAppError(XtWidgetToApplicationContext(w), 
-	       "Xman: Could not find global data, exiting");
+	if(XFindContext(XtDisplay(w), XtWindow(w),
+			manglobals_context, &data) != XCSUCCESS)
+		XtAppError(XtWidgetToApplicationContext(w),
+			   "Xman: Could not find global data, exiting");
 
-  return( (ManpageGlobals *) data);
+	return ((ManpageGlobals*)data);
 }
-  
+
 /*      Function Name: SaveGlobals
  *      Description: Saves the psuedo globals on the widget passed
  *                   to this function, although GetGlobals assumes that
@@ -650,15 +603,11 @@ Widget w;
  *             manglobals_context is a global variable.
  */
 
-void
-SaveGlobals(w, globals)
-Widget w;
-ManpageGlobals * globals;
-{
-  if (XSaveContext(XtDisplay(w), XtWindow(w), manglobals_context,
-		   (caddr_t) globals) != XCSUCCESS)
-    XtAppError(XtWidgetToApplicationContext(w), 
-	       "Xman: Could not save global data, are you out of memory?");
+void SaveGlobals(Widget w, ManpageGlobals* globals) {
+	if(XSaveContext(XtDisplay(w), XtWindow(w), manglobals_context,
+			(XPointer)globals) != XCSUCCESS)
+		XtAppError(XtWidgetToApplicationContext(w),
+			   "Xman: Could not save global data, are you out of memory?");
 }
 
 /*      Function Name: RemoveGlobals
@@ -670,12 +619,9 @@ ManpageGlobals * globals;
  *             manglobals_context is a global variable.
  */
 
-void
-RemoveGlobals(w)
-Widget w;
-{
-  if (XDeleteContext(XtDisplay(w), XtWindow(w), 
-		     manglobals_context) != XCSUCCESS)
-    XtAppError(XtWidgetToApplicationContext(w), 
-	       "Xman: Could not remove global data?");
+void RemoveGlobals(Widget w) {
+	if(XDeleteContext(XtDisplay(w), XtWindow(w),
+			  manglobals_context) != XCSUCCESS)
+		XtAppError(XtWidgetToApplicationContext(w),
+			   "Xman: Could not remove global data?");
 }

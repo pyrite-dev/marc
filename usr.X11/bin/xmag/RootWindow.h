@@ -48,11 +48,10 @@
 
 */
 
-
 /* declare specific RootWindowWidget class and instance datatypes */
 
-typedef struct _RootWindowClassRec*	RootWindowWidgetClass;
-typedef struct _RootWindowRec*	RootWindowWidget;
+typedef struct _RootWindowClassRec* RootWindowWidgetClass;
+typedef struct _RootWindowRec*	    RootWindowWidget;
 
 /* declare the class constant */
 

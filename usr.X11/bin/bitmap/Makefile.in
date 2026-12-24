@@ -1,0 +1,12 @@
+$(ROOT)/usr/X11/lib/app-defaults/Bitmap: $(TOP)/usr.X11/bin/bitmap/Bitmap.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/bitmap/Bitmap.ad $@
+
+$(ROOT)/usr/X11/lib/app-defaults/Bitmap-color: $(TOP)/usr.X11/bin/bitmap/Bitmap-co.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/bitmap/Bitmap-co.ad $@
+
+clean: clean-x11-bitmap
+.PHONY: clean-x11-bitmap
+clean-x11-bitmap:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/Bitmap $(ROOT)/usr/X11/lib/app-defaults/Bitmap-color

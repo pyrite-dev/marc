@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XFontSel: $(TOP)/usr.X11/bin/xfontsel/XFontSel.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xfontsel/XFontSel.ad $@
+
+clean: clean-x11-xfontsel
+.PHONY: clean-x11-xfontsel
+clean-x11-xfontsel:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XFontSel

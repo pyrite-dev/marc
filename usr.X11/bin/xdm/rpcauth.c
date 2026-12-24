@@ -24,53 +24,45 @@
  * generate SecureRPC authorization records
  */
 
-# include   <X11/Xos.h>
-# include   <rpc/rpc.h>
-# include   <rpc/key_prot.h>
-# include   "dm.h"
+#include <X11/Xos.h>
+#include <rpc/rpc.h>
+#include <rpc/key_prot.h>
+#include "dm.h"
 
 /*ARGSUSED*/
-SecureRPCInitAuth (name_len, name)
-    unsigned short  name_len;
-    char	    *name;
-{
+void SecureRPCInitAuth(unsigned short name_len, char* name) {
 }
 
-Xauth *
-SecureRPCGetAuth (namelen, name)
-    unsigned short  namelen;
-    char	    *name;
-{
-    char    key[MAXNETNAMELEN+1];
-    Xauth   *new;
+Xauth*
+SecureRPCGetAuth(unsigned short namelen, char* name) {
+	char key[MAXNETNAMELEN + 1];
+	Xauth* new;
 
-    new = (Xauth *) malloc (sizeof *new);
-    if (!new)
-	return (Xauth *) 0;
-    new->family = FamilyWild;
-    new->address_length = 0;
-    new->address = 0;
-    new->number_length = 0;
-    new->number = 0;
+	new = (Xauth*)malloc(sizeof *new);
+	if(!new)
+		return (Xauth*)0;
+	new->family	    = FamilyWild;
+	new->address_length = 0;
+	new->address	    = 0;
+	new->number_length  = 0;
+	new->number	    = 0;
 
-    getnetname (key);
-    Debug ("System netname %s\n", key);
-    new->data_length = strlen(key);
-    new->data = (char *) malloc (new->data_length);
-    if (!new->data)
-    {
-	free ((char *) new);
-	return (Xauth *) 0;
-    }
-    new->name = (char *) malloc (namelen);
-    if (!new->name)
-    {
-	free ((char *) new->data);
-	free ((char *) new);
-	return (Xauth *) 0;
-    }
-    bcopy (name, new->name, namelen);
-    new->name_length = namelen;
-    bcopy (key, new->data, new->data_length);
-    return new;
+	getnetname(key);
+	Debug("System netname %s\n", key);
+	new->data_length = strlen(key);
+	new->data	 = (char*)malloc(new->data_length);
+	if(!new->data) {
+		free((char*)new);
+		return (Xauth*)0;
+	}
+	new->name = (char*)malloc(namelen);
+	if(!new->name) {
+		free((char*)new->data);
+		free((char*)new);
+		return (Xauth*)0;
+	}
+	bcopy(name, new->name, namelen);
+	new->name_length = namelen;
+	bcopy(key, new->data, new->data_length);
+	return new;
 }

@@ -34,31 +34,31 @@
  */
 
 #ifdef ATHENA
-#define MANPAGE_NORMAL   "fixed"
-#define MANPAGE_BOLD     "helvetica-bold12"
-#define MANPAGE_ITALIC   "helvetica-boldoblique12"
-#define MANPAGE_SYMBOL   "symbol-medium12"
+#define MANPAGE_NORMAL "fixed"
+#define MANPAGE_BOLD   "helvetica-bold12"
+#define MANPAGE_ITALIC "helvetica-boldoblique12"
+#define MANPAGE_SYMBOL "symbol-medium12"
 #else
-#define MANPAGE_NORMAL   "*-new century schoolbook-medium-r-normal--*-120-*"
-#define MANPAGE_BOLD     "*-new century schoolbook-bold-r-normal--*-120-*"
-#define MANPAGE_ITALIC   "*-new century schoolbook-bold-i-normal--*-120-*"
-#define MANPAGE_SYMBOL   "*-symbol-medium-r-normal--*-120-*"
+#define MANPAGE_NORMAL "*-new century schoolbook-medium-r-normal--*-120-*"
+#define MANPAGE_BOLD   "*-new century schoolbook-bold-r-normal--*-120-*"
+#define MANPAGE_ITALIC "*-new century schoolbook-bold-i-normal--*-120-*"
+#define MANPAGE_SYMBOL "*-symbol-medium-r-normal--*-120-*"
 #endif /* ATHENA */
 
-#define XtNindent           "indent"
-#define XtNforceVert        "forceVert"
+#define XtNindent	    "indent"
+#define XtNforceVert	    "forceVert"
 #define XtNmanualFontNormal "manualFontNormal"
 #define XtNmanualFontBold   "manualFontBold"
 #define XtNmanualFontItalic "manualFontItalic"
 #define XtNmanualFontSymbol "manualFontSymbol"
 
-#define XtCIndent           "Indent"
+#define XtCIndent "Indent"
 
 /* Class record constants */
 
 extern WidgetClass scrollByLineWidgetClass;
 
-typedef struct _ScrollByLineClassRec *ScrollByLineWidgetClass;
-typedef struct _ScrollByLineRec      *ScrollByLineWidget;
+typedef struct _ScrollByLineClassRec* ScrollByLineWidgetClass;
+typedef struct _ScrollByLineRec*      ScrollByLineWidget;
 
 #endif /* _XtScrollByLine_h --- DON'T ADD STUFF AFTER THIS LINE */

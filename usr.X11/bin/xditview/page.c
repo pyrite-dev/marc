@@ -13,78 +13,57 @@
 #include <ctype.h>
 #include "DviP.h"
 
-#ifdef X_NOT_STDC_ENV
-extern long	ftell();
-#endif
+static DviFileMap*
+MapPageNumberToFileMap(DviWidget dw, int number) {
+	DviFileMap* m;
 
-static DviFileMap *
-MapPageNumberToFileMap (dw, number)
-	DviWidget	dw;
-	int		number;
-{
-	DviFileMap	*m;
-
-	for (m = dw->dvi.file_map; m; m=m->next)
-		if (m->page_number == number)
+	for(m = dw->dvi.file_map; m; m = m->next)
+		if(m->page_number == number)
 			break;
 	return m;
 }
 
-DestroyFileMap (m)
-	DviFileMap	*m;
-{
-	DviFileMap	*next;
+void DestroyFileMap(DviFileMap* m) {
+	DviFileMap* next;
 
-	for (; m; m = next) {
+	for(; m; m = next) {
 		next = m->next;
-		XtFree ((char *) m);
+		XtFree((char*)m);
 	}
 }
 
-ForgetPagePositions (dw)
-	DviWidget	dw;
-{
-	DestroyFileMap (dw->dvi.file_map);
+void ForgetPagePositions(DviWidget dw) {
+	DestroyFileMap(dw->dvi.file_map);
 	dw->dvi.file_map = 0;
 }
 
-RememberPagePosition(dw, number)
-	DviWidget	dw;
-	int		number;
-{
-	DviFileMap	*m;
+void RememberPagePosition(DviWidget dw, int number) {
+	DviFileMap* m;
 
-	if (!(m = MapPageNumberToFileMap (dw, number))) {
-		m = (DviFileMap *) XtMalloc (sizeof *m);
-		m->page_number = number;
-		m->next = dw->dvi.file_map;
+	if(!(m = MapPageNumberToFileMap(dw, number))) {
+		m		 = (DviFileMap*)XtMalloc(sizeof *m);
+		m->page_number	 = number;
+		m->next		 = dw->dvi.file_map;
 		dw->dvi.file_map = m;
 	}
-	if (dw->dvi.tmpFile)
-		m->position = ftell (dw->dvi.tmpFile);
+	if(dw->dvi.tmpFile)
+		m->position = ftell(dw->dvi.tmpFile);
 	else
-		m->position = ftell (dw->dvi.file);
+		m->position = ftell(dw->dvi.file);
 }
 
-SearchPagePosition (dw, number)
-	DviWidget	dw;
-	int		number;
-{
-	DviFileMap	*m;
+long SearchPagePosition(DviWidget dw, int number) {
+	DviFileMap* m;
 
-	if (!(m = MapPageNumberToFileMap (dw, number)))
+	if(!(m = MapPageNumberToFileMap(dw, number)))
 		return -1;
 	return m->position;
 }
 
-FileSeek(dw, position)
-DviWidget	dw;
-long		position;
-{
-	if (dw->dvi.tmpFile) {
+void FileSeek(DviWidget dw, long position) {
+	if(dw->dvi.tmpFile) {
 		dw->dvi.readingTmp = 1;
-		fseek (dw->dvi.tmpFile, position, 0);
+		fseek(dw->dvi.tmpFile, position, 0);
 	} else
-		fseek (dw->dvi.file, position, 0);
+		fseek(dw->dvi.file, position, 0);
 }
-
