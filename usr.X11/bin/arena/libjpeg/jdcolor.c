@@ -177,18 +177,18 @@ METHODDEF(void)
 ycc_rgb_convert(j_decompress_ptr cinfo,
 		JSAMPIMAGE input_buf, JDIMENSION input_row,
 		JSAMPARRAY output_buf, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	int	    y, cb, cr;
-	JSAMPROW   outptr;
-	JSAMPROW   inptr0, inptr1, inptr2;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	int		y, cb, cr;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->output_width;
 	/* copy these pointers into registers if possible */
 	JSAMPLE* range_limit = cinfo->sample_range_limit;
-	int*	  Crrtab      = cconvert->Cr_r_tab;
-	int*	  Cbbtab      = cconvert->Cb_b_tab;
-	INT32*	  Crgtab      = cconvert->Cr_g_tab;
-	INT32*	  Cbgtab      = cconvert->Cb_g_tab;
+	int*	 Crrtab	     = cconvert->Cr_r_tab;
+	int*	 Cbbtab	     = cconvert->Cb_b_tab;
+	INT32*	 Crgtab	     = cconvert->Cr_g_tab;
+	INT32*	 Cbgtab	     = cconvert->Cb_g_tab;
 	SHIFT_TEMPS
 
 	while(--num_rows >= 0) {
@@ -244,15 +244,15 @@ METHODDEF(void)
 rgb_gray_convert(j_decompress_ptr cinfo,
 		 JSAMPIMAGE input_buf, JDIMENSION input_row,
 		 JSAMPARRAY output_buf, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	INT32	    y;
-	INT32*	    Rytab = cconvert->R_y_tab;
-	INT32*	    Gytab = cconvert->G_y_tab;
-	INT32*	    Bytab = cconvert->B_y_tab;
-	JSAMPROW   outptr;
-	JSAMPROW   inptr0, inptr1, inptr2;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	INT32		y;
+	INT32*		Rytab = cconvert->R_y_tab;
+	INT32*		Gytab = cconvert->G_y_tab;
+	INT32*		Bytab = cconvert->B_y_tab;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr0 = input_buf[0][input_row];
@@ -282,11 +282,11 @@ METHODDEF(void)
 rgb1_rgb_convert(j_decompress_ptr cinfo,
 		 JSAMPIMAGE input_buf, JDIMENSION input_row,
 		 JSAMPARRAY output_buf, int num_rows) {
-	int	    r, g, b;
+	int	   r, g, b;
 	JSAMPROW   outptr;
 	JSAMPROW   inptr0, inptr1, inptr2;
 	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	JDIMENSION num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr0 = input_buf[0][input_row];
@@ -318,16 +318,16 @@ METHODDEF(void)
 rgb1_gray_convert(j_decompress_ptr cinfo,
 		  JSAMPIMAGE input_buf, JDIMENSION input_row,
 		  JSAMPARRAY output_buf, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	int	    r, g, b;
-	INT32	    y;
-	INT32*	    Rytab = cconvert->R_y_tab;
-	INT32*	    Gytab = cconvert->G_y_tab;
-	INT32*	    Bytab = cconvert->B_y_tab;
-	JSAMPROW   outptr;
-	JSAMPROW   inptr0, inptr1, inptr2;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	int		r, g, b;
+	INT32		y;
+	INT32*		Rytab = cconvert->R_y_tab;
+	INT32*		Gytab = cconvert->G_y_tab;
+	INT32*		Bytab = cconvert->B_y_tab;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr0 = input_buf[0][input_row];
@@ -363,7 +363,7 @@ rgb_convert(j_decompress_ptr cinfo,
 	JSAMPROW   outptr;
 	JSAMPROW   inptr0, inptr1, inptr2;
 	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	JDIMENSION num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr0 = input_buf[0][input_row];
@@ -391,10 +391,10 @@ METHODDEF(void)
 null_convert(j_decompress_ptr cinfo,
 	     JSAMPIMAGE input_buf, JDIMENSION input_row,
 	     JSAMPARRAY output_buf, int num_rows) {
-	JSAMPROW    outptr;
-	JSAMPROW    inptr;
-	JDIMENSION  count;
-	int	     out_comps = cinfo->out_color_components;
+	JSAMPROW	     outptr;
+	JSAMPROW	     inptr;
+	JDIMENSION	     count;
+	int		     out_comps = cinfo->out_color_components;
 	JDIMENSION	     num_cols  = cinfo->output_width;
 	JSAMPROW	     startptr;
 	int		     ci;
@@ -445,7 +445,7 @@ gray_rgb_convert(j_decompress_ptr cinfo,
 	JSAMPROW   outptr;
 	JSAMPROW   inptr;
 	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	JDIMENSION num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr  = input_buf[0][input_row++];
@@ -470,18 +470,18 @@ METHODDEF(void)
 ycck_cmyk_convert(j_decompress_ptr cinfo,
 		  JSAMPIMAGE input_buf, JDIMENSION input_row,
 		  JSAMPARRAY output_buf, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	int	    y, cb, cr;
-	JSAMPROW   outptr;
-	JSAMPROW   inptr0, inptr1, inptr2, inptr3;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	int		y, cb, cr;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2, inptr3;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->output_width;
 	/* copy these pointers into registers if possible */
 	JSAMPLE* range_limit = cinfo->sample_range_limit;
-	int*	  Crrtab      = cconvert->Cr_r_tab;
-	int*	  Cbbtab      = cconvert->Cb_b_tab;
-	INT32*	  Crgtab      = cconvert->Cr_g_tab;
-	INT32*	  Cbgtab      = cconvert->Cb_g_tab;
+	int*	 Crrtab	     = cconvert->Cr_r_tab;
+	int*	 Cbbtab	     = cconvert->Cb_b_tab;
+	INT32*	 Crgtab	     = cconvert->Cr_g_tab;
+	INT32*	 Cbgtab	     = cconvert->Cb_g_tab;
 	SHIFT_TEMPS
 
 	while(--num_rows >= 0) {
@@ -519,15 +519,15 @@ METHODDEF(void)
 cmyk_yk_convert(j_decompress_ptr cinfo,
 		JSAMPIMAGE input_buf, JDIMENSION input_row,
 		JSAMPARRAY output_buf, int num_rows) {
-	my_cconvert_ptr	    cconvert = (my_cconvert_ptr)cinfo->cconvert;
-	INT32	    y;
-	INT32*	    Rytab = cconvert->R_y_tab;
-	INT32*	    Gytab = cconvert->G_y_tab;
-	INT32*	    Bytab = cconvert->B_y_tab;
-	JSAMPROW   outptr;
-	JSAMPROW   inptr0, inptr1, inptr2, inptr3;
-	JDIMENSION col;
-	JDIMENSION	    num_cols = cinfo->output_width;
+	my_cconvert_ptr cconvert = (my_cconvert_ptr)cinfo->cconvert;
+	INT32		y;
+	INT32*		Rytab = cconvert->R_y_tab;
+	INT32*		Gytab = cconvert->G_y_tab;
+	INT32*		Bytab = cconvert->B_y_tab;
+	JSAMPROW	outptr;
+	JSAMPROW	inptr0, inptr1, inptr2, inptr3;
+	JDIMENSION	col;
+	JDIMENSION	num_cols = cinfo->output_width;
 
 	while(--num_rows >= 0) {
 		inptr0 = input_buf[0][input_row];

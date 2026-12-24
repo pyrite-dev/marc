@@ -218,13 +218,13 @@ typedef my_cquantizer* my_cquantize_ptr;
 METHODDEF(void)
 prescan_quantize(j_decompress_ptr cinfo, JSAMPARRAY input_buf,
 		 JSAMPARRAY output_buf, int num_rows) {
-	my_cquantize_ptr  cquantize = (my_cquantize_ptr)cinfo->cquantize;
-	JSAMPROW ptr;
-	histptr  histp;
-	hist3d	  histogram = cquantize->histogram;
-	int		  row;
-	JDIMENSION	  col;
-	JDIMENSION	  width = cinfo->output_width;
+	my_cquantize_ptr cquantize = (my_cquantize_ptr)cinfo->cquantize;
+	JSAMPROW	 ptr;
+	histptr		 histp;
+	hist3d		 histogram = cquantize->histogram;
+	int		 row;
+	JDIMENSION	 col;
+	JDIMENSION	 width = cinfo->output_width;
 
 	for(row = 0; row < num_rows; row++) {
 		ptr = input_buf[row];
@@ -267,9 +267,9 @@ find_biggest_color_pop(boxptr boxlist, int numboxes)
 /* Returns NULL if no splittable boxes remain */
 {
 	boxptr boxp;
-	int	i;
-	long	maxc  = 0;
-	boxptr		which = NULL;
+	int    i;
+	long   maxc  = 0;
+	boxptr which = NULL;
 
 	for(i = 0, boxp = boxlist; i < numboxes; i++, boxp++) {
 		if(boxp->colorcount > maxc && boxp->volume > 0) {
@@ -286,9 +286,9 @@ find_biggest_volume(boxptr boxlist, int numboxes)
 /* Returns NULL if no splittable boxes remain */
 {
 	boxptr boxp;
-	int	i;
-	INT32	maxv  = 0;
-	boxptr		which = NULL;
+	int    i;
+	INT32  maxv  = 0;
+	boxptr which = NULL;
 
 	for(i = 0, boxp = boxlist; i < numboxes; i++, boxp++) {
 		if(boxp->volume > maxv) {
@@ -417,8 +417,8 @@ median_cut(j_decompress_ptr cinfo, boxptr boxlist, int numboxes,
 	   int desired_colors)
 /* Repeatedly select and split the largest box until we have enough boxes */
 {
-	int		n, lb;
-	int		c0, c1, c2, cmax;
+	int    n, lb;
+	int    c0, c1, c2, cmax;
 	boxptr b1, b2;
 
 	while(numboxes < desired_colors) {
@@ -785,15 +785,15 @@ find_best_colors(j_decompress_ptr cinfo, int minc0, int minc1, int minc2,
  * find the distance from a colormap entry to successive cells in the box.
  */
 {
-	int		ic0, ic1, ic2;
-	int		i, icolor;
-	INT32* bptr;	      /* pointer into bestdist[] array */
-	JSAMPLE*	cptr;	      /* pointer into bestcolor[] array */
-	INT32		dist0, dist1; /* initial distance values */
-	INT32	dist2;	      /* current distance in inner loop */
-	INT32		xx0, xx1;     /* distance increments */
-	INT32	xx2;
-	INT32		inc0, inc1, inc2; /* initial values for increments */
+	int	 ic0, ic1, ic2;
+	int	 i, icolor;
+	INT32*	 bptr;	       /* pointer into bestdist[] array */
+	JSAMPLE* cptr;	       /* pointer into bestcolor[] array */
+	INT32	 dist0, dist1; /* initial distance values */
+	INT32	 dist2;	       /* current distance in inner loop */
+	INT32	 xx0, xx1;     /* distance increments */
+	INT32	 xx2;
+	INT32	 inc0, inc1, inc2; /* initial values for increments */
 	/* This array holds the distance to the nearest-so-far color for each cell */
 	INT32 bestdist[BOX_C0_ELEMS * BOX_C1_ELEMS * BOX_C2_ELEMS];
 
@@ -860,12 +860,12 @@ fill_inverse_cmap(j_decompress_ptr cinfo, int c0, int c1, int c2)
 /* histogram cell c0/c1/c2.  (Only that one cell MUST be filled, but */
 /* we can fill as many others as we wish.) */
 {
-	my_cquantize_ptr  cquantize = (my_cquantize_ptr)cinfo->cquantize;
-	hist3d		  histogram = cquantize->histogram;
-	int		  minc0, minc1, minc2; /* lower left corner of update box */
-	int		  ic0, ic1, ic2;
-	JSAMPLE* cptr;	  /* pointer into bestcolor[] array */
-	histptr  cachep; /* pointer into main cache array */
+	my_cquantize_ptr cquantize = (my_cquantize_ptr)cinfo->cquantize;
+	hist3d		 histogram = cquantize->histogram;
+	int		 minc0, minc1, minc2; /* lower left corner of update box */
+	int		 ic0, ic1, ic2;
+	JSAMPLE*	 cptr;	 /* pointer into bestcolor[] array */
+	histptr		 cachep; /* pointer into main cache array */
 	/* This array lists the candidate colormap indexes. */
 	JSAMPLE colorlist[MAXNUMCOLORS];
 	int	numcolors; /* number of candidate colors */
@@ -918,14 +918,14 @@ pass2_no_dither(j_decompress_ptr cinfo,
 		JSAMPARRAY input_buf, JSAMPARRAY output_buf, int num_rows)
 /* This version performs no dithering */
 {
-	my_cquantize_ptr  cquantize = (my_cquantize_ptr)cinfo->cquantize;
-	hist3d		  histogram = cquantize->histogram;
-	JSAMPROW inptr, outptr;
-	histptr  cachep;
-	int	  c0, c1, c2;
-	int		  row;
-	JDIMENSION	  col;
-	JDIMENSION	  width = cinfo->output_width;
+	my_cquantize_ptr cquantize = (my_cquantize_ptr)cinfo->cquantize;
+	hist3d		 histogram = cquantize->histogram;
+	JSAMPROW	 inptr, outptr;
+	histptr		 cachep;
+	int		 c0, c1, c2;
+	int		 row;
+	JDIMENSION	 col;
+	JDIMENSION	 width = cinfo->output_width;
 
 	for(row = 0; row < num_rows; row++) {
 		inptr  = input_buf[row];
@@ -951,25 +951,25 @@ pass2_fs_dither(j_decompress_ptr cinfo,
 		JSAMPARRAY input_buf, JSAMPARRAY output_buf, int num_rows)
 /* This version performs Floyd-Steinberg dithering */
 {
-	my_cquantize_ptr    cquantize = (my_cquantize_ptr)cinfo->cquantize;
-	hist3d		    histogram = cquantize->histogram;
-	LOCFSERROR cur0, cur1, cur2;		     /* current error or pixel value */
-	LOCFSERROR	    belowerr0, belowerr1, belowerr2; /* error for pixel below cur */
-	LOCFSERROR	    bpreverr0, bpreverr1, bpreverr2; /* error for below/prev col */
-	FSERRPTR   errorptr;			     /* => fserrors[] at column before current */
-	JSAMPROW	    inptr;			     /* => current input pixel */
-	JSAMPROW	    outptr;			     /* => current output pixel */
-	histptr		    cachep;
-	int		    dir;  /* +1 or -1 depending on direction */
-	int		    dir3; /* 3*dir, for advancing inptr & errorptr */
-	int		    row;
-	JDIMENSION	    col;
-	JDIMENSION	    width	= cinfo->output_width;
-	JSAMPLE*	    range_limit = cinfo->sample_range_limit;
-	int*		    error_limit = cquantize->error_limiter;
-	JSAMPROW	    colormap0	= cinfo->colormap[0];
-	JSAMPROW	    colormap1	= cinfo->colormap[1];
-	JSAMPROW	    colormap2	= cinfo->colormap[2];
+	my_cquantize_ptr cquantize = (my_cquantize_ptr)cinfo->cquantize;
+	hist3d		 histogram = cquantize->histogram;
+	LOCFSERROR	 cur0, cur1, cur2;		  /* current error or pixel value */
+	LOCFSERROR	 belowerr0, belowerr1, belowerr2; /* error for pixel below cur */
+	LOCFSERROR	 bpreverr0, bpreverr1, bpreverr2; /* error for below/prev col */
+	FSERRPTR	 errorptr;			  /* => fserrors[] at column before current */
+	JSAMPROW	 inptr;				  /* => current input pixel */
+	JSAMPROW	 outptr;			  /* => current output pixel */
+	histptr		 cachep;
+	int		 dir;  /* +1 or -1 depending on direction */
+	int		 dir3; /* 3*dir, for advancing inptr & errorptr */
+	int		 row;
+	JDIMENSION	 col;
+	JDIMENSION	 width	     = cinfo->output_width;
+	JSAMPLE*	 range_limit = cinfo->sample_range_limit;
+	int*		 error_limit = cquantize->error_limiter;
+	JSAMPROW	 colormap0   = cinfo->colormap[0];
+	JSAMPROW	 colormap1   = cinfo->colormap[1];
+	JSAMPROW	 colormap2   = cinfo->colormap[2];
 	SHIFT_TEMPS
 
 	for(row = 0; row < num_rows; row++) {
@@ -1033,7 +1033,7 @@ pass2_fs_dither(j_decompress_ptr cinfo,
 			/* Now emit the colormap index for this cell */
 			{
 				int pixcode = *cachep - 1;
-				*outptr		     = (JSAMPLE)pixcode;
+				*outptr	    = (JSAMPLE)pixcode;
 				/* Compute representation error for this pixel */
 				cur0 -= GETJSAMPLE(colormap0[pixcode]);
 				cur1 -= GETJSAMPLE(colormap1[pixcode]);

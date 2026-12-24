@@ -152,7 +152,7 @@ jzero_far(void FAR* target, size_t bytestozero)
 /* This might be sample-array data, block-array data, or alloc_large data. */
 {
 	char FAR* ptr = (char FAR*)target;
-	size_t	   count;
+	size_t	  count;
 
 	for(count = bytestozero; count > 0; count--) {
 		*ptr++ = 0;
@@ -200,7 +200,7 @@ jcopy_block_row(JBLOCKROW input_row, JBLOCKROW output_row,
 	FMEMCOPY(output_row, input_row, (size_t)num_blocks * (DCTSIZE2 * SIZEOF(JCOEF)));
 #else
 	JCOEFPTR inptr, outptr;
-	long	  count;
+	long	 count;
 
 	inptr  = (JCOEFPTR)input_row;
 	outptr = (JCOEFPTR)output_row;

@@ -99,7 +99,7 @@ read_pbm_integer(j_compress_ptr cinfo, FILE* infile)
 /* Note that on a 16-bit-int machine, only values up to 64k can be read. */
 /* This should not be a problem in practice. */
 {
-	int	      ch;
+	int	     ch;
 	unsigned int val;
 
 	/* Skip any leading whitespace */
@@ -134,12 +134,12 @@ METHODDEF(JDIMENSION)
 get_text_gray_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading text-format PGM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	FILE*		  infile = source->pub.input_file;
-	JSAMPROW ptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	FILE*	       infile = source->pub.input_file;
+	JSAMPROW       ptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	ptr = source->pixrow;
 	for(col = cinfo->image_width; col > 0; col--) {
@@ -156,12 +156,12 @@ METHODDEF(JDIMENSION)
 get_text_rgb_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading text-format PPM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	FILE*		  infile = source->pub.input_file;
-	JSAMPROW ptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	FILE*	       infile = source->pub.input_file;
+	JSAMPROW       ptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	ptr = source->pixrow;
 	for(col = cinfo->image_width; col > 0; col--) {
@@ -186,12 +186,12 @@ METHODDEF(JDIMENSION)
 get_scaled_gray_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading raw-byte-format PGM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	JSAMPROW ptr;
-	U_CHAR*  bufferptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	U_CHAR*	       bufferptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	if(!ReadOK(source->pub.input_file, source->iobuffer, source->buffer_width))
 		ERREXIT(cinfo, JERR_INPUT_EOF);
@@ -211,12 +211,12 @@ METHODDEF(JDIMENSION)
 get_scaled_rgb_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading raw-byte-format PPM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	JSAMPROW ptr;
-	U_CHAR*  bufferptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	U_CHAR*	       bufferptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	if(!ReadOK(source->pub.input_file, source->iobuffer, source->buffer_width))
 		ERREXIT(cinfo, JERR_INPUT_EOF);
@@ -258,12 +258,12 @@ METHODDEF(JDIMENSION)
 get_word_gray_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading raw-word-format PGM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	JSAMPROW ptr;
-	U_CHAR*  bufferptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	U_CHAR*	       bufferptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	if(!ReadOK(source->pub.input_file, source->iobuffer, source->buffer_width))
 		ERREXIT(cinfo, JERR_INPUT_EOF);
@@ -284,12 +284,12 @@ METHODDEF(JDIMENSION)
 get_word_rgb_row(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
 /* This version is for reading raw-word-format PPM files with any maxval */
 {
-	ppm_source_ptr	  source = (ppm_source_ptr)sinfo;
-	JSAMPROW ptr;
-	U_CHAR*  bufferptr;
-	JSAMPLE* rescale = source->rescale;
-	unsigned int	  maxval  = source->maxval;
-	JDIMENSION	  col;
+	ppm_source_ptr source = (ppm_source_ptr)sinfo;
+	JSAMPROW       ptr;
+	U_CHAR*	       bufferptr;
+	JSAMPLE*       rescale = source->rescale;
+	unsigned int   maxval  = source->maxval;
+	JDIMENSION     col;
 
 	if(!ReadOK(source->pub.input_file, source->iobuffer, source->buffer_width))
 		ERREXIT(cinfo, JERR_INPUT_EOF);

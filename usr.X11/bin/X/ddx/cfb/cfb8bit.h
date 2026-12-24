@@ -159,13 +159,13 @@ extern int cfb8SetOpaqueStipple(int alu, unsigned long fg, unsigned long bg, uns
 #define RRopFourBits(dst, bits) \
 	{ \
 		int _bitsTmp = (bits); \
-		*(dst)		      = RRopPixels(*(dst), bits); \
+		*(dst)	     = RRopPixels(*(dst), bits); \
 	}
 
 #define MaskRRopFourBits(dst, bits, mask) \
 	{ \
 		int _bitsTmp = (bits); \
-		*(dst)		      = MaskRRopPixels(*(dst), bits, mask); \
+		*(dst)	     = MaskRRopPixels(*(dst), bits, mask); \
 	}
 
 #ifndef AVOID_MEMORY_READ
@@ -173,14 +173,14 @@ extern int cfb8SetOpaqueStipple(int alu, unsigned long fg, unsigned long bg, uns
 #define WriteFourBits(dst, pixel, bits) \
 	{ \
 		unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
-		*(dst)				= (*(dst) & ~_maskTmp) | ((pixel) & _maskTmp); \
+		*(dst)		       = (*(dst) & ~_maskTmp) | ((pixel) & _maskTmp); \
 	}
 
 #define SwitchFourBits(dst, pixel, bits) \
 	{ \
 		unsigned long _maskTmp = cfb8PixelMasks[(bits)]; \
-		unsigned long _pixTmp	= ((pixel) & _maskTmp); \
-		_maskTmp			= ~_maskTmp; \
+		unsigned long _pixTmp  = ((pixel) & _maskTmp); \
+		_maskTmp	       = ~_maskTmp; \
 		SwitchBitsLoop(*(dst) = (*(dst) & _maskTmp) | _pixTmp;) \
 	}
 

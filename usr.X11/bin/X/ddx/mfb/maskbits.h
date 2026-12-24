@@ -584,7 +584,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputbits0(psrc, sbindex, width, pdst) \
 	{ /* unroll the whole damn thing to see how it * behaves */ \
-		int	      _flag = 32 - (sbindex); \
+		int	     _flag = 32 - (sbindex); \
 		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \
@@ -596,7 +596,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputrop0(psrc, sbindex, width, pdst, rop) \
 	{ \
-		int	      _flag = 32 - (sbindex); \
+		int	     _flag = 32 - (sbindex); \
 		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \
@@ -609,7 +609,7 @@ getshiftedleftbits(psrc, offset, w, dst)
 
 #define getandputrrop0(psrc, sbindex, width, pdst, rop) \
 	{ \
-		int		      _flag = 32 - (sbindex); \
+		int	     _flag = 32 - (sbindex); \
 		unsigned int _src; \
 \
 		_src = SCRLEFT(*(psrc), (sbindex)); \

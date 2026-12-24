@@ -102,9 +102,9 @@ get_byte(j_decompress_ptr cinfo)
 LOCAL(int)
 arith_decode(j_decompress_ptr cinfo, unsigned char* st) {
 	arith_entropy_ptr e = (arith_entropy_ptr)cinfo->entropy;
-	unsigned char	   nl, nm;
-	INT32		   qe, temp;
-	int		   sv, data;
+	unsigned char	  nl, nm;
+	INT32		  qe, temp;
+	int		  sv, data;
 
 	/* Renormalization & data input per section D.2.6 */
 	while(e->a < 0x8000L) {

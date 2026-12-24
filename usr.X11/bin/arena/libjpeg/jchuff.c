@@ -513,8 +513,8 @@ emit_restart_e(huff_entropy_ptr entropy, int restart_num) {
 METHODDEF(boolean)
 encode_mcu_DC_first(j_compress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
-	int	 temp, temp2;
-	int	 nbits;
+	int		 temp, temp2;
+	int		 nbits;
 	int		 max_coef_bits;
 	int		 blkn, ci, tbl;
 	ISHIFT_TEMPS
@@ -600,9 +600,9 @@ encode_mcu_AC_first(j_compress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
 	const int*	 natural_order;
 	JBLOCKROW	 block;
-	int	 temp, temp2;
-	int	 nbits;
-	int	 r, k;
+	int		 temp, temp2;
+	int		 nbits;
+	int		 r, k;
 	int		 Se, Al, max_coef_bits;
 
 	entropy->next_output_byte = cinfo->dest->next_output_byte;
@@ -756,8 +756,8 @@ encode_mcu_AC_refine(j_compress_ptr cinfo, JBLOCKARRAY MCU_data) {
 	huff_entropy_ptr entropy = (huff_entropy_ptr)cinfo->entropy;
 	const int*	 natural_order;
 	JBLOCKROW	 block;
-	int	 temp;
-	int	 r, k;
+	int		 temp;
+	int		 r, k;
 	int		 Se, Al;
 	int		 EOB;
 	char*		 BR_buffer;
@@ -882,12 +882,12 @@ encode_mcu_AC_refine(j_compress_ptr cinfo, JBLOCKARRAY MCU_data) {
 LOCAL(boolean)
 encode_one_block(working_state* state, JCOEFPTR block, int last_dc_val,
 		 c_derived_tbl* dctbl, c_derived_tbl* actbl) {
-	int temp, temp2;
-	int nbits;
-	int r, k;
-	int	     Se		   = state->cinfo->lim_Se;
-	int	     max_coef_bits = state->cinfo->data_precision + 3;
-	const int*   natural_order = state->cinfo->natural_order;
+	int	   temp, temp2;
+	int	   nbits;
+	int	   r, k;
+	int	   Se		 = state->cinfo->lim_Se;
+	int	   max_coef_bits = state->cinfo->data_precision + 3;
+	const int* natural_order = state->cinfo->natural_order;
 
 	/* Encode the DC coefficient difference per section F.1.2.1 */
 
@@ -1087,12 +1087,12 @@ finish_pass_huff(j_compress_ptr cinfo) {
 LOCAL(void)
 htest_one_block(j_compress_ptr cinfo, JCOEFPTR block, int last_dc_val,
 		long dc_counts[], long ac_counts[]) {
-	int temp;
-	int nbits;
-	int r, k;
-	int	     Se		   = cinfo->lim_Se;
-	int	     max_coef_bits = cinfo->data_precision + 3;
-	const int*   natural_order = cinfo->natural_order;
+	int	   temp;
+	int	   nbits;
+	int	   r, k;
+	int	   Se		 = cinfo->lim_Se;
+	int	   max_coef_bits = cinfo->data_precision + 3;
+	const int* natural_order = cinfo->natural_order;
 
 	/* Encode the DC coefficient difference per section F.1.2.1 */
 

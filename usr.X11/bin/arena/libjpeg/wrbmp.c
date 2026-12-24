@@ -71,10 +71,10 @@ put_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 	       JDIMENSION rows_supplied)
 /* This version is for writing 24-bit pixels */
 {
-	bmp_dest_ptr	    dest = (bmp_dest_ptr)dinfo;
-	JSAMPROW   inptr, outptr;
-	JDIMENSION col;
-	int		    pad;
+	bmp_dest_ptr dest = (bmp_dest_ptr)dinfo;
+	JSAMPROW     inptr, outptr;
+	JDIMENSION   col;
+	int	     pad;
 
 	/* Access next row in virtual array */
 	outptr = *(*cinfo->mem->access_virt_sarray)((j_common_ptr)cinfo,
@@ -103,10 +103,10 @@ put_gray_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 	      JDIMENSION rows_supplied)
 /* This version is for grayscale OR quantized color output */
 {
-	bmp_dest_ptr	    dest = (bmp_dest_ptr)dinfo;
-	JSAMPROW   inptr, outptr;
-	JDIMENSION col;
-	int		    pad;
+	bmp_dest_ptr dest = (bmp_dest_ptr)dinfo;
+	JSAMPROW     inptr, outptr;
+	JDIMENSION   col;
+	int	     pad;
 
 	/* Access next row in virtual array */
 	outptr = *(*cinfo->mem->access_virt_sarray)((j_common_ptr)cinfo,
@@ -328,12 +328,12 @@ write_colormap(j_decompress_ptr cinfo, bmp_dest_ptr dest,
 
 METHODDEF(void)
 finish_output_bmp(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo) {
-	bmp_dest_ptr	    dest    = (bmp_dest_ptr)dinfo;
-	FILE*	    outfile = dest->pub.output_file;
-	JSAMPROW   data_ptr;
-	JDIMENSION	    row;
-	JDIMENSION col;
-	cd_progress_ptr	    progress = (cd_progress_ptr)cinfo->progress;
+	bmp_dest_ptr	dest	= (bmp_dest_ptr)dinfo;
+	FILE*		outfile = dest->pub.output_file;
+	JSAMPROW	data_ptr;
+	JDIMENSION	row;
+	JDIMENSION	col;
+	cd_progress_ptr progress = (cd_progress_ptr)cinfo->progress;
 
 	/* Write the header and colormap */
 	if(dest->is_os2)

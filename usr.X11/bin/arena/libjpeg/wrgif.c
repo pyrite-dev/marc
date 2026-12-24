@@ -337,13 +337,13 @@ start_output_gif(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo) {
 METHODDEF(void)
 put_LZW_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		   JDIMENSION rows_supplied) {
-	gif_dest_ptr	    dest = (gif_dest_ptr)dinfo;
-	JSAMPROW   ptr;
-	JDIMENSION col;
-	code_int	    c;
-	hash_int   i;
-	hash_int   disp;
-	hash_entry probe_value;
+	gif_dest_ptr dest = (gif_dest_ptr)dinfo;
+	JSAMPROW     ptr;
+	JDIMENSION   col;
+	code_int     c;
+	hash_int     i;
+	hash_int     disp;
+	hash_entry   probe_value;
 
 	ptr = dest->pub.buffer[0];
 	for(col = cinfo->output_width; col > 0; col--) {
@@ -436,10 +436,10 @@ put_LZW_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 METHODDEF(void)
 put_raw_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		   JDIMENSION rows_supplied) {
-	gif_dest_ptr	    dest = (gif_dest_ptr)dinfo;
-	JSAMPROW   ptr;
-	JDIMENSION col;
-	code_int	    c;
+	gif_dest_ptr dest = (gif_dest_ptr)dinfo;
+	JSAMPROW     ptr;
+	JDIMENSION   col;
+	code_int     c;
 
 	ptr = dest->pub.buffer[0];
 	for(col = cinfo->output_width; col > 0; col--) {

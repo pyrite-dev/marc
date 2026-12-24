@@ -67,13 +67,13 @@
 #define TTYS_FILE "/etc/ttys"
 #endif
 
-static void usage(int x);
+static void  usage(int x);
 static char* getstring(char*** avp, int* flagp);
-static void syserr(int x, char* s);
-static void sysnerr(int x, char* s);
-static void set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp);
-static int Xslot(char* ttys_file, char* servers_file, char* display_name);
-static void write_utmp(char* file, int slot, struct utmp* entry);
+static void  syserr(int x, char* s);
+static void  sysnerr(int x, char* s);
+static void  set_utmp(struct utmp* u, char* line, char* user, char* host, long date, int addp);
+static int   Xslot(char* ttys_file, char* servers_file, char* display_name);
+static void  write_utmp(char* file, int slot, struct utmp* entry);
 
 static int   wflag, uflag, lflag;
 static char *wtmp_file, *utmp_file, *line;

@@ -44,8 +44,8 @@
 #define PUTPPMSAMPLE(ptr, v) \
 	{ \
 		int val_ = v; \
-		*ptr++		  = (char)((val_ >> 8) & 0xFF); \
-		*ptr++		  = (char)(val_ & 0xFF); \
+		*ptr++	 = (char)((val_ >> 8) & 0xFF); \
+		*ptr++	 = (char)(val_ & 0xFF); \
 	}
 #define BYTESPERSAMPLE 2
 #define PPM_MAXVAL     ((1 << BITS_IN_JSAMPLE) - 1)
@@ -100,10 +100,10 @@ put_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 METHODDEF(void)
 copy_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		JDIMENSION rows_supplied) {
-	ppm_dest_ptr	    dest = (ppm_dest_ptr)dinfo;
-	char*	    bufferptr;
-	JSAMPROW   ptr;
-	JDIMENSION col;
+	ppm_dest_ptr dest = (ppm_dest_ptr)dinfo;
+	char*	     bufferptr;
+	JSAMPROW     ptr;
+	JDIMENSION   col;
 
 	ptr	  = dest->pixrow;
 	bufferptr = dest->iobuffer;
@@ -121,14 +121,14 @@ copy_pixel_rows(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 METHODDEF(void)
 put_demapped_rgb(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		 JDIMENSION rows_supplied) {
-	ppm_dest_ptr	    dest = (ppm_dest_ptr)dinfo;
-	char*	    bufferptr;
-	int	    pixval;
-	JSAMPROW   ptr;
-	JSAMPROW   color_map0 = cinfo->colormap[0];
-	JSAMPROW   color_map1 = cinfo->colormap[1];
-	JSAMPROW   color_map2 = cinfo->colormap[2];
-	JDIMENSION col;
+	ppm_dest_ptr dest = (ppm_dest_ptr)dinfo;
+	char*	     bufferptr;
+	int	     pixval;
+	JSAMPROW     ptr;
+	JSAMPROW     color_map0 = cinfo->colormap[0];
+	JSAMPROW     color_map1 = cinfo->colormap[1];
+	JSAMPROW     color_map2 = cinfo->colormap[2];
+	JDIMENSION   col;
 
 	ptr	  = dest->pixrow;
 	bufferptr = dest->iobuffer;
@@ -144,11 +144,11 @@ put_demapped_rgb(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 METHODDEF(void)
 put_demapped_gray(j_decompress_ptr cinfo, djpeg_dest_ptr dinfo,
 		  JDIMENSION rows_supplied) {
-	ppm_dest_ptr	    dest = (ppm_dest_ptr)dinfo;
-	char*	    bufferptr;
-	JSAMPROW   ptr;
-	JSAMPROW   color_map0 = cinfo->colormap[0];
-	JDIMENSION col;
+	ppm_dest_ptr dest = (ppm_dest_ptr)dinfo;
+	char*	     bufferptr;
+	JSAMPROW     ptr;
+	JSAMPROW     color_map0 = cinfo->colormap[0];
+	JDIMENSION   col;
 
 	ptr	  = dest->pixrow;
 	bufferptr = dest->iobuffer;
