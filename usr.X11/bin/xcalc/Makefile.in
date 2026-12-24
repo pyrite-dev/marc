@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/app-defaults/XCalc: $(TOP)/usr.X11/bin/xcalc/XCalc-col.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/bin/xcalc/XCalc-col.ad $@
+
+clean: clean-x11-xcalc
+.PHONY: clean-x11-xcalc
+clean-x11-xcalc:
+	rm -f $(ROOT)/usr/X11/lib/app-defaults/XCalc
