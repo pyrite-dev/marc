@@ -1,5 +1,5 @@
-DisplayManager.errorLogFile:	XDMDIR/xdm-errors
-DisplayManager.pidFile:		XDMDIR/xdm-pid
+DisplayManager.errorLogFile:	/var/log/xdm.log
+DisplayManager.pidFile:		/var/run/xdm.pid
 DisplayManager.keyFile:		XDMDIR/xdm-keys
 DisplayManager.servers:		XDMDIR/Xservers
 DisplayManager.accessFile:	XDMDIR/Xaccess
