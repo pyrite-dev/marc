@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define KERNEL_STACK_SIZE 8192
+#define KERNEL_STACK_SIZE 16384
 #define VFORK_STACK_WORDS (sizeof(((vfork_context_t*)0)->sp) / sizeof(((vfork_context_t*)0)->sp[0]))
 
 extern void _thread_user_exit(void);

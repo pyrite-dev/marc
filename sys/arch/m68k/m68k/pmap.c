@@ -35,14 +35,13 @@
 #define PMMU_ROOT_ATTR_SG 0x80000202U
 
 /*
- * Translation Control: enable, supervisor root enable, 4KB pages,
- * A index 10 bits, B index 10 bits.
+ * Translation Control: enable, supervisor uses CRP (the kernel runs in the
+ * current process map), 4KB pages, A index 10 bits, B index 10 bits.
  */
-#define PMMU_TC_VALUE 0x82c0aa00U
+#define PMMU_TC_VALUE 0x80c0aa00U
 
 static struct pmap   kernel_pmap;
-static unsigned int* kernel_root; /* SRP table */
-static unsigned int* empty_root;  /* CRP while the kernel runs */
+static unsigned int* kernel_root; /* kernel mappings shared by every pmap */
 static pmap_t	     active_pmap;
 static int	     pmap_hw;
 
@@ -110,6 +109,37 @@ static unsigned int* pmap_table_at(unsigned int entry) {
 	return (unsigned int*)PMMU_TABLE_ADDR(entry);
 }
 
+static unsigned int* pmap_leaf(pmap_t pmap, unsigned int va, int create) {
+	unsigned int  ai;
+	unsigned int* leaf;
+	unsigned int* kleaf;
+
+	ai    = PMAP_A_INDEX(va);
+	leaf  = pmap_table_at(pmap->root[ai]);
+	kleaf = kernel_root != NULL ? pmap_table_at(kernel_root[ai]) : NULL;
+
+	if(leaf != NULL) {
+		/* a leaf inherited from the kernel is shared: never modify it */
+		if(pmap != &kernel_pmap && leaf == kleaf) {
+			if(!create) return NULL;
+
+			leaf = pmap_alloc_table();
+			if(leaf == NULL) return NULL;
+
+			memcpy(leaf, kleaf, PMAP_PAGE_SIZE);
+			pmap->root[ai] = PMMU_TABLE_DESC((unsigned int)leaf);
+		}
+		return leaf;
+	}
+	if(!create) return NULL;
+
+	leaf = pmap_alloc_table();
+	if(leaf == NULL) return NULL;
+
+	pmap->root[ai] = PMMU_TABLE_DESC((unsigned int)leaf);
+	return leaf;
+}
+
 static int pmap_map_range(unsigned int* root, unsigned int addr, size_t size) {
 	unsigned int start;
 	unsigned int end;
@@ -140,60 +170,6 @@ static int pmap_map_range(unsigned int* root, unsigned int addr, size_t size) {
 	}
 
 	return 0;
-}
-
-static void pmap_unmap_range(unsigned int* root, unsigned int addr, size_t size) {
-	unsigned int start;
-	unsigned int end;
-	unsigned int page;
-
-	if(root == NULL || size == 0) return;
-	if((unsigned int)addr + (unsigned int)size < (unsigned int)addr) return;
-
-	start = (unsigned int)addr & ~PMAP_PAGE_MASK;
-	end   = ((unsigned int)addr + (unsigned int)size + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
-
-	if(end < start) return;
-
-	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
-		unsigned int  ai   = PMAP_A_INDEX(page);
-		unsigned int  bi   = PMAP_B_INDEX(page);
-		unsigned int* leaf = pmap_table_at(root[ai]);
-
-		if(leaf == NULL) continue;
-
-		leaf[bi] = 0;
-	}
-}
-
-static int pmap_range_ok(unsigned int* root, unsigned int addr, size_t size) {
-	unsigned int start;
-	unsigned int end;
-	unsigned int page;
-
-	if(root == NULL) return 0;
-	if(size == 0) return 1;
-	if((unsigned int)addr + (unsigned int)size < (unsigned int)addr) return 0;
-
-	start = (unsigned int)addr & ~PMAP_PAGE_MASK;
-	end   = ((unsigned int)addr + (unsigned int)size + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
-
-	if(end < start) return 0;
-
-	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
-		unsigned int  ai   = PMAP_A_INDEX(page);
-		unsigned int  bi   = PMAP_B_INDEX(page);
-		unsigned int* leaf = pmap_table_at(root[ai]);
-		unsigned int  desc;
-
-		if(leaf == NULL) return 0;
-
-		desc = leaf[bi];
-		if((desc & PMMU_DT_MASK) != PMMU_DT_PAGE) return 0;
-		if((desc & 0xffffff00U) != (page & 0xffffff00U)) return 0;
-	}
-
-	return 1;
 }
 
 static void pmap_pmmu_flush(void) {
@@ -251,19 +227,9 @@ void pmap_bootstrap(void) {
 
 	m68k_cpu = type == 2 ? M68K_CPU_68030 : M68K_CPU_68020;
 
-	/* The ROM's MMU is already on with its own layout: leave it alone. */
-	if(m68k_probe_tc & 0x80000000U) return;
-
 	kernel_root = pmap_alloc_table();
-	empty_root  = pmap_alloc_table();
 
-	if(kernel_root == NULL || empty_root == NULL) {
-		pmap_free_table(kernel_root);
-		pmap_free_table(empty_root);
-		kernel_root = NULL;
-		empty_root  = NULL;
-		return;
-	}
+	if(kernel_root == NULL) return;
 
 	pmap_hw = 1;
 }
@@ -279,7 +245,7 @@ void pmap_start(void) {
 		pmap_load_tt(1, 0);
 	}
 
-	pmap_load_crp(empty_root);
+	pmap_load_crp(kernel_root);
 	pmap_load_srp(kernel_root);
 	pmap_pmmu_flush();
 	pmap_load_tc(PMMU_TC_VALUE);
@@ -316,6 +282,7 @@ pmap_t pmap_create(void) {
 			free(pmap);
 			return NULL;
 		}
+		if(kernel_root != NULL) memcpy(pmap->root, kernel_root, PMAP_PAGE_SIZE);
 	}
 
 	return pmap;
@@ -337,7 +304,14 @@ void pmap_destroy(pmap_t pmap) {
 	if(pmap == active_pmap) pmap_activate(&kernel_pmap);
 
 	if(pmap->root != NULL) {
-		for(i = 0; i < PMAP_A_ENTRIES; i++) pmap_free_table(pmap_table_at(pmap->root[i]));
+		for(i = 0; i < PMAP_A_ENTRIES; i++) {
+			unsigned int* leaf = pmap_table_at(pmap->root[i]);
+
+			if(leaf == NULL) continue;
+			if(kernel_root != NULL && leaf == pmap_table_at(kernel_root[i])) continue;
+
+			pmap_free_table(leaf);
+		}
 
 		pmap_free_table(pmap->root);
 	}
@@ -354,21 +328,37 @@ void pmap_activate(pmap_t pmap) {
 	if(pmap == active_pmap) return;
 
 	flags = _intr_save();
-	pmap_load_crp(pmap == &kernel_pmap ? empty_root : pmap->root);
+	pmap_load_crp(pmap == &kernel_pmap ? kernel_root : pmap->root);
 	pmap_pmmu_flush();
 	active_pmap = pmap;
 	_intr_restore(flags);
 }
 
 int pmap_map_user(pmap_t pmap, const void* addr, size_t size) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
 	intr_flags_t flags;
-	int	     error;
+	int	     error = 0;
 
 	if(pmap == NULL || pmap == &kernel_pmap || size == 0) return 0;
 	if(!pmap_hw || pmap->root == NULL) return 0;
+	if((unsigned int)addr + (unsigned int)size < (unsigned int)addr) return -1;
+
+	start = (unsigned int)addr & ~PMAP_PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
+	if(end < start) return -1;
 
 	flags = _intr_save();
-	error = pmap_map_range(pmap->root, (unsigned int)addr, size);
+	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
+		unsigned int* leaf = pmap_leaf(pmap, page, 1);
+
+		if(leaf == NULL) {
+			error = -1;
+			break;
+		}
+		leaf[PMAP_B_INDEX(page)] = PMMU_PAGE_DESC(page);
+	}
 	if(error == 0 && pmap == active_pmap) pmap_pmmu_flush();
 	_intr_restore(flags);
 
@@ -376,56 +366,205 @@ int pmap_map_user(pmap_t pmap, const void* addr, size_t size) {
 }
 
 void pmap_unmap_user(pmap_t pmap, const void* addr, size_t size) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
 	intr_flags_t flags;
 
 	if(pmap == NULL || pmap == &kernel_pmap || size == 0) return;
 	if(!pmap_hw || pmap->root == NULL) return;
+	if((unsigned int)addr + (unsigned int)size < (unsigned int)addr) return;
+
+	start = (unsigned int)addr & ~PMAP_PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
+	if(end < start) return;
 
 	flags = _intr_save();
-	pmap_unmap_range(pmap->root, (unsigned int)addr, size);
+	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
+		unsigned int* leaf = pmap_leaf(pmap, page, 0);
+
+		if(leaf == NULL) continue;
+		leaf[PMAP_B_INDEX(page)] = 0;
+	}
 	if(pmap == active_pmap) pmap_pmmu_flush();
 	_intr_restore(flags);
 }
 
 int pmap_user_ok(pmap_t pmap, const void* addr, size_t size, int write) {
-	(void)write;
+	unsigned int start;
+	unsigned int end;
+	unsigned int page;
 
 	if(pmap == NULL || pmap == &kernel_pmap) return 0;
 	if(size == 0) return 1;
 	if(!pmap_hw || pmap->root == NULL) return 1;
+	if((unsigned int)addr + (unsigned int)size < (unsigned int)addr) return 0;
 
-	return pmap_range_ok(pmap->root, (unsigned int)addr, size);
+	start = (unsigned int)addr & ~PMAP_PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)size + PMAP_PAGE_MASK) & ~PMAP_PAGE_MASK;
+	if(end < start) return 0;
+
+	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
+		unsigned int  ai   = PMAP_A_INDEX(page);
+		unsigned int  bi   = PMAP_B_INDEX(page);
+		unsigned int* leaf = pmap_table_at(pmap->root[ai]);
+		unsigned int  desc;
+
+		if(leaf == NULL) return 0;
+
+		desc = leaf[bi];
+		if((desc & PMMU_DT_MASK) != PMMU_DT_PAGE) return 0;
+		if(write && (desc & PMMU_DESC_WP)) return 0;
+	}
+
+	return 1;
 }
 
 int pmap_enter(pmap_t pmap, unsigned int va, unsigned int pa, int prot) {
-	(void)pmap;
-	(void)va;
-	(void)pa;
-	(void)prot;
-	return -1;
+	unsigned int* leaf;
+	unsigned int  bi;
+	unsigned int  desc;
+	intr_flags_t  flags;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return -1;
+	if(!pmap_hw || pmap->root == NULL) return -1;
+
+	va = va & ~PMAP_PAGE_MASK;
+	pa = pa & ~PMAP_PAGE_MASK;
+	bi = PMAP_B_INDEX(va);
+
+	desc = ((pa & 0xffffff00U) | PMMU_DESC_M | PMMU_DESC_U | PMMU_DT_PAGE);
+	if(!(prot & VM_PROT_WRITE)) desc |= PMMU_DESC_WP;
+
+	flags = _intr_save();
+	leaf  = pmap_leaf(pmap, va, 1);
+	if(leaf == NULL) {
+		_intr_restore(flags);
+		return -1;
+	}
+
+	leaf[bi] = desc;
+	if(pmap == active_pmap) pmap_pmmu_flush();
+	_intr_restore(flags);
+
+	return 0;
 }
 
 void pmap_remove(pmap_t pmap, unsigned int va) {
-	(void)pmap;
-	(void)va;
+	unsigned int* leaf;
+	unsigned int  bi;
+	intr_flags_t  flags;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return;
+	if(!pmap_hw || pmap->root == NULL) return;
+
+	va = va & ~PMAP_PAGE_MASK;
+	bi = PMAP_B_INDEX(va);
+
+	flags = _intr_save();
+	leaf  = pmap_leaf(pmap, va, 0);
+	if(leaf != NULL) {
+		leaf[bi] = 0;
+		if(pmap == active_pmap) pmap_pmmu_flush();
+	}
+	_intr_restore(flags);
 }
 
 int pmap_protect(pmap_t pmap, unsigned int va, int prot) {
-	(void)pmap;
-	(void)va;
-	(void)prot;
-	return -1;
+	unsigned int* leaf;
+	unsigned int  bi;
+	unsigned int  desc;
+	intr_flags_t  flags;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return -1;
+	if(!pmap_hw || pmap->root == NULL) return -1;
+
+	va = va & ~PMAP_PAGE_MASK;
+	bi = PMAP_B_INDEX(va);
+
+	flags = _intr_save();
+	leaf  = pmap_leaf(pmap, va, 0);
+	if(leaf == NULL) {
+		_intr_restore(flags);
+		return -1;
+	}
+
+	desc = leaf[bi];
+	if((desc & PMMU_DT_MASK) != PMMU_DT_PAGE) {
+		_intr_restore(flags);
+		return -1;
+	}
+
+	if(prot & VM_PROT_WRITE) desc &= ~PMMU_DESC_WP;
+	else
+		desc |= PMMU_DESC_WP;
+
+	leaf[bi] = desc;
+	if(pmap == active_pmap) pmap_pmmu_flush();
+	_intr_restore(flags);
+
+	return 0;
 }
 
 int pmap_extract(pmap_t pmap, unsigned int va, unsigned int* pap) {
-	(void)pmap;
-	(void)va;
-	(void)pap;
-	return -1;
+	unsigned int* leaf;
+	unsigned int  bi;
+	unsigned int  desc;
+	intr_flags_t  flags;
+
+	if(pmap == NULL || pap == NULL) return -1;
+	if(!pmap_hw || pmap->root == NULL) return -1;
+
+	va = va & ~PMAP_PAGE_MASK;
+	bi = PMAP_B_INDEX(va);
+
+	flags = _intr_save();
+	leaf  = pmap_leaf(pmap, va, 0);
+	if(leaf == NULL) {
+		_intr_restore(flags);
+		return -1;
+	}
+
+	desc = leaf[bi];
+	if((desc & PMMU_DT_MASK) != PMMU_DT_PAGE) {
+		_intr_restore(flags);
+		return -1;
+	}
+
+	*pap = (desc & 0xffffff00U) | (va & PMAP_PAGE_MASK);
+	_intr_restore(flags);
+
+	return 0;
 }
 
 int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
-	(void)pmap;
-	(void)va;
-	return 0;
+	unsigned int* leaf;
+	unsigned int  bi;
+	unsigned int  desc;
+	int	     ref;
+	intr_flags_t  flags;
+
+	if(pmap == NULL || pmap == &kernel_pmap) return 0;
+	if(!pmap_hw || pmap->root == NULL) return 0;
+
+	va = va & ~PMAP_PAGE_MASK;
+	bi = PMAP_B_INDEX(va);
+	flags = _intr_save();
+	leaf = pmap_leaf(pmap, va, 0);
+	if(leaf == NULL) {
+		_intr_restore(flags);
+		return 0;
+	}
+	desc = leaf[bi];
+	if((desc & PMMU_DT_MASK) != PMMU_DT_PAGE) {
+		_intr_restore(flags);
+		return 0;
+	}
+	ref = (desc & PMMU_DESC_U) != 0;
+	if(ref) {
+		leaf[bi] = desc & ~PMMU_DESC_U;
+		if(pmap == active_pmap) pmap_pmmu_flush();
+	}
+	_intr_restore(flags);
+	return ref;
 }

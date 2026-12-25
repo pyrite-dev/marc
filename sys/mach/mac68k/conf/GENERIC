@@ -23,6 +23,8 @@ makeoptions STRIP="m68k-apple-macos-strip"
 makeoptions CPP="m68k-apple-macos-cpp"
 makeoptions CPPFLAGS="-m68000"
 
+options VM
+
 mainbus0	at root
 
 # Devices are attached by mainbus based on the detected machine model

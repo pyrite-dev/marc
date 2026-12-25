@@ -22,8 +22,8 @@
 
 extern XEvent Event;
 
-XGCValues     Globalgcv;
-unsigned long Globalgcm;
+extern XGCValues     Globalgcv;
+extern unsigned long Globalgcm;
 
 void	    DrawPartitionLines(void);
 FvwmWindow* FindCounterpart(Window target);
