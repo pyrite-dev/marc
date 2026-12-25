@@ -57,7 +57,7 @@
 #include <X11/Xaw/Box.h>
 #include <X11/Xaw/Command.h>
 
-#include "../xdm/dm.h"
+#include "dm.h"
 #include <arpa/inet.h>
 
 #include <X11/Xdmcp.h>

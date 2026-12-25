@@ -2,7 +2,7 @@ CPPFLAGS += -DUNIXCONN -DTCPCONN
 CPPFLAGS += -DBINDIR='"/usr/X11/bin"'
 CPPFLAGS += -DDEF_XDM_CONFIG='"/usr/X11/lib/X11/xdm/xdm-config"'
 CPPFLAGS += -DDEF_AUTH_DIR='"/usr/X11/lib/X11/xdm"'
-CPPFLAGS += -DDEF_CHOOSER='"/usr/X11/lib/X11/xdm/chooser"'
+CPPFLAGS += -DDEF_CHOOSER='"/usr/X11/libexec/xdm/chooser"'
 CPPFLAGS += -DDEF_SERVER_LINE='":0 local /usr/X11/bin/X :0"'
 CPPFLAGS += -DXRDB_PROGRAM='"/usr/X11/bin/xrdb"'
 CPPFLAGS += -DDEF_SESSION='"/usr/X11/bin/xterm -ls"'

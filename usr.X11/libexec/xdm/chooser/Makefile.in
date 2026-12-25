@@ -1,0 +1,3 @@
+$(ROOT)/usr/X11/lib/app-defaults/Chooser: $(TOP)/usr.X11/libexec/xdm/chooser/Chooser.ad
+	mkdir -p $(ROOT)/usr/X11/lib/app-defaults
+	cp $(TOP)/usr.X11/libexec/xdm/chooser/Chooser.ad $@
