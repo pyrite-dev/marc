@@ -364,7 +364,7 @@ GetImagePixels32(XImage *image, unsigned int width, unsigned int height, PixelsM
     if (*((char *) &byteorderpixel) == image->byte_order) {
 	for (y = 0; y < height; y++)
 	    for (x = 0; x < width; x++, iptr++) {
-		pixel = image->data[ZINDEX32(x, y, image)];
+		pixel = *(unsigned int *)&image->data[ZINDEX32(x, y, image)];
 		if (image->depth != 32)
 		    pixel &= low_bits_table[image->depth];
 		if (storePixel(pixel, pmap, iptr))
