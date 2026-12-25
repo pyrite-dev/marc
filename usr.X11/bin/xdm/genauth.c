@@ -136,11 +136,13 @@ void GenerateAuthorization(char* auth, int len) {
 		int value;
 		int i;
 
-		seed = (ldata[0]) + (ldata[1] << 16);
-		srand(seed);
-		for(i = 0; i < len; i++) {
-			value	= rand();
-			auth[i] = value & 0xff;
+		if(getentropy(auth, len) != 0) {
+			seed = (ldata[0]) + (ldata[1] << 16);
+			srand(seed);
+			for(i = 0; i < len; i++) {
+				value	= rand();
+				auth[i] = value & 0xff;
+			}
 		}
 		value = len;
 		if(value > sizeof(key))

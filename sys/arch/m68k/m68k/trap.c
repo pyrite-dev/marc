@@ -114,7 +114,7 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 
 		if(m68k_cpu >= M68K_CPU_68020) {
 			unsigned short format = *(volatile unsigned short*)(ef + 6) & 0xf000;
-			unsigned short ssw = *(volatile unsigned short*)(ef + 10);
+			unsigned short ssw    = *(volatile unsigned short*)(ef + 10);
 
 			sr	= *(volatile unsigned short*)ef;
 			pc	= *(volatile unsigned int*)(ef + 2);

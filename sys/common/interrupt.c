@@ -1,4 +1,5 @@
 #include <sys/interrupt.h>
+#include <sys/random.h>
 #include <machine/interrupt.h>
 
 #include <string.h>
@@ -68,6 +69,7 @@ void intr_dispatch(unsigned int vector, struct iregs* iregs) {
 
 	if(entry->handler == NULL || !entry->enabled) return;
 
+	entropy_irq(vector);
 	intr_nesting++;
 	entry->handler(vector, iregs, entry->arg);
 	intr_nesting--;

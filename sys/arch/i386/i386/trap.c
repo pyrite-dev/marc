@@ -67,6 +67,14 @@ static unsigned int i386_get_cr2(void) {
 	return value;
 }
 
+void i386_intr_signal_deliver(struct iregs* iregs) {
+	if((iregs->cs & 3) != 3 || (iregs->eflags & 0x20000)) return;
+
+	__asm__ __volatile__("sti" ::: "memory");
+
+	signal_deliver(iregs);
+}
+
 void i386_trap(unsigned int vector, struct iregs* iregs) {
 	const char* name;
 
@@ -81,8 +89,10 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		if(vector >= VECTOR_IRQ_FIRST + 8) outb(0xa0, 0x20);
 		outb(0x20, 0x20);
 
-		if(sched_started && (iregs->cs & 3) == 3)
+		if(sched_started && (iregs->cs & 3) == 3) {
 			sched_preempt((thread_context_t*)iregs);
+			i386_intr_signal_deliver(iregs);
+		}
 
 		return;
 	}

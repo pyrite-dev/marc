@@ -82,7 +82,7 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	frame[3] = (unsigned int)envp;
 	frame[4] = (unsigned int)auxv;
 
-	thread    = thread_current();
+	thread	  = thread_current();
 	stack_top = ((unsigned int)thread->kstack_base + thread->kstack_size) & ~3U;
 
 	sched_preempt_enable();
