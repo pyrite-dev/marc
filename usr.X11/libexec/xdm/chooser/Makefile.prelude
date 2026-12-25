@@ -1,3 +1,4 @@
+CPPFLAGS += -I$(TOP)/usr.X11/bin/xdm
 TARGETS += $(ROOT)/usr/X11/lib/app-defaults/Chooser
 ifeq ($(SHARED),1)
 LIBS += $(ROOT)/usr/X11/lib/libXaw.so $(ROOT)/usr/X11/lib/libXt.so $(ROOT)/usr/X11/lib/libXdmcp.so $(ROOT)/usr/X11/lib/libX11.so
