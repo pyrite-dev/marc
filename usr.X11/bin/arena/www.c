@@ -873,7 +873,7 @@ int GuiEvents(int s, HTRequest* rq, int f) {
 					PaintFieldCursorBuffer(disp_gc, strikeColor, CurrentDoc->field_editor, CurrentDoc->edited_field);
 				};
 				/* afficher le curseur */
-			} else if((CurrentDoc->field_editor) && (key == XK_BackSpace || key == XK_Delete || key == XK_DeleteChar)) {
+			} else if((CurrentDoc->field_editor) && (key == XK_Delete || key == XK_DeleteChar)) {
 				DeleteChar(CurrentDoc->field_editor, CurrentDoc->field_editor->pos);
 				Free(CurrentDoc->edited_field->value);
 				CurrentDoc->edited_field->value	 = Buffer2Str(CurrentDoc->field_editor);
