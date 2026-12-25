@@ -612,7 +612,8 @@ SetImagePixels32(XImage *image, unsigned int width, unsigned int height, unsigne
     if (*((char *) &byteorderpixel) == image->byte_order) {
 	for (y = 0; y < height; y++)
 	    for (x = 0; x < width; x++, iptr++)
-		image->data[ZINDEX32(x, y, image)] = pixels[*iptr];
+		*(unsigned int *)&image->data[ZINDEX32(x, y, image)] =
+		    pixels[*iptr];
     } else
 #endif
     if (image->byte_order == MSBFirst)
