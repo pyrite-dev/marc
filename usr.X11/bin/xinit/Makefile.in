@@ -1,0 +1,8 @@
+$(ROOT)/usr/X11/lib/X11/xinit/xinitrc: $(TOP)/usr.X11/bin/xinit/xinitrc
+	mkdir -p $(ROOT)/usr/X11/lib/X11/xinit
+	cp $(TOP)/usr.X11/bin/xinit/xinitrc $@
+	chmod +x $@
+
+$(ROOT)/usr/X11/bin/startx: $(TOP)/usr.X11/bin/xinit/startx.sh
+	cp $(TOP)/usr.X11/bin/X/startx.sh $@
+	chmod +x $@

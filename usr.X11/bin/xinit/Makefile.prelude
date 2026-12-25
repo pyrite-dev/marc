@@ -1,4 +1,5 @@
 CPPFLAGS += -DBINDIR='"/usr/X11/bin"'
+TARGETS += $(ROOT)/usr/X11/lib/X11/xinit/xinitrc $(ROOT)/usr/X11/bin/startx
 ifeq ($(SHARED),1)
 LIBS += $(ROOT)/usr/X11/lib/libX11.so
 else

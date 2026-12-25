@@ -1,14 +1,6 @@
 FONTSRC = $(TOP)/usr.X11/bin/X/fonts
 FONTGLUE = $(OBJPROJ)/fontglue
 
-$(ROOT)/usr/X11/bin/startx: $(TOP)/usr.X11/bin/X/startx.sh
-	cp $(TOP)/usr.X11/bin/X/startx.sh $@
-	chmod +x $@
-
-$(ROOT)/usr/X11/bin/Xsession: $(TOP)/usr.X11/bin/X/Xsession.sh
-	cp $(TOP)/usr.X11/bin/X/Xsession.sh $@
-	chmod +x $@
-
 $(OBJPROJ)/fonts.mk: $(TOP)/tools/mkfonts.sh $(wildcard $(FONTSRC)/bdf/*) $(wildcard $(FONTSRC)/bdf/*/*.bdf) $(wildcard $(FONTSRC)/bdf/*/fonts.alias)
 	mkdir -p $(OBJPROJ)
 	$(TOP)/tools/mkfonts.sh rules > $@.tmp && mv $@.tmp $@
