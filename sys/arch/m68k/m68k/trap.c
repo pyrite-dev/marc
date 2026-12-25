@@ -6,6 +6,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/uaccess.h>
+#include <sys/vm.h>
 
 #include <machine/cpu.h>
 
@@ -109,17 +110,31 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 	}
 
 	if(vector == VECTOR_BUS_ERROR || vector == VECTOR_ADDRESS_ERROR) {
-		if(m68k_cpu >= M68K_CPU_68010) {
-			/* 68010+ frames: SR/PC are on top, followed by the format word */
-			address = *(volatile unsigned int*)(ef + 6);
+		int write = 1;
+
+		if(m68k_cpu >= M68K_CPU_68020) {
+			unsigned short format = *(volatile unsigned short*)(ef + 6) & 0xf000;
+			unsigned short ssw = *(volatile unsigned short*)(ef + 10);
+
 			sr	= *(volatile unsigned short*)ef;
 			pc	= *(volatile unsigned int*)(ef + 2);
+			address = *(volatile unsigned int*)(ef + 16);
+			write	= (ssw & 0x0040) == 0;
+
+			/* group 0 frames are larger than the normal 8-byte frame */
+			if(format == 0xa000)
+				frame->sp = (unsigned int)ef + 32;
+			else if(format == 0xb000)
+				frame->sp = (unsigned int)ef + 92;
 		} else {
 			/* group 0 frame: special status word, access address, instruction register, SR, PC */
-			address = *(volatile unsigned int*)(ef + 2);
-			sr	= *(volatile unsigned short*)(ef + 8);
-			pc	= *(volatile unsigned int*)(ef + 10);
+			address	  = *(volatile unsigned int*)(ef + 2);
+			sr	  = *(volatile unsigned short*)(ef + 8);
+			pc	  = *(volatile unsigned int*)(ef + 10);
+			frame->sp = (unsigned int)ef + 14;
 		}
+
+		if(vector == VECTOR_BUS_ERROR && vm_fault(proc_current(), address, write) == 0) return;
 
 		/* A fault during copyin/copyout is recoverable. */
 		if(uaccess_fault()) return;

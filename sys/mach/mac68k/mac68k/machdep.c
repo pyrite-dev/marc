@@ -71,6 +71,10 @@ void machdep_init(void) {
 			if(mac68k_machine.via_addr != 0)
 				error |= pmap_map_kernel((unsigned int)mac68k_machine.via_addr & ~0xfffffU, 0x100000);
 
+			/* NuBus super slot: map the slot holding the display, the
+			   whole 256MB range would overflow a 32-bit end address */
+			error |= pmap_map_kernel((unsigned int)MAC_SCRNBASE & 0xff000000U, 0x1000000U);
+
 			if(error == 0) pmap_start();
 		}
 

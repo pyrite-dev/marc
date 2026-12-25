@@ -284,15 +284,6 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg) {
 		return NULL;
 	}
 
-	thread->kstack_base = malloc(KSTACK_SIZE);
-	if(thread->kstack_base == NULL) {
-		free(stack);
-		free(thread);
-		free(proc);
-		return NULL;
-	}
-	thread->kstack_size = KSTACK_SIZE;
-
 	proc->parent = proc_current();
 	proc->thread = thread;
 	proc->stack  = stack;
@@ -2471,13 +2462,12 @@ int sys_alarm(unsigned int seconds) {
 }
 
 void proc_alarm_check(void) {
-	proc_t*	     fired[16];
-	proc_t*	     proc;
-	intr_flags_t flags;
-	int	     nfired;
-	int	     i;
+	proc_t* fired[16];
+	proc_t* proc;
+	int	nfired;
+	int	i;
 
-	flags = spinlock_lock_irqsave(&proc_lock);
+	if(!spinlock_trylock(&proc_lock)) return;
 
 	nfired = 0;
 	for(proc = proc_list; proc != NULL; proc = proc->next) {
@@ -2491,7 +2481,7 @@ void proc_alarm_check(void) {
 		if(nfired < 16) fired[nfired++] = proc;
 	}
 
-	spinlock_unlock_irqrestore(&proc_lock, flags);
+	spinlock_unlock(&proc_lock);
 
 	for(i = 0; i < nfired; i++) {
 		waiter_wakeup(&fired[i]->sigwait);

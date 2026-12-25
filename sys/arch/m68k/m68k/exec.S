@@ -1,16 +1,18 @@
 	.text
 
-	.globl	_exec_jump
+	.globl	_exec_jump_stack
 	.globl	_exec_trampoline
 	.globl	_exec_trampoline_end
 
-_exec_jump:
+_exec_jump_stack:
 	movel	4(%sp),%a0		/* user stack */
 	movel	8(%sp),%a1		/* entry point */
 	movel	12(%sp),%d0		/* argc */
 	movel	16(%sp),%d1		/* argv */
+	movel	20(%sp),%a2		/* kernel stack top */
 
 	movel	%a0,%usp
+	movel	%a2,%sp
 
 	cmpl	#68010,m68k_cpu
 	blt	9f

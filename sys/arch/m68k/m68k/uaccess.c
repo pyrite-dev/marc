@@ -3,6 +3,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 #include <sys/interrupt.h>
+#include <sys/vm.h>
 #include <machine/pmap.h>
 #include <machine/param.h>
 
@@ -18,11 +19,18 @@ static pmap_t uaccess_pmap(void) {
 }
 
 static int uaccess_range_ok(const void* addr, size_t len, int write) {
-	pmap_t pmap = uaccess_pmap();
+	proc_t* proc = proc_current();
+	pmap_t  pmap = uaccess_pmap();
+
+	if(len == 0) return 1;
 
 	/* kernel-pmap procs (pre-exec init) still only get user addresses */
 	if(pmap == NULL || pmap == pmap_kernel())
 		return (unsigned int)addr < VM_USER_TOP && len <= (size_t)(VM_USER_TOP - (unsigned int)addr);
+
+	if(proc != NULL && vm_paged_proc(proc)) {
+		if(vm_fault_range(proc, addr, len, write) != 0) return 0;
+	}
 
 	return pmap_user_ok(pmap, addr, len, write);
 }

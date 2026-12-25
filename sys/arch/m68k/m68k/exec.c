@@ -1,6 +1,7 @@
 #include <sys/exec.h>
 #include <sys/sched.h>
 #include <sys/proc.h>
+#include <sys/thread.h>
 #include <sys/errno.h>
 
 #include <stddef.h>
@@ -57,6 +58,7 @@ int _exec_elf_reloc(unsigned int type, unsigned int* loc, paddr_t bias, paddr_t 
 
 extern char _exec_trampoline[];
 extern char _exec_trampoline_end[];
+extern void _exec_jump_stack(void* frame, void* entry, int argc, char** argv, void* stack_top);
 
 size_t _exec_trampoline_size(void) {
 	return (size_t)(_exec_trampoline_end - _exec_trampoline);
@@ -65,6 +67,8 @@ size_t _exec_trampoline_size(void) {
 void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, char** envp, void* frame_anchor, void* auxv) {
 	unsigned int* frame;
 	void*	      trampoline;
+	thread_t*     thread;
+	unsigned int  stack_top;
 
 	trampoline = (char*)top - _exec_trampoline_size();
 	memcpy(trampoline, _exec_trampoline, _exec_trampoline_size());
@@ -78,7 +82,10 @@ void _exec_start(void* stack, void* top, void* entry, int argc, char** argv, cha
 	frame[3] = (unsigned int)envp;
 	frame[4] = (unsigned int)auxv;
 
+	thread    = thread_current();
+	stack_top = ((unsigned int)thread->kstack_base + thread->kstack_size) & ~3U;
+
 	sched_preempt_enable();
 
-	_exec_jump(frame, entry, argc, argv);
+	_exec_jump_stack(frame, entry, argc, argv, (void*)stack_top);
 }
