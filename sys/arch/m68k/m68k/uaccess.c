@@ -20,7 +20,7 @@ static pmap_t uaccess_pmap(void) {
 
 static int uaccess_range_ok(const void* addr, size_t len, int write) {
 	proc_t* proc = proc_current();
-	pmap_t  pmap = uaccess_pmap();
+	pmap_t	pmap = uaccess_pmap();
 
 	if(len == 0) return 1;
 

@@ -3,6 +3,7 @@
 .extern sched_started
 .extern sched_tick
 .extern sched_preempt
+.extern i386_intr_signal_deliver
 .extern syscall_dispatch
 .extern thread_current
 .extern thread_exit
@@ -207,6 +208,14 @@ _sched_intr:
 
 	movb $0x20, %al
 	outb %al, $0x20
+
+	cmpl $0, sched_started
+	je 2f
+
+	pushl %esp
+	call i386_intr_signal_deliver
+	addl $4, %esp
+2:
 
 	jmp i386_trap_restore
 

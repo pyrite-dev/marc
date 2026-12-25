@@ -1,6 +1,7 @@
 #include <sys/device.h>
 #include <sys/rtc.h>
 #include <sys/errno.h>
+#include <sys/random.h>
 
 #include <stddef.h>
 
@@ -12,8 +13,10 @@ time_t boottime = 0;
 void rtc_init(void) {
 	time_t now;
 
-	if(rtc_gettime(&now) == 0 && now > 0)
+	if(rtc_gettime(&now) == 0 && now > 0) {
 		boottime = now - (time_t)(hz != 0 ? ticks / (unsigned long)hz : 0);
+		entropy_add(&now, sizeof(now), 0);
+	}
 }
 
 int rtc_register(struct device* dev, const struct rtc_ops* ops) {

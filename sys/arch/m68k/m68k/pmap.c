@@ -541,16 +541,16 @@ int pmap_clear_referenced(pmap_t pmap, unsigned int va) {
 	unsigned int* leaf;
 	unsigned int  bi;
 	unsigned int  desc;
-	int	     ref;
+	int	      ref;
 	intr_flags_t  flags;
 
 	if(pmap == NULL || pmap == &kernel_pmap) return 0;
 	if(!pmap_hw || pmap->root == NULL) return 0;
 
-	va = va & ~PMAP_PAGE_MASK;
-	bi = PMAP_B_INDEX(va);
+	va    = va & ~PMAP_PAGE_MASK;
+	bi    = PMAP_B_INDEX(va);
 	flags = _intr_save();
-	leaf = pmap_leaf(pmap, va, 0);
+	leaf  = pmap_leaf(pmap, va, 0);
 	if(leaf == NULL) {
 		_intr_restore(flags);
 		return 0;

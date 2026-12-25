@@ -27,12 +27,12 @@ static int	       vm_lock_ready;
 struct vm_chunk {
 	struct vm_chunk* next;
 	unsigned int	 raw;
-	struct vm_page*  pages;
+	struct vm_page*	 pages;
 };
 static struct vm_chunk* vm_chunks;
 
 static int vm_grow(void) {
-	struct vm_page*  pages;
+	struct vm_page*	 pages;
 	struct vm_chunk* chunk;
 	unsigned int	 raw;
 	unsigned int	 base;
@@ -87,9 +87,9 @@ void* vm_phys_alloc_page(void) {
 		return NULL;
 	}
 
-	page	      = vm_free_list;
-	vm_free_list  = page->next;
-	page->next    = NULL;
+	page	       = vm_free_list;
+	vm_free_list   = page->next;
+	page->next     = NULL;
 	page->refcount = 1;
 	page->pin      = 0;
 	page->flags    = 0;
@@ -131,10 +131,10 @@ void vm_phys_free_page(void* addr) {
 		return;
 	}
 
-	page->flags	= 0;
+	page->flags	  = 0;
 	page->swap_extent = -1;
-	page->next	= vm_free_list;
-	vm_free_list	= page;
+	page->next	  = vm_free_list;
+	vm_free_list	  = page;
 
 	spinlock_unlock_irqrestore(&vm_lock, flags);
 }
@@ -284,12 +284,12 @@ void vm_phys_free_page(void* page) {
 
 #if VM_PAGED_POSSIBLE
 
-static spinlock_t      vm_clock_lock;
+static spinlock_t	vm_clock_lock;
 static struct vm_entry* vm_clock_hand;
-static int	       vm_clock_ready;
-static waiter_t	       vm_busy_wait;
-static unsigned long   vm_stat_faults;
-static unsigned long   vm_stat_evicts;
+static int		vm_clock_ready;
+static waiter_t		vm_busy_wait;
+static unsigned long	vm_stat_faults;
+static unsigned long	vm_stat_evicts;
 
 struct vm_file_cache {
 	struct vm_file_cache* next;
@@ -360,14 +360,14 @@ static void vm_clock_init(void) {
 
 static void vm_entry_wait(struct vm_entry* entry) {
 	intr_flags_t flags;
-	thread_t*    thread = thread_current();
+	thread_t*    thread  = thread_current();
 	int	     preempt = 0;
 
 	vm_clock_init();
 	flags = spinlock_lock_irqsave(&vm_clock_lock);
 	if(entry->state == 3) {
 		if(thread != NULL) {
-			preempt = thread->preempt;
+			preempt		= thread->preempt;
 			thread->preempt = 0;
 		}
 		waiter_sleep(&vm_busy_wait, &vm_clock_lock, flags);
@@ -412,11 +412,11 @@ static struct vmspace* vm_space(struct proc* proc) {
 }
 
 static struct vm_region* vm_region_alloc(struct proc* proc, size_t size, int kind) {
-	struct vmspace*	 vs;
-	struct vm_region* region;
+	struct vmspace*	    vs;
+	struct vm_region*   region;
 	struct vm_freerva** link;
-	size_t		 granted;
-	int		 i;
+	size_t		    granted;
+	int		    i;
 
 	if(!vm_paged_proc(proc) || size == 0) return NULL;
 	vs = vm_space(proc);
@@ -439,12 +439,12 @@ static struct vm_region* vm_region_alloc(struct proc* proc, size_t size, int kin
 	for(link = &vs->freevas; *link != NULL; link = &(*link)->next) {
 		if((*link)->size >= granted) {
 			struct vm_freerva* fv = *link;
-			region->va = fv->va;
-			*link	   = fv->next;
+			region->va	      = fv->va;
+			*link		      = fv->next;
 			if(fv->size > granted) {
 				fv->va += (unsigned int)granted;
 				fv->size -= granted;
-				fv->next   = vs->freevas;
+				fv->next    = vs->freevas;
 				vs->freevas = fv;
 			} else {
 				free(fv);
@@ -511,7 +511,7 @@ static void vm_clock_add(struct vm_entry* entry) {
 		entry->clock_next = entry;
 		vm_clock_hand	  = entry;
 	} else {
-		entry->clock_next	   = vm_clock_hand->clock_next;
+		entry->clock_next	  = vm_clock_hand->clock_next;
 		vm_clock_hand->clock_next = entry;
 	}
 	spinlock_unlock_irqrestore(&vm_clock_lock, flags);
@@ -548,10 +548,10 @@ static void vm_region_free(struct vm_region* region, int keep_va) {
 	if(keep_va && vs != NULL) {
 		struct vm_freerva* fv = malloc(sizeof(*fv));
 		if(fv != NULL) {
-			fv->va	     = region->va;
-			fv->size     = region->size;
-			fv->next     = vs->freevas;
-			vs->freevas  = fv;
+			fv->va	    = region->va;
+			fv->size    = region->size;
+			fv->next    = vs->freevas;
+			vs->freevas = fv;
 		}
 	}
 	free(region->entries);
@@ -566,7 +566,7 @@ static int vm_region_unmap(struct proc* proc, void* ptr, int kind) {
 		if((*link)->kind == kind && (*link)->va == (unsigned int)ptr) {
 			struct vm_region* region = *link;
 			*link			 = region->next;
-					vm_region_free(region, 1);
+			vm_region_free(region, 1);
 			return 1;
 		}
 	}
@@ -584,9 +584,9 @@ void* vm_mmap_device(struct proc* proc, unsigned int phys, size_t span) {
 	int		  i;
 
 	if(!vm_paged_proc(proc) || span == 0) return NULL;
-	base = phys & ~VM_PAGE_MASK;
-	off  = phys & VM_PAGE_MASK;
-	span = (span + off + VM_PAGE_MASK) & ~(size_t)VM_PAGE_MASK;
+	base   = phys & ~VM_PAGE_MASK;
+	off    = phys & VM_PAGE_MASK;
+	span   = (span + off + VM_PAGE_MASK) & ~(size_t)VM_PAGE_MASK;
 	region = vm_region_alloc(proc, span, VM_REGION_MMAP);
 	if(region == NULL) return NULL;
 	region->prot = VM_PROT_READ | VM_PROT_WRITE | VM_PROT_NOCACHE;
@@ -594,9 +594,9 @@ void* vm_mmap_device(struct proc* proc, unsigned int phys, size_t span) {
 		struct vm_entry* entry = &region->entries[i];
 		unsigned int	 pa    = base + (unsigned int)i * VM_PAGE_SIZE;
 		if(pmap_enter(proc->pmap, entry->va, pa, region->prot) != 0) return NULL;
-		entry->pa    = pa;
-		entry->state = 1;
-		entry->cow   = 0;
+		entry->pa	  = pa;
+		entry->state	  = 1;
+		entry->cow	  = 0;
 		entry->clean_file = 0;
 		vm_clock_add(entry);
 	}
@@ -721,7 +721,8 @@ int vm_pressure_relief(void) {
 	relieving = 1;
 
 	if(vm_file_cache_drop() == 0) progress = 1;
-	else if(vm_evict_one() == 0) progress = 1;
+	else if(vm_evict_one() == 0)
+		progress = 1;
 	if(vm_reclaim_chunks() > 0) progress = 1;
 	relieving = 0;
 	return progress;
@@ -1118,7 +1119,7 @@ int vm_fork(struct proc* parent, struct proc* child) {
 			copy->file_vnodes[i] = region->file_vnodes[i];
 			vnode_get(copy->file_vnodes[i]);
 		}
-		copy->next	     = child->vmspace->regions;
+		copy->next		= child->vmspace->regions;
 		child->vmspace->regions = copy;
 
 		for(i = 0; i < region->npages; i++) {
@@ -1210,7 +1211,7 @@ static struct vm_region* vm_region_new(struct proc* proc, unsigned int va, size_
 		region->entries[i].va	    = va + i * VM_PAGE_SIZE;
 		region->entries[i].swap_off = -1;
 	}
-	region->next	     = proc->vmspace->regions;
+	region->next	       = proc->vmspace->regions;
 	proc->vmspace->regions = region;
 	return region;
 }
@@ -1374,7 +1375,10 @@ int vm_pressure_relief(void) {
 	return 0;
 }
 void* vm_mmap_device(struct proc* proc, unsigned int phys, size_t span) {
-	(void)proc; (void)phys; (void)span; return NULL;
+	(void)proc;
+	(void)phys;
+	(void)span;
+	return NULL;
 }
 void* vm_malloc_pressure(size_t size) {
 	return malloc(size);

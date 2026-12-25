@@ -39,6 +39,7 @@ int	     brk(void* addr);
 void*	     sbrk(long incr);
 pid_t	     fork(void);
 pid_t	     getpid(void);
+int	     getentropy(void* buf, size_t len);
 pid_t	     getppid(void);
 int	     setpgid(pid_t pid, pid_t pgid);
 pid_t	     getpgid(pid_t pid);
@@ -73,6 +74,8 @@ unsigned int alarm(unsigned int seconds);
 int	     gethostname(char* name, size_t len);
 int	     sethostname(const char* name, size_t len);
 int	     getdtablesize(void);
+
+int getentropy(void* buf, size_t len);
 
 long pathconf(const char* path, int name);
 long fpathconf(int fd, int name);
