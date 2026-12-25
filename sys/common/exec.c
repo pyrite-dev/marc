@@ -58,6 +58,7 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 void exec_write(struct exec_ctx* ctx, void* va, const void* src, size_t size) {
 	while(size > 0) {
 		size_t chunk = size;
+
 		if(ctx->paged) {
 			size_t room = VM_PAGE_SIZE - ((unsigned int)va & VM_PAGE_MASK);
 			if(chunk > room) chunk = room;
@@ -102,6 +103,7 @@ static void exec_raw_free(struct exec_ctx* ctx) {
 int exec_region(struct exec_ctx* ctx, size_t span) {
 	if(vm_paged_possible()) {
 		int i;
+
 		ctx->paged	= 1;
 		ctx->slot	= 0;
 		ctx->span	= span;
@@ -111,7 +113,7 @@ int exec_region(struct exec_ctx* ctx, size_t span) {
 		if(ctx->raw_pages == NULL) return -ENOMEM;
 		memset(ctx->raw_pages, 0, sizeof(unsigned int) * ctx->raw_npages);
 		for(i = 0; i < ctx->raw_npages; i++) {
-			void* page = vm_phys_alloc_page();
+			void* page = vm_phys_alloc_page_pressure();
 			if(page == NULL) {
 				exec_raw_free(ctx);
 				return -ENOMEM;
@@ -280,6 +282,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc = proc_current();
 	if(proc == NULL) return -ESRCH;
 	thread = thread_current();
+
 	error  = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
 	if(error != 0) return -error;
 
@@ -448,7 +451,6 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 			new_auxv = NULL;
 		}
 	}
-
 	new_pmap = pmap_create();
 	if(new_pmap == NULL) {
 		exec_raw_free(&ctx);
@@ -541,11 +543,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 		unsigned int va;
 
 		for(va = lo; va < hi; va += 0x1000) {
-			if(vm_fault(proc, va, 1) != 0) {
-				free(argbuf);
-				free(envbuf);
-				return -ENOMEM;
-			}
+			if(vm_fault(proc, va, 1) != 0) panic("exec stack fault");
 		}
 	}
 
