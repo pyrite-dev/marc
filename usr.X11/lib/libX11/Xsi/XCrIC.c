@@ -495,8 +495,9 @@ _err_ret:
  * Reset the input context. 
  */
 wchar_t *
-_XipwcResetIC(ic)
-    XIC ic;		/* specified the input context to reset*/
+_XipwcResetIC(
+    XIC ic		/* specified the input context to reset*/
+    )
 {
     XipIM im = ipIMofIC((XipIC)ic);
     ximResetICReq	req;
@@ -535,8 +536,9 @@ _XipwcResetIC(ic)
 }
 
 char *
-_XipmbResetIC(ic)
-    XIC ic;		/* specified the input context to reset*/
+_XipmbResetIC(
+    XIC ic		/* specified the input context to reset*/
+    )
 {
     XipIM im = ipIMofIC((XipIC)ic);
     ximResetICReq	req;
