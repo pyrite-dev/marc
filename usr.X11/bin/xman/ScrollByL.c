@@ -233,9 +233,9 @@ static void GExpose(Widget w, XtPointer junk, XEvent* event, Boolean* cont) {
 
 /* ARGSUSED */
 static void Redisplay(Widget w, XEvent* event, Region region) {
-	(void)region;
 	int top, height; /* the locations of the top and height
 			    of the region that needs to be repainted. */
+	(void)region;
 
 	/*
 	 * This routine tells the client which sections of the window to
@@ -537,10 +537,10 @@ static void SetThumb(Widget w) {
 
 /* ARGSUSED */
 static void VerticalJump(Widget w, XtPointer junk, XtPointer percent_ptr) {
-	float percent = *((float*)percent_ptr);
-	(void)junk;
+	float		   percent = *((float*)percent_ptr);
 	int		   new_line; /* The new location for the line pointer. */
 	ScrollByLineWidget sblw = (ScrollByLineWidget)XtParent(w);
+	(void)junk;
 
 	new_line = (int)((float)sblw->scroll.lines * percent);
 	if(ScrollVerticalText((Widget)sblw, new_line, FALSE))
@@ -558,10 +558,10 @@ static void VerticalJump(Widget w, XtPointer junk, XtPointer percent_ptr) {
 
 /* ARGSUSED */
 static void VerticalScroll(Widget w, XtPointer junk, XtPointer call_data) {
-	int pos = (int)(long)call_data;
-	int new_line;
-	(void)junk; /* The new location for the line pointer. */
+	int		   pos = (int)(long)call_data;
+	int		   new_line; /* The new location for the line pointer. */
 	ScrollByLineWidget sblw = (ScrollByLineWidget)XtParent(w);
+	(void)junk;
 
 	new_line = sblw->scroll.line_pointer + (pos / sblw->scroll.font_height);
 	(void)ScrollVerticalText((Widget)sblw, new_line, FALSE);

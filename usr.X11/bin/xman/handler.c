@@ -39,9 +39,9 @@ static void ToggleBothShownState(ManpageGlobals*);
 /*ARGSUSED*/
 void OptionCallback(Widget w, XtPointer pointer, XtPointer junk) {
 	ManpageGlobals* man_globals = (ManpageGlobals*)pointer;
+	String		params;
+	Cardinal	num_params = 1;
 	(void)junk;
-	String	 params;
-	Cardinal num_params = 1;
 
 	if(w == man_globals->search_entry)
 		PopupSearch(XtParent(w), NULL, NULL, NULL);
@@ -180,10 +180,10 @@ static void PutUpManpage(ManpageGlobals* man_globals, FILE* file) {
  */
 
 void DirectoryHandler(Widget w, XtPointer global_pointer, XtPointer ret_val) {
-	(void)w;
 	FILE*		     file; /* The manpage file. */
 	ManpageGlobals*	     man_globals = (ManpageGlobals*)global_pointer;
 	XawListReturnStruct* ret_struct	 = (XawListReturnStruct*)ret_val;
+	(void)w;
 
 	file = FindManualFile(man_globals, man_globals->current_directory,
 			      ret_struct->list_index);
@@ -201,13 +201,13 @@ void DirectoryHandler(Widget w, XtPointer global_pointer, XtPointer ret_val) {
 
 /*ARGSUSED*/
 void DirPopupCallback(Widget w, XtPointer pointer, XtPointer junk) {
-	(void)w;
-	(void)junk;
 	ManpageGlobals* man_globals;
 	MenuStruct*	menu_struct;
 	Widget		parent;
 	int		number;
 	int		current_box;
+	(void)w;
+	(void)junk;
 
 	menu_struct = (MenuStruct*)pointer;
 	man_globals = (ManpageGlobals*)menu_struct->data;
@@ -256,10 +256,9 @@ void DirPopupCallback(Widget w, XtPointer pointer, XtPointer junk) {
 
 /*ARGSUSED*/
 void SaveFormattedPage(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	(void)event;
-
 	ManpageGlobals* man_globals;
 	char		cmdbuf[BUFSIZ], error_buf[BUFSIZ];
+	(void)event;
 
 	if(num_params == NULL || *num_params != 1) {
 		XtAppWarning(XtWidgetToApplicationContext(w),
@@ -338,12 +337,12 @@ void SaveFormattedPage(Widget w, XEvent* event, String* params, Cardinal* num_pa
 
 /*ARGSUSED*/
 void GotoPage(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	(void)event;
-
 	ManpageGlobals* man_globals;
 	char		error_buf[BUFSIZ];
 	Arg		arglist[1];
 	Boolean		sensitive;
+
+	(void)event;
 
 	if(num_params == NULL || *num_params != 1) {
 		XtAppWarning(XtWidgetToApplicationContext(w),
@@ -434,11 +433,12 @@ void PopupHelp(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 
 /*ARGSUSED*/
 void PopupSearch(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	ManpageGlobals* man_globals = GetGlobals(w);
+
 	(void)event;
 	(void)params;
 	(void)num_params;
 
-	ManpageGlobals* man_globals = GetGlobals(w);
 	if(!XtIsRealized(man_globals->search_widget)) {
 		XtRealizeWidget(man_globals->search_widget);
 		AddCursor(man_globals->search_widget, resources.cursors.search_entry);
@@ -475,11 +475,11 @@ void CreateNewManpage(Widget w, XEvent* event, String* params, Cardinal* num_par
 
 /*ARGSUSED*/
 void RemoveThisManpage(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	ManpageGlobals* man_globals = GetGlobals(w);
+
 	(void)event;
 	(void)params;
 	(void)num_params;
-
-	ManpageGlobals* man_globals = GetGlobals(w);
 
 	if(man_globals->This_Manpage != help_widget) {
 		RemoveGlobals(man_globals->This_Manpage);
@@ -505,10 +505,10 @@ void RemoveThisManpage(Widget w, XEvent* event, String* params, Cardinal* num_pa
 
 /*ARGSUSED*/
 void Search(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	(void)event;
-
 	ManpageGlobals* man_globals = GetGlobals(w);
 	FILE*		file;
+
+	(void)event;
 
 	XtPopdown(XtParent(XtParent(w))); /* popdown the search widget */
 
@@ -577,10 +577,11 @@ void Search(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 
 /*ARGSUSED*/
 void ShowVersion(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	ManpageGlobals* man_globals = GetGlobals(w);
+
 	(void)event;
 	(void)params;
 	(void)num_params;
 
-	ManpageGlobals* man_globals = GetGlobals(w);
 	ChangeLabel(man_globals->label, XMAN_VERSION);
 }

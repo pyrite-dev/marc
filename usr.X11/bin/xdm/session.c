@@ -82,8 +82,8 @@ void SessionPingFailed(struct display* d) {
 /*ARGSUSED*/
 static int
 IOErrorHandler(Display* dpy) {
-	(void)dpy;
 	char* s = strerror(errno);
+	(void)dpy;
 
 	LogError("fatal IO error %d (%s)\n", errno, s);
 	exit(RESERVER_DISPLAY);
@@ -242,9 +242,9 @@ void SetupDisplay(struct display* d) {
 
 /*ARGSUSED*/
 void DeleteXloginResources(struct display* d, Display* dpy) {
-	(void)d;
 	int  i;
 	Atom prop = XInternAtom(dpy, "SCREEN_RESOURCES", True);
+	(void)d;
 
 	XDeleteProperty(dpy, RootWindow(dpy, 0), XA_RESOURCE_MANAGER);
 	if(prop) {
@@ -321,10 +321,10 @@ void SessionExit(struct display* d, int status, int removeAuth) {
 
 static Bool
 StartClient(struct verify_info* verify, struct display* d, int* pidp, char* name, char* passwd) {
-	(void)name;
 	char **f, *home;
 	char*  failsafeArgv[2];
 	int    pid;
+	(void)name;
 
 	if(verify->argv) {
 		Debug("StartSession %s: ", verify->argv[0]);

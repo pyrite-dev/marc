@@ -270,8 +270,6 @@ ReplaceAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
  */
 static void
 PopupPixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	(void)params;
-	(void)num_params;
 	Position  scale_x, scale_y;
 	Dimension scale_height;
 	Position  label_x, label_y;
@@ -279,6 +277,8 @@ PopupPixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 	int	  n;
 	Arg	  wargs[3];
 	hlPtr	  data;
+	(void)params;
+	(void)num_params;
 
 	n = 0; /* get user data */
 	XtSetArg(wargs[0], XtNuserData, &data);
@@ -321,8 +321,6 @@ PopupPixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
  */
 static void
 UpdatePixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	(void)params;
-	(void)num_params;
 	Position x, y;
 	Pixel	 pixel;
 	XColor	 color;
@@ -330,6 +328,8 @@ UpdatePixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
 	Arg	 wargs[3];
 	char	 string[80];
 	hlPtr	 data;
+	(void)params;
+	(void)num_params;
 
 	n = 0;
 	XtSetArg(wargs[0], XtNuserData, &data);
@@ -358,12 +358,12 @@ UpdatePixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
  */
 static void
 PopdownPixelAP(Widget w, XEvent* event, String* params, Cardinal* num_params) {
-	int n;
+	int   n;
+	Arg   wargs[3];
+	hlPtr data;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	Arg   wargs[3];
-	hlPtr data;
 
 	n = 0;
 	XtSetArg(wargs[0], XtNuserData, &data);

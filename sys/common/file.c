@@ -237,6 +237,228 @@ static void flock_release_owner(struct file* file) {
 	spinlock_unlock_irqrestore(&flock_lock, flags);
 }
 
+struct rlock_entry {
+	struct flock_key    key;
+	pid_t		    pid;
+	int		    type;
+	off_t		    start;
+	off_t		    end; /* exclusive, -1 = to EOF */
+	struct rlock_entry* next;
+};
+
+static struct rlock_entry* rlock_list;
+static spinlock_t	   rlock_lock;
+static waiter_t		   rlock_wait;
+
+static int rlock_overlap(off_t as, off_t ae, off_t bs, off_t be) {
+	if(ae != -1 && ae <= bs) return 0;
+	if(be != -1 && be <= as) return 0;
+	return 1;
+}
+
+static struct rlock_entry* rlock_conflict(struct flock_key* key, pid_t pid, int type, off_t start, off_t end) {
+	struct rlock_entry* entry;
+
+	for(entry = rlock_list; entry != NULL; entry = entry->next) {
+		if(entry->pid == pid) continue;
+		if(!flock_key_equal(&entry->key, key)) continue;
+		if(type != F_WRLCK && entry->type != F_WRLCK) continue;
+		if(rlock_overlap(start, end, entry->start, entry->end)) return entry;
+	}
+
+	return NULL;
+}
+
+/* caller holds rlock_lock */
+static void rlock_apply(struct flock_key* key, pid_t pid, int type, off_t start, off_t end, struct rlock_entry* pool) {
+	struct rlock_entry** link;
+
+	for(link = &rlock_list; *link != NULL;) {
+		struct rlock_entry* entry = *link;
+
+		if(entry->pid != pid || !flock_key_equal(&entry->key, key) ||
+		   !rlock_overlap(start, end, entry->start, entry->end)) {
+			link = &entry->next;
+			continue;
+		}
+
+		*link = entry->next;
+
+		if(entry->start < start) {
+			struct rlock_entry* left = pool++;
+
+			*left	   = *entry;
+			left->end  = start;
+			left->next = rlock_list;
+			rlock_list = left;
+		}
+		if(end != -1 && (entry->end == -1 || entry->end > end)) {
+			struct rlock_entry* right = pool++;
+
+			*right	     = *entry;
+			right->start = end;
+			right->next  = rlock_list;
+			rlock_list   = right;
+		}
+		free(entry);
+	}
+
+	if(type != F_UNLCK) {
+		struct rlock_entry* entry = pool;
+
+		entry->key   = *key;
+		entry->pid   = pid;
+		entry->type  = type;
+		entry->start = start;
+		entry->end   = end;
+		entry->next  = rlock_list;
+		rlock_list   = entry;
+	}
+
+	waiter_wakeup(&rlock_wait);
+}
+
+static int rlock_own_count(struct flock_key* key, pid_t pid, off_t start, off_t end) {
+	struct rlock_entry* entry;
+	int		    count = 0;
+
+	for(entry = rlock_list; entry != NULL; entry = entry->next) {
+		if(entry->pid != pid || !flock_key_equal(&entry->key, key)) continue;
+		if(rlock_overlap(start, end, entry->start, entry->end)) count++;
+	}
+
+	return count;
+}
+
+static void rlock_close(proc_t* proc, struct file* file) {
+	struct flock_key     key;
+	struct rlock_entry** link;
+	int		     removed = 0;
+	intr_flags_t	     flags;
+
+	if(proc == NULL || file == NULL || file->vnode == NULL) return;
+
+	flock_key_fill(&key, file->vnode);
+	flags = spinlock_lock_irqsave(&rlock_lock);
+
+	for(link = &rlock_list; *link != NULL;) {
+		struct rlock_entry* entry = *link;
+
+		if(entry->pid != proc->pid || !flock_key_equal(&entry->key, &key)) {
+			link = &entry->next;
+			continue;
+		}
+		*link = entry->next;
+		free(entry);
+		removed = 1;
+	}
+
+	if(removed) waiter_wakeup(&rlock_wait);
+	spinlock_unlock_irqrestore(&rlock_lock, flags);
+}
+
+static int sys_fcntl_lock(proc_t* proc, struct file* file, int cmd, struct flock* user) {
+	struct flock	    fl;
+	struct flock_key    key;
+	struct rlock_entry* pool;
+	off_t		    base;
+	off_t		    start;
+	off_t		    end;
+	int		    count;
+
+	if(copyin(&fl, user, sizeof(fl)) != 0) return -EFAULT;
+	if(fl.l_type != F_RDLCK && fl.l_type != F_WRLCK && fl.l_type != F_UNLCK) return -EINVAL;
+	if(cmd == F_GETLK && fl.l_type == F_UNLCK) return -EINVAL;
+	if(fl.l_type == F_RDLCK && (file->flags & O_ACCMODE) == O_WRONLY) return -EBADF;
+	if(fl.l_type == F_WRLCK && (file->flags & O_ACCMODE) == O_RDONLY) return -EBADF;
+
+	switch(fl.l_whence) {
+	case SEEK_SET:
+		base = 0;
+		break;
+	case SEEK_CUR:
+		base = file->offset;
+		break;
+	case SEEK_END:
+		base = 0;
+		if(file->vnode->ops != NULL && file->vnode->ops->size != NULL) file->vnode->ops->size(file->vnode, &base);
+		break;
+	default:
+		return -EINVAL;
+	}
+
+	start = base + fl.l_start;
+	if(fl.l_len < 0) {
+		end   = start;
+		start = start + fl.l_len;
+	} else if(fl.l_len == 0) {
+		end = -1;
+	} else {
+		end = start + fl.l_len;
+		if(end < start) end = -1;
+	}
+	if(start < 0) return -EINVAL;
+
+	flock_key_fill(&key, file->vnode);
+
+	if(cmd == F_GETLK) {
+		struct rlock_entry* conflict;
+		intr_flags_t	    flags = spinlock_lock_irqsave(&rlock_lock);
+
+		conflict = rlock_conflict(&key, proc->pid, fl.l_type, start, end);
+		if(conflict == NULL) {
+			fl.l_type = F_UNLCK;
+		} else {
+			fl.l_type   = (short)conflict->type;
+			fl.l_whence = SEEK_SET;
+			fl.l_start  = conflict->start;
+			fl.l_len    = conflict->end == -1 ? 0 : conflict->end - conflict->start;
+			fl.l_pid    = conflict->pid;
+		}
+		spinlock_unlock_irqrestore(&rlock_lock, flags);
+		if(copyout(user, &fl, sizeof(fl)) != 0) return -EFAULT;
+		return 0;
+	}
+
+	for(;;) {
+		intr_flags_t flags = spinlock_lock_irqsave(&rlock_lock);
+
+		count = rlock_own_count(&key, proc->pid, start, end);
+		spinlock_unlock_irqrestore(&rlock_lock, flags);
+
+		pool = malloc(sizeof(*pool) * (size_t)(count * 2 + 1));
+		if(pool == NULL) return -ENOMEM;
+
+		flags = spinlock_lock_irqsave(&rlock_lock);
+		if(rlock_own_count(&key, proc->pid, start, end) > count) {
+			spinlock_unlock_irqrestore(&rlock_lock, flags);
+			free(pool);
+			continue;
+		}
+
+		if(fl.l_type != F_UNLCK && rlock_conflict(&key, proc->pid, fl.l_type, start, end) != NULL) {
+			if(cmd == F_SETLK) {
+				spinlock_unlock_irqrestore(&rlock_lock, flags);
+				free(pool);
+				return -EAGAIN;
+			}
+			if(signal_pending_eintr(proc)) {
+				spinlock_unlock_irqrestore(&rlock_lock, flags);
+				free(pool);
+				return -EINTR;
+			}
+			waiter_sleep(&rlock_wait, &rlock_lock, flags);
+			spinlock_unlock_irqrestore(&rlock_lock, flags);
+			free(pool);
+			continue;
+		}
+
+		rlock_apply(&key, proc->pid, fl.l_type, start, end, pool);
+		spinlock_unlock_irqrestore(&rlock_lock, flags);
+		return 0;
+	}
+}
+
 static int file_block_io(struct file* file, int read) {
 	struct bdevsw* sw = bdev_lookup(DEVICE_MAJOR(file->dev));
 	struct buf     b;
@@ -387,6 +609,8 @@ void file_init(void) {
 
 	spinlock_init(&flock_lock);
 	waiter_init(&flock_wait);
+	spinlock_init(&rlock_lock);
+	waiter_init(&rlock_wait);
 }
 
 static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) {
@@ -574,6 +798,7 @@ int sys_close(int fd) {
 	proc->files[fd]	   = NULL;
 	proc->fd_flags[fd] = 0;
 
+	rlock_close(proc, file);
 	file_put(file);
 	file_release(file);
 
@@ -598,6 +823,7 @@ int sys_dup2(int oldfd, int newfd) {
 	if(old != NULL) {
 		proc->files[newfd] = NULL;
 
+		rlock_close(proc, old);
 		file_put(old);
 		file_release(old);
 	}
@@ -669,6 +895,17 @@ int sys_fcntl(int fd, int cmd, int arg) {
 		}
 
 		return -EMFILE;
+	case F_GETLK:
+	case F_SETLK:
+	case F_SETLKW:
+		if(fd < 0 || fd >= NFILE) return -EBADF;
+
+		file = proc->files[fd];
+		if(file == NULL) return -EBADF;
+		if(file->vnode == NULL ||
+		   (file->vnode->type != VNODE_REG && file->vnode->type != VNODE_DIR)) return -EOPNOTSUPP;
+
+		return sys_fcntl_lock(proc, file, cmd, (struct flock*)arg);
 	default:
 		return -EINVAL;
 	}
@@ -791,6 +1028,7 @@ void file_close_proc(proc_t* proc) {
 		proc->files[fd]	   = NULL;
 		proc->fd_flags[fd] = 0;
 
+		rlock_close(proc, file);
 		file_put(file);
 		file_release(file);
 	}
@@ -813,6 +1051,7 @@ void file_close_cloexec(proc_t* proc) {
 		proc->files[fd]	   = NULL;
 		proc->fd_flags[fd] = 0;
 
+		rlock_close(proc, file);
 		file_put(file);
 		file_release(file);
 	}

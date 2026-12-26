@@ -36,10 +36,10 @@
 Boolean ConvertSelection(Widget w, Atom* selection, Atom* target,
 			 Atom* type, XtPointer* vret,
 			 unsigned long* length, int* format) {
-	char** value = (char**)vret;
-	(void)selection;
-	ScaleWidget sw = (ScaleWidget)w;
+	char**	    value = (char**)vret;
+	ScaleWidget sw	  = (ScaleWidget)w;
 	Pixmap*	    pixmap;
+	(void)selection;
 
 	switch(*target) {
 		/*
@@ -105,16 +105,16 @@ void SWGrabSelection(Widget w, Time time) {
 void SelectionCallback(Widget w, XtPointer clientData, Atom* selection,
 		       Atom* type, XtPointer v,
 		       unsigned long* length, int* format) {
-	char* value = (char*)v;
-	(void)clientData;
-	(void)selection;
-	(void)length;
-	(void)format;
+	char*	     value = (char*)v;
 	Pixmap*	     pixmap;
 	XImage*	     image;
 	Window	     root;
 	int	     x, y;
 	unsigned int width, height, border_width, depth;
+	(void)clientData;
+	(void)selection;
+	(void)length;
+	(void)format;
 
 	switch(*type) {
 

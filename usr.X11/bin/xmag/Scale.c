@@ -476,9 +476,9 @@ int SWGetImagePixel(Widget w, Position x, Position y,
 /* ARGSUSED */
 static void Redisplay(Widget w, XEvent* event, Region region) {
 	ScaleWidget sw = (ScaleWidget)w;
+	Position    x, y, img_x, img_y;
+	Dimension   width, height;
 	(void)region;
-	Position  x, y, img_x, img_y;
-	Dimension width, height;
 
 	if(event->type == Expose) {
 
@@ -668,11 +668,11 @@ static void Destroy(Widget w) {
 static Boolean SetValues(Widget current, Widget request, Widget new,
 			 ArgList args, Cardinal* num_args) {
 	ScaleWidget cur_sw = (ScaleWidget)current;
-	(void)request;
 	/* ScaleWidget req_sw = (ScaleWidget) request; */
 	ScaleWidget new_sw    = (ScaleWidget) new;
 	Boolean	    redisplay = False;
 	Cardinal    i;
+	(void)request;
 
 	for(i = 0; i < *num_args; i++) {
 		if(streq(XtNbackground, args[i].name)) {

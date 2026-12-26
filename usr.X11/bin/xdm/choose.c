@@ -258,9 +258,10 @@ RemoveIndirectChoice(ARRAY8Ptr clientAddress, CARD16 connectionType) {
 /*ARGSUSED*/
 static void
 AddChooserHost(CARD16 connectionType, ARRAY8Ptr addr, char* closure) {
-	(void)connectionType;
-	char ***argp, **parseArgs();
+	char ***argp, **parseArgs(char** argv, char* string);
 	char	hostbuf[1024];
+
+	(void)connectionType;
 
 	argp = (char***)closure;
 	if(addr->length == strlen("BROADCAST") &&
@@ -316,7 +317,7 @@ void ProcessChooserSocket(int fd) {
 }
 
 void RunChooser(struct display* d) {
-	char **args, **parseArgs(), **systemEnv();
+	char **args, **parseArgs(char** argv, char* string), **systemEnv(struct display * d, char* user, char* home);
 	char   buf[1024];
 	char** env;
 

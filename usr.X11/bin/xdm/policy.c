@@ -95,9 +95,9 @@ int SelectAuthorizationTypeIndex(ARRAY8Ptr authenticationName, ARRAYofARRAY8Ptr 
 
 /*ARGSUSED*/
 int Willing(ARRAY8Ptr addr, CARD16 connectionType, ARRAY8Ptr authenticationName, ARRAY8Ptr status, xdmOpCode type) {
-	(void)authenticationName;
 	char statusBuf[256];
 	int  ret;
+	(void)authenticationName;
 
 	ret = AcceptableDisplayAddress(addr, connectionType, type);
 	if(!ret)

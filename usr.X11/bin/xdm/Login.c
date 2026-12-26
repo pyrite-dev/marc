@@ -234,8 +234,9 @@ EraseCursor(LoginWidget w) {
 
 /*ARGSUSED*/
 void failTimeout(XtPointer client_data, XtIntervalId* id) {
-	(void)id;
 	LoginWidget w = (LoginWidget)client_data;
+
+	(void)id;
 
 	Debug("failTimeout\n");
 	EraseFail(w);
@@ -302,10 +303,11 @@ draw_it(LoginWidget w) {
 /*ARGSUSED*/
 static void
 DeleteBackwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
+
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -330,10 +332,10 @@ DeleteBackwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_par
 /*ARGSUSED*/
 static void
 DeleteForwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -359,10 +361,10 @@ DeleteForwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_para
 /*ARGSUSED*/
 static void
 MoveBackwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -374,10 +376,10 @@ MoveBackwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_param
 /*ARGSUSED*/
 static void
 MoveForwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -397,10 +399,10 @@ MoveForwardChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params
 /*ARGSUSED*/
 static void
 MoveToBegining(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -411,10 +413,10 @@ MoveToBegining(Widget ctxw, XEvent* event, String* params, Cardinal* num_params)
 /*ARGSUSED*/
 static void
 MoveToEnd(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -432,10 +434,10 @@ MoveToEnd(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
 /*ARGSUSED*/
 static void
 EraseToEndOfLine(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -461,10 +463,10 @@ EraseLine(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
 /*ARGSUSED*/
 static void
 FinishField(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -485,12 +487,12 @@ FinishField(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
 /*ARGSUSED*/
 static void
 AllowAccess(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
-	(void)event;
-	(void)params;
-	(void)num_params;
 	LoginWidget ctx = (LoginWidget)ctxw;
 	Arg	    arglist[1];
 	Boolean	    allow;
+	(void)event;
+	(void)params;
+	(void)num_params;
 
 	RemoveFail(ctx);
 	XtSetArg(arglist[0], XtNallowAccess, (char*)&allow);
@@ -502,8 +504,8 @@ AllowAccess(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
 /*ARGSUSED*/
 static void
 SetSessionArgument(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
-	(void)event;
 	LoginWidget ctx = (LoginWidget)ctxw;
+	(void)event;
 
 	RemoveFail(ctx);
 	if(ctx->login.sessionArg)
@@ -521,10 +523,10 @@ SetSessionArgument(Widget ctxw, XEvent* event, String* params, Cardinal* num_par
 /*ARGSUSED*/
 static void
 RestartSession(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -537,10 +539,10 @@ RestartSession(Widget ctxw, XEvent* event, String* params, Cardinal* num_params)
 /*ARGSUSED*/
 static void
 AbortSession(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -553,10 +555,10 @@ AbortSession(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
 /*ARGSUSED*/
 static void
 AbortDisplay(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
+	LoginWidget ctx = (LoginWidget)ctxw;
 	(void)event;
 	(void)params;
 	(void)num_params;
-	LoginWidget ctx = (LoginWidget)ctxw;
 
 	XorCursor(ctx);
 	RemoveFail(ctx);
@@ -577,12 +579,12 @@ void ResetLogin(LoginWidget w) {
 /* ARGSUSED */
 static void
 InsertChar(Widget ctxw, XEvent* event, String* params, Cardinal* num_params) {
-	(void)params;
-	(void)num_params;
 	LoginWidget ctx = (LoginWidget)ctxw;
 
 	char strbuf[128];
 	int  len;
+	(void)params;
+	(void)num_params;
 
 	len	    = XLookupString(&event->xkey, strbuf, sizeof(strbuf), 0, 0);
 	strbuf[len] = '\0';
@@ -628,14 +630,14 @@ static XtConvertArgRec displayConvertArg[] = {
 /* ARGSUSED */
 static void
 Initialize(Widget greq, Widget gnew, ArgList args, Cardinal* num_args) {
-	(void)greq;
-	(void)args;
-	(void)num_args;
 	LoginWidget w = (LoginWidget)gnew;
 	XtGCMask    valuemask, xvaluemask;
 	XGCValues   myXGCV;
 	Arg	    position[2];
 	Position    x, y;
+	(void)greq;
+	(void)args;
+	(void)num_args;
 
 	myXGCV.foreground = w->login.textpixel;
 	myXGCV.background = w->core.background_pixel;
@@ -744,10 +746,10 @@ Redisplay(Widget gw, XEvent* event, Region region) {
 /*ARGSUSED*/
 static Boolean
 SetValues(Widget current, Widget request, Widget new, ArgList args, Cardinal* num_args) {
+	LoginWidget currentL, newL;
 	(void)request;
 	(void)args;
 	(void)num_args;
-	LoginWidget currentL, newL;
 
 	currentL = (LoginWidget)current;
 	newL	 = (LoginWidget) new;

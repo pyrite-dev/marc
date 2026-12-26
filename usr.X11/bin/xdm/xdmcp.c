@@ -179,7 +179,6 @@ void direct_query_respond(struct sockaddr* from, int fromlen, int length, xdmOpC
 /*ARGSUSED*/
 static void
 sendForward(CARD16 connectionType, ARRAY8Ptr address, char* closure) {
-	(void)closure;
 #ifdef AF_INET
 	struct sockaddr_in in_addr;
 #endif
@@ -187,6 +186,7 @@ sendForward(CARD16 connectionType, ARRAY8Ptr address, char* closure) {
 #endif
 	struct sockaddr* addr;
 	int		 addrlen;
+	(void)closure;
 
 	switch(connectionType) {
 #ifdef AF_INET
@@ -211,10 +211,10 @@ sendForward(CARD16 connectionType, ARRAY8Ptr address, char* closure) {
 }
 
 static void
-	  ClientAddress(from, addr, port, type) struct sockaddr* from;
-ARRAY8Ptr addr, port; /* return */
-CARD16*	  type;	      /* return */
-{
+ClientAddress(struct sockaddr* from,
+	      ARRAY8Ptr addr, ARRAY8Ptr port, /* return */
+	      CARD16* type		      /* return */
+) {
 	int   length, family;
 	char* data;
 
@@ -344,7 +344,6 @@ void indirect_respond(struct sockaddr* from, int fromlen, int length) {
 
 /*ARGSUSED*/
 void forward_respond(struct sockaddr* from, int fromlen, int length) {
-	(void)fromlen;
 	ARRAY8		 clientAddress;
 	ARRAY8		 clientPort;
 	ARRAYofARRAY8	 authenticationNames;
@@ -352,6 +351,7 @@ void forward_respond(struct sockaddr* from, int fromlen, int length) {
 	int		 clientlen;
 	int		 expectedLen;
 	int		 i;
+	(void)fromlen;
 
 	Debug("Forward respond %d\n", length);
 	clientAddress.length	   = 0;

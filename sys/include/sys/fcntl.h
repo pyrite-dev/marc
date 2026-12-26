@@ -1,6 +1,8 @@
 #ifndef __SYS_FCNTL_H__
 #define __SYS_FCNTL_H__
 
+#include <sys/types.h>
+
 #define O_RDONLY    0x00
 #define O_WRONLY    0x01
 #define O_RDWR	    0x02
@@ -24,11 +26,26 @@
 #define AT_SYMLINK_FOLLOW   0x400
 #define AT_EMPTY_PATH	    0x1000
 
-#define F_DUPFD 0
-#define F_GETFD 1
-#define F_SETFD 2
-#define F_GETFL 3
-#define F_SETFL 4
+#define F_DUPFD	 0
+#define F_GETFD	 1
+#define F_SETFD	 2
+#define F_GETFL	 3
+#define F_SETFL	 4
+#define F_GETLK	 5
+#define F_SETLK	 6
+#define F_SETLKW 7
+
+#define F_RDLCK 1
+#define F_WRLCK 2
+#define F_UNLCK 3
+
+struct flock {
+	short l_type;
+	short l_whence;
+	off_t l_start;
+	off_t l_len;
+	pid_t l_pid;
+};
 
 #define FD_CLOEXEC 1
 

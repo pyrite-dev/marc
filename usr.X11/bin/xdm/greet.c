@@ -45,8 +45,8 @@ static XtIntervalId pingTimeout;
 /*ARGSUSED*/
 static void
 GreetPingServer(XtPointer closure, XtIntervalId* intervalId) {
-	(void)intervalId;
 	struct display* d;
+	(void)intervalId;
 
 	d = (struct display*)closure;
 	if(!PingServer(d, XtDisplay(toplevel)))

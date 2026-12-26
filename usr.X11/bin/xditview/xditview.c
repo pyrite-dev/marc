@@ -456,13 +456,13 @@ NextPage(Widget entry, XtPointer name, XtPointer data) {
 
 static void
 NextPageAction(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	Arg args[1];
+	int number;
+
 	(void)w;
 	(void)event;
 	(void)params;
 	(void)num_params;
-
-	Arg args[1];
-	int number;
 
 	XtSetArg(args[0], XtNpageNumber, &number);
 	XtGetValues(dvi, args, 1);
@@ -480,13 +480,13 @@ PreviousPage(Widget entry, XtPointer name, XtPointer data) {
 
 static void
 PreviousPageAction(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	Arg args[1];
+	int number;
+
 	(void)w;
 	(void)event;
 	(void)params;
 	(void)num_params;
-
-	Arg args[1];
-	int number;
 
 	XtSetArg(args[0], XtNpageNumber, &number);
 	XtGetValues(dvi, args, 1);
@@ -504,13 +504,13 @@ SetResolution(Widget entry, XtPointer name, XtPointer data) {
 
 static void
 SetResolutionAction(Widget w, XEvent* event, String* params, Cardinal* num_params) {
+	Arg args[1];
+	int cur;
+
 	(void)w;
 	(void)event;
 	(void)params;
 	(void)num_params;
-
-	Arg args[1];
-	int cur;
 
 	XtSetArg(args[0], XtNscreenResolution, &cur);
 	XtGetValues(dvi, args, 1);
