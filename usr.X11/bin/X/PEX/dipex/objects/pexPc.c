@@ -504,8 +504,8 @@ CopyColourSpecifier(ddColourSpecifier* src, ddColourSpecifier* dst) {
 ErrorCode
 PEXCreatePipelineContext(pexContext*		      cntxtPtr,
 			 pexCreatePipelineContextReq* strmPtr) {
-	ErrorCode   err = Success;
-	ddPCStr*    pc;
+	ErrorCode err = Success;
+	ddPCStr*  pc;
 
 	if(!LegalNewID(strmPtr->pc, cntxtPtr->client))
 		PEX_ERR_EXIT(BadIDChoice, strmPtr->pc, cntxtPtr);

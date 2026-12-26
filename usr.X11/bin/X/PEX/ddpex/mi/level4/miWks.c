@@ -142,10 +142,10 @@ void ChangeDoubleBuffers(miWksPtr pwks) {
 
 	if(pwks->curBufferMode == PEXDoubleBuffered && !pwks->hasDoubleBuffer) {
 		/* create the Double Buffers */
-		int		   i;
-		int		   client;
-		int		   result;
-		XID		   ids[2];
+		int i;
+		int client;
+		int result;
+		XID ids[2];
 
 		client = CLIENT_ID(pwks->pRend->pDrawable->id);
 		for(i = 0; i < 2; i++)
@@ -1010,7 +1010,7 @@ RedrawStructures(diWKSHandle pWKS) {
 		 * default entry (0) in colourApprox LUT for the conversion
 		 */
 		InquireLUTEntryAddress(PEXColourLUT, pwks->pRend->lut[PEXColourLUT], 0,
-				       &status, &pLUT);
+				       &status, (ddPointer*)&pLUT);
 		miColourtoIndex(pwks->pRend, 0, &pLUT->entry, &colourindex);
 
 		pGC    = CreateScratchGC(pDraw->pScreen, pDraw->depth);

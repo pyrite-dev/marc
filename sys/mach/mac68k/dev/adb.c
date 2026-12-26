@@ -22,13 +22,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ADB_TALK_R0  0x2c /* address 2, talk register 0 */
-#define ADB_MOUSE_R0 0x3c /* address 3, talk register 0 */
-#define ADB_ST_MASK  0x30
-#define ADB_CTLR_IRQ 0x08
-#define ADB_PACKET_TIP 0x20
-#define ADB_PACKET_ACK 0x10
-#define ADB_PACKET_REQ 0x08
+#define ADB_TALK_R0	0x2c /* address 2, talk register 0 */
+#define ADB_MOUSE_R0	0x3c /* address 3, talk register 0 */
+#define ADB_ST_MASK	0x30
+#define ADB_CTLR_IRQ	0x08
+#define ADB_PACKET_TIP	0x20
+#define ADB_PACKET_ACK	0x10
+#define ADB_PACKET_REQ	0x08
 #define ADB_PACKET_WAIT 100000
 
 /*
@@ -294,13 +294,13 @@ static void adb_packet_poll(struct adb_softc* softc) {
 	unsigned char packet[16];
 	unsigned char orb;
 	unsigned char reply[16];
-	int	     i;
-	int	     count = 0;
-	int	     failed = 0;
+	int	      i;
+	int	      count  = 0;
+	int	      failed = 0;
 
 	softc->reply_len = 0;
-	packet[0] = 0;
-	packet[1] = (unsigned char)softc->target;
+	packet[0]	 = 0;
+	packet[1]	 = (unsigned char)softc->target;
 
 	adb_packet_set_shift(softc, 1);
 	orb = via_read(softc->via, VIA_ORB);

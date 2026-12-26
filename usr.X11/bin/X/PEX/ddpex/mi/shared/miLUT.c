@@ -96,7 +96,7 @@ extern ddpex43rtn LineBundleLUT_create(diLUTHandle pLUT, miLUTHeader* pheader),
     DepthCueLUT_create(diLUTHandle pLUT, miLUTHeader* pheader),
     ColourApproxLUT_create(diLUTHandle pLUT, miLUTHeader* pheader);
 
-miOpsTableType createLUTtable[] = {
+miLUTCreateProc createLUTtable[] = {
     LineBundleLUT_create,
     MarkerBundleLUT_create,
     TextBundleLUT_create,
@@ -223,7 +223,7 @@ CopyLUT(diLUTHandle pSrcLUT, diLUTHandle pDestLUT) {
 	if(srcHeader->drawExample.rootVisual != destHeader->drawExample.rootVisual)
 		return (BadMatch);
 
-	return (srcHeader->ops[MILUT_REQUEST_OP(PEX_CopyLookupTable)](pSrcLUT, pDestLUT));
+	return (((miLUTCopyProc)srcHeader->ops[MILUT_REQUEST_OP(PEX_CopyLookupTable)])(pSrcLUT, pDestLUT));
 } /* CopyLUT */
 
 /*++
@@ -250,7 +250,7 @@ extern ddpex43rtn LineBundleLUT_inq_info(DrawablePtr pDrawable, ddTableInfo* pLU
     DepthCueLUT_inq_info(DrawablePtr pDrawable, ddTableInfo* pLUTinfo),
     ColourApproxLUT_inq_info(DrawablePtr pDrawable, ddTableInfo* pLUTinfo);
 
-miOpsTableType inq_info_LUTtable[] = {
+miLUTInqInfoProc inq_info_LUTtable[] = {
     LineBundleLUT_inq_info,
     MarkerBundleLUT_inq_info,
     TextBundleLUT_inq_info,
@@ -326,7 +326,7 @@ InquireLUTPredEntries(DrawablePtr pDrawable, ddUSHORT LUTtype,
 
 	for(i = 0; i < count; i++) {
 		/* call get entry op instead of calling InquireLUTEntry */
-		err43 = MILUT_HEADER(&lut)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)](&lut, i + start, PEXSetValue, &status, pBuffer);
+		err43 = ((miLUTGetEntryProc)MILUT_HEADER(&lut)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)])(&lut, i + start, PEXSetValue, &status, pBuffer);
 
 		if(err43 != Success) {
 			/* reset data buffer pointer */
@@ -361,7 +361,7 @@ InquireLUTIndices(diLUTHandle pLUT, ddULONG* pNumIndices,
 #endif
 
 	*pNumIndices = 0;
-	return (MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetDefinedIndices)](pLUT, pNumIndices, pBuffer));
+	return (((miLUTGetIndicesProc)MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetDefinedIndices)])(pLUT, pNumIndices, pBuffer));
 } /* InquireLUTIndices */
 
 ddpex43rtn
@@ -381,7 +381,7 @@ InquireLUTEntry(diLUTHandle pLUT, ddTableIndex index, ddUSHORT valueType,
 	if((valueType != PEXRealizedValue) && (valueType != PEXSetValue))
 		return (BadValue);
 
-	return (MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)](pLUT, index, valueType, pStatus, pBuffer));
+	return (((miLUTGetEntryProc)MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)])(pLUT, index, valueType, pStatus, pBuffer));
 } /* InquireLUTEntry */
 
 ddpex43rtn
@@ -415,7 +415,7 @@ InquireLUTEntries(diLUTHandle pLUT, ddTableIndex start, ddUSHORT count,
 
 	for(i = 0; i < count; i++) {
 		/* call get entry op instead of calling InquireLUTEntry */
-		err = MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)](pLUT, i + start, valueType, &status, pBuffer);
+		err = ((miLUTGetEntryProc)MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)])(pLUT, i + start, valueType, &status, pBuffer);
 
 		if(err != Success) {
 			/* reset data buffer pointer */
@@ -455,7 +455,7 @@ SetLUTEntries(diLUTHandle pLUT, ddTableIndex start, ddUSHORT numEntries,
 	   ((ddULONG)(start + numEntries) > MILUT_MAX_INDEX))
 		return (BadValue);
 
-	return (MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_SetTableEntries)](pLUT, start, numEntries, pEntries));
+	return (((miLUTSetEntriesProc)MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_SetTableEntries)])(pLUT, start, numEntries, pEntries));
 } /* SetLUTEntries */
 
 /*++
@@ -487,7 +487,7 @@ DeleteLUTEntries(diLUTHandle pLUT, ddUSHORT start, ddUSHORT numEntries) {
 	   (!start && MILUT_START_INDEX(MILUT_HEADER(pLUT))))
 		return (BadValue);
 
-	return (MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_DeleteTableEntries)](pLUT, start, numEntries));
+	return (((miLUTDelEntriesProc)MILUT_HEADER(pLUT)->ops[MILUT_REQUEST_OP(PEX_DeleteTableEntries)])(pLUT, start, numEntries));
 } /* DeleteLUTEntries */
 
 ddpex43rtn
@@ -580,7 +580,7 @@ extern ddpex43rtn LineBundleLUT_inq_entry_address(ddUSHORT LUTtype, diLUTHandle 
     DepthCueLUT_inq_entry_address(ddUSHORT LUTtype, diLUTHandle pLUT, ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry),
     ColourApproxLUT_inq_entry_address(ddUSHORT LUTtype, diLUTHandle pLUT, ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry);
 
-miOpsTableType inq_entry_address_LUTtable[] = {
+miLUTInqEntryAddrProc inq_entry_address_LUTtable[] = {
     LineBundleLUT_inq_entry_address,
     MarkerBundleLUT_inq_entry_address,
     TextBundleLUT_inq_entry_address,

@@ -6,20 +6,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ESP_TCLOW   0x0
-#define ESP_TCMID   0x1
-#define ESP_FIFO    0x2
-#define ESP_CMD     0x3
-#define ESP_STATUS  0x4
-#define ESP_INTR    0x5
-#define ESP_FFLAGS  0x7
-#define ESP_CFG1    0x8
-#define ESP_CFG2    0xb
-#define ESP_CFG3    0xc
-#define ESP_SELID   0x4
+#define ESP_TCLOW  0x0
+#define ESP_TCMID  0x1
+#define ESP_FIFO   0x2
+#define ESP_CMD	   0x3
+#define ESP_STATUS 0x4
+#define ESP_INTR   0x5
+#define ESP_FFLAGS 0x7
+#define ESP_CFG1   0x8
+#define ESP_CFG2   0xb
+#define ESP_CFG3   0xc
+#define ESP_SELID  0x4
 
 #define ESP_STATUS_PHASE 0x07
-#define ESP_STATUS_INT   0x80
+#define ESP_STATUS_INT	 0x80
 
 #define ESP_INTR_DC 0x20
 #define ESP_INTR_IL 0x40
@@ -29,20 +29,20 @@
 #define ESP_PHASE_STATUS   3
 #define ESP_PHASE_MSG_IN   7
 
-#define ESP_CMD_RESET   0x02
-#define ESP_CMD_RSTBUS  0x03
-#define ESP_CMD_TI      0x10
-#define ESP_CMD_ICCS    0x11
-#define ESP_CMD_MSGOK   0x12
-#define ESP_CMD_SELATN  0x42
-#define ESP_CMD_DMA     0x80
+#define ESP_CMD_RESET  0x02
+#define ESP_CMD_RSTBUS 0x03
+#define ESP_CMD_TI     0x10
+#define ESP_CMD_ICCS   0x11
+#define ESP_CMD_MSGOK  0x12
+#define ESP_CMD_SELATN 0x42
+#define ESP_CMD_DMA    0x80
 
 #define ESP_SELECT_TIMEOUT 1000000
 #define ESP_XFER_TIMEOUT   1000000
 
 struct esp_softc {
-	struct scsi_transport transport;
-	bus_space_t		  space;
+	struct scsi_transport	 transport;
+	bus_space_t		 space;
 	volatile unsigned short* pdma;
 };
 
@@ -77,7 +77,7 @@ static void esp_reset(struct esp_softc* softc) {
 }
 
 static int esp_select(struct esp_softc* softc, unsigned int target, const unsigned char* cdb, unsigned int cdb_len) {
-	unsigned int i;
+	unsigned int  i;
 	unsigned char intr;
 
 	esp_write(softc, ESP_SELID, target & 0x07);
@@ -114,7 +114,7 @@ static int esp_transfer(struct esp_softc* softc, unsigned char* data, unsigned i
 		for(i = 0; i + 1 < len; i += 2) {
 			unsigned short value = *softc->pdma;
 
-			data[i]     = (unsigned char)(value >> 8);
+			data[i]	    = (unsigned char)(value >> 8);
 			data[i + 1] = (unsigned char)value;
 		}
 		if(i < len) data[i] = *(volatile unsigned char*)softc->pdma;

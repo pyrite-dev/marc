@@ -178,10 +178,10 @@ typedef struct _miWks {
 
 #ifdef MULTIBUFFER
 /* extensions/multibuf.c; no server header declares these */
-extern int	 CreateImageBuffers(WindowPtr pWin, int nbuf, XID* ids,
-			    int action, int hint);
-extern void	 DestroyImageBuffers(WindowPtr pWin);
-extern int	 DisplayImageBuffers(XID* ids, int nbuf);
+extern int	   CreateImageBuffers(WindowPtr pWin, int nbuf, XID* ids,
+				      int action, int hint);
+extern void	   DestroyImageBuffers(WindowPtr pWin);
+extern int	   DisplayImageBuffers(XID* ids, int nbuf);
 extern DrawablePtr GetBufferPointer(WindowPtr pWin, int i);
 #endif /* MULTIBUFFER */
 

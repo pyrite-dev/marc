@@ -948,7 +948,7 @@ BeginRendering(ddRendererPtr pRend, DrawablePtr pDrawable) {
 				p->height = ddrects->ymax - ddrects->ymin + 1;
 			}
 			SetClipRects(pGC, 0, 0, (int)numrects, xrects, Unsorted);
-			Xfree((char*)xrects);
+			Xfree((pointer)xrects);
 		}
 		ValidateGC(pDraw, pGC);
 		/* Now draw a filled rectangle to clear the image buffer */

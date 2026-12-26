@@ -250,16 +250,16 @@ typedef struct {
 } Nurb_surf_state;
 
 /* miNurbs.c / miNSTrim.c */
-extern int mi_nu_insert_knots(ddUSHORT order, ddPointType pt_type,
-		ddUSHORT numinknots, ddFLOAT* oknots, ddFLOAT* opoints, int* numoutknots,
-		ddFLOAT* nknots, ddFLOAT* npoints);
+extern int  mi_nu_insert_knots(ddUSHORT order, ddPointType pt_type,
+			       ddUSHORT numinknots, ddFLOAT* oknots, ddFLOAT* opoints, int* numoutknots,
+			       ddFLOAT* nknots, ddFLOAT* npoints);
 extern void mi_nu_preprocess_knots(ddUSHORT order, int nk, ddFLOAT* knots,
-		ddFLOAT rp[][MAXORD]);
+				   ddFLOAT rp[][MAXORD]);
 extern void mi_nu_compute_nurb_basis_function(ddUSHORT order, int span,
-		ddFLOAT* knots, ddFLOAT kr[][MAXORD], double C[MAXORD][MAXORD]);
-extern int phg_nt_draw_segs(Nurb_surf_state* state,
-		miNurbSurfaceStruct* surface, Nurb_grid* grid, Nurb_trim_segment* seg,
-		Nurb_param_point* spts, int use_edge_flags, miListHeader* vert_list);
+					      ddFLOAT* knots, ddFLOAT kr[][MAXORD], double C[MAXORD][MAXORD]);
+extern int  phg_nt_draw_segs(Nurb_surf_state*	  state,
+			     miNurbSurfaceStruct* surface, Nurb_grid* grid, Nurb_trim_segment* seg,
+			     Nurb_param_point* spts, int use_edge_flags, miListHeader* vert_list);
 extern void phg_nt_free_trim_data(Nurb_trim_data* tdata);
 
 #endif /* MI_NURB_H */

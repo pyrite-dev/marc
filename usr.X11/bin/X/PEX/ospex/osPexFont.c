@@ -187,7 +187,7 @@ int pex_get_matching_names(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames
 	char   entry[100];
 	int    i, head, tail, len, total = 0;
 
-	CopyISOLatin1Lowered(pattern, pPattern, patLen);
+	CopyISOLatin1Lowered((unsigned char*)pattern, pPattern, patLen);
 
 	if(!(*names = (char**)Xalloc((unsigned long)(ABSOLUTE_MAX_NAMES * sizeof(char*)))))
 		return 0;
@@ -208,7 +208,7 @@ int pex_get_matching_names(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames
 
 				if(!((*names)[total] = (char*)Xalloc((unsigned long)(1 + strlen(entry))))) {
 					for(i = 0; i < total; i++)
-						Xfree((*names)[i]);
+						Xfree((pointer)(*names)[i]);
 					Xfree((pointer)(*names));
 					return 0;
 				}
@@ -291,7 +291,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 	Property*	 propptr = 0;
 	pexFontProp*	 fpptr	 = 0;
 
-	CopyISOLatin1Lowered(name_to_match, fontname, length);
+	CopyISOLatin1Lowered((unsigned char*)name_to_match, (unsigned char*)fontname, length);
 
 	/* open up the font directory and look for matching file names */
 	if(!(fontdir = opendir(pex_get_font_directory_path())))
@@ -355,7 +355,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 
 		if(fread((char*)properties, sizeof(Property),
 			 header.num_props, fp) != header.num_props) {
-			Xfree((char*)properties);
+			Xfree((pointer)properties);
 			(void)ClosePEXFontFile(fp);
 			return (PEXERR(PEXFontError));
 		}
@@ -365,7 +365,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 		font->properties =
 		    (pexFontProp*)Xalloc((unsigned long)(header.num_props * sizeof(pexFontProp)));
 		if(font->properties == NULL) {
-			Xfree((char*)properties);
+			Xfree((pointer)properties);
 			(void)ClosePEXFontFile(fp);
 			return (BadAlloc);
 		}
@@ -391,7 +391,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 		}
 
 		/* free up local storage allocated for properties */
-		Xfree((char*)properties);
+		Xfree((pointer)properties);
 	}
 
 	/* position file pointer to dispatch data */
@@ -413,7 +413,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 	}
 
 	if(fread((char*)table, sizeof(PexDispatch), font->num_ch, fp) != font->num_ch) {
-		Xfree((char*)table);
+		Xfree((pointer)table);
 		(void)ClosePEXFontFile(fp);
 		return (PEXERR(PEXFontError));
 	}
@@ -422,7 +422,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 	    (Ch_stroke_data**)Xalloc((unsigned long)(sizeof(Ch_stroke_data*) *
 						     font->num_ch));
 	if(font->ch_data == NULL) {
-		Xfree((char*)table);
+		Xfree((pointer)table);
 		(void)ClosePEXFontFile(fp);
 		return (BadAlloc);
 	}
@@ -489,7 +489,7 @@ LoadPEXFontFile(unsigned length, char* fontname, diFontHandle pFont) {
 		}
 	}
 
-	Xfree((char*)table);
+	Xfree((pointer)table);
 
 	(void)ClosePEXFontFile(fp);
 

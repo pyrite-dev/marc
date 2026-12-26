@@ -38,7 +38,7 @@ SOFTWARE.
 #include "miRender.h"
 
 /* External variables and functions */
-extern void	 SetViewportClip(GCPtr pGC, RegionPtr clipRegion);
+extern void SetViewportClip(GCPtr pGC, RegionPtr clipRegion);
 
 ddpex3rtn
 miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable,
@@ -274,7 +274,7 @@ miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable,
 				clipRegion = (*pGC->pScreen->RectsToRegion)(numrects,
 									    xrects, Unsorted);
 
-				Xfree((char*)xrects);
+				Xfree((pointer)xrects);
 
 				box.x1 = viewport.x;
 				box.y1 = viewport.y;

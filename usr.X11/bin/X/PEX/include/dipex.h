@@ -187,9 +187,9 @@ typedef struct {
 #undef LOCAL_FLAG
 
 /* dipex internals */
-extern void diFreePEXBuffer(ddBuffer* buffer);
+extern void	 diFreePEXBuffer(ddBuffer* buffer);
 extern ErrorCode PEXMaxHitsReachedNotify(ClientPtr client, ddULONG rendId);
-extern ErrorCode PEXRenderOutputCommands(pexContext* cntxtPtr,
-		pexRenderOutputCommandsReq* strmPtr);
+extern ErrorCode PEXRenderOutputCommands(pexContext*		     cntxtPtr,
+					 pexRenderOutputCommandsReq* strmPtr);
 
 #endif /* SERVER_PEX_H */

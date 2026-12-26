@@ -171,7 +171,7 @@ ErrorCode
 PEXListFonts(pexContext* cntxtPtr, pexListFontsReq* strmPtr) {
 	ErrorCode	 err = Success;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numStrings;
+	ddULONG		 numStrings;
 
 	SETUP_INQ(pexListFontsReply);
 
@@ -192,7 +192,7 @@ ErrorCode
 PEXListFontsWithInfo(pexContext* cntxtPtr, pexListFontsWithInfoReq* strmPtr) {
 	ErrorCode	 err = Success;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numStrings;
+	ddULONG		 numStrings;
 
 	SETUP_INQ(pexListFontsWithInfoReply);
 
@@ -236,7 +236,7 @@ PEXQueryTextExtents(pexContext* cntxtPtr, pexQueryTextExtentsReq* strmPtr) {
 	err = QueryPEXTextExtents(ptr, what, strmPtr->fontGroupIndex,
 				  strmPtr->textPath, strmPtr->charExpansion,
 				  strmPtr->charSpacing, strmPtr->charHeight,
-				  &(strmPtr->textAlignment), strmPtr->numStrings,
+				  (ddTextAlignmentData*)&(strmPtr->textAlignment), strmPtr->numStrings,
 				  (ddPointer)(strmPtr + 1), pPEXBuffer);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 

@@ -37,7 +37,6 @@ SOFTWARE.
 #include "maskbits.h"
 #include "miscstruct.h"
 
-
 /*
     we should eventually special-case fixed-width fonts, although
 its more important for ImageText, which is meant for terminal

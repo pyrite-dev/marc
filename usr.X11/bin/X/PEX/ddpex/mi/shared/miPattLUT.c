@@ -142,12 +142,8 @@ static ddIndexedColour	pdeColours[PDE_NUMX][PDE_NUMY] = {1};
 
 /* copy from an mi entry to a pex entry and increment ppbuf */
 ddpex43rtn
-		  LUT_COPY_MI_PEX(pheader, valueType, pentry, ppbuf)
-miLUTHeader*	  pheader;
-ddUSHORT	  valueType;
-MI_LUT_ENTRY_STR* pentry;
-ddPointer*	  ppbuf;
-{
+LUT_COPY_MI_PEX(miLUTHeader* pheader, ddUSHORT valueType,
+		MI_LUT_ENTRY_STR* pentry, ddPointer* ppbuf) {
 	ddPointer	  pb = *ppbuf;
 	DD_LUT_ENTRY_STR* pdev_entry;
 
@@ -172,11 +168,8 @@ ddPointer*	  ppbuf;
 
 /* copy from a pex entry to an mi entry and increment ppsrc */
 ddpex43rtn
-		  LUT_COPY_PEX_MI(pheader, ppsrc, pentry)
-miLUTHeader*	  pheader;
-ddPointer*	  ppsrc;
-MI_LUT_ENTRY_STR* pentry;
-{
+LUT_COPY_PEX_MI(miLUTHeader* pheader, ddPointer* ppsrc,
+		MI_LUT_ENTRY_STR* pentry) {
 	ddPointer ps = *ppsrc;
 	ddULONG	  xy1, xy2;
 	ddSHORT	  colourType;
@@ -301,9 +294,9 @@ LUT_COPY(diLUTHandle pSrcLUT, diLUTHandle pDestLUT) {
 		err = miDealWithDynamics(DYNAMIC, destHeader->wksRefList);
 #endif /* DYNAMIC */
 
-	err = destHeader->ops[MILUT_REQUEST_OP(milut_mod_call_back)](pDestLUT,
-								     MILUT_START_INDEX(destHeader), MILUT_DEF_ENTS(destHeader),
-								     MILUT_COPY_MOD);
+	err = ((miLUTModCallBackProc)destHeader->ops[MILUT_REQUEST_OP(milut_mod_call_back)])(pDestLUT,
+											     MILUT_START_INDEX(destHeader), MILUT_DEF_ENTS(destHeader),
+											     MILUT_COPY_MOD);
 	/* check err here if your call back proc can return an error */
 	if(err != Success) return (err);
 
@@ -366,20 +359,20 @@ LUT_CREATE(diLUTHandle pLUT, miLUTHeader* pheader) {
 		}
 	}
 
-	pheader->ops[MILUT_REQUEST_OP(PEX_CreateLookupTable)]	  = LUT_CREATE;
-	pheader->ops[MILUT_REQUEST_OP(PEX_CopyLookupTable)]	  = LUT_COPY;
-	pheader->ops[MILUT_REQUEST_OP(PEX_FreeLookupTable)]	  = LUT_FREE;
-	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableInfo)]	  = LUT_INQ_INFO;
-	pheader->ops[MILUT_REQUEST_OP(PEX_GetPredefinedEntries)]  = LUT_INQ_PREDEF;
-	pheader->ops[MILUT_REQUEST_OP(PEX_GetDefinedIndices)]	  = LUT_INQ_IND;
-	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)]	  = LUT_INQ_ENTRY;
-	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableEntries)]	  = LUT_INQ_ENTRIES;
-	pheader->ops[MILUT_REQUEST_OP(PEX_SetTableEntries)]	  = LUT_SET_ENTRIES;
-	pheader->ops[MILUT_REQUEST_OP(PEX_DeleteTableEntries)]	  = LUT_DEL_ENTRIES;
-	pheader->ops[MILUT_REQUEST_OP(milut_InquireEntryAddress)] = LUT_INQ_ENTRY_ADDRESS;
-	pheader->ops[MILUT_REQUEST_OP(milut_entry_check)]	  = LUT_ENTRY_CHECK;
-	pheader->ops[MILUT_REQUEST_OP(milut_copy_pex_to_mi)]	  = LUT_COPY_PEX_MI;
-	pheader->ops[MILUT_REQUEST_OP(milut_copy_mi_to_pex)]	  = LUT_COPY_MI_PEX;
+	pheader->ops[MILUT_REQUEST_OP(PEX_CreateLookupTable)]	  = (miOpsTableType)(miOpsTableType)LUT_CREATE;
+	pheader->ops[MILUT_REQUEST_OP(PEX_CopyLookupTable)]	  = (miOpsTableType)LUT_COPY;
+	pheader->ops[MILUT_REQUEST_OP(PEX_FreeLookupTable)]	  = (miOpsTableType)LUT_FREE;
+	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableInfo)]	  = (miOpsTableType)(miOpsTableType)LUT_INQ_INFO;
+	pheader->ops[MILUT_REQUEST_OP(PEX_GetPredefinedEntries)]  = (miOpsTableType)LUT_INQ_PREDEF;
+	pheader->ops[MILUT_REQUEST_OP(PEX_GetDefinedIndices)]	  = (miOpsTableType)LUT_INQ_IND;
+	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableEntry)]	  = (miOpsTableType)LUT_INQ_ENTRY;
+	pheader->ops[MILUT_REQUEST_OP(PEX_GetTableEntries)]	  = (miOpsTableType)(miOpsTableType)LUT_INQ_ENTRIES;
+	pheader->ops[MILUT_REQUEST_OP(PEX_SetTableEntries)]	  = (miOpsTableType)(miOpsTableType)LUT_SET_ENTRIES;
+	pheader->ops[MILUT_REQUEST_OP(PEX_DeleteTableEntries)]	  = (miOpsTableType)(miOpsTableType)LUT_DEL_ENTRIES;
+	pheader->ops[MILUT_REQUEST_OP(milut_InquireEntryAddress)] = (miOpsTableType)(miOpsTableType)LUT_INQ_ENTRY_ADDRESS;
+	pheader->ops[MILUT_REQUEST_OP(milut_entry_check)]	  = (miOpsTableType)LUT_ENTRY_CHECK;
+	pheader->ops[MILUT_REQUEST_OP(milut_copy_pex_to_mi)]	  = (miOpsTableType)LUT_COPY_PEX_MI;
+	pheader->ops[MILUT_REQUEST_OP(milut_copy_mi_to_pex)]	  = (miOpsTableType)LUT_COPY_MI_PEX;
 
 	pLUT->deviceData = (ddPointer)pheader;
 	return (Success);

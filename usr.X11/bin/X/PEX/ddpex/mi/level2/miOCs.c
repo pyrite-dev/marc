@@ -888,7 +888,7 @@ miLightStateOC(ddRendererPtr pRend, miGenericStr* pOC) {
 		ptr   = (ddUSHORT*)pLS->disableList->pList;
 		    i > 0;
 		    --i, ptr++)
-			puRemoveFromList(ptr, pddc->Dynamic->pPCAttr->lightState);
+			puRemoveFromList((ddPointer)ptr, pddc->Dynamic->pPCAttr->lightState);
 
 	return (Success);
 }
@@ -934,7 +934,7 @@ miSetMCVolume(ddRendererPtr pRend, miGenericStr* pOC) {
 		miTransformVector(&OC_HS->orig_vector, vect_xform,
 				  &tmp_HS.vector);
 
-		puAddToList(&tmp_HS, 1, pc_MCV);
+		puAddToList((ddPointer)&tmp_HS, 1, pc_MCV);
 		OC_HS++;
 	}
 

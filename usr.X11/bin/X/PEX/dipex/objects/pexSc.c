@@ -465,7 +465,7 @@ PEXSearchNetwork(pexContext* cntxtPtr, pexSearchNetworkReq* strmPtr) {
 	ErrorCode	 err = Success;
 	ddSCStr*	 psc;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numItems;
+	ddULONG		 numItems;
 
 	LU_SEARCHCONTEXT(strmPtr->id, psc);
 

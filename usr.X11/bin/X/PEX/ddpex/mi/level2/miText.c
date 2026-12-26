@@ -46,7 +46,6 @@ SOFTWARE.
 #define PADDING(n) ((n) % 4 ? (4 - ((n) % 4)) : 0)
 #endif
 
-
 ddpex2rtn
 tx_el_to_path(ddRendererPtr pRend, miDDContext* pddc, ddUSHORT numFragments,
 	      pexMonoEncoding* pString, ddULONG numChars, miTextElement* tx_el,
@@ -735,7 +734,7 @@ miText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		 exp, tx, ty;
 	ddFLOAT		 ptx, pty, ptx_first;
 	int		 i, j, k;
-	int		 count; /* Count of characters to be rendered */
+	ddULONG		 count; /* Count of characters to be rendered */
 	ddFLOAT		 ei0cc, ei1cc, ei3cc;
 	ddFLOAT		 ei0mc, ei1mc, ei3mc;
 	miCharPath*	 save_ptr;
@@ -966,7 +965,7 @@ miText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }
@@ -995,7 +994,7 @@ miText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		 exp, tx, ty;
 	ddFLOAT		 ptx, pty, ptx_first;
 	int		 i, j, k;
-	int		 count; /* Count of characters to be rendered */
+	ddULONG		 count; /* Count of characters to be rendered */
 	ddFLOAT		 ei0cc, ei1cc, ei3cc;
 	ddFLOAT		 ei0mc, ei1mc, ei3mc;
 	miCharPath*	 save_ptr;
@@ -1225,7 +1224,7 @@ miText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }
@@ -1256,7 +1255,7 @@ miAnnoText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		  exp, tx, ty;
 	ddFLOAT		  ptx, pty, ptx_first, pty_first;
 	int		  i, j, k;
-	int		  count; /* Count of characters to be rendered */
+	ddULONG		  count; /* Count of characters to be rendered */
 	ddFLOAT		  ei0cc, ei1cc, ei3cc;
 	ddFLOAT		  ei0mc, ei1mc, ei3mc;
 	miCharPath*	  save_ptr;
@@ -1626,7 +1625,7 @@ miAnnoText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }
@@ -1657,7 +1656,7 @@ miAnnoText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		 exp, tx, ty;
 	ddFLOAT		 ptx, pty, ptx_first, pty_first;
 	int		 i, j, k;
-	int		 count; /* Count of characters to be rendered */
+	ddULONG		 count; /* Count of characters to be rendered */
 	ddFLOAT		 ei0cc, ei1cc, ei3cc;
 	ddFLOAT		 ei0mc, ei1mc, ei3mc;
 	miCharPath*	 save_ptr;
@@ -2021,7 +2020,7 @@ miAnnoText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }

@@ -49,7 +49,7 @@ int get_lowered_truncated_entry(char* before, char* after) {
 	if(strncmp(suffix_ptr, ".phont", strlen(".phont")) != 0)
 		return 0;
 
-	CopyISOLatin1Lowered(after, before, strlen(before) - strlen(".phont"));
+	CopyISOLatin1Lowered((unsigned char*)after, (unsigned char*)before, strlen(before) - strlen(".phont"));
 
 	return 1;
 }
@@ -74,7 +74,7 @@ OpenPEXFont(ddULONG strLen, ddUCHAR* pName, diFontHandle pFont) {
 	font->bottom		 = 0.0;
 	font->max_width		 = 0.0;
 
-	err = LoadPEXFontFile(strLen, pName, pFont);
+	err = LoadPEXFontFile(strLen, (char*)pName, pFont);
 	if(err != Success) {
 		Xfree((pointer)font);
 		return (err);
@@ -111,7 +111,7 @@ really_free_font(diFontHandle pFont) {
 	int		 j;
 
 	if(font->properties)
-		Xfree((char*)font->properties);
+		Xfree((pointer)font->properties);
 
 	if(font->ch_data) {
 		for(j = 0, ch_data = font->ch_data; j < font->num_ch; j++, ch_data++) {
@@ -121,12 +121,12 @@ really_free_font(diFontHandle pFont) {
 			}
 		}
 
-		Xfree((char*)(firstChar));
-		Xfree((char*)(font->ch_data));
+		Xfree((pointer)(firstChar));
+		Xfree((pointer)(font->ch_data));
 	}
 
-	Xfree((char*)font);
-	Xfree((char*)pFont);
+	Xfree((pointer)font);
+	Xfree((pointer)pFont);
 }
 
 ddpex43rtn
@@ -199,7 +199,7 @@ ListPEXFonts(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames,
 		pbuf += sizeof(CARD16);
 		bcopy(names[i], (char*)pbuf, (int)(strlen(names[i])));
 		pbuf += strlen(names[i]) + PADDING(2 + strlen(names[i]));
-		Xfree(names[i]);
+		Xfree((pointer)names[i]);
 	}
 	Xfree((pointer)names);
 
@@ -269,7 +269,7 @@ ListPEXFontsPlus(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames,
 	for(i = 0; i < n; i++) {
 
 		err = LoadPEXFontFile((ddULONG)(strlen(names[i])),
-				      (ddUCHAR*)(names[i]),
+				      names[i],
 				      (diFontHandle)&ddFont);
 		if(err) goto free_names;
 
@@ -315,10 +315,10 @@ ListPEXFontsPlus(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames,
 					Xfree((pointer)((char*)(*ch_data)));
 				}
 			}
-			Xfree((char*)(fontData.ch_data));
+			Xfree((pointer)(fontData.ch_data));
 		}
 
-		Xfree(names[i]);
+		Xfree((pointer)names[i]);
 	}
 
 	Xfree((pointer)(names));
@@ -328,7 +328,7 @@ ListPEXFontsPlus(ddUSHORT patLen, ddUCHAR* pPattern, ddUSHORT maxNames,
 	return (Success);
 
 free_names:
-	for(i = 0; i < n; i++) Xfree(names[i]);
+	for(i = 0; i < n; i++) Xfree((pointer)names[i]);
 	Xfree((pointer)names);
 	pBuffer->dataSize = 0;
 	if(err) return (err);

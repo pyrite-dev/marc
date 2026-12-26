@@ -110,12 +110,8 @@ static DD_LUT_ENTRY_STR pdeColourApproxEntry[1];
 
 /* copy from an mi entry to a pex entry and increment ppbuf */
 ddpex43rtn
-		  LUT_COPY_MI_PEX(pheader, valueType, pentry, ppbuf)
-miLUTHeader*	  pheader;
-ddUSHORT	  valueType;
-MI_LUT_ENTRY_STR* pentry;
-ddPointer*	  ppbuf;
-{
+LUT_COPY_MI_PEX(miLUTHeader* pheader, ddUSHORT valueType,
+		MI_LUT_ENTRY_STR* pentry, ddPointer* ppbuf) {
 	if(pentry == NULL)
 		mibcopy(&(LUT_DEFAULT_VALUES), *ppbuf, sizeof(PEX_LUT_ENTRY_STR));
 	else if(pentry->entry_info.status == MILUT_UNDEFINED)
@@ -130,11 +126,8 @@ ddPointer*	  ppbuf;
 
 /* copy from a pex entry to an mi entry and increment ppsrc */
 ddpex43rtn
-		  LUT_COPY_PEX_MI(pheader, ppsrc, pentry)
-miLUTHeader*	  pheader;
-ddPointer*	  ppsrc;
-MI_LUT_ENTRY_STR* pentry;
-{
+LUT_COPY_PEX_MI(miLUTHeader* pheader, ddPointer* ppsrc,
+		MI_LUT_ENTRY_STR* pentry) {
 	mibcopy(*ppsrc, &(pentry->entry), sizeof(PEX_LUT_ENTRY_STR));
 	*ppsrc += sizeof(PEX_LUT_ENTRY_STR);
 

@@ -206,11 +206,11 @@ miCellArray(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	/* clean up memory allocation */
 
 	for(i = 0, pddolist = output->ddList; i < nGridLines; i++) {
-		Xfree((char*)pddolist->pts.ptr);
+		Xfree((pointer)pddolist->pts.ptr);
 		pddolist++;
 	}
-	Xfree((char*)output->ddList);
-	Xfree((char*)pGStr);
+	Xfree((pointer)output->ddList);
+	Xfree((pointer)pGStr);
 
 	return (status);
 }

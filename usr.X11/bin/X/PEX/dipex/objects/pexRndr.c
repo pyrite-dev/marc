@@ -1009,8 +1009,8 @@ PEXGetRendererDynamics(pexContext*		  cntxtPtr,
 
 	LU_RENDERER(strmPtr->id, prend);
 
-	err = InquireRendererDynamics(prend, &(reply->tables),
-				      &(reply->namesets), &(reply->attributes));
+	err = InquireRendererDynamics(prend, (ddBitmask*)&(reply->tables),
+				      (ddBitmask*)&(reply->namesets), (ddBitmask*)&(reply->attributes));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	reply->length = 0;
@@ -1056,7 +1056,7 @@ PEXRenderOutputCommands(pexContext*		    cntxtPtr,
 		}
 	}
 
-	err = RenderOCs(prend, strmPtr->numCommands, (strmPtr + 1));
+	err = RenderOCs(prend, strmPtr->numCommands, (ddElementInfo*)(strmPtr + 1));
 
 	/* this line is useless pErr never gets returned from anywhere
 	if (err) PEX_OC_ERROR(pErr, cntxtPtr);

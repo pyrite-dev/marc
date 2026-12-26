@@ -118,12 +118,8 @@ static DD_LUT_ENTRY_STR pdeLightEntry[LUT_0_NUM_PREDEFINED];
 
 /* copy from an mi entry to a pex entry and increment ppbuf */
 ddpex43rtn
-		  LUT_COPY_MI_PEX(pheader, valueType, pentry, ppbuf)
-miLUTHeader*	  pheader;
-ddUSHORT	  valueType;
-MI_LUT_ENTRY_STR* pentry;
-ddPointer*	  ppbuf;
-{
+LUT_COPY_MI_PEX(miLUTHeader* pheader, ddUSHORT valueType,
+		MI_LUT_ENTRY_STR* pentry, ddPointer* ppbuf) {
 	ddPointer	  pb = *ppbuf;
 	DD_LUT_ENTRY_STR* pdev_entry;
 
@@ -148,11 +144,8 @@ ddPointer*	  ppbuf;
 
 /* copy from a pex entry to an mi entry and increment ppsrc */
 ddpex43rtn
-		  LUT_COPY_PEX_MI(pheader, ppsrc, pentry)
-miLUTHeader*	  pheader;
-ddPointer*	  ppsrc;
-MI_LUT_ENTRY_STR* pentry;
-{
+LUT_COPY_PEX_MI(miLUTHeader* pheader, ddPointer* ppsrc,
+		MI_LUT_ENTRY_STR* pentry) {
 	ddPointer ps = *ppsrc;
 
 	mibcopy(ps, &(pentry->entry), sizeof(PEX_LUT_ENTRY_STR));

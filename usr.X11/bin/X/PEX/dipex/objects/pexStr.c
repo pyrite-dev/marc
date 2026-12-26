@@ -127,8 +127,8 @@ PEXGetStructureInfo(pexContext* cntxtPtr, pexGetStructureInfoReq* strmPtr) {
 
 	err = InquireStructureInfo(strmPtr->fpFormat, pstr,
 				   (ddBitmask)(strmPtr->itemMask),
-				   &(reply->editMode), &(reply->elementPtr),
-				   &(reply->numElements), &(reply->lengthStructure),
+				   &(reply->editMode), (ddULONG*)&(reply->elementPtr),
+				   (ddULONG*)&(reply->numElements), (ddULONG*)&(reply->lengthStructure),
 				   &(reply->hasRefs));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
@@ -144,7 +144,7 @@ PEXGetElementInfo(pexContext* cntxtPtr, pexGetElementInfoReq* strmPtr) {
 	ErrorCode	 err  = Success;
 	diStructHandle	 pstr = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numInfo;
+	ddULONG		 numInfo;
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
@@ -169,7 +169,7 @@ PEXGetStructuresInNetwork(pexContext*			cntxtPtr,
 	ErrorCode	 err  = PEXNOERR;
 	diStructHandle	 pstr = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numStructures;
+	ddULONG		 numStructures;
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
@@ -193,7 +193,7 @@ PEXGetAncestors(pexContext* cntxtPtr, pexGetAncestorsReq* strmPtr) {
 	ErrorCode	 err  = Success;
 	diStructHandle	 pstr = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numPaths;
+	ddULONG		 numPaths;
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
@@ -217,7 +217,7 @@ PEXGetDescendants(pexContext* cntxtPtr, pexGetDescendantsReq* strmPtr) {
 	ErrorCode	 err  = Success;
 	diStructHandle	 pstr = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numPaths;
+	ddULONG		 numPaths;
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
@@ -241,13 +241,13 @@ PEXFetchElements(pexContext* cntxtPtr, pexFetchElementsReq* strmPtr) {
 	ErrorCode	 err  = Success;
 	diStructHandle	 pstr = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numElements;
+	ddULONG		 numElements;
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
 	SETUP_INQ(pexFetchElementsReply);
 
-	err = InquireElements(pstr, &(strmPtr->range), &numElements, pPEXBuffer);
+	err = InquireElements(pstr, (ddElementRange*)&(strmPtr->range), &numElements, pPEXBuffer);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	{
@@ -279,7 +279,7 @@ PEXSetElementPointer(pexContext* cntxtPtr, pexSetElementPointerReq* strmPtr) {
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
-	err = SetElementPointer(pstr, &(strmPtr->position));
+	err = SetElementPointer(pstr, (ddElementPos*)&(strmPtr->position));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 	return (err);
 
@@ -312,10 +312,10 @@ PEXElementSearch(pexContext* cntxtPtr, pexElementSearchReq* strmPtr) {
 
 	SETUP_INQ(pexElementSearchReply);
 
-	err = ElementSearch(pstr, &(strmPtr->position), strmPtr->direction,
+	err = ElementSearch(pstr, (ddElementPos*)&(strmPtr->position), strmPtr->direction,
 			    strmPtr->numIncls, strmPtr->numExcls, pincl,
 			    pincl + strmPtr->numIncls + (strmPtr->numIncls % 2),
-			    &(reply->status), &(reply->foundOffset));
+			    &(reply->status), (ddULONG*)&(reply->foundOffset));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	reply->length = 0;
@@ -370,7 +370,7 @@ PEXDeleteElements(pexContext* cntxtPtr, pexDeleteElementsReq* strmPtr) {
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
-	err = DeleteElements(pstr, &(strmPtr->range));
+	err = DeleteElements(pstr, (ddElementRange*)&(strmPtr->range));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 	return (err);
 
@@ -384,7 +384,7 @@ PEXDeleteElementsToLabel(pexContext*		      cntxtPtr,
 
 	LU_STRUCTURE(strmPtr->sid, pstr);
 
-	err = DeleteToLabel(pstr, &(strmPtr->position), strmPtr->label);
+	err = DeleteToLabel(pstr, (ddElementPos*)&(strmPtr->position), strmPtr->label);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 	return (err);
 
@@ -412,7 +412,7 @@ PEXCopyElements(pexContext* cntxtPtr, pexCopyElementsReq* strmPtr) {
 	LU_STRUCTURE(strmPtr->src, ps1);
 	LU_STRUCTURE(strmPtr->dst, ps2);
 
-	err = CopyElements(ps1, &(strmPtr->srcRange), ps2, &(strmPtr->dstPosition));
+	err = CopyElements(ps1, (ddElementRange*)&(strmPtr->srcRange), ps2, (ddElementPos*)&(strmPtr->dstPosition));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 	return (err);
 

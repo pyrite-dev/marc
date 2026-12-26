@@ -367,8 +367,8 @@ extern void miMatTranspose(ddFLOAT m[4][4]);
 extern void miMatInverse(ddFLOAT a[4][4]);
 extern void miMatInverseTranspose(ddFLOAT m[4][4]);
 extern void miTransformPoint(ddCoord4D* p4, ddFLOAT matrix[4][4],
-		ddCoord4D* xp4);
+			     ddCoord4D* xp4);
 extern void miTransformVector(ddVector3D* p3, ddFLOAT matrix[4][4],
-		ddVector3D* xp3);
+			      ddVector3D* xp3);
 
 #endif /* MI_H */

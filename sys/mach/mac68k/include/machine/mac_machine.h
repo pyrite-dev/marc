@@ -78,7 +78,7 @@ __BEGIN_EXTERN_C__
 
 extern struct mac68k_machine_info mac68k_machine;
 
-void mac68k_identify(void);
+void	mac68k_identify(void);
 paddr_t mac68k_framebuffer_address(void);
 
 __END_EXTERN_C__

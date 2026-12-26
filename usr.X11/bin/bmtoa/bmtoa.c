@@ -164,4 +164,3 @@ char** argv;
 	print_scanline(width, height, data, chars);
 	exit(0);
 }
-

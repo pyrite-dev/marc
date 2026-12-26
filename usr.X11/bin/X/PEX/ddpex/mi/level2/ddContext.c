@@ -70,14 +70,14 @@ CreateDDContext(ddRendererPtr pRend) {
 		return (BadAlloc);
 	pddc->Dynamic = (miDynamicDDContext*)Xalloc(sizeof(miDynamicDDContext));
 	if(!pddc->Dynamic) {
-		Xfree((char*)pddc);
+		Xfree((pointer)pddc);
 		return (BadAlloc);
 	}
 	/* allocate storage for local copy of PC */
 	pddc->Dynamic->pPCAttr = (ddPCAttr*)Xalloc(sizeof(ddPCAttr));
 	if(!pddc->Dynamic->pPCAttr) {
-		Xfree((char*)pddc->Dynamic);
-		Xfree((char*)pddc);
+		Xfree((pointer)pddc->Dynamic);
+		Xfree((pointer)pddc);
 		return (BadAlloc);
 	}
 
@@ -305,7 +305,7 @@ DeleteDDContext(miDDContext* pDDContext) {
 
 	/* Free the ddcontext attribute store */
 	if(pDDContext->Static.attrs) {
-		Xfree((char*)(pDDContext->Static.attrs));
+		Xfree((pointer)(pDDContext->Static.attrs));
 		pDDContext->Static.attrs = 0;
 	}
 
@@ -319,7 +319,7 @@ DeleteDDContext(miDDContext* pDDContext) {
 
 	for(i = 0; i < MI_MAXTEMPFACETLISTS; i++)
 		if(pDDContext->Static.misc.facets[i].maxData) {
-			Xfree((char*)(pDDContext->Static.misc.facets[i].facets.pNoFacet));
+			Xfree((pointer)(pDDContext->Static.misc.facets[i].facets.pNoFacet));
 			pDDContext->Static.misc.facets[i].facets.pNoFacet = 0;
 		}
 
@@ -369,7 +369,7 @@ DeleteDDContext(miDDContext* pDDContext) {
 	pDDContext->Dynamic = NULL;
 
 	/* Lastly, free the ddcontext pointer itself.... */
-	Xfree((char*)(pDDContext));
+	Xfree((pointer)(pDDContext));
 
 	return (Success);
 } /* DeleteDDContext */
@@ -393,10 +393,10 @@ deleteDynamicDDContext(miDynamicDDContext* pdddc) {
 			pdddc->pPCAttr->lightState = NULL;
 		}
 		/* pc attr */
-		Xfree((char*)pdddc->pPCAttr);
+		Xfree((pointer)pdddc->pPCAttr);
 		pdddc->pPCAttr = NULL;
 	}
-	Xfree((char*)pdddc);
+	Xfree((pointer)pdddc);
 } /* deleteDynamicDDContext */
 
 ddpex3rtn
@@ -422,7 +422,7 @@ PushddContext(ddRendererPtr pRend) {
 
 	/* now, create a new PC for the new dd context */
 	if(!(newDContext->pPCAttr = (ddPCAttr*)Xalloc(sizeof(ddPCAttr)))) {
-		Xfree((char*)newDContext);
+		Xfree((pointer)newDContext);
 		return (BadAlloc);
 	}
 	/* Copy static portion of PC attrs */
@@ -933,7 +933,7 @@ ValidateDDContextAttrs(ddRendererPtr pRend, miDDContext* pddc,
 				     (int)numrects, xrects, Unsorted);
 			SetClipRects(pddc->Static.misc.pTextGC, 0, 0,
 				     (int)numrects, xrects, Unsorted);
-			Xfree((char*)xrects);
+			Xfree((pointer)xrects);
 		} else {
 			gcval = None;
 			ChangeGC(pddc->Static.misc.pPolylineGC, GCClipMask, &gcval);

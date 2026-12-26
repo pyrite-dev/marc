@@ -79,7 +79,7 @@ PEXBeginPickOne(pexContext* cntxtPtr, pexBeginPickOneReq* strmPtr) {
 	prend->pickstr.state	   = DD_PICK_ONE;
 	prend->pickstr.server	   = DD_CLIENT;
 
-	err = ChangePseudoPickMeasure(prend, pr);
+	err = ChangePseudoPickMeasure(prend, (ddPickRecord*)pr);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	/* This is set up to use this instead of defining a BeginPickOne */
@@ -103,8 +103,8 @@ PEXEndPickOne(pexContext* cntxtPtr, pexEndPickOneReq* strmPtr) {
 
 	SETUP_INQ(pexEndPickOneReply);
 
-	err = EndPickOne(prend, pPEXBuffer, &(reply->numPickElRefs),
-			 &(reply->pickStatus), &(reply->betterPick));
+	err = EndPickOne(prend, pPEXBuffer, (ddULONG*)&(reply->numPickElRefs),
+			 (ddUSHORT*)&(reply->pickStatus), (ddUSHORT*)&(reply->betterPick));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	err = EndPicking(prend);
@@ -135,7 +135,7 @@ PEXPickOne(pexContext* cntxtPtr, pexPickOneReq* strmPtr) {
 	prend->pickstr.state	   = DD_PICK_ONE;
 	prend->pickstr.server	   = DD_SERVER;
 
-	err = ChangePseudoPickMeasure(prend, pr);
+	err = ChangePseudoPickMeasure(prend, (ddPickRecord*)pr);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	err = BeginPicking(prend, prend->pickstr.pseudoPM);
@@ -147,8 +147,8 @@ PEXPickOne(pexContext* cntxtPtr, pexPickOneReq* strmPtr) {
 	/* now do stuff same as EndPickOne */
 	SETUP_INQ(pexPickOneReply);
 
-	err = EndPickOne(prend, pPEXBuffer, &(reply->numPickElRefs),
-			 &(reply->pickStatus), &(reply->betterPick));
+	err = EndPickOne(prend, pPEXBuffer, (ddULONG*)&(reply->numPickElRefs),
+			 (ddUSHORT*)&(reply->pickStatus), (ddUSHORT*)&(reply->betterPick));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	err = EndPicking(prend);
@@ -185,7 +185,7 @@ PEXBeginPickAll(pexContext* cntxtPtr, pexBeginPickAllReq* strmPtr) {
 	prend->pickstr.max_hits	   = strmPtr->pickMaxHits;
 	prend->pickstr.client	   = cntxtPtr->client;
 
-	err = ChangePseudoPickMeasure(prend, pr);
+	err = ChangePseudoPickMeasure(prend, (ddPickRecord*)pr);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	/* This is set up to use this instead of defining a BeginPickOne */
@@ -239,7 +239,7 @@ PEXPickAll(pexContext* cntxtPtr, pexPickAllReq* strmPtr) {
 	prend->pickstr.server	   = DD_SERVER;
 	prend->pickstr.max_hits	   = strmPtr->pickMaxHits;
 
-	err = ChangePseudoPickMeasure(prend, pr);
+	err = ChangePseudoPickMeasure(prend, (ddPickRecord*)pr);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	err = BeginPicking(prend, prend->pickstr.pseudoPM);

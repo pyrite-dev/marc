@@ -116,7 +116,7 @@ PEXGetPickDevice(pexContext* cntxtPtr, pexGetPickDeviceReq* strmPtr) {
 	ErrorCode	   err = Success;
 	dipexPhigsWks*	   pw  = 0;
 	extern ddBufferPtr pPEXBuffer;
-	CARD32		   numItems;
+	ddULONG		   numItems;
 
 	LU_PHIGSWKS(strmPtr->wks, pw);
 	CHECK_FP_FORMAT(strmPtr->fpFormat);
@@ -186,7 +186,7 @@ PEXGetPickMeasure(pexContext* cntxtPtr, pexGetPickMeasureReq* strmPtr) {
 	ErrorCode	   err = Success;
 	diPMHandle	   pmh;
 	extern ddBufferPtr pPEXBuffer;
-	CARD32		   numItems;
+	ddULONG		   numItems;
 
 	LU_PICKMEASURE(strmPtr->pm, pmh);
 

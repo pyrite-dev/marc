@@ -120,10 +120,10 @@ typedef struct {
 
 /* structure traversal / OC destruction */
 extern ddpex4rtn traverser(ddRendererPtr pRend, diStructHandle pStruct,
-		ddULONG startel, ddULONG stopel, diPMHandle pPM, ddSCStr* pSC,
-		miTraverserState* p_trav_state);
+			   ddULONG startel, ddULONG stopel, diPMHandle pPM, ddSCStr* pSC,
+			   miTraverserState* p_trav_state);
 extern ddpex3rtn AddPickPathToList(ddRendererPtr pRend, int depth,
-		miPPLevel* path);
-extern void destroyNurbSurface(miGenericElementPtr pExecuteOC);
+				   miPPLevel* path);
+extern void	 destroyNurbSurface(miGenericElementPtr pExecuteOC);
 
 #endif /* MISTRUCT_H */

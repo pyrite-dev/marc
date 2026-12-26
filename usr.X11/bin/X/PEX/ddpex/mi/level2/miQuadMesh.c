@@ -217,6 +217,6 @@ miQuadMesh(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 
 exit:
 
-	Xfree((char*)pGStr);
+	Xfree((pointer)pGStr);
 	return (status);
 }

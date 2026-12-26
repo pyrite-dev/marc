@@ -250,6 +250,29 @@ typedef struct _miColourApproxEntry {
 
 typedef ddpex43rtn (*miOpsTableType)();
 
+struct _miLUTHeader;
+
+typedef ddpex43rtn (*miLUTCreateProc)(diLUTHandle, struct _miLUTHeader*);
+typedef ddpex43rtn (*miLUTCopyProc)(diLUTHandle, diLUTHandle);
+typedef ddpex43rtn (*miLUTInqInfoProc)(DrawablePtr, ddTableInfo*);
+typedef ddpex43rtn (*miLUTGetIndicesProc)(diLUTHandle, ddULONG*,
+					  ddBufferPtr);
+typedef ddpex43rtn (*miLUTGetEntryProc)(diLUTHandle, ddTableIndex,
+					ddUSHORT, ddUSHORT*, ddBufferPtr);
+typedef ddpex43rtn (*miLUTSetEntriesProc)(diLUTHandle, ddTableIndex,
+					  ddUSHORT, ddPointer);
+typedef ddpex43rtn (*miLUTDelEntriesProc)(diLUTHandle, ddUSHORT, ddUSHORT);
+typedef ddpex43rtn (*miLUTInqEntryAddrProc)(ddUSHORT, diLUTHandle,
+					    ddTableIndex, ddUSHORT*, ddPointer*);
+typedef ddpex43rtn (*miLUTEntryCheckProc)(struct _miLUTHeader*,
+					  ddPointer*);
+typedef ddpex43rtn (*miLUTCopyPexToMiProc)(struct _miLUTHeader*,
+					   ddPointer*, ddPointer);
+typedef ddpex43rtn (*miLUTCopyMiToPexProc)(struct _miLUTHeader*,
+					   ddUSHORT, ddPointer, ddPointer*);
+typedef ddpex43rtn (*miLUTModCallBackProc)(diLUTHandle, ddTableIndex,
+					   ddUSHORT, ddUSHORT);
+
 typedef struct _miLUTHeader {
 	/* the resource id is in the dipex resource structure */
 	/* the lut type is also in the dipex resource structure */
@@ -411,15 +434,15 @@ typedef struct _miLUTHeader {
 #define MILUT_DEL_MOD  2
 
 /* per-bundle LUT entry realization (mi*LUT.c) */
-extern ddpex43rtn EdgeBundleLUT_realize_entry(miLUTHeader* pheader,
-		miEdgeBundleEntry* pEntry);
-extern ddpex43rtn InteriorBundleLUT_realize_entry(miLUTHeader* pheader,
-		miInteriorBundleEntry* pEntry);
-extern ddpex43rtn LineBundleLUT_realize_entry(miLUTHeader* pheader,
-		miLineBundleEntry* pEntry);
-extern ddpex43rtn MarkerBundleLUT_realize_entry(miLUTHeader* pheader,
-		miMarkerBundleEntry* pEntry);
-extern ddpex43rtn TextBundleLUT_realize_entry(miLUTHeader* pheader,
-		miTextBundleEntry* pEntry);
+extern ddpex43rtn EdgeBundleLUT_realize_entry(miLUTHeader*	 pheader,
+					      miEdgeBundleEntry* pEntry);
+extern ddpex43rtn InteriorBundleLUT_realize_entry(miLUTHeader*		 pheader,
+						  miInteriorBundleEntry* pEntry);
+extern ddpex43rtn LineBundleLUT_realize_entry(miLUTHeader*	 pheader,
+					      miLineBundleEntry* pEntry);
+extern ddpex43rtn MarkerBundleLUT_realize_entry(miLUTHeader*	     pheader,
+						miMarkerBundleEntry* pEntry);
+extern ddpex43rtn TextBundleLUT_realize_entry(miLUTHeader*	 pheader,
+					      miTextBundleEntry* pEntry);
 
 #endif /* MILUT_H */

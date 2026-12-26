@@ -36,7 +36,6 @@ SOFTWARE.
 #include "pixmap.h"
 #include "servermd.h"
 
-
 /*
     machine-independent glyph blt.
     assumes that glyph bits in snf are written in bytes,

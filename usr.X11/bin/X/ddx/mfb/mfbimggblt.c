@@ -36,7 +36,6 @@ SOFTWARE.
 #include "regionstr.h"
 #include "maskbits.h"
 
-
 /*
     we should eventually special-case fixed-width fonts for ImageText.
 

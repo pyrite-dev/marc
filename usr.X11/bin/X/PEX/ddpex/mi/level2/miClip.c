@@ -174,7 +174,7 @@ ComputeMCVolume(ddRendererPtr pRend, miDDContext* pddc) {
 
 			DOT_PRODUCT(&mcHS.vector, &mcHS.point, mcHS.dist);
 
-			puAddToList(&mcHS, 1, pddc->Static.misc.ms_MCV);
+			puAddToList((ddPointer)&mcHS, 1, pddc->Static.misc.ms_MCV);
 
 			++wcHS;
 		}

@@ -134,7 +134,7 @@ PEXGetTableInfo(pexContext* cntxtPtr, pexGetTableInfoReq* strmPtr) {
 	SETUP_INQ(pexGetTableInfoReply);
 
 	err = InquireLUTInfo(pdraw, strmPtr->tableType,
-			     (pexTableInfo*)&(reply->definableEntries));
+			     (ddTableInfo*)&(reply->definableEntries));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	reply->length = 0;

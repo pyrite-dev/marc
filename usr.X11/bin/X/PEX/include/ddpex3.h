@@ -1107,18 +1107,18 @@ extern ddpex3rtn BeginPicking(ddRendererPtr pRend, diPMHandle pPM);
 extern ddpex3rtn EndPicking(ddRendererPtr pRend);
 extern ddpex3rtn CreatePseudoPickMeasure(ddRendererPtr pRend);
 extern ddpex3rtn ChangePseudoPickMeasure(ddRendererPtr pRend,
-		ddPickRecord* pRec);
+					 ddPickRecord* pRec);
 extern ddpex3rtn PickOne(ddRendererPtr pRend);
 extern ddpex3rtn EndPickOne(ddRendererPtr pRend, ddBufferPtr pBuffer,
-		ddULONG* numPickElRefs, ddUSHORT* pickStatus, ddUSHORT* betterPick);
+			    ddULONG* numPickElRefs, ddUSHORT* pickStatus, ddUSHORT* betterPick);
 extern ddpex3rtn PickAll(ddRendererPtr pRend);
 extern ddpex3rtn EndPickAll(ddRendererPtr pRend, ddBufferPtr pBuffer);
 extern ddpex3rtn AccumulateState(ddRendererPtr pRend, ddAccStPtr pAccSt);
 extern ddpex3rtn InquireRendererDynamics(ddRendererPtr pRend,
-		ddBitmask* pTablesMask, ddBitmask* pNSMask, ddBitmask* pAttrMask);
+					 ddBitmask* pTablesMask, ddBitmask* pNSMask, ddBitmask* pAttrMask);
 extern ddpex3rtn RenderOCs(ddRendererPtr pRend, ddULONG numOCs,
-		ddElementInfo* pOCs);
-extern void DefaultPC(ddPCAttr* pPC);
+			   ddElementInfo* pOCs);
+extern void	 DefaultPC(ddPCAttr* pPC);
 struct _miDDContext;
 extern ddpex3rtn DeleteDDContext(struct _miDDContext* pDDContext);
 

@@ -97,7 +97,7 @@ PEXGetNameSet(pexContext* cntxtPtr, pexGetNameSetReq* strmPtr) {
 	ErrorCode	   err = Success;
 	diNSHandle	   pns;
 	extern ddBufferPtr pPEXBuffer;
-	CARD32		   numNames;
+	ddULONG		   numNames;
 
 	LU_NAMESET(strmPtr->id, pns);
 

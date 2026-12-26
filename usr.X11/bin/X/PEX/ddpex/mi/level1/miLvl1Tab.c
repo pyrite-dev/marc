@@ -37,11 +37,11 @@ extern ddpex2rtn miRenderPolyLine(ddRendererPtr pRend, miDDContext* pddc, miList
     miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc, miListHeader* input_list, listofddFacet* input_facet);
 
 RendTableType RenderPrimitiveTable[] = {
-    miRenderPolyLine, /* 0 Polylines */
-    miRenderFillArea, /* 1 Fill Areas */
-    miRenderText,     /* 2 Text */
-    miRenderMarker,   /* 3 Markers */
-    miRenderTriStrip, /* 4 Triangle Strips */
+    miRenderPolyLine,		     /* 0 Polylines */
+    (RendTableType)miRenderFillArea, /* 1 Fill Areas */
+    miRenderText,		     /* 2 Text */
+    miRenderMarker,		     /* 3 Markers */
+    miRenderTriStrip,		     /* 4 Triangle Strips */
 };
 
 /* Picking procedures for ExecuteOCTable */
@@ -52,9 +52,9 @@ extern ddpex2rtn miPick1PolyLine(ddRendererPtr pRend, miDDContext* pddc, miListH
     miPick1TriStrip(ddRendererPtr pRend, miDDContext* pddc, miListHeader* input_list, listofddFacet* input_facet);
 
 RendTableType PickPrimitiveTable[] = {
-    miPick1PolyLine, /* 0 Polylines */
-    miPick1FillArea, /* 1 Fill Areas */
-    miPick1Text,     /* 2 Text */
-    miPick1Marker,   /* 3 Markers */
-    miPick1TriStrip, /* 4 Triangle Strips */
+    miPick1PolyLine,		    /* 0 Polylines */
+    (RendTableType)miPick1FillArea, /* 1 Fill Areas */
+    miPick1Text,		    /* 2 Text */
+    miPick1Marker,		    /* 3 Markers */
+    miPick1TriStrip,		    /* 4 Triangle Strips */
 };

@@ -77,7 +77,7 @@ OC_DESTROY_FUNC_HEADER(NurbSurface) {
 			    j < ddTrim->count;
 			    j++, ddTC++) {
 				if(ddTC->pKnots) Xfree((pointer)(ddTC->pKnots));
-				if(ddTC->points.pts.ptr) Xfree(ddTC->points.pts.ptr);
+				if(ddTC->points.pts.ptr) Xfree((pointer)ddTC->points.pts.ptr);
 				else
 					break;
 			}

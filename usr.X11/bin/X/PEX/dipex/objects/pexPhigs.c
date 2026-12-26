@@ -264,13 +264,13 @@ PEXGetWksInfo(pexContext* cntxtPtr, pexGetWksInfoReq* strmPtr) {
 	ErrorCode	 err = Success;
 	dipexPhigsWks*	 pw  = 0;
 	extern ddBuffer* pPEXBuffer;
-	CARD32		 numValues;
+	ddULONG		 numValues;
 
 	LU_PHIGSWKS(strmPtr->wks, pw);
 
 	SETUP_INQ(pexGetWksInfoReply);
 
-	err = InquireWksInfo((diWKSHandle)pw, strmPtr->itemMask, &numValues, pPEXBuffer);
+	err = InquireWksInfo((diWKSHandle)pw, (ddBitmask*)strmPtr->itemMask, &numValues, pPEXBuffer);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	{
@@ -322,7 +322,7 @@ PEXGetViewRep(pexContext* cntxtPtr, pexGetViewRepReq* strmPtr) {
 	View1 = (pexViewRep*)(pPEXBuffer->pBuf);
 	View2 = View1 + 1;
 	err   = InquireViewRep((diWKSHandle)pw, strmPtr->index,
-			       &(reply->viewUpdate), View1, View2);
+			       &(reply->viewUpdate), (ddViewRep*)View1, (ddViewRep*)View2);
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	size	      = sizeof(pexViewRep);
@@ -421,8 +421,8 @@ PEXMapDCtoWC(pexContext* cntxtPtr, pexMapDCtoWCReq* strmPtr) {
 
 	reply = (pexMapDCtoWCReply*)(pPEXBuffer->pHead);
 
-	err = MapDcWc((diWKSHandle)pw, strmPtr->numCoords, (pexDeviceCoord*)(strmPtr + 1),
-		      &(reply->numCoords), (pexCoord3D*)(pPEXBuffer->pBuf),
+	err = MapDcWc((diWKSHandle)pw, strmPtr->numCoords, (ddDeviceCoord*)(strmPtr + 1),
+		      (ddULONG*)&(reply->numCoords), (ddCoord3D*)(pPEXBuffer->pBuf),
 		      &(reply->viewIndex));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
@@ -452,8 +452,8 @@ PEXMapWCtoDC(pexContext* cntxtPtr, pexMapWCtoDCReq* strmPtr) {
 	reply = (pexMapWCtoDCReply*)(pPEXBuffer->pHead);
 
 	err = MapWcDc((diWKSHandle)pw, strmPtr->numCoords,
-		      (pexCoord3D*)(strmPtr + 1), strmPtr->index,
-		      &(reply->numCoords), (pexDeviceCoord*)(pPEXBuffer->pBuf));
+		      (ddCoord3D*)(strmPtr + 1), strmPtr->index,
+		      (ddULONG*)&(reply->numCoords), (ddDeviceCoord*)(pPEXBuffer->pBuf));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 
 	reply->length = LWORDS(pPEXBuffer->dataSize);
@@ -470,7 +470,7 @@ PEXSetViewRep(pexContext* cntxtPtr, pexSetViewRepReq* strmPtr) {
 	LU_PHIGSWKS(strmPtr->wks, pw);
 	CHECK_FP_FORMAT(strmPtr->fpFormat);
 
-	err = SetViewRep((diWKSHandle)pw, &(strmPtr->viewRep));
+	err = SetViewRep((diWKSHandle)pw, (ddViewRep*)&(strmPtr->viewRep));
 	if(err) PEX_ERR_EXIT(err, 0, cntxtPtr);
 	return (err);
 
@@ -484,7 +484,7 @@ PEXSetWksWindow(pexContext* cntxtPtr, pexSetWksWindowReq* strmPtr) {
 	LU_PHIGSWKS(strmPtr->wks, pw);
 	CHECK_FP_FORMAT(strmPtr->fpFormat);
 
-	return (SetWksWindow((diWKSHandle)pw, &(strmPtr->npcSubvolume)));
+	return (SetWksWindow((diWKSHandle)pw, (ddNpcSubvolume*)&(strmPtr->npcSubvolume)));
 
 } /* end-PEXSetWksWindow() */
 
@@ -496,7 +496,7 @@ PEXSetWksViewport(pexContext* cntxtPtr, pexSetWksViewportReq* strmPtr) {
 	LU_PHIGSWKS(strmPtr->wks, pw);
 	CHECK_FP_FORMAT(strmPtr->fpFormat);
 
-	return (SetWksViewport((diWKSHandle)pw, &(strmPtr->viewport)));
+	return (SetWksViewport((diWKSHandle)pw, (ddViewport*)&(strmPtr->viewport)));
 
 } /* end-PEXSetWksViewport() */
 

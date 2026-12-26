@@ -30,7 +30,7 @@ SOFTWARE.
 #include "miRender.h"
 #include "miLight.h"
 
-ddpex3rtn	 ComputeWCEyePosition(ddRendererPtr pRend, miDDContext* pddc);
+ddpex3rtn ComputeWCEyePosition(ddRendererPtr pRend, miDDContext* pddc);
 
 ddpex3rtn
 miApply_Lighting(ddRendererPtr pRend, miDDContext* pddc, ddCoord4D* point,

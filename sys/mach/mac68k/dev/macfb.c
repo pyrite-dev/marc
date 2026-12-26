@@ -16,7 +16,7 @@ struct macfb_softc {
 	struct fb_transport transport;
 
 	unsigned char palette[256][3];
-	int palette_last;
+	int	      palette_last;
 
 	volatile unsigned char* screen;
 	unsigned int		fb_size;
@@ -24,7 +24,7 @@ struct macfb_softc {
 
 static int macfb_set_palette(struct device* fb, int index, int r, int g, int b) {
 	struct macfb_softc* softc = fb->softc;
-	unsigned int	     entries;
+	unsigned int	    entries;
 
 	if(softc->transport.bpp >= 16) return -1;
 	entries = 1U << softc->transport.bpp;
@@ -34,7 +34,7 @@ static int macfb_set_palette(struct device* fb, int index, int r, int g, int b) 
 		volatile unsigned char* cmap = (volatile unsigned char*)0x50f24000;
 
 		cmap[0x8] = 0xff;
-		cmap[0] = (unsigned char)(index + 256 - entries);
+		cmap[0]	  = (unsigned char)(index + 256 - entries);
 		cmap[0x4] = (unsigned char)r;
 		cmap[0x4] = (unsigned char)g;
 		cmap[0x4] = (unsigned char)b;
@@ -43,9 +43,9 @@ static int macfb_set_palette(struct device* fb, int index, int r, int g, int b) 
 		  mac68k_machine.model == MAC68K_MODEL_QUADRA800 ||
 		  mac68k_machine.model == MAC68K_MODEL_QUADRA900 ||
 		  mac68k_machine.model == MAC68K_MODEL_QUADRA950) {
-		volatile unsigned int* reset = (volatile unsigned int*)0xf9800200;
-		volatile unsigned char* lut = (volatile unsigned char*)0xf9800213;
-		int i;
+		volatile unsigned int*	reset = (volatile unsigned int*)0xf9800200;
+		volatile unsigned char* lut   = (volatile unsigned char*)0xf9800213;
+		int			i;
 
 		if(index != softc->palette_last + 1) {
 			*reset = 0;
@@ -55,9 +55,9 @@ static int macfb_set_palette(struct device* fb, int index, int r, int g, int b) 
 				*lut = softc->palette[i][2];
 			}
 		}
-		*lut = (unsigned char)r;
-		*lut = (unsigned char)g;
-		*lut = (unsigned char)b;
+		*lut		    = (unsigned char)r;
+		*lut		    = (unsigned char)g;
+		*lut		    = (unsigned char)b;
 		softc->palette_last = index;
 	} else {
 		return -1;

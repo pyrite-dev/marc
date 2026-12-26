@@ -1850,7 +1850,7 @@ OC_PARSER_FUNC_HEADER(NurbSurface) {
 		GET_MORE_STORAGE(ddTrim->pTC, ddTrimCurve,
 				 ddTrim->count * sizeof(ddTrimCurve));
 		if(err) {
-			destroyNurbSurface(ddNurb);
+			destroyNurbSurface((miGenericElementPtr)ddNurb);
 			return (BadAlloc);
 		}
 
@@ -1871,7 +1871,7 @@ OC_PARSER_FUNC_HEADER(NurbSurface) {
 					 sizeof(ddFLOAT) * ddtc->numKnots);
 			if(err) {
 				ddtc->points.pts.ptr = 0;
-				destroyNurbSurface(ddNurb);
+				destroyNurbSurface((miGenericElementPtr)ddNurb);
 				return (BadAlloc);
 			}
 			EXTRACT_STRUCT(ddtc->numKnots, PEXFLOAT, ddtc->pKnots, ptr);
@@ -1893,7 +1893,7 @@ OC_PARSER_FUNC_HEADER(NurbSurface) {
 					       ddtc->points.pts.p2Dpt, ptr);
 			}
 			if(err) {
-				destroyNurbSurface(ddNurb);
+				destroyNurbSurface((miGenericElementPtr)ddNurb);
 				return (BadAlloc);
 			}
 		}

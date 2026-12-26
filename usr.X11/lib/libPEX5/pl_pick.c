@@ -377,7 +377,7 @@ void
 PEXChangePickDevice(Display *display, PEXWorkstation wks, int devType,
 	unsigned long valueMask, PEXPDAttributes *values) {
     pexChangePickDeviceReq	*req;
-    unsigned long		*pv, *pvSend;
+    CARD32			*pv, *pvSend;
     unsigned long		f, size;
     int				i, tmp, length;
     int				convertFP;
@@ -427,7 +427,7 @@ PEXChangePickDevice(Display *display, PEXWorkstation wks, int devType,
 		pv++;
 		break;
 	    case PEXPDPickPath:
-		tmp = *((unsigned long *) pv) = values->path.count;
+		tmp = *((CARD32 *) pv) = values->path.count;
 		pv++;
 		tmp *= sizeof (PEXPickElementRef);
 		COPY_AREA ((char *) (values->path.elements), (char *) pv, tmp);

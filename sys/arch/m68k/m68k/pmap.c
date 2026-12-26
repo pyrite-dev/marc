@@ -55,7 +55,7 @@
  * Translation Control: enable, supervisor uses CRP (the kernel runs in the
  * current process map), 4KB pages, A index 10 bits, B index 10 bits.
  */
-#define PMMU_TC_VALUE 0x80c0aa00U
+#define PMMU_TC_VALUE	    0x80c0aa00U
 #define PMMU_68040_TC_VALUE 0x00008000U
 
 static struct pmap   kernel_pmap;
@@ -146,8 +146,8 @@ static unsigned int* pmap_leaf_root(unsigned int* root, unsigned int va, int cre
 	unsigned int* leaf;
 
 	if(m68k_cpu == M68K_CPU_68040) {
-		unsigned int  ai = PMAP_68040_A_INDEX(va);
-		unsigned int  bi = PMAP_68040_B_INDEX(va);
+		unsigned int  ai     = PMAP_68040_A_INDEX(va);
+		unsigned int  bi     = PMAP_68040_B_INDEX(va);
 		unsigned int* middle = pmap_table_at(root[ai]);
 
 		if(middle == NULL) {
@@ -190,7 +190,7 @@ static unsigned int* pmap_leaf(pmap_t pmap, unsigned int va, int create) {
 	unsigned int* kleaf;
 
 	if(m68k_cpu == M68K_CPU_68040) {
-		unsigned int  bi = PMAP_68040_B_INDEX(va);
+		unsigned int  bi     = PMAP_68040_B_INDEX(va);
 		unsigned int* middle = pmap_table_at(pmap->root[PMAP_68040_A_INDEX(va)]);
 		unsigned int* kernel_middle =
 		    kernel_root != NULL ? pmap_table_at(kernel_root[PMAP_68040_A_INDEX(va)]) : NULL;
@@ -208,11 +208,11 @@ static unsigned int* pmap_leaf(pmap_t pmap, unsigned int va, int create) {
 			if(copy == NULL) return NULL;
 
 			memcpy(copy, middle, PMAP_PAGE_SIZE);
-			middle = copy;
+			middle				   = copy;
 			pmap->root[PMAP_68040_A_INDEX(va)] = pmap_table_desc(middle);
 		}
 
-		leaf = pmap_table_at(middle[bi]);
+		leaf	    = pmap_table_at(middle[bi]);
 		kernel_leaf = kernel_middle != NULL ? pmap_table_at(kernel_middle[bi]) : NULL;
 		if(leaf == NULL) {
 			if(!create) return NULL;
@@ -226,7 +226,7 @@ static unsigned int* pmap_leaf(pmap_t pmap, unsigned int va, int create) {
 			if(copy == NULL) return NULL;
 
 			memcpy(copy, leaf, PMAP_PAGE_SIZE);
-			leaf = copy;
+			leaf	   = copy;
 			middle[bi] = pmap_table_desc(leaf);
 		}
 
@@ -270,7 +270,7 @@ static unsigned int* pmap_leaf_modify(pmap_t pmap, unsigned int va) {
 static unsigned int pmap_page_desc(unsigned int pa, int prot, int supervisor) {
 	if(m68k_cpu == M68K_CPU_68040) {
 		unsigned int desc = (pa & PMMU_68040_PAGE_MASK) | PMMU_68040_DESC_M | PMMU_68040_DESC_U |
-		                    PMMU_68040_DESC_PAGE;
+				    PMMU_68040_DESC_PAGE;
 
 		if(!(prot & VM_PROT_WRITE)) desc |= PMMU_68040_DESC_WP;
 		if(supervisor) desc |= PMMU_68040_DESC_SUPER;
@@ -314,7 +314,7 @@ static int pmap_map_range(unsigned int* root, unsigned int addr, size_t size) {
 	for(page = start; page != end; page += PMAP_PAGE_SIZE) {
 		unsigned int* leaf = pmap_leaf_root(root, page, 1);
 		unsigned int  index =
-		    m68k_cpu == M68K_CPU_68040 ? PMAP_68040_C_INDEX(page) : PMAP_B_INDEX(page);
+		     m68k_cpu == M68K_CPU_68040 ? PMAP_68040_C_INDEX(page) : PMAP_B_INDEX(page);
 
 		if(leaf == NULL) return -1;
 
@@ -367,9 +367,8 @@ static void pmap_load_tc(unsigned int tc) {
 		    : "d"(tc)
 		    : "d0", "memory");
 	} else {
-		__asm__ __volatile__("moveal %0,%%a0\n\t.word 0xf010\n\t.word 0x4000"
-		                     ::"a"(&tc)
-		                     : "a0", "memory");
+		__asm__ __volatile__("moveal %0,%%a0\n\t.word 0xf010\n\t.word 0x4000" ::"a"(&tc)
+				     : "a0", "memory");
 	}
 }
 
@@ -395,7 +394,7 @@ void pmap_bootstrap(void) {
 		if(kernel_root == NULL) return;
 
 		kernel_pmap.root = kernel_root;
-		pmap_hw = 1;
+		pmap_hw		 = 1;
 		return;
 	}
 

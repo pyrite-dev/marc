@@ -652,54 +652,54 @@ typedef enum {
 
 /* level 3/4 shared (ddpex43) interface */
 extern ddpex43rtn InquireLUTEntryAddress(ddUSHORT LUTtype, diLUTHandle pLUT,
-		ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry);
+					 ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry);
 extern ddpex43rtn UpdateNSRefs(diNSHandle pNS, diResourceHandle pResource,
-		ddResourceType which, ddAction action);
+			       ddResourceType which, ddAction action);
 extern ddpex43rtn UpdateLUTRefs(diLUTHandle pLUT, diResourceHandle pResource,
-		ddResourceType which, ddAction action);
+				ddResourceType which, ddAction action);
 extern ddpex43rtn CreateLUT(DrawablePtr pDrawable, diLUTHandle pLUT);
 extern ddpex43rtn InquireLUTEntry(diLUTHandle pLUT, ddTableIndex index,
-		ddUSHORT valueType, ddUSHORT* pStatus, ddBufferPtr pBuffer);
+				  ddUSHORT valueType, ddUSHORT* pStatus, ddBufferPtr pBuffer);
 extern ddpex43rtn SetLUTEntries(diLUTHandle pLUT, ddTableIndex start,
-		ddUSHORT numEntries, ddPointer pEntries);
+				ddUSHORT numEntries, ddPointer pEntries);
 extern ddpex43rtn FreeLUT(diLUTHandle pLUT, ddResourceId LUTid);
 extern ddpex43rtn CopyLUT(diLUTHandle pSrcLUT, diLUTHandle pDestLUT);
 extern ddpex43rtn InquireLUTInfo(DrawablePtr pDrawable, ddUSHORT LUTtype,
-		ddTableInfo* pLUTinfo);
+				 ddTableInfo* pLUTinfo);
 extern ddpex43rtn InquireLUTPredEntries(DrawablePtr pDrawable,
-		ddUSHORT LUTtype, ddTableIndex start, ddUSHORT count, ddULONG* pNumEntries,
-		ddBufferPtr pBuffer);
+					ddUSHORT LUTtype, ddTableIndex start, ddUSHORT count, ddULONG* pNumEntries,
+					ddBufferPtr pBuffer);
 extern ddpex43rtn InquireLUTIndices(diLUTHandle pLUT, ddULONG* pNumIndices,
-		ddBufferPtr pBuffer);
+				    ddBufferPtr pBuffer);
 extern ddpex43rtn InquireLUTEntries(diLUTHandle pLUT, ddTableIndex start,
-		ddUSHORT count, ddUSHORT valueType, ddULONG* pNumEntries,
-		ddBufferPtr pBuffer);
+				    ddUSHORT count, ddUSHORT valueType, ddULONG* pNumEntries,
+				    ddBufferPtr pBuffer);
 extern ddpex43rtn DeleteLUTEntries(diLUTHandle pLUT, ddUSHORT start,
-		ddUSHORT numEntries);
+				   ddUSHORT numEntries);
 extern ddpex43rtn CopyNameSet(diNSHandle pSrcNS, diNSHandle pDestNS);
 extern ddpex43rtn InquireNameSet(diNSHandle pNS, ddULONG* pNumNames,
-		ddBufferPtr pBuffer);
+				 ddBufferPtr pBuffer);
 extern ddpex43rtn ChangeNameSet(diNSHandle pNS, ddUSHORT action,
-		ddUSHORT numNames, ddULONG* pNames);
+				ddUSHORT numNames, ddULONG* pNames);
 extern ddpex43rtn OpenPEXFont(ddULONG strLen, ddUCHAR* pName,
-		diFontHandle pFont);
+			      diFontHandle pFont);
 extern ddpex43rtn QueryPEXFont(diFontHandle pFont, ddBufferPtr pBuffer);
 extern ddpex43rtn ListPEXFonts(ddUSHORT patLen, ddUCHAR* pPattern,
-		ddUSHORT maxNames, ddULONG* pNumNames, ddBufferPtr pBuffer);
+			       ddUSHORT maxNames, ddULONG* pNumNames, ddBufferPtr pBuffer);
 extern ddpex43rtn ListPEXFontsPlus(ddUSHORT patLen, ddUCHAR* pPattern,
-		ddUSHORT maxNames, ddULONG* pNumNames, ddBufferPtr pBuffer);
-extern ddpex43rtn QueryPEXTextExtents(ddPointer resource,
-		ddResourceType resourceType, ddUSHORT fontIndex, ddUSHORT path,
-		ddFLOAT expansion, ddFLOAT spacing, ddFLOAT height,
-		ddTextAlignmentData* pAlignment, ddULONG numStrings, ddPointer pStrings,
-		ddBufferPtr pBuffer);
+				   ddUSHORT maxNames, ddULONG* pNumNames, ddBufferPtr pBuffer);
+extern ddpex43rtn QueryPEXTextExtents(ddPointer	     resource,
+				      ddResourceType resourceType, ddUSHORT fontIndex, ddUSHORT path,
+				      ddFLOAT expansion, ddFLOAT spacing, ddFLOAT height,
+				      ddTextAlignmentData* pAlignment, ddULONG numStrings, ddPointer pStrings,
+				      ddBufferPtr pBuffer);
 extern ddpex43rtn FreePEXFont(diFontHandle pFont, ddResourceId Fid);
 extern ddpex43rtn InquireEnumTypeInfo(DrawablePtr pDrawable,
-		ddBitmask itemMask, ddULONG numEnumTypes, ddUSHORT* pEnumTypeList,
-		ddULONG* pNumLists, ddBufferPtr pBuffer);
+				      ddBitmask itemMask, ddULONG numEnumTypes, ddUSHORT* pEnumTypeList,
+				      ddULONG* pNumLists, ddBufferPtr pBuffer);
 extern ddpex43rtn InquireImpDepConstants(DrawablePtr pDrawable,
-		ddULONG numNames, ddUSHORT* pNames, ddBufferPtr pBuffer);
+					 ddULONG numNames, ddUSHORT* pNames, ddBufferPtr pBuffer);
 extern ddpex43rtn MatchRendererTargets(DrawablePtr pDraw, int depth,
-		int drawType, VisualID visualID, int maxTriplets, ddBuffer* pexBuffer);
+				       int drawType, VisualID visualID, int maxTriplets, ddBuffer* pexBuffer);
 
 #endif /* DDPEX_H */

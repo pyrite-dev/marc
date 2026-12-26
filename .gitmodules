@@ -6,7 +6,7 @@
 	url = https://forgejo.nishi.boats/pyrite-dev/pcc
 [submodule "external/jove"]
 	path = external/jove
-	url = https://github.com/jonmacs/jove
+	url = https://forgejo.nishi.boats/pyrite-dev/jove
 [submodule "external/zlib"]
 	path = external/zlib
 	url = https://github.com/madler/zlib

@@ -132,95 +132,95 @@ typedef ddNpcSubvolume ddPC_NPC_HitVolume;
 /* level 4 workstation/structure interface */
 extern ddpex4rtn CreateStructure(diStructHandle pStruct);
 extern ddpex4rtn CopyStructure(diStructHandle pSrcStruct,
-		diStructHandle pDestStruct);
+			       diStructHandle pDestStruct);
 extern ddpex4rtn DeleteStructure(diStructHandle pStruct, ddResourceId Sid);
 extern ddpex4rtn StoreElements(diStructHandle pStruct, ddULONG numOCs,
-		ddElementInfo* pOCs, pexOutputCommandError** ppErr);
-extern ddpex4rtn CopyElements(diStructHandle pSrcStruct,
-		ddElementRange* pSrcRange, diStructHandle pDestStruct,
-		ddElementPos* pDestPosition);
-extern ddpex4rtn DeleteElements(diStructHandle pStruct,
-		ddElementRange* pRange);
+			       ddElementInfo* pOCs, pexOutputCommandError** ppErr);
+extern ddpex4rtn CopyElements(diStructHandle  pSrcStruct,
+			      ddElementRange* pSrcRange, diStructHandle pDestStruct,
+			      ddElementPos* pDestPosition);
+extern ddpex4rtn DeleteElements(diStructHandle	pStruct,
+				ddElementRange* pRange);
 extern ddpex4rtn DeleteToLabel(diStructHandle pStruct,
-		ddElementPos* pPosition, ddLONG label);
+			       ddElementPos* pPosition, ddLONG label);
 extern ddpex4rtn DeleteBetweenLabels(diStructHandle pStruct, ddLONG label1,
-		ddLONG label2);
+				     ddLONG label2);
 extern ddpex4rtn ChangeStructureReferences(diStructHandle pStruct,
-		diStructHandle pNewStruct);
+					   diStructHandle pNewStruct);
 extern ddpex4rtn SetEditMode(diStructHandle pStruct, ddUSHORT editMode);
 extern ddpex4rtn SetElementPointer(diStructHandle pStruct,
-		ddElementPos* pPosition);
+				   ddElementPos*  pPosition);
 extern ddpex4rtn SetElementPointerAtLabel(diStructHandle pStruct,
-		ddLONG label, ddLONG offset);
+					  ddLONG label, ddLONG offset);
 extern ddpex4rtn ElementSearch(diStructHandle pStruct,
-		ddElementPos* pPosition, ddULONG direction, ddULONG numIncl,
-		ddULONG numExcl, ddUSHORT* pIncls, ddUSHORT* pExcls, ddUSHORT* pStatus,
-		ddULONG* pOffset);
+			       ddElementPos* pPosition, ddULONG direction, ddULONG numIncl,
+			       ddULONG numExcl, ddUSHORT* pIncls, ddUSHORT* pExcls, ddUSHORT* pStatus,
+			       ddULONG* pOffset);
 extern ddpex4rtn InquireStructureInfo(ddEnumTypeIndex fpFormat,
-		diStructHandle pStruct, ddBitmask itemMask, ddUSHORT* pEditMode,
-		ddULONG* pElOffset, ddULONG* pNumElements, ddULONG* pLength,
-		ddUSHORT* pHasRefs);
-extern ddpex4rtn InquireElementInfo(diStructHandle pStruct,
-		ddElementRange* pRange, ddULONG* pNumElements, ddBufferPtr pBuffer);
+				      diStructHandle pStruct, ddBitmask itemMask, ddUSHORT* pEditMode,
+				      ddULONG* pElOffset, ddULONG* pNumElements, ddULONG* pLength,
+				      ddUSHORT* pHasRefs);
+extern ddpex4rtn InquireElementInfo(diStructHandle  pStruct,
+				    ddElementRange* pRange, ddULONG* pNumElements, ddBufferPtr pBuffer);
 extern ddpex4rtn InquireStructureNetwork(diStructHandle pStruct,
-		ddUSHORT which, ddULONG* pNumSids, ddBufferPtr pBuffer);
+					 ddUSHORT which, ddULONG* pNumSids, ddBufferPtr pBuffer);
 extern ddpex4rtn InquireAncestors(diStructHandle pStruct, ddUSHORT pathPart,
-		ddULONG depth, ddULONG* pNumLists, ddBufferPtr pBuffer);
+				  ddULONG depth, ddULONG* pNumLists, ddBufferPtr pBuffer);
 extern ddpex4rtn InquireDescendants(diStructHandle pStruct, ddUSHORT pathPart,
-		ddULONG depth, ddULONG* pNumLists, ddBufferPtr pBuffer);
-extern ddpex4rtn InquireElements(diStructHandle pStruct,
-		ddElementRange* pRange, ddULONG* pNumOCs, ddBufferPtr pBuffer);
-extern ddpex4rtn UpdateStructRefs(diStructHandle pStruct,
-		diResourceHandle pResource, ddResourceType which, ddAction action);
+				    ddULONG depth, ddULONG* pNumLists, ddBufferPtr pBuffer);
+extern ddpex4rtn InquireElements(diStructHandle	 pStruct,
+				 ddElementRange* pRange, ddULONG* pNumOCs, ddBufferPtr pBuffer);
+extern ddpex4rtn UpdateStructRefs(diStructHandle   pStruct,
+				  diResourceHandle pResource, ddResourceType which, ddAction action);
 extern ddpex3rtn RenderElements(ddRendererPtr pRend, diStructHandle pStr,
-		ddElementRange* range);
+				ddElementRange* range);
 extern ddpex3rtn BeginSearching(ddRendererPtr pRend, ddSCStr* pSC);
 extern ddpex3rtn EndSearching(ddRendererPtr pRend);
-extern int miTraverse(diWKSHandle pWks);
+extern int	 miTraverse(diWKSHandle pWks);
 extern ddpex4rtn CreatePhigsWks(ddWksInit* pInitInfo, diWKSHandle pWKS);
 extern ddpex4rtn InquireWksInfo(diWKSHandle pWKS, ddBitmask mask[2],
-		ddULONG* pNumValues, ddBufferPtr pBuffer);
-extern ddpex4rtn InquireWksDynamics(DrawablePtr pDrawable,
-		ddWksDynamics* pValues);
+				ddULONG* pNumValues, ddBufferPtr pBuffer);
+extern ddpex4rtn InquireWksDynamics(DrawablePtr	   pDrawable,
+				    ddWksDynamics* pValues);
 extern ddpex4rtn UpdateWks(diWKSHandle pWKS);
 extern ddpex4rtn ExecuteDeferred(diWKSHandle pWKS);
 extern ddpex4rtn SetViewPriority(diWKSHandle pWKS, ddTableIndex index1,
-		ddTableIndex index2, ddUSHORT priority);
+				 ddTableIndex index2, ddUSHORT priority);
 extern ddpex4rtn SetDisplayUpdateMode(diWKSHandle pWKS, ddSHORT mode);
 extern ddpex4rtn MapDcWc(diWKSHandle pWKS, ddULONG numPoints,
-		ddDeviceCoord* pDCpoints, ddULONG* pRetPoints, ddCoord3D* pWCpoints,
-		ddUSHORT* pView);
+			 ddDeviceCoord* pDCpoints, ddULONG* pRetPoints, ddCoord3D* pWCpoints,
+			 ddUSHORT* pView);
 extern ddpex4rtn MapWcDc(diWKSHandle pWKS, ddULONG numPoints,
-		ddCoord3D* pWCpoints, ddTableIndex view, ddULONG* pRetPoints,
-		ddDeviceCoord* pDCpoints);
+			 ddCoord3D* pWCpoints, ddTableIndex view, ddULONG* pRetPoints,
+			 ddDeviceCoord* pDCpoints);
 extern ddpex4rtn InquireViewRep(diWKSHandle pWKS, ddTableIndex index,
-		ddUSHORT* pUpdate, ddViewRep* pRequested, ddViewRep* pCurrent);
+				ddUSHORT* pUpdate, ddViewRep* pRequested, ddViewRep* pCurrent);
 extern ddpex4rtn SetViewRep(diWKSHandle pWKS, ddViewRep* pView);
-extern ddpex4rtn SetWksWindow(diWKSHandle pWKS,
-		ddNpcSubvolume* pNpcSubvolume);
+extern ddpex4rtn SetWksWindow(diWKSHandle     pWKS,
+			      ddNpcSubvolume* pNpcSubvolume);
 extern ddpex4rtn SetWksViewport(diWKSHandle pWKS, ddViewport* pViewport);
 extern ddpex4rtn SetHlhsrMode(diWKSHandle pWKS, ddEnumTypeIndex mode);
 extern ddpex4rtn SetBufferMode(diWKSHandle pWKS, ddUSHORT mode);
 extern ddpex4rtn PostStructure(diWKSHandle pWKS, diStructHandle pStruct,
-		ddFLOAT priority);
+			       ddFLOAT priority);
 extern ddpex4rtn UnpostStructure(diWKSHandle pWKS, diStructHandle pStruct);
 extern ddpex4rtn UnpostAllStructures(diWKSHandle pWKS);
 extern ddpex4rtn InquireWksPostings(diStructHandle pStruct,
-		ddBufferPtr pBuffer);
+				    ddBufferPtr	   pBuffer);
 extern ddpex4rtn RedrawStructures(diWKSHandle pWKS);
 extern ddpex4rtn RedrawClipRegion(diWKSHandle pWKS, ddULONG numRects,
-		ddDeviceRect* pRects);
+				  ddDeviceRect* pRects);
 extern ddpex4rtn CreatePickMeasure(diWKSHandle pWKS, ddEnumTypeIndex devType,
-		diPMHandle pPM);
+				   diPMHandle pPM);
 extern ddpex4rtn InquirePickDevice(diWKSHandle pWKS, ddEnumTypeIndex devType,
-		ddBitmask mask, ddULONG* pNumItems, ddBufferPtr pBuffer);
+				   ddBitmask mask, ddULONG* pNumItems, ddBufferPtr pBuffer);
 extern ddpex4rtn ChangePickDevice(diWKSHandle pWKS, ddEnumTypeIndex devType,
-		ddBitmask mask, ddPointer pItems);
+				  ddBitmask mask, ddPointer pItems);
 extern ddpex4rtn InquirePickMeasure(diPMHandle pPM, ddBitmask itemMask,
-		ddULONG* pNumItems, ddBufferPtr pBuffer);
+				    ddULONG* pNumItems, ddBufferPtr pBuffer);
 extern ddpex4rtn UpdatePickMeasure(diPMHandle pPM, ddULONG size,
-		ddPointer pInput);
+				   ddPointer pInput);
 extern ddpex4rtn SearchNetwork(ddSCStr* pSC, ddULONG* pNumRefs,
-		ddBufferPtr pBuffer);
+			       ddBufferPtr pBuffer);
 
 #endif /* DDPEX4_H  */

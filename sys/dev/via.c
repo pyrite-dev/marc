@@ -223,7 +223,7 @@ static int via_attach(struct device* parent, struct device* self, struct device_
 
 static void via_enable_ints(struct device* self) {
 	struct via_softc* softc = self->softc;
-	unsigned char	  mask = VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK;
+	unsigned char	  mask	= VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK;
 
 	if(!softc->primary) {
 		bus_space_write8(&softc->space, VIA_IER, 0x7f);

@@ -290,7 +290,7 @@ miPickAnnoText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		   exp, tx, ty;
 	ddFLOAT		   ptx, pty, ptx_first, pty_first;
 	int		   i, j, k;
-	int		   count; /* Count of characters to be picked */
+	ddULONG		   count; /* Count of characters to be picked */
 	ddFLOAT		   ei0npc, ei1npc, ei3npc;
 	miCharPath*	   save_ptr;
 	miListHeader *	   cc_path, *clip_path;
@@ -600,7 +600,7 @@ TextHit:
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }
@@ -634,7 +634,7 @@ miPickAnnoText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	ddFLOAT		   exp, tx, ty;
 	ddFLOAT		   ptx, pty, ptx_first, pty_first;
 	int		   i, j, k;
-	int		   count; /* Count of characters to be picked */
+	ddULONG		   count; /* Count of characters to be picked */
 	ddFLOAT		   ei0npc, ei1npc, ei3npc;
 	miCharPath*	   save_ptr;
 	miListHeader *	   cc_path, *clip_path;
@@ -949,7 +949,7 @@ TextHit:
 
 	/* Free up space allocated for text stroke data */
 
-	Xfree((char*)save_ptr);
+	Xfree((pointer)save_ptr);
 
 	return (Success);
 }

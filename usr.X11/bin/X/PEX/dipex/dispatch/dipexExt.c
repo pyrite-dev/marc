@@ -69,11 +69,11 @@ void PexExtensionInit(void) {
 	ExtensionEntry* AddExtension(char* name, int NumEvents, int NumErrors, int (*MainProc)(ClientPtr), int (*SwappedMainProc)(ClientPtr), void (*CloseDownProc)(ExtensionEntry*), unsigned short (*MinorOpcodeProc)(ClientPtr));
 	ExtensionEntry* PextEntry = 0;
 	int		ProcPEXDispatch(ClientPtr client);
-	void		PEXResetProc(void);
+	void		PEXResetProc(ExtensionEntry * ext);
 	extern int	FreeSearchContext(ddSCStr * ptr, pexSC id), FreeRenderer(ddRendererStr * prend, pexRenderer id),
 	    FreePickMeasure(diPMHandle pPM, ddResourceId PMid), dipexFreePhigsWks(dipexPhigsWks * pw, pexPhigsWks id), FreePipelineContext(ddPCStr * pc, pexPC id),
 	    FreeNameSet(diNSHandle pNS, ddResourceId NSid), FreeWksDrawable(dipexWksDrawable * ptr, Drawable id);
-	dipexFont*	  pPEXFont;
+	dipexFont* pPEXFont;
 
 	PEXStructType  = CreateNewResourceType(DeleteStructure);
 	PEXSearchType  = CreateNewResourceType(FreeSearchContext);
@@ -148,7 +148,7 @@ void PexExtensionInit(void) {
 			sprintf(errmsg, "%s %s", static_message, DEFAULT_PEX_FONT_NAME);
 
 			ErrorF(errmsg);
-			Xfree(errmsg);
+			Xfree((pointer)errmsg);
 		}
 
 		Xfree((pointer)(pPEXFont));
@@ -239,9 +239,9 @@ DeletePexClient(pexContext* cntxtPtr, int pexId) {
 	return (Success);
 }
 
-void PEXResetProc(void) {
-	extern void	  ddpexReset(void);
-	diFontHandle	  temp = defaultPEXFont;
+void PEXResetProc(ExtensionEntry* ext) {
+	extern void  ddpexReset(void);
+	diFontHandle temp = defaultPEXFont;
 
 	defaultPEXFont = 0; /* force free */
 	FreeResource(temp->id, RT_NONE);

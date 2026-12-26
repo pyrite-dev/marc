@@ -116,14 +116,14 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 	}
 
 	if(vector == VECTOR_BUS_ERROR || vector == VECTOR_ADDRESS_ERROR) {
-		int write = 1;
+		int write	      = 1;
 		int translation_fault = 1;
 
 		if(m68k_cpu >= M68K_CPU_68020) {
 			unsigned short format = *(volatile unsigned short*)(ef + 6) & 0xf000;
 
-			sr	= *(volatile unsigned short*)ef;
-			pc	= *(volatile unsigned int*)(ef + 2);
+			sr = *(volatile unsigned short*)ef;
+			pc = *(volatile unsigned int*)(ef + 2);
 
 			if(m68k_cpu == M68K_CPU_68040) {
 				translation_fault = 0;
@@ -132,10 +132,10 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 			if(m68k_cpu == M68K_CPU_68040 && format == 0x7000) {
 				unsigned short ssw = *(volatile unsigned short*)(ef + 12);
 
-				address = *(volatile unsigned int*)(ef + 20);
-				write = (ssw & 0x0300) != 0x0100;
+				address		  = *(volatile unsigned int*)(ef + 20);
+				write		  = (ssw & 0x0300) != 0x0100;
 				translation_fault = (ssw & 0x0400) != 0;
-				frame->sp = (unsigned int)ef + 60;
+				frame->sp	  = (unsigned int)ef + 60;
 			} else {
 				unsigned short ssw = *(volatile unsigned short*)(ef + 10);
 
@@ -163,6 +163,7 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 		/* A fault during copyin/copyout is recoverable. */
 		if(uaccess_fault()) return;
 
+		kprintf("\r\n%s user fault pid %d %s pc 0x%x addr 0x%x write %d trans %d a6 0x%x\r\n", name, proc_current() ? proc_current()->pid : -1, proc_current() ? proc_current()->cmdname : "?", pc, address, write, translation_fault, frame->a[6]);
 		if(m68k_user_fault(frame, SIGSEGV)) return;
 
 		kprintf("\r\n%s at pc 0x%x, accessing 0x%x\r\n", name, pc, address);
@@ -177,6 +178,8 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 			return;
 		}
 
+		if(vector == 4 || vector == 8 || vector == 10 || vector == 11 || vector == 5 || vector == 6 || vector == 7)
+			kprintf("\r\n%s user fault vector %d pc 0x%x\r\n", name, vector, pc);
 		if((vector == 4 || vector == 8 || vector == 10 || vector == 11) && m68k_user_fault(frame, SIGILL)) return;
 		if((vector == 5 || vector == 6 || vector == 7) && m68k_user_fault(frame, SIGFPE)) return;
 
