@@ -1,0 +1,36 @@
+.de EX		\"Begin example
+.ne 5
+.if n .sp 1
+.if t .sp .5
+.nf
+.in +.5i
+..
+.de EE
+.fi
+.in -.5i
+.if n .sp 1
+.if t .sp .5
+..
+.TH BEACH_BALL 1 "Release 5" "X Version 11"
+.SH NAME
+beach_ball \- display a bouncing sphere using PEXlib
+.SH SYNOPSIS
+.B beach_ball
+.RI [ num_spheres ]
+.SH DESCRIPTION
+.I beach_ball
+is a simple program that displays a bouncing multicolored 
+pseudo-sphere (a beach ball).  It uses filled polygons for the faces
+of the beach ball.  Type beach_ball to run this program; the optional
+argument is the number of spheres.  Press a key or mouse button in the
+window, or type Control-C, to exit.
+
+On server implementations that have not been optimized, it may be hard to
+visualize the bouncing motion of the ball.  Because PEX requests may be 
+buffered in queues, there may be a delay between typing Control-C and
+the client exiting.
+.SH "SEE ALSO"
+.PP
+pexdemo(1)
+.SH COPYRIGHT
+Copyright 1991, Massachusetts Institute of Technology.

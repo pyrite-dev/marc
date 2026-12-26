@@ -1,0 +1,21 @@
+.TH PEXGEARS 1 "Release 5" "X Version 11"
+.SH NAME
+pexgears \- display three meshing gears using PEXlib
+.SH SYNOPSIS
+.B pexgears
+.SH DESCRIPTION
+.I pexgears
+displays three meshing, rotating gears (red, green and blue)
+rendered with PEXlib immediate mode, in the spirit of
+glxgears.  The scene follows Brian Paul's public-domain
+gears.c; the code is a PEXlib reimplementation.  Frames are
+rendered into a pixmap and copied to the window, so the
+display does not flicker.  A frame rate is printed to
+standard output every five seconds.
+.PP
+Arrow keys rotate the view, z and Z rotate it about the
+view axis.  Press Escape, q, or a mouse button in the
+window, or type Control-C, to exit.
+.SH "SEE ALSO"
+.PP
+beach_ball(1), auto_box(1)

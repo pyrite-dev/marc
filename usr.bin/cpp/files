@@ -3,3 +3,4 @@ external/pcc/cc/cpp/cpp.c
 external/pcc/cc/cpp/tempfile.c
 external/pcc/cc/cpp/token.c
 external/pcc/common/compat.c
+compile/usr/obj/usr.bin/cpp/bltin.c
