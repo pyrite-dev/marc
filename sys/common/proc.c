@@ -17,8 +17,10 @@
 #include <sys/mman.h>
 #include <sys/vfs.h>
 #include <sys/cdev.h>
+#include <sys/major.h>
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -3119,6 +3121,10 @@ static void procinfo_tty_name(dev_t dev, char* name, size_t size) {
 
 	name[0] = '\0';
 	if(dev == DEVICE_ERROR) return;
+	if(DEVICE_MAJOR(dev) == CDEV_MAJOR_PTYSLAVE) {
+		snprintf(name, size, "pts/%u", DEVICE_MINOR(dev));
+		return;
+	}
 	n = cdev_device_count();
 	for(i = 0; i < n; i++) {
 		if(cdev_device_at(i, &found, name, size) != 0) continue;
