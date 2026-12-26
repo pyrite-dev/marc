@@ -900,13 +900,14 @@ void XtGetSubresources (
 
 
 void XtGetApplicationResources
-	(w, base, resources, num_resources, args, num_args)
-    Widget	    w;		  /* Application shell widget       */
-    XtPointer	    base;	  /* Base address to write to       */
-    XtResourceList  resources;	  /* resource list for subobject    */
-    Cardinal	    num_resources;
-    ArgList	    args;	  /* arg list to override resources */
-    Cardinal	    num_args;
+	(
+    Widget	    w,		  /* Application shell widget       */
+    XtPointer	    base,	  /* Base address to write to       */
+    XtResourceList  resources,	  /* resource list for subobject    */
+    Cardinal	    num_resources,
+    ArgList	    args,	  /* arg list to override resources */
+    Cardinal	    num_args
+    )
 {
     XrmName	    names[100];
     XrmClass	    classes[100];

@@ -795,10 +795,11 @@ int _XEnq(Display *dpy, xEvent *event)
 
 /*ARGSUSED*/
 Bool
-_XUnknownWireEvent(dpy, re, event)
-Display *dpy;	/* pointer to display structure */
-XEvent *re;	/* pointer to where event should be reformatted */
-xEvent *event;	/* wire protocol event */
+_XUnknownWireEvent(
+Display *dpy,	/* pointer to display structure */
+XEvent *re,	/* pointer to where event should be reformatted */
+xEvent *event	/* wire protocol event */
+)
 {
 	(void)dpy;
 	(void)re;
@@ -813,10 +814,11 @@ xEvent *event;	/* wire protocol event */
 
 /*ARGSUSED*/
 Status
-_XUnknownNativeEvent(dpy, re, event)
-Display *dpy;	/* pointer to display structure */
-XEvent *re;	/* pointer to where event should be reformatted */
-xEvent *event;	/* wire protocol event */
+_XUnknownNativeEvent(
+Display *dpy,	/* pointer to display structure */
+XEvent *re,	/* pointer to where event should be reformatted */
+xEvent *event	/* wire protocol event */
+)
 {
 	(void)dpy;
 	(void)re;
@@ -832,10 +834,11 @@ xEvent *event;	/* wire protocol event */
  * reformat a wire event into an XEvent structure of the right type.
  */
 Bool
-_XWireToEvent(dpy, re, event)
-Display *dpy;	/* pointer to display structure */
-XEvent *re;	/* pointer to where event should be reformatted */
-xEvent *event;	/* wire protocol event */
+_XWireToEvent(
+Display *dpy,	/* pointer to display structure */
+XEvent *re,	/* pointer to where event should be reformatted */
+xEvent *event	/* wire protocol event */
+)
 {
 
 	re->type = event->u.u.type & 0x7f;

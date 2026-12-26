@@ -32,11 +32,12 @@ SOFTWARE.
 
 #define safestrlen(s) ((s) ? strlen(s) : 0)
 
-int XSetSizeHints(dpy, w, hints, property)		/* old routine */
-	Display *dpy;
-	Window w;
-	XSizeHints *hints;
-        Atom property;
+int XSetSizeHints(		/* old routine */
+	Display *dpy,
+	Window w,
+	XSizeHints *hints,
+        Atom property
+	)
 {
         xPropSizeHints prop;
 	prop.flags = (hints->flags & (USPosition|USSize|PAllHints));
@@ -97,10 +98,11 @@ int XSetZoomHints(Display *dpy, Window w, XSizeHints *zhints)
  *	WM_NORMAL_HINTS 	type: WM_SIZE_HINTS format: 32
  */
 
-int XSetNormalHints (dpy, w, hints)			/* old routine */
-	Display *dpy;
-	Window w;
-	XSizeHints *hints;
+int XSetNormalHints (			/* old routine */
+	Display *dpy,
+	Window w,
+	XSizeHints *hints
+	)
 {
 	XSetSizeHints (dpy, w, hints, XA_WM_NORMAL_HINTS);
 }

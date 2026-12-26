@@ -1065,8 +1065,9 @@ _XipLocalCreateIC(XIM supim, XIMArg *args)
  * Reset the input context. 
  */
 wchar_t *
-_XipLocalwcResetIC(supic)
-    XIC supic;		/* specified the input context to reset*/
+_XipLocalwcResetIC(
+    XIC supic		/* specified the input context to reset*/
+    )
 {
     XipLocalIC	ic = (XipLocalIC)supic;
 
@@ -1076,8 +1077,9 @@ _XipLocalwcResetIC(supic)
 }
 
 char *
-_XipLocalmbResetIC(supic)
-    XIC supic;		/* specified the input context to reset*/
+_XipLocalmbResetIC(
+    XIC supic		/* specified the input context to reset*/
+    )
 {
     XipLocalIC	ic = (XipLocalIC)supic;
 

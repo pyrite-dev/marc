@@ -422,10 +422,11 @@ static int PtsToRegion(int numFullPtBlocks, int iCurPtBlock, POINTBLOCK *FirstPt
  *     encoding is in the form of an array of rectangles.
  */
 Region 
-XPolygonRegion(Pts, Count, rule)
-    int       Count;                 /* number of pts           */
-    XPoint     *Pts;		     /* the pts                 */
-    int	rule;			     /* winding rule */
+XPolygonRegion(
+    XPoint     *Pts,		     /* the pts                 */
+    int       Count,                 /* number of pts           */
+    int	rule			     /* winding rule */
+    )
 {
     Region region;
     EdgeTableEntry *pAET;   /* Active Edge Table       */
