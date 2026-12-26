@@ -532,6 +532,17 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	proc->suid = proc->euid;
 	proc->sgid = proc->egid;
 
+	{
+		const char* base = strrchr(pathbuf, '/');
+		size_t	    len;
+
+		base = base != NULL ? base + 1 : pathbuf;
+		len  = strlen(base);
+		if(len >= sizeof(proc->cmdname)) len = sizeof(proc->cmdname) - 1;
+		memcpy(proc->cmdname, base, len);
+		proc->cmdname[len] = '\0';
+	}
+
 	proc_vfork_done(proc);
 
 	_thread_fpu_reset(thread);

@@ -105,6 +105,12 @@ static proc_t* proc_alloc(void) {
 	waiter_init(&proc->sigwait);
 
 	proc->state = PROC_ALIVE;
+	{
+		struct timeval tv;
+
+		microtime(&tv);
+		proc->start_time = tv.tv_sec;
+	}
 	proc->umask = 022;
 	proc->nice  = 0;
 	proc->ctty  = DEVICE_ERROR;
@@ -287,6 +293,7 @@ proc_t* proc_spawn(void (*entry)(void*), void* arg) {
 	proc->parent = proc_current();
 	proc->thread = thread;
 	proc->stack  = stack;
+	strcpy(proc->cmdname, "kernel");
 
 	thread->proc = proc;
 
@@ -1861,6 +1868,7 @@ int sys_vfork(struct iregs* iregs) {
 	child->ctty	     = parent->ctty;
 	child->ctty_acquired = parent->ctty_acquired;
 	strcpy(child->login_name, parent->login_name);
+	strcpy(child->cmdname, parent->cmdname);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	child->pmap = parent->pmap;
@@ -2065,6 +2073,7 @@ paged_child:
 	child->ctty	     = parent->ctty;
 	child->ctty_acquired = parent->ctty_acquired;
 	strcpy(child->login_name, parent->login_name);
+	strcpy(child->cmdname, parent->cmdname);
 	memcpy(child->rlimit, parent->rlimit, sizeof(child->rlimit));
 
 	sched_preempt_disable();
@@ -3101,4 +3110,139 @@ int sys_umask(mode_t mask) {
 	proc->umask = mask & 0777;
 
 	return old;
+}
+
+static void procinfo_tty_name(dev_t dev, char* name, size_t size) {
+	unsigned int i;
+	unsigned int n;
+	dev_t	     found;
+
+	name[0] = '\0';
+	if(dev == DEVICE_ERROR) return;
+	n = cdev_device_count();
+	for(i = 0; i < n; i++) {
+		if(cdev_device_at(i, &found, name, size) != 0) continue;
+		if(found == dev) return;
+	}
+	name[0] = '\0';
+}
+
+static void procinfo_fill(proc_t* proc, struct procinfo* info) {
+	thread_t*	  thread;
+	hchunk_t*	  chunk;
+	struct vm_region* region;
+	int		  i;
+	int		  runnable;
+
+	memset(info, 0, sizeof(*info));
+	info->pid	 = proc->pid;
+	info->ppid	 = proc->parent != NULL ? proc->parent->pid : 0;
+	info->pgid	 = proc->pgid;
+	info->sid	 = proc->sid;
+	info->ruid	 = proc->ruid;
+	info->euid	 = proc->euid;
+	info->rgid	 = proc->rgid;
+	info->egid	 = proc->egid;
+	info->nice	 = proc->nice;
+	info->tty	 = proc->ctty;
+	info->start_time = proc->start_time;
+	info->cpu_ticks	 = sched_proc_ticks(proc);
+	info->hz	 = hz;
+	strcpy(info->cmdname, proc->cmdname);
+	strcpy(info->login, proc->login_name);
+	procinfo_tty_name(proc->ctty, info->tty_name, sizeof(info->tty_name));
+
+	runnable       = 0;
+	info->nthreads = 0;
+	if(proc->thread != NULL) {
+		info->nthreads++;
+		if(proc->thread->state == THREAD_RUNNING || proc->thread->state == THREAD_READY) runnable = 1;
+	}
+	for(thread = proc->threads; thread != NULL; thread = thread->proc_next) {
+		info->nthreads++;
+		if(thread->state == THREAD_RUNNING || thread->state == THREAD_READY) runnable = 1;
+	}
+	if(proc->state == PROC_ZOMBIE) {
+		info->state = PROCINFO_ZOMBIE;
+	} else if(proc->state == PROC_STOPPED) {
+		info->state = PROCINFO_STOP;
+	} else if(runnable) {
+		info->state = PROCINFO_RUN;
+	} else {
+		info->state = PROCINFO_SLEEP;
+	}
+
+	if(proc->state == PROC_ZOMBIE) return;
+	if(vm_paged_proc(proc) && proc->vmspace != NULL) {
+		for(region = proc->vmspace->regions; region != NULL; region = region->next) {
+			info->vsz += (unsigned long)region->size;
+			for(i = 0; i < region->npages; i++) {
+				if(region->entries[i].state == 1) info->rss += VM_PAGE_SIZE;
+			}
+		}
+	} else {
+		info->vsz = (unsigned long)proc->image_size;
+		for(chunk = proc->hchunks; chunk != NULL; chunk = chunk->next) info->vsz += (unsigned long)chunk->size;
+		info->rss = proc->swap_state == SWAP_SWAPPED ? 0 : info->vsz;
+	}
+}
+
+int sys_getprocents(struct procinfo* buf, int max, int* count) {
+	struct procinfo* infos;
+	proc_t*		 proc;
+	intr_flags_t	 flags;
+	int		 total;
+	int		 copied;
+	int		 want;
+	int		 tries;
+	int		 error;
+
+	if(count == NULL || max < 0) return -EINVAL;
+	if(buf == NULL) {
+		flags = spinlock_lock_irqsave(&proc_lock);
+		total = 0;
+		for(proc = proc_list; proc != NULL; proc = proc->next) total++;
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+		error = copyout(count, &total, sizeof(total));
+		return error != 0 ? -error : 0;
+	}
+
+	infos  = NULL;
+	copied = 0;
+	want   = 0;
+	total = 0;
+	for(tries = 0; tries < 4; tries++) {
+		flags = spinlock_lock_irqsave(&proc_lock);
+		total = 0;
+		for(proc = proc_list; proc != NULL; proc = proc->next) total++;
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+
+		want = total < max ? total : max;
+		if(want == 0) break;
+		infos = malloc(sizeof(*infos) * (size_t)want);
+		if(infos == NULL) return -ENOMEM;
+
+		flags  = spinlock_lock_irqsave(&proc_lock);
+		total  = 0;
+		copied = 0;
+		for(proc = proc_list; proc != NULL; proc = proc->next) {
+			if(copied < want) procinfo_fill(proc, &infos[copied++]);
+			total++;
+		}
+		spinlock_unlock_irqrestore(&proc_lock, flags);
+
+		if(total <= want || want >= max) break;
+		free(infos);
+		infos = NULL;
+	}
+
+	if(infos != NULL && copied > 0) {
+		error = copyout(buf, infos, sizeof(*infos) * (size_t)copied);
+		free(infos);
+		if(error != 0) return -error;
+	} else {
+		free(infos);
+	}
+	error = copyout(count, &total, sizeof(total));
+	return error != 0 ? -error : 0;
 }

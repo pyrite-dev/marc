@@ -17,6 +17,7 @@ typedef struct memblock	 memblock_t;
 #include <machine/proc.h>
 #include <machine/pmap.h>
 #include <sys/vm.h>
+#include <sys/procinfo.h>
 
 #include <signal.h>
 
@@ -118,6 +119,9 @@ struct proc {
 
 	unsigned long uticks;
 	unsigned long child_ticks;
+
+	time_t start_time;
+	char   cmdname[PROCINFO_CMDNAME_MAX];
 };
 
 struct hchunk {

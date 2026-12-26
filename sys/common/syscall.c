@@ -14,6 +14,7 @@
 #include <sys/vm86.h>
 #include <sys/sched.h>
 #include <sys/random.h>
+#include <sys/procinfo.h>
 #include <sys/swap.h>
 #include <sys/mman.h>
 #include <machine/syscall.h>
@@ -122,6 +123,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_getloadavg((long*)args->arg1);
 	case SYS_getentropy:
 		return sys_getentropy((void*)args->arg1, (size_t)args->arg2);
+	case SYS_getprocents:
+		return sys_getprocents((struct procinfo*)args->arg1, (int)args->arg2, (int*)args->arg3);
 	case SYS_signal:
 		return sys_signal((int)args->arg1, (void (*)(int))args->arg2);
 	case SYS_umask:
