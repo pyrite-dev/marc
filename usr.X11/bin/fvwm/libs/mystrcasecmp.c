@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <string.h>
 
 int mystrcasecmp(char* s1, char* s2) {
 	int c1, c2;

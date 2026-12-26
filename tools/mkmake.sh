@@ -372,7 +372,7 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXtst/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libPEX5/PEX.h \$(TOP)/usr.X11/lib/libPEX5/PEXlib.h \$(TOP)/usr.X11/lib/libPEX5/PEXproto.h \$(TOP)/usr.X11/lib/libPEX5/PEXprotost.h \$(ROOT)/usr/X11/include/X11/PEX5/"
 	if [ "$PCCSTAGE" != "1" -a "$ARCH" != "i960" -a "$ARCH" != "i386" ]; then
-		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
+		echo "	cp -p \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	fi
 	echo "	find \$(ROOT)/usr/include -name dummy | xargs rm -f"
 	echo ""
