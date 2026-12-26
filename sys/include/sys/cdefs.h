@@ -46,10 +46,12 @@
 #ifndef __LITTLE_ENDIAN__
 #define __LITTLE_ENDIAN__
 #endif
-#else
+#elif defined(__m68k__)
 #ifndef __BIG_ENDIAN__
 #define __BIG_ENDIAN__
 #endif
+#else
+#error "unknown architecture: add its byte order to sys/cdefs.h"
 #endif
 
 #endif

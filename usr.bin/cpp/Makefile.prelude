@@ -1,3 +1,3 @@
 include $(TOP)/patches/pcc/pcc.mk
-CPPFLAGS += -I$(TOP)/external/pcc/cc/ccom -I$(OBJ)/usr.bin/cpp
-PREREQS += $(OBJ)/usr.bin/cpp/external.c
+CPPFLAGS += -I$(TOP)/external/pcc/cc/ccom -I$(TOP)/external/pcc/cc/cpp -I$(OBJ)/usr.bin/cpp
+PREREQS += $(OBJ)/usr.bin/cpp/external.c $(OBJ)/usr.bin/cpp/cgram.h

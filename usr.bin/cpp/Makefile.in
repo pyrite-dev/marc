@@ -1,2 +1,9 @@
 include $(TOP)/patches/pcc/mkext.mk
 include $(TOP)/patches/pcc/config.mk
+
+$(OBJ)/usr.bin/cpp/bltin.c: $(OBJ)/usr.bin/cpp/bltin.i
+	awk -f $(TOP)/external/pcc/cc/cpp/mkbltin.awk $(OBJ)/usr.bin/cpp/bltin.i > $@
+
+$(OBJ)/usr.bin/cpp/bltin.i: $(TOP)/external/pcc/cc/ccom/builtins.c $(TOP)/external/pcc/cc/ccom/gcc_compat.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -E $(TOP)/external/pcc/cc/ccom/builtins.c > $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -E $(TOP)/external/pcc/cc/ccom/gcc_compat.c >> $@

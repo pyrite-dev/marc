@@ -23,3 +23,13 @@ clean: clean-x11-fonts
 .PHONY: clean-x11-fonts
 clean-x11-fonts:
 	rm -rf $(FONTGLUE) $(ROOT)/usr/X11/lib/fonts $(OBJPROJ)/fonts.mk
+
+PEXFONT_ENDIAN := $(shell echo '#include <sys/cdefs.h>' | cpp -undef -D__$(ARCH)__ -I$(TOP)/sys/include -E -dM - 2>/dev/null | awk '/__LITTLE_ENDIAN__/{print "little"} /__BIG_ENDIAN__/{print "big"}')
+ifeq ($(PEXFONT_ENDIAN),)
+$(error cannot determine byte order for ARCH=$(ARCH) from sys/cdefs.h)
+endif
+PEXFONTS = $(ROOT)/usr/X11/lib/fonts/PEX/Roman.phont $(ROOT)/usr/X11/lib/fonts/PEX/Roman_M.phont
+$(ROOT)/usr/X11/bin/X: $(PEXFONTS)
+$(ROOT)/usr/X11/lib/fonts/PEX/%.phont: $(FONTSRC)/PEX/%.src $(TOP)/tools/mkpexfont.pl
+	mkdir -p $(@D)
+	perl $(TOP)/tools/mkpexfont.pl $(PEXFONT_ENDIAN) $< $@

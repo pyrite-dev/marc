@@ -24,7 +24,7 @@ OBJ = $(ROOT)/usr/obj
 INHERIT = MACH=$(MACH) ARCH=$(ARCH) CONFIG=$(CONFIG) FLOPPY_IMAGE_SIZE=$(FLOPPY_IMAGE_SIZE) HDD_IMAGE_SIZE=$(HDD_IMAGE_SIZE) TOP=$(TOP) ROOT=$(ROOT) OBJ=$(OBJ)
 
 LIBS_TARGETS = libc libm libterm libcurses libutil libtelnet libz libarchive csu
-X11LIBS_TARGETS = x11.libX11 x11.libXt x11.libXau x11.libXaw x11.libXdmcp x11.libXmu x11.libXext x11.liboldX x11.libXi x11.libXtst x11.libXpm
+X11LIBS_TARGETS = x11.libX11 x11.libXt x11.libXau x11.libXaw x11.libXdmcp x11.libXmu x11.libXext x11.liboldX x11.libXi x11.libXtst x11.libXpm x11.libPEX5
 PROGS_TARGETS = bin sbin usr.bin usr.sbin usr.games usr.libexec usr.X11.bin usr.X11.libexec
 
 -include $(OBJ)/Makefile.config

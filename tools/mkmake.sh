@@ -66,7 +66,8 @@ if [ "$1" = "all" ]; then
 		"x11.libXmu x11.libXt x11.libXext x11.libX11" \
 		"x11.libXaw x11.libXmu x11.libXt x11.libXext x11.libX11" \
 		"x11.liboldX x11.libX11" \
-		"x11.libXpm x11.libX11"; do
+		"x11.libXpm x11.libX11" \
+		"x11.libPEX5 x11.libX11"; do
 		set -- $dep
 		target=$1
 		shift
@@ -215,6 +216,9 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 	x11.libXt|x11.libXext|x11.liboldX|x11.libXpm)
 		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
 		;;
+	x11.libPEX5)
+		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libm.so \$(ROOT)/lib/libc.so"
+		;;
 	x11.libXi|x11.libXtst)
 		SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
 		;;
@@ -266,6 +270,9 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 			;;
 		x11.libXt|x11.libXext|x11.liboldX|x11.libXpm)
 			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
+			;;
+		x11.libPEX5)
+			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libm.so \$(ROOT)/lib/libc.so"
 			;;
 		x11.libXi|x11.libXtst)
 			SHLIB_DEPS="\$(ROOT)/usr/X11/lib/libXext.so \$(ROOT)/usr/X11/lib/libX11.so \$(ROOT)/lib/libc.so"
@@ -346,6 +353,7 @@ elif [ "$1" = "include" ]; then
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xaw"
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xmu"
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/extensions"
+	echo "\tmkdir -p \$(ROOT)/usr/X11/include/X11/PEX5"
 	echo "	cp -rfp \$(TOP)/sys/arch/\$(ARCH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rfp \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rfp \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
@@ -362,6 +370,7 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXext/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXi/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXtst/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
+	echo "\tcp -rfp \$(TOP)/usr.X11/lib/libPEX5/PEX.h \$(TOP)/usr.X11/lib/libPEX5/PEXlib.h \$(TOP)/usr.X11/lib/libPEX5/PEXproto.h \$(TOP)/usr.X11/lib/libPEX5/PEXprotost.h \$(ROOT)/usr/X11/include/X11/PEX5/"
 	if [ "$PCCSTAGE" != "1" -a "$ARCH" != "i960" -a "$ARCH" != "i386" ]; then
 		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	fi

@@ -284,7 +284,7 @@ int sys_exec(const char* path, char* const* argv, char* const* envp) {
 	if(proc == NULL) return -ESRCH;
 	thread = thread_current();
 
-	error  = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
+	error = copyinstr(pathbuf, path, sizeof(pathbuf), NULL);
 	if(error != 0) return -error;
 
 	argc	 = 0;

@@ -34,7 +34,7 @@ static struct vm_page* vm_phys_lookup(unsigned int pa) {
 	}
 	return NULL;
 }
-static int	       vm_lock_ready;
+static int vm_lock_ready;
 
 struct vm_chunk {
 	struct vm_chunk* next;
@@ -66,21 +66,21 @@ static int vm_grow(void) {
 	chunk->pages = pages;
 
 	flags	    = spinlock_lock_irqsave(&vm_lock);
-	chunk->next  = vm_chunks;
-	vm_chunks    = chunk;
+	chunk->next = vm_chunks;
+	vm_chunks   = chunk;
 
 	base = (raw + VM_PAGE_MASK) & ~VM_PAGE_MASK;
 
 	for(i = 0; i < VM_CHUNK_PAGES; i++) {
-		pages[i].pa	     = base + i * VM_PAGE_SIZE;
-		pages[i].refcount    = 0;
-		pages[i].pin	     = 0;
-		pages[i].flags	     = 0;
-		pages[i].swap_extent = -1;
-		pages[i].next	     = vm_free_list;
-		vm_free_list	     = &pages[i];
-		pages[i].all_next    = vm_all_pages;
-		vm_all_pages	     = &pages[i];
+		pages[i].pa							       = base + i * VM_PAGE_SIZE;
+		pages[i].refcount						       = 0;
+		pages[i].pin							       = 0;
+		pages[i].flags							       = 0;
+		pages[i].swap_extent						       = -1;
+		pages[i].next							       = vm_free_list;
+		vm_free_list							       = &pages[i];
+		pages[i].all_next						       = vm_all_pages;
+		vm_all_pages							       = &pages[i];
 		pages[i].hash_next						       = vm_page_hash[(pages[i].pa >> VM_PAGE_SHIFT) & (VM_PAGE_HASH_SIZE - 1)];
 		vm_page_hash[(pages[i].pa >> VM_PAGE_SHIFT) & (VM_PAGE_HASH_SIZE - 1)] = &pages[i];
 	}
@@ -98,7 +98,7 @@ void* vm_phys_alloc_page(void) {
 	}
 
 	for(;;) {
-	flags = spinlock_lock_irqsave(&vm_lock);
+		flags = spinlock_lock_irqsave(&vm_lock);
 		if(vm_free_list != NULL) break;
 		spinlock_unlock_irqrestore(&vm_lock, flags);
 		if(vm_grow() != 0) return NULL;
@@ -352,10 +352,10 @@ static void vm_file_cache_add(struct vnode* vnode, long off, unsigned int pa) {
 		free(c);
 		return;
 	}
-	c->next	      = vm_file_cache;
+	c->next = vm_file_cache;
 	c->prev = NULL;
 	if(vm_file_cache != NULL) vm_file_cache->prev = c;
-	vm_file_cache = c;
+	vm_file_cache			  = c;
 	c->hash_next			  = *vm_file_cache_bucket(vnode, off);
 	*vm_file_cache_bucket(vnode, off) = c;
 }
@@ -529,17 +529,17 @@ void* vm_halloc(struct proc* proc, size_t size) {
 }
 
 static void vm_clock_remove(struct vm_entry* entry) {
-	intr_flags_t	 flags;
+	intr_flags_t flags;
 
 	vm_clock_init();
 	flags = spinlock_lock_irqsave(&vm_clock_lock);
 	if(entry->clock_next != NULL) {
-	if(vm_clock_hand == entry) {
-		vm_clock_hand = entry->clock_next == entry ? NULL : entry->clock_next;
-	}
+		if(vm_clock_hand == entry) {
+			vm_clock_hand = entry->clock_next == entry ? NULL : entry->clock_next;
+		}
 		entry->clock_prev->clock_next = entry->clock_next;
 		entry->clock_next->clock_prev = entry->clock_prev;
-	entry->clock_next = NULL;
+		entry->clock_next	      = NULL;
 		entry->clock_prev	      = NULL;
 	}
 	spinlock_unlock_irqrestore(&vm_clock_lock, flags);
@@ -555,10 +555,10 @@ static void vm_clock_add(struct vm_entry* entry) {
 		entry->clock_prev = entry;
 		vm_clock_hand	  = entry;
 	} else {
-		entry->clock_next	  = vm_clock_hand->clock_next;
+		entry->clock_next	      = vm_clock_hand->clock_next;
 		entry->clock_prev	      = vm_clock_hand;
 		entry->clock_next->clock_prev = entry;
-		vm_clock_hand->clock_next = entry;
+		vm_clock_hand->clock_next     = entry;
 	}
 	spinlock_unlock_irqrestore(&vm_clock_lock, flags);
 }
@@ -656,8 +656,8 @@ static int vm_evict_one(void) {
 
 	flags = spinlock_lock_irqsave(&vm_clock_lock);
 	for(pass = 0; pass < 2 && victim == NULL; pass++) {
-		struct vm_entry* start = vm_clock_hand;
-		struct vm_entry* scan  = start;
+		struct vm_entry* start	 = vm_clock_hand;
+		struct vm_entry* scan	 = start;
 		struct vm_entry* dirty	 = NULL;
 		int		 scanned = 0;
 		struct proc*	 current = proc_current();
@@ -667,11 +667,11 @@ static int vm_evict_one(void) {
 			if(scan->state == 1 && !vm_phys_pinned(scan->pa)) {
 				if(pmap_clear_referenced(scan->region->owner->pmap, scan->va)) scan->referenced = 1;
 				if(scan->referenced) {
-				scan->referenced = 0;
+					scan->referenced = 0;
 				} else if(scan->clean_file || (scan->swap_be != NULL && !scan->dirty)) {
-				victim	      = scan;
-				vm_clock_hand = next == scan ? NULL : next;
-				break;
+					victim	      = scan;
+					vm_clock_hand = next == scan ? NULL : next;
+					break;
 				} else if(dirty == NULL || (dirty->region->owner == current && scan->region->owner != current)) {
 					dirty = scan;
 				}
@@ -682,14 +682,14 @@ static int vm_evict_one(void) {
 		if(victim == NULL && dirty != NULL && (pass == 1 || scanned >= 64)) {
 			victim	      = dirty;
 			vm_clock_hand = dirty->clock_next == dirty ? NULL : dirty->clock_next;
-	}
 		}
+	}
 	if(victim != NULL) {
 		victim->clock_prev->clock_next = victim->clock_next;
 		victim->clock_next->clock_prev = victim->clock_prev;
-		victim->clock_next = NULL;
+		victim->clock_next	       = NULL;
 		victim->clock_prev	       = NULL;
-		victim->state	   = 3;
+		victim->state		       = 3;
 	}
 	spinlock_unlock_irqrestore(&vm_clock_lock, flags);
 
@@ -1181,14 +1181,14 @@ int vm_fork(struct proc* parent, struct proc* child) {
 		copy = malloc(sizeof(*copy));
 		if(copy == NULL) goto fail;
 		memset(copy, 0, sizeof(*copy));
-		copy->owner   = child;
-		copy->kind    = region->kind;
-		copy->prot    = region->prot;
-		copy->va      = region->va;
-		copy->size    = region->size;
-		copy->npages  = region->npages;
+		copy->owner	= child;
+		copy->kind	= region->kind;
+		copy->prot	= region->prot;
+		copy->va	= region->va;
+		copy->size	= region->size;
+		copy->npages	= region->npages;
 		copy->phys_base = region->phys_base;
-		copy->entries = malloc(sizeof(*copy->entries) * copy->npages);
+		copy->entries	= malloc(sizeof(*copy->entries) * copy->npages);
 		if(copy->entries == NULL) {
 			free(copy);
 			goto fail;

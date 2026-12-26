@@ -33,7 +33,8 @@ CCOMOBJS	= $(PCCOBJ)/ccom-builtins.o $(PCCOBJ)/ccom-complex.o \
 
 CPPOBJS		= $(PCCOBJ)/cpp-cpc.o $(PCCOBJ)/cpp-cpp.o \
 		  $(PCCOBJ)/cpp-tempfile.o $(PCCOBJ)/cpp-token.o \
-		  $(PCCOBJ)/cpp-compat.o $(PCCOBJ)/cpp-external.o
+		  $(PCCOBJ)/cpp-compat.o $(PCCOBJ)/cpp-external.o \
+		  $(PCCOBJ)/cpp-bltin.o
 
 CCOBJS		= $(PCCOBJ)/cc.o $(PCCOBJ)/strlist.o $(PCCOBJ)/xalloc.o
 
@@ -103,6 +104,16 @@ $(PCCOBJ)/cpp-compat.o: $(PCCSRC)/common/compat.c $(PCCOBJ)/config.h
 
 $(PCCOBJ)/cpp-external.o: $(PCCOBJ)/external.c $(PCCOBJ)/config.h
 	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -c -o $@ $<
+
+$(PCCOBJ)/cpp-bltin.o: $(PCCOBJ)/bltin.c
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -c -o $@ $<
+
+$(PCCOBJ)/bltin.c: $(PCCOBJ)/bltin.i
+	awk -f $(PCCSRC)/cc/cpp/mkbltin.awk $(PCCOBJ)/bltin.i > $@
+
+$(PCCOBJ)/bltin.i: $(PCCSRC)/cc/ccom/builtins.c $(PCCSRC)/cc/ccom/gcc_compat.c
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -E $(PCCSRC)/cc/ccom/builtins.c > $@
+	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -E $(PCCSRC)/cc/ccom/gcc_compat.c >> $@
 
 $(PCCOBJ)/y.tab.c $(PCCOBJ)/cgram.h &: $(PCCSRC)/cc/ccom/cgram.y
 	mkdir -p $(PCCOBJ)
