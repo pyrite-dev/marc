@@ -737,7 +737,6 @@ OC_COPY_FUNC_HEADER(NurbSurface) {
 	listofTrimCurve *dstTrim, *srcTrim;
 	ddTrimCurve *	 dstTC, *srcTC;
 	ddpex2rtn	 err = Success;
-	extern void	 destroyNurbSurface(miGenericElementPtr pExecuteOC);
 	COPY_DECL(Nurb, miNurbSurfaceStruct);
 
 	DST_STORE_AND_COPY(dstNurb, miNurbSurfaceStruct, (sizeof(miNurbSurfaceStruct) + (srcNurb->numUknots * srcNurb->numVknots) * (sizeof(ddFLOAT)) + (sizeof(listofddPoint)) + (srcNurb->mPts * srcNurb->nPts * sizeof(ddCoord4D) + (sizeof(listofTrimCurve)) + srcNurb->numTrimCurveLists * sizeof(ddTrimCurve))));

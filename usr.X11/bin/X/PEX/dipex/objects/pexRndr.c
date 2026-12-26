@@ -447,7 +447,7 @@ FreeRenderer(ddRendererStr* prend, pexRenderer id) {
 	ddPickPath* strpp;
 
 	if(prend) {
-		DeleteDDContext(prend->pDDContext);
+		DeleteDDContext((struct _miDDContext*)prend->pDDContext);
 
 		puDeleteList(prend->clipList);
 		puDeleteList(prend->curPath);

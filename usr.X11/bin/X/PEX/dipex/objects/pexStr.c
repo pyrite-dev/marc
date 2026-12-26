@@ -48,6 +48,8 @@ SOFTWARE.
 #include "X.h"
 #include "PEX.h"
 #include "pexError.h"
+#include "extnsionst.h"
+#include "input.h"
 #include "pex_site.h"
 #include "pexLookup.h"
 #include "ddpex4.h"

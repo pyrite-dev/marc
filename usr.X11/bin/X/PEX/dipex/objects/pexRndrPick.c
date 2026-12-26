@@ -40,6 +40,7 @@ THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #define NEED_EVENTS
 #include "Xproto.h"
 #include "pexError.h"
+#include "input.h"
 #include "dipex.h"
 #include "PEXprotost.h"
 #include "pex_site.h"

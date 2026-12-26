@@ -27,7 +27,7 @@
  * SUCH DAMAGE.
  */
 
-#include <sys/termios.h>
+#include <termios.h>
 #include <sys/ttydefaults.h>
 
 #include "extern.h"

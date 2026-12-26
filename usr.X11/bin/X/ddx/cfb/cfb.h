@@ -173,6 +173,10 @@ typedef struct {
 struct _GCOps;
 extern void cfbDoBitblt(DrawablePtr pSrc, DrawablePtr pDst, int alu,
 			RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
+extern void cfbDoBitbltCopy(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
+extern void cfbDoBitbltXor(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
+extern void cfbDoBitbltOr(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
+extern void cfbDoBitbltGeneral(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
 extern void cfbCopyImagePlane(DrawablePtr pSrcDrawable,
 			      DrawablePtr pDstDrawable, int rop, RegionPtr prgnDst,
 			      DDXPointPtr pptSrc, unsigned long planemask);

@@ -1,4 +1,5 @@
 #include "misc.h"
+#include "os.h"
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
@@ -68,12 +69,10 @@ void OsInitColors(void) {
 static long marcLastInput;
 
 void SetTimeSinceLastInputEvent(void) {
-	extern long GetTimeInMillis(void);
 	marcLastInput = GetTimeInMillis();
 }
 
 long TimeSinceLastInputEvent(void) {
-	extern long GetTimeInMillis(void);
 	return GetTimeInMillis() - marcLastInput;
 }
 

@@ -40,6 +40,7 @@ SOFTWARE.
 #define _DIPEXEXT_
 #include "dipex.h"
 #include "pexSwap.h"
+#include <stdio.h>
 #undef _DIPEXEXT_
 #undef LOCAL_FLAG
 
@@ -69,10 +70,9 @@ void PexExtensionInit(void) {
 	ExtensionEntry* PextEntry = 0;
 	int		ProcPEXDispatch(ClientPtr client);
 	void		PEXResetProc(void);
-	extern int	DeleteStructure(diStructHandle pStruct, ddResourceId Sid), FreeSearchContext(ddSCStr * ptr, pexSC id), FreeRenderer(ddRendererStr * prend, pexRenderer id),
+	extern int	FreeSearchContext(ddSCStr * ptr, pexSC id), FreeRenderer(ddRendererStr * prend, pexRenderer id),
 	    FreePickMeasure(diPMHandle pPM, ddResourceId PMid), dipexFreePhigsWks(dipexPhigsWks * pw, pexPhigsWks id), FreePipelineContext(ddPCStr * pc, pexPC id),
-	    FreeNameSet(diNSHandle pNS, ddResourceId NSid), FreeLUT(diLUTHandle pLUT, ddResourceId LUTid), FreePEXFont(diFontHandle pFont, ddResourceId Fid), FreeWksDrawable(dipexWksDrawable * ptr, Drawable id);
-	extern ddpex43rtn OpenPEXFont(ddULONG strLen, ddUCHAR * pName, diFontHandle pFont);
+	    FreeNameSet(diNSHandle pNS, ddResourceId NSid), FreeWksDrawable(dipexWksDrawable * ptr, Drawable id);
 	dipexFont*	  pPEXFont;
 
 	PEXStructType  = CreateNewResourceType(DeleteStructure);
@@ -240,7 +240,6 @@ DeletePexClient(pexContext* cntxtPtr, int pexId) {
 }
 
 void PEXResetProc(void) {
-	extern ddpex43rtn FreePEXFont(diFontHandle pFont, ddResourceId Fid);
 	extern void	  ddpexReset(void);
 	diFontHandle	  temp = defaultPEXFont;
 

@@ -61,6 +61,7 @@ __RCSID("$NetBSD: audit.c,v 1.4 2021/04/10 19:49:59 nia Exp $");
 #endif
 #if HAVE_STRING_H
 #include <string.h>
+#include <time.h>
 #endif
 #ifdef NETBSD
 #include <unistd.h>

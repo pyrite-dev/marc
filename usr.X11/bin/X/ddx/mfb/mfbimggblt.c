@@ -36,7 +36,6 @@ SOFTWARE.
 #include "regionstr.h"
 #include "maskbits.h"
 
-extern void QueryGlyphExtents(FontPtr pFont, xCharInfo** charinfo, unsigned long count, ExtentInfoRec* info);
 
 /*
     we should eventually special-case fixed-width fonts for ImageText.

@@ -25,6 +25,7 @@ SOFTWARE.
 #include "X.h"
 #include "scrnintstr.h"
 #include "window.h"
+#include "windowstr.h"
 #include "colormapst.h"
 #include "resource.h"
 

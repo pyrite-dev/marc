@@ -17,6 +17,8 @@
 #include <X11/Xlib.h>
 #include "ButtonArray.h"
 #include "Mallocs.h"
+#include "FvwmWinList.h"
+#include <string.h>
 
 #ifndef min
 #define min(a, b) (((a) < (b)) ? (a) : (b))

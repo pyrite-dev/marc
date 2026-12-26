@@ -25,6 +25,7 @@ SOFTWARE.
 ******************************************************************/
 
 #include "ddpex4.h"
+#include "ddpex3.h"
 #include "mipex.h"
 #include "miStruct.h"
 #include "miStrMacro.h"

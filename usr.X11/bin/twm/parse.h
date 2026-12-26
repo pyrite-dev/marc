@@ -122,4 +122,6 @@ void	    twmUnput(int c);
 void	    twmrc_error_prefix(void);
 void	    do_squeeze_entry(name_list** list, char* name, int justify, int num, int denom);
 int	    yyparse(void);
+int	    yylex(void);
+int	    yyerror(const char* s);
 #endif /* _PARSE_ */

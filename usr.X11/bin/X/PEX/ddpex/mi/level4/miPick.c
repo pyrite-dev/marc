@@ -25,6 +25,7 @@ SOFTWARE.
 ******************************************************************/
 
 #include "miWks.h" /* miPickMeasureStr is defined in here */
+#include "ddpex3.h"
 #include "miNS.h"
 #include "miStruct.h"
 #include "miStrMacro.h"
@@ -32,10 +33,6 @@ SOFTWARE.
 #include "PEXErr.h"
 #include "pexExtract.h"
 
-extern ddpex4rtn      UpdateStructRefs(diStructHandle pStruct, diResourceHandle pResource, ddResourceType which, ddAction action);
-extern ddpex43rtn     UpdateNSRefs(diNSHandle pNS, diResourceHandle pResource, ddResourceType which, ddAction action);
-extern ddpex3rtn      BeginStructure(ddRendererPtr pRend, ddResourceId sId);
-extern ddpex3rtn      EndStructure(ddRendererPtr pRend);
 static unsigned char* copy_pick_path_to_buffer(listofObj* pPath, ddPointer pBuf);
 void		      path_update_struct_refs(listofObj* pPath, diResourceHandle pResource, ddResourceType which, ddAction action);
 
@@ -378,8 +375,6 @@ UpdatePickMeasure(diPMHandle pPM, ddULONG size, ddPointer pInput) {
 	ddULONG		      start_el;
 	ddULONG		      num_els;
 	ddpex4rtn	      err;
-	extern ddpex3rtn      EndPicking(ddRendererPtr pRend);
-	extern ddpex4rtn      traverser(ddRendererPtr pRend, diStructHandle pStruct, ddULONG startel, ddULONG stopel, diPMHandle pPM, ddSCStr * pSC, miTraverserState * p_trav_state);
 
 #ifdef DDTEST
 	ErrorF(" UpdatePickMeasure\n");

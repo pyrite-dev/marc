@@ -166,7 +166,11 @@ end_slc(unsigned char**),
     tty_israw(void),
     tty_issofttab(void),
     tty_istrapsig(void),
-    tty_linemode(void);
+    tty_linemode(void),
+    cleanopen(char*),
+    terminaltypeok(char*),
+    getent(char*, char*);
+extern char* getstr(char*, char**);
 
 extern void
 tty_rspeed(int),

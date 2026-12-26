@@ -29,6 +29,7 @@
 
 #include <X11/Xmu/Atoms.h>
 #include <X11/Xmu/StdSel.h>
+#include <X11/Xmu/SysUtil.h>
 
 #include <X11/Shell.h>
 #include <X11/Xaw/Form.h>

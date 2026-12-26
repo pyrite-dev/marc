@@ -37,7 +37,6 @@ SOFTWARE.
 #include "maskbits.h"
 #include "miscstruct.h"
 
-extern void QueryGlyphExtents(FontPtr pFont, xCharInfo** charinfo, unsigned long count, ExtentInfoRec* info);
 
 /*
     we should eventually special-case fixed-width fonts, although

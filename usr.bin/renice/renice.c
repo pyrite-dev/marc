@@ -35,6 +35,7 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <pwd.h>
+#include <string.h>
 
 int donice(int which, int who, int prio);
 

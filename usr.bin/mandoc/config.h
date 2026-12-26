@@ -61,6 +61,8 @@ extern char*	   strndup(const char*, size_t);
 extern char*	   strcasestr(const char*, const char*);
 extern char*	   mkdtemp(char*);
 extern long long   strtonum(const char*, long long, long long, const char**);
+extern int	   getsubopt(char**, char* const*, char**);
+extern int	   mkstemps(char*, int);
 
 #define be32toh(x) btohl(x)
 #define htobe32(x) htobl(x)

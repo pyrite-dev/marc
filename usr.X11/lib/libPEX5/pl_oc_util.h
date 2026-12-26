@@ -44,6 +44,7 @@ SOFTWARE.
  */
 
 extern void _PEXSendBytesToOC(Display *display, int numBytes, char *data);
+extern void _PEXCopyPaddedBytesToOC(Display *display, int numBytes, char *data);
 
 #define PEXCopyBytesToOC(_display, _numBytes, _data) \
 { \

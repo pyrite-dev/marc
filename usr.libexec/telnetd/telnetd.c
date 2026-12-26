@@ -30,6 +30,8 @@
 #include "telnetd.h"
 #include "pathnames.h"
 
+#include <term.h>
+
 #if defined(_SC_CRAY_SECURE_SYS) && !defined(SCM_SECURITY)
 /*
  * UNICOS 6.0/6.1 do not have SCM_SECURITY defined, so we can
@@ -1089,7 +1091,6 @@ telnet(int f, int p, char* host)
 #endif
 
 	if(getent(defent, "default") == 1) {
-		char* getstr(char*, char**);
 		char* cp = defstrs;
 
 		HE = getstr("he", &cp);

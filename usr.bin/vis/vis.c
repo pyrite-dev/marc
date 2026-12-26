@@ -31,6 +31,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 #include <vis.h>
 
 int eflags, fold, foldwidth = 80, none, markeol, debug;

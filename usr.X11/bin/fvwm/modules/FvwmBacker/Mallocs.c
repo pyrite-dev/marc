@@ -33,6 +33,8 @@
 #include "../../alpha_header.h"
 #endif /* NEEDS_ALPHA_HEADER */
 
+#include "Mallocs.h"
+
 extern char* Module;
 
 /******************************************************************************

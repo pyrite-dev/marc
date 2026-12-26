@@ -38,7 +38,6 @@ static void deleteDynamicDDContext(miDynamicDDContext* pdddc);
 
 /* External variables used */
 
-extern void	     miMatMult(ddFLOAT m[][4], ddFLOAT a[][4], ddFLOAT b[][4]);
 extern RendTableType RenderPrimitiveTable[];
 extern RendTableType PickPrimitiveTable[];
 
@@ -880,7 +879,6 @@ ValidateDDContextAttrs(ddRendererPtr pRend, miDDContext* pddc,
 				    pddc->Static.misc.viewport_xform, pddc);
 	}
 	if((tables & PEXDynViewTable) || (tables & PEXDynViewTableContents)) {
-		extern ddpex3rtn miBldCC_xform(ddRendererPtr pRend, miDDContext * pddc);
 
 		miBldCC_xform(pRend, pddc);
 	}

@@ -41,8 +41,6 @@ SOFTWARE.
 
 extern ddpex4rtn miDealWithStructDynamics(ddDynamic dynamic, diStructHandle pStruct);
 extern ddpex4rtn miDealWithDynamics(ddDynamic dynamic, listofObj* pwksToLookAt);
-extern void	 miMatInverse(ddFLOAT a[4][4]);
-extern void	 miTransformPoint(ddCoord4D* p4, ddFLOAT matrix[4][4], ddCoord4D* xp4);
 extern void	 path_update_struct_refs(listofObj* pPath, diResourceHandle pResource, ddResourceType which, ddAction action);
 extern ddpex3rtn miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
 
@@ -148,12 +146,11 @@ void ChangeDoubleBuffers(miWksPtr pwks) {
 		int		   client;
 		int		   result;
 		XID		   ids[2];
-		extern DrawablePtr GetBufferPointer(WindowPtr pWin, int i);
 
 		client = CLIENT_ID(pwks->pRend->pDrawable->id);
 		for(i = 0; i < 2; i++)
 			ids[i] = FakeClientID(client);
-		result = CreateImageBuffers(pwks->pRend->pDrawable, 2, ids,
+		result = CreateImageBuffers((WindowPtr)pwks->pRend->pDrawable, 2, ids,
 					    MultibufferUpdateActionBackground,
 					    MultibufferUpdateHintFrequent);
 		if(result != Success) {
@@ -166,7 +163,7 @@ void ChangeDoubleBuffers(miWksPtr pwks) {
 		pwks->hasDoubleBuffer = MI_TRUE;
 	} else if(pwks->curBufferMode == PEXSingleBuffered && pwks->hasDoubleBuffer) {
 		/* Destroy the Double Buffers */
-		DestroyImageBuffers(pwks->pRend->pDrawable);
+		DestroyImageBuffers((WindowPtr)pwks->pRend->pDrawable);
 		pwks->hasDoubleBuffer = MI_FALSE;
 	}
 #endif
@@ -553,7 +550,7 @@ deletewks(miWksPtr pwks, diWKSHandle pWKS) {
 		}
 
 		if(prend->pDDContext) {
-			DeleteDDContext(prend->pDDContext);
+			DeleteDDContext((struct _miDDContext*)prend->pDDContext);
 			prend->pDDContext = 0;
 		}
 

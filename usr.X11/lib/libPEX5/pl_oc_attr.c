@@ -29,7 +29,6 @@ SOFTWARE.
 #include "PEXlibint.h"
 #include "pl_oc_util.h"
 
-extern void _PEXCopyPaddedBytesToOC(Display *display, int numBytes, char *data);
 
 
 void

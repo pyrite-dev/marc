@@ -1097,4 +1097,29 @@ typedef struct {
 	} colour;
 } listofColour;
 
+/* level 3 renderer interface */
+extern ddpex3rtn InitRenderer(ddRendererPtr pRend);
+extern ddpex3rtn BeginRendering(ddRendererPtr pRend, DrawablePtr pDrawable);
+extern ddpex3rtn EndRendering(ddRendererPtr pRend);
+extern ddpex3rtn BeginStructure(ddRendererPtr pRend, ddResourceId sId);
+extern ddpex3rtn EndStructure(ddRendererPtr pRend);
+extern ddpex3rtn BeginPicking(ddRendererPtr pRend, diPMHandle pPM);
+extern ddpex3rtn EndPicking(ddRendererPtr pRend);
+extern ddpex3rtn CreatePseudoPickMeasure(ddRendererPtr pRend);
+extern ddpex3rtn ChangePseudoPickMeasure(ddRendererPtr pRend,
+		ddPickRecord* pRec);
+extern ddpex3rtn PickOne(ddRendererPtr pRend);
+extern ddpex3rtn EndPickOne(ddRendererPtr pRend, ddBufferPtr pBuffer,
+		ddULONG* numPickElRefs, ddUSHORT* pickStatus, ddUSHORT* betterPick);
+extern ddpex3rtn PickAll(ddRendererPtr pRend);
+extern ddpex3rtn EndPickAll(ddRendererPtr pRend, ddBufferPtr pBuffer);
+extern ddpex3rtn AccumulateState(ddRendererPtr pRend, ddAccStPtr pAccSt);
+extern ddpex3rtn InquireRendererDynamics(ddRendererPtr pRend,
+		ddBitmask* pTablesMask, ddBitmask* pNSMask, ddBitmask* pAttrMask);
+extern ddpex3rtn RenderOCs(ddRendererPtr pRend, ddULONG numOCs,
+		ddElementInfo* pOCs);
+extern void DefaultPC(ddPCAttr* pPC);
+struct _miDDContext;
+extern ddpex3rtn DeleteDDContext(struct _miDDContext* pDDContext);
+
 #endif /* DDPEX3_H */

@@ -345,4 +345,37 @@ extern void	 miZFillPolygon(ddRendererPtr pRend, miDDContext* pddc,
 extern void	 miZPolyline(ddRendererPtr pRend, miDDContext* pddc,
 			     GCPtr pGC, ddCoord2DS* pts, ddFLOAT* zs, int n);
 
+/* level 1/2 rendering internals */
+extern void ValidateRenderer(ddRendererPtr pRend);
+extern ddpex3rtn ValidateDDContextAttrs(ddRendererPtr pRend,
+		miDDContext* pddc, ddBitmask tables, ddBitmask namesets, ddBitmask attrs);
+extern ddpex3rtn miColourtoIndex(ddRendererPtr pRend,
+		ddTableIndex colourApproxIndex, ddColourSpecifier* directcolour,
+		ddULONG* colourindex);
+extern ddpex3rtn miAddEdgeFlag(miDDContext* pddc, miListHeader* vinput,
+		miListHeader** voutput);
+extern ddpex3rtn ComputeMCVolume(ddRendererPtr pRend, miDDContext* pddc);
+extern ddpex3rtn Compute_CC_Dcue(ddRendererPtr pRend, miDDContext* pddc);
+extern ddpex3rtn miBldCC_xform(ddRendererPtr pRend, miDDContext* pddc);
+extern ddpex3rtn miTransform(miDDContext* pddc, miListHeader* vinput,
+		miListHeader** voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4],
+		ddPointType outtype);
+extern ddpex3rtn miFacetTransform(miDDContext* pddc, listofddFacet* finput,
+		listofddFacet** foutput, ddFLOAT norm_mat[4][4]);
+extern ddpex3rtn miFilterPath(miDDContext* pddc, miListHeader* vinput,
+		miListHeader** voutput, int fields);
+extern ddpex3rtn miDepthCueFillArea(ddRendererPtr pRend,
+		miListHeader* input_vert, listofddFacet* input_fct,
+		miListHeader** output_vert);
+extern ddpex3rtn miDepthCuePLine(ddRendererPtr pRend,
+		miListHeader* input_vert, miListHeader** output_vert);
+extern ddpex3rtn miDDC_to_GC_marker(ddRendererPtr pRend, miDDContext* pddc,
+		GCPtr pgc);
+extern ddpex3rtn miDDC_to_GC_polyline(ddRendererPtr pRend, miDDContext* pddc,
+		GCPtr pgc);
+extern ddpex3rtn miDDC_to_GC_text(ddRendererPtr pRend, miDDContext* pddc,
+		GCPtr pgc);
+extern ddpex3rtn miDDC_to_GC_edges(ddRendererPtr pRend, miDDContext* pddc,
+		GCPtr pgc);
+
 #endif /* MI_RENDER_H */

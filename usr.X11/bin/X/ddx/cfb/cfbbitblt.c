@@ -238,11 +238,6 @@ cfbBitBlt(DrawablePtr pSrcDrawable,
 	return prgnExposed;
 }
 
-extern void cfbDoBitbltCopy(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
-extern void cfbDoBitbltXor(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
-extern void cfbDoBitbltOr(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
-extern void cfbDoBitbltGeneral(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst, DDXPointPtr pptSrc, unsigned long planemask);
-
 void cfbDoBitblt(DrawablePtr pSrc, DrawablePtr pDst, int alu, RegionPtr prgnDst,
 		 DDXPointPtr pptSrc, unsigned long planemask) {
 	void (*blt)(DrawablePtr, DrawablePtr, int, RegionPtr,

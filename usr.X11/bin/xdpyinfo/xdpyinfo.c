@@ -23,6 +23,7 @@
 #include <X11/extensions/multibuf.h>
 #include <X11/Xos.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 char* ProgramName;
 

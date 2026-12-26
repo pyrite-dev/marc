@@ -43,6 +43,7 @@ THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "shapestr.h"
 #include "regionstr.h"
 #include "gcstruct.h"
+#include "input.h"
 
 static void ShapeFreeClient(pointer data, XID id);
 static void ShapeFreeEvents(pointer data, XID id);

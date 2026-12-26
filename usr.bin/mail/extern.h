@@ -115,6 +115,7 @@ int  execute(char[], int);
 int  exwrite(char[], FILE*, int);
 void fail(char[], char[]);
 int  file(char**);
+int  file_pid(FILE*);
 struct grouphead*
       findgroup(char[]);
 void  findmail(char*, char*);
@@ -146,6 +147,7 @@ int   ignore1(char*[], struct ignoretab*, char*);
 int   igshow(struct ignoretab*, char*);
 void  intr(int);
 int   inc(void);
+int   incfile(void);
 int   isdate(char[]);
 int   isdir(char[]);
 int   isfileaddr(char*);

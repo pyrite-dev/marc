@@ -46,7 +46,6 @@ SOFTWARE.
 #define PADDING(n) ((n) % 4 ? (4 - ((n) % 4)) : 0)
 #endif
 
-extern ddpex3rtn ComputeMCVolume(ddRendererPtr pRend, miDDContext* pddc);
 
 ddpex2rtn
 tx_el_to_path(ddRendererPtr pRend, miDDContext* pddc, ddUSHORT numFragments,
@@ -722,7 +721,6 @@ miText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding* pText	      = ddText->pText;	     /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
 
 	/* Define required temporary variables */
@@ -983,7 +981,6 @@ miText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding* pText	      = ddText->pText; /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
 
 	/* Define required temporary variables */
@@ -1244,7 +1241,6 @@ miAnnoText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding*  pText	       = ddText->pText; /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
 
 	/* Define required temporary variables */
@@ -1646,7 +1642,6 @@ miAnnoText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding*    pText	 = ddText->pText; /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
 
 	/* Define required temporary variables */

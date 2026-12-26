@@ -34,6 +34,7 @@ SOFTWARE.
 #ifdef MULTIBUFFER
 #define _MULTIBUF_SERVER_
 #include <X11/extensions/multibuf.h>
+#include "window.h"
 #endif
 
 #ifndef MIWKS_H
@@ -174,5 +175,14 @@ typedef struct _miWks {
 	int	    usingDoubleBuffer;
 	DrawablePtr pCurDrawable;
 } miWksStr, *miWksPtr;
+
+#ifdef MULTIBUFFER
+/* extensions/multibuf.c; no server header declares these */
+extern int	 CreateImageBuffers(WindowPtr pWin, int nbuf, XID* ids,
+			    int action, int hint);
+extern void	 DestroyImageBuffers(WindowPtr pWin);
+extern int	 DisplayImageBuffers(XID* ids, int nbuf);
+extern DrawablePtr GetBufferPointer(WindowPtr pWin, int i);
+#endif /* MULTIBUFFER */
 
 #endif /* MIWKS_H */

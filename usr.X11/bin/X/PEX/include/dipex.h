@@ -185,4 +185,11 @@ typedef struct {
 #define GetId(PTR) (((PTR)) ? (PTR)->id : 0)
 
 #undef LOCAL_FLAG
+
+/* dipex internals */
+extern void diFreePEXBuffer(ddBuffer* buffer);
+extern ErrorCode PEXMaxHitsReachedNotify(ClientPtr client, ddULONG rendId);
+extern ErrorCode PEXRenderOutputCommands(pexContext* cntxtPtr,
+		pexRenderOutputCommandsReq* strmPtr);
+
 #endif /* SERVER_PEX_H */

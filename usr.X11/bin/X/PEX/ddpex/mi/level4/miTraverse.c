@@ -35,8 +35,6 @@ SOFTWARE.
 extern void InquirePickStatus(ddRendererPtr pRend, ddUSHORT* pStatus, miTraverserState* p_trav_state);
 extern void InquireSearchStatus(ddRendererPtr pRend, ddUSHORT* pStatus);
 
-extern ddpex3rtn   BeginStructure(ddRendererPtr pRend, ddResourceId sId);
-extern ddpex3rtn   EndStructure(ddRendererPtr pRend);
 extern ocTableType ExecuteOCTable[];
 
 ddpex4rtn traverser(ddRendererPtr pRend, diStructHandle pStruct, ddULONG startel, ddULONG stopel, diPMHandle pPM, ddSCStr* pSC, miTraverserState* p_trav_state);

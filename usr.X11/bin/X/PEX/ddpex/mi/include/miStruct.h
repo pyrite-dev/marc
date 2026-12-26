@@ -30,6 +30,7 @@ SOFTWARE.
 #include "X.h"
 #include "PEXproto.h"
 #include "ddpex.h"
+#include "ddpex4.h"
 
 typedef ddpex4rtn (*cssTableType)();
 
@@ -116,5 +117,13 @@ typedef struct {
 	ddSHORT	       max_depth; /* max depth reached in pick or search */
 	miPPLevel*     p_pick_path;
 } miTraverserState;
+
+/* structure traversal / OC destruction */
+extern ddpex4rtn traverser(ddRendererPtr pRend, diStructHandle pStruct,
+		ddULONG startel, ddULONG stopel, diPMHandle pPM, ddSCStr* pSC,
+		miTraverserState* p_trav_state);
+extern ddpex3rtn AddPickPathToList(ddRendererPtr pRend, int depth,
+		miPPLevel* path);
+extern void destroyNurbSurface(miGenericElementPtr pExecuteOC);
 
 #endif /* MISTRUCT_H */

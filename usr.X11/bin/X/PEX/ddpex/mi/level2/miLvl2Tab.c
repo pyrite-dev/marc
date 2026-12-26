@@ -271,8 +271,7 @@ ocTableType ParseOCTable[] = {
 
 extern void destroyOC_PEX(miGenericElementPtr pExecuteOC),
     destroyNoOp(miGenericElementPtr pExecuteOC),
-    destroySOFAS(miGenericElementPtr pExecuteOC),
-    destroyNurbSurface(miGenericElementPtr pExecuteOC);
+    destroySOFAS(miGenericElementPtr pExecuteOC);
 
 destroyTableType DestroyOCTable[] = {
     destroyOC_PEX,	/* 0 entry for proprietary OCs */

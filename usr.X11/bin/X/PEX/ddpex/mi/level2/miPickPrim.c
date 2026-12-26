@@ -272,9 +272,7 @@ miPickAnnoText2D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding*    pText	 = ddText->pText; /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
-	extern void	 miTransformPoint(ddCoord4D * p4, ddFLOAT matrix[4][4], ddCoord4D * xp4);
 
 	/* Define required temporary variables */
 
@@ -618,9 +616,7 @@ miPickAnnoText3D(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	pexMonoEncoding*  pText	       = ddText->pText; /* text string */
 
 	/* calls */
-	extern ddpex3rtn miTransform(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddFLOAT vert_mat[4][4], ddFLOAT norm_mat[4][4], ddPointType outtype);
 	extern ddpex3rtn miClipPolyLines(miDDContext * pddc, miListHeader * vinput, miListHeader * *voutput, ddUSHORT clip_mode);
-	extern void	 miTransformPoint(ddCoord4D * p4, ddFLOAT matrix[4][4], ddCoord4D * xp4);
 
 	/* Define required temporary variables */
 

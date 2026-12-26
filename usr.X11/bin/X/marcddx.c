@@ -16,7 +16,7 @@
 #include <X11/Xproto.h>
 #include <sys/fb.h>
 #include <sys/ioctl.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <sys/mman.h>
 #include <unistd.h>
 #include <termios.h>

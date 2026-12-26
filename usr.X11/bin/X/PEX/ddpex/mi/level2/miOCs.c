@@ -34,6 +34,7 @@ SOFTWARE.
 #include "extnsionst.h"
 #include "gcstruct.h"
 #include "miLight.h"
+#include "pexUtils.h"
 
 /* Level II Output Command Attributes */
 

@@ -102,6 +102,21 @@ static XrmOptionDescRec optionTable[] =
 };
 #define NOPTIONS (sizeof optionTable / sizeof optionTable[0])
 
+void Exit(Status status) {
+	if(dpy)
+		XCloseDisplay(dpy);
+	exit(status);
+}
+
+void usage(Status status) {
+	register char** i;
+	(void)fprintf(stderr, "usage:  %s [-options]\n\n", program_name);
+	(void)fprintf(stderr, "where options include:\n");
+	for(i = usage_message; *i != NULL; i++)
+		(void)fprintf(stderr, "%s\n", *i);
+	Exit(status);
+}
+
 static void
 parse(int argc, char** argv) {
 	XrmDatabase database = NULL;
@@ -168,21 +183,6 @@ parse(int argc, char** argv) {
 	(void)sprintf(option, "%s%s", program_name, ".verbose");
 	if(XrmGetResource(database, option, (char*)NULL, &type, &value))
 		verbose++;
-}
-
-void Exit(Status status) {
-	if(dpy)
-		XCloseDisplay(dpy);
-	exit(status);
-}
-
-void usage(Status status) {
-	register char** i;
-	(void)fprintf(stderr, "usage:  %s [-options]\n\n", program_name);
-	(void)fprintf(stderr, "where options include:\n");
-	for(i = usage_message; *i != NULL; i++)
-		(void)fprintf(stderr, "%s\n", *i);
-	Exit(status);
 }
 
 /* Determine the visual of greatest depth in a given visual class.

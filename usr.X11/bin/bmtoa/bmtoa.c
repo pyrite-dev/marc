@@ -19,12 +19,13 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
 #include <X11/Xmu/Drawing.h>
-
-extern char* malloc();
 
 char* ProgramName;
 
@@ -68,6 +69,41 @@ static char* copy_stdin() {
 	}
 	(void)fclose(fp);
 	return tmpfilename;
+}
+
+print_scanline(width, height, data, chars) unsigned int width, height;
+unsigned char* data;
+char*	       chars;
+{
+	char*		     scanline = (char*)malloc(width + 1);
+	unsigned char*	     dp	      = data;
+	int		     row, column;
+	static unsigned char masktable[] = {
+	    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
+	int padded = ((width & 7) != 0);
+
+	if(!scanline) {
+		fprintf(stderr, "%s:  unable to allocate %d bytes for scanline\n",
+			ProgramName, width + 1);
+		exit(1);
+	}
+
+	for(row = 0; row < height; row++) {
+		for(column = 0; column < width; column++) {
+			int i = (column & 7);
+
+			if(*dp & masktable[i]) {
+				putchar(chars[1]);
+			} else {
+				putchar(chars[0]);
+			}
+
+			if(i == 7) dp++;
+		}
+		putchar('\n');
+		if(padded) dp++;
+	}
+	return;
 }
 
 main(argc, argv) int argc;
@@ -129,37 +165,3 @@ char** argv;
 	exit(0);
 }
 
-print_scanline(width, height, data, chars) unsigned int width, height;
-unsigned char* data;
-char*	       chars;
-{
-	char*		     scanline = (char*)malloc(width + 1);
-	unsigned char*	     dp	      = data;
-	int		     row, column;
-	static unsigned char masktable[] = {
-	    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
-	int padded = ((width & 7) != 0);
-
-	if(!scanline) {
-		fprintf(stderr, "%s:  unable to allocate %d bytes for scanline\n",
-			ProgramName, width + 1);
-		exit(1);
-	}
-
-	for(row = 0; row < height; row++) {
-		for(column = 0; column < width; column++) {
-			int i = (column & 7);
-
-			if(*dp & masktable[i]) {
-				putchar(chars[1]);
-			} else {
-				putchar(chars[0]);
-			}
-
-			if(i == 7) dp++;
-		}
-		putchar('\n');
-		if(padded) dp++;
-	}
-	return;
-}

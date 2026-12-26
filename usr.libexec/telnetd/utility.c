@@ -30,6 +30,8 @@
 #define PRINTOPTIONS
 #include "telnetd.h"
 
+#include <time.h>
+
 /*
  * utility functions performing io related tasks
  */

@@ -55,6 +55,7 @@ SOFTWARE.
 #include "pex_site.h"
 #include "ddpex4.h"
 #include "pexLookup.h"
+#include "pexUtils.h"
 #include <stdio.h>
 
 extern void LostXResource(diResourceHandle pPEXResource, ddResourceType PEXtype, ddXResourceType Xtype);

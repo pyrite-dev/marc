@@ -63,6 +63,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 #include <ctype.h>
 #include <stdlib.h>

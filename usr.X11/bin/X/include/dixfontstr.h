@@ -160,6 +160,8 @@ typedef struct _DIXFontProp DIXFontPropRec,
 #endif
 
 extern Bool QueryTextExtents(FontPtr pFont, unsigned long count, unsigned char* chars, ExtentInfoRec* info);
+extern void GetGlyphs(FontPtr font, unsigned long count, unsigned char* chars, FontEncoding fontEncoding, unsigned long* glyphcount, CharInfoPtr* glyphs);
+extern void QueryGlyphExtents(FontPtr pFont, xCharInfo** charinfo, unsigned long count, ExtentInfoRec* info);
 extern void ResetFontPrivateIndex(void);
 extern void EmptyFontPatternCache(FontPatternCachePtr cache);
 extern void FontFileRegisterFpeFunctions(void);

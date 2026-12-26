@@ -130,6 +130,7 @@ extern void	     PaintEntry(MenuRoot*, MenuItem*);
 extern void	     PaintMenu(MenuRoot*, XEvent*);
 extern void	     MakeMenus(const char*, char*);
 extern void	     InitEvents(void);
+extern void	     InitVariables(void);
 extern void	     DispatchEvent(void);
 extern void	     HandleEvents(void);
 extern void	     HandleExpose(void);

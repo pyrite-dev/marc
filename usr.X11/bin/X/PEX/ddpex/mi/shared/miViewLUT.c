@@ -30,7 +30,6 @@ SOFTWARE.
 #include "PEXErr.h"
 #include "PEXprotost.h"
 
-extern void miMatMult(ddFLOAT m[][4], ddFLOAT a[][4], ddFLOAT b[][4]);
 
 /*  Level 4 Shared Resources  */
 /* Lookup Table Procedures */

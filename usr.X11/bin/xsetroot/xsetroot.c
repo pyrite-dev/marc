@@ -36,6 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <X11/Xmu/CurUtil.h>
 #include "X11/bitmaps/gray"
 
 #define Dynamic 1

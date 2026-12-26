@@ -4,6 +4,7 @@
 /* define mygethostname() by using uname() */
 
 #include <sys/utsname.h>
+#include <string.h>
 
 int mygethostname(char* client, int length) {
 	struct utsname sysname;

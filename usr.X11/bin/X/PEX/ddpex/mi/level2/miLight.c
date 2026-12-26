@@ -30,7 +30,6 @@ SOFTWARE.
 #include "miRender.h"
 #include "miLight.h"
 
-extern ddpex3rtn InquireLUTEntryAddress(ddUSHORT LUTtype, diLUTHandle pLUT, ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry);
 ddpex3rtn	 ComputeWCEyePosition(ddRendererPtr pRend, miDDContext* pddc);
 
 ddpex3rtn
@@ -431,7 +430,6 @@ miApply_Lighting(ddRendererPtr pRend, miDDContext* pddc, ddCoord4D* point,
 
 ddpex3rtn
 ComputeWCEyePosition(ddRendererPtr pRend, miDDContext* pddc) {
-	extern void miMatCopy(ddFLOAT src[4][4], ddFLOAT dest[4][4]);
 
 	/* First, update inverse view matrix */
 	miViewEntry* pLUT;

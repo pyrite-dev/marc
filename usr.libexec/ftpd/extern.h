@@ -61,3 +61,5 @@ void  store(char*, char*, int);
 void  upper(char*);
 void  user(char*);
 void  yyerror(char*);
+int   yyparse(void);
+int   yylex(void);

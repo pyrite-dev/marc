@@ -1,9 +1,10 @@
 #include <sys/fb.h>
 #include <sys/ioctl.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 
 int	       fd;
 struct fb_info fi;

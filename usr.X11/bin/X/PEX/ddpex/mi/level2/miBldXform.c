@@ -38,9 +38,6 @@ SOFTWARE.
 #include "miRender.h"
 
 /* External variables and functions */
-extern void	 miMatMult(ddFLOAT m[][4], ddFLOAT a[][4], ddFLOAT b[][4]);
-extern void	 miMatCopy(ddFLOAT src[4][4], ddFLOAT dest[4][4]);
-extern ddpex3rtn InquireLUTEntryAddress(ddUSHORT LUTtype, diLUTHandle pLUT, ddTableIndex index, ddUSHORT* pStatus, ddPointer* ppEntry);
 extern void	 SetViewportClip(GCPtr pGC, RegionPtr clipRegion);
 
 ddpex3rtn

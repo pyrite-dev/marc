@@ -36,7 +36,6 @@ SOFTWARE.
 #include "pixmap.h"
 #include "servermd.h"
 
-extern void QueryGlyphExtents(FontPtr pFont, xCharInfo** charinfo, unsigned long count, ExtentInfoRec* info);
 
 /*
     machine-independent glyph blt.

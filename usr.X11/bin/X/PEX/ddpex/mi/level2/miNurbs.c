@@ -24,6 +24,7 @@ SOFTWARE.
 
 ******************************************************************/
 
+#include <stdlib.h>
 #include "X.h"
 #include "misc.h"
 #include "miscstruct.h"

@@ -29,6 +29,7 @@ SOFTWARE.
 #include "PEXErr.h"
 #include "miRender.h"
 #include "miClip.h"
+#include "pexUtils.h"
 #include "extnsionst.h"
 #include "gcstruct.h"
 
@@ -133,7 +134,6 @@ miClipPointList(miDDContext* pddc, miListHeader* vinput,
 
 ddpex3rtn
 ComputeMCVolume(ddRendererPtr pRend, miDDContext* pddc) {
-	extern void miMatCopy(ddFLOAT src[4][4], ddFLOAT dest[4][4]);
 
 	ddHalfSpace *wcHS, /* world coord half spaces */
 	    mcHS;	   /* model coord half spaces */

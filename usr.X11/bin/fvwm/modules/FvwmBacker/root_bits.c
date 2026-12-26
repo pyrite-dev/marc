@@ -38,9 +38,9 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "X11/bitmaps/gray"
-
-char* index();
 
 #define Dynamic 1
 

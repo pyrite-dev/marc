@@ -410,4 +410,16 @@ typedef struct _miLUTHeader {
 #define MILUT_SET_MOD  1
 #define MILUT_DEL_MOD  2
 
+/* per-bundle LUT entry realization (mi*LUT.c) */
+extern ddpex43rtn EdgeBundleLUT_realize_entry(miLUTHeader* pheader,
+		miEdgeBundleEntry* pEntry);
+extern ddpex43rtn InteriorBundleLUT_realize_entry(miLUTHeader* pheader,
+		miInteriorBundleEntry* pEntry);
+extern ddpex43rtn LineBundleLUT_realize_entry(miLUTHeader* pheader,
+		miLineBundleEntry* pEntry);
+extern ddpex43rtn MarkerBundleLUT_realize_entry(miLUTHeader* pheader,
+		miMarkerBundleEntry* pEntry);
+extern ddpex43rtn TextBundleLUT_realize_entry(miLUTHeader* pheader,
+		miTextBundleEntry* pEntry);
+
 #endif /* MILUT_H */

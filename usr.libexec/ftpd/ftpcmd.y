@@ -790,7 +790,6 @@ static struct tab *
 		 lookup (struct tab *, char *);
 static void	 sizecmd (char *);
 static void	 toolong (int);
-int	 yylex (void);
 
 static struct tab *
 lookup(struct tab *p, char *cmd)

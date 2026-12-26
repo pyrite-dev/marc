@@ -135,7 +135,6 @@ void main(int argc, char** argv) {
 	unsigned long	     valuemask;	 /* mask for create windows */
 	XSetWindowAttributes attributes; /* attributes for create windows */
 	void		     InternUsefulAtoms(void);
-	void		     InitVariables(void);
 	void		     enterAlarm(int);
 	int		     i;
 	extern int	     x_fd;

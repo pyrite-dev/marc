@@ -139,6 +139,8 @@ void	       FlushIfCriticalOutputPending(void);
 unsigned long* Xalloc(unsigned long amount);
 unsigned long* Xrealloc(pointer ptr, unsigned long amount);
 long	       GetTimeInMillis(void);
+void	       SetTimeSinceLastInputEvent(void);
+long	       TimeSinceLastInputEvent(void);
 void	       EnableLocalHost(void);
 void	       AddLocalHosts(void);
 void	       DefineSelf(int fd);

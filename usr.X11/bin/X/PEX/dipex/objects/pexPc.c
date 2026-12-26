@@ -37,6 +37,7 @@ SOFTWARE.
 #include "pexError.h"
 #include "dipex.h"
 #include "ddpex.h"
+#include "ddpex3.h"
 #include "pexLookup.h"
 #include "pexExtract.h"
 #include "pexUtils.h"
@@ -505,7 +506,6 @@ PEXCreatePipelineContext(pexContext*		      cntxtPtr,
 			 pexCreatePipelineContextReq* strmPtr) {
 	ErrorCode   err = Success;
 	ddPCStr*    pc;
-	extern void DefaultPC(ddPCAttr * pPC);
 
 	if(!LegalNewID(strmPtr->pc, cntxtPtr->client))
 		PEX_ERR_EXIT(BadIDChoice, strmPtr->pc, cntxtPtr);

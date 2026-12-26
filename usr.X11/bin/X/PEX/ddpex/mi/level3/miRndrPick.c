@@ -42,13 +42,12 @@ THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "miStrMacro.h"
 #include "miWks.h"
 #include "ddpex4.h"
+#include "dipex.h"
 
 /* External variables used */
 
 extern void	   mi_set_filters(ddRendererPtr pRend, miDDContext* pddc, ddBitmask namesets);
-extern void	   miMatMult(ddFLOAT m[][4], ddFLOAT a[][4], ddFLOAT b[][4]);
 extern ddpex3rtn   miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
-extern ddpex3rtn   miBldCC_xform(ddRendererPtr pRend, miDDContext* pddc);
 extern ocTableType ParseOCTable[];
 extern void (*DestroyOCTable[])();
 extern ocTableType   InitExecuteOCTable[];

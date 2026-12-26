@@ -20,9 +20,8 @@
 
 #include <stdio.h>
 #include <ctype.h>
+#include <stdlib.h>
 #include <X11/Xos.h>
-
-extern char *malloc(), *calloc();
 
 char* ProgramName;
 
@@ -70,76 +69,6 @@ char* name;
 	strncpy(result, begin, length);
 	result[length] = '\0';
 	return (result);
-}
-
-main(argc, argv) int argc;
-char** argv;
-{
-	int   i;
-	int   xhot = -1, yhot = -1;
-	char* filename = NULL;
-	char* chars    = "-#";
-	char* name     = NULL;
-	FILE* fp;
-
-	ProgramName = argv[0];
-
-	for(i = 1; i < argc; i++) {
-		char* arg = argv[i];
-
-		if(arg[0] == '-') {
-			switch(arg[1]) {
-			case '\0':
-				filename = NULL;
-				continue;
-			case 'c':
-				if(++i >= argc) usage();
-				chars = argv[i];
-				continue;
-			case 'n':
-				if(++i >= argc) usage();
-				name = argv[i];
-				continue;
-			case 'x':
-				if(++i >= argc) usage();
-				xhot = atoi(argv[i]);
-				continue;
-			case 'y':
-				if(++i >= argc) usage();
-				yhot = atoi(argv[i]);
-				continue;
-			default:
-				usage();
-			}
-		} else {
-			filename = arg;
-		}
-	}
-
-	if(strlen(chars) != 2) {
-		fprintf(stderr,
-			"%s:  bad character list \"%s\", must have exactly 2 characters\n",
-			ProgramName, chars);
-		exit(1);
-	}
-
-	if(filename) {
-		fp = fopen(filename, "r");
-		if(!fp) {
-			fprintf(stderr, "%s:  unable to open file \"%s\".\n",
-				ProgramName, filename);
-			exit(1);
-		}
-	} else {
-		fp = stdin;
-	}
-
-	if(!name) name = filename ? StripName(filename) : "";
-	cify_name(name);
-	doit(fp, filename, chars, xhot, yhot, name);
-
-	if(filename) (void)fclose(fp);
-	exit(0);
 }
 
 doit(fp, filename, chars, xhot, yhot, name)
@@ -274,3 +203,74 @@ char* name;
 	printf(" };\n");
 	return;
 }
+
+main(argc, argv) int argc;
+char** argv;
+{
+	int   i;
+	int   xhot = -1, yhot = -1;
+	char* filename = NULL;
+	char* chars    = "-#";
+	char* name     = NULL;
+	FILE* fp;
+
+	ProgramName = argv[0];
+
+	for(i = 1; i < argc; i++) {
+		char* arg = argv[i];
+
+		if(arg[0] == '-') {
+			switch(arg[1]) {
+			case '\0':
+				filename = NULL;
+				continue;
+			case 'c':
+				if(++i >= argc) usage();
+				chars = argv[i];
+				continue;
+			case 'n':
+				if(++i >= argc) usage();
+				name = argv[i];
+				continue;
+			case 'x':
+				if(++i >= argc) usage();
+				xhot = atoi(argv[i]);
+				continue;
+			case 'y':
+				if(++i >= argc) usage();
+				yhot = atoi(argv[i]);
+				continue;
+			default:
+				usage();
+			}
+		} else {
+			filename = arg;
+		}
+	}
+
+	if(strlen(chars) != 2) {
+		fprintf(stderr,
+			"%s:  bad character list \"%s\", must have exactly 2 characters\n",
+			ProgramName, chars);
+		exit(1);
+	}
+
+	if(filename) {
+		fp = fopen(filename, "r");
+		if(!fp) {
+			fprintf(stderr, "%s:  unable to open file \"%s\".\n",
+				ProgramName, filename);
+			exit(1);
+		}
+	} else {
+		fp = stdin;
+	}
+
+	if(!name) name = filename ? StripName(filename) : "";
+	cify_name(name);
+	doit(fp, filename, chars, xhot, yhot, name);
+
+	if(filename) (void)fclose(fp);
+	exit(0);
+}
+

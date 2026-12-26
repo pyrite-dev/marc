@@ -37,3 +37,6 @@ SwapElementRange(pexSwap* swapPtr, pexElementRange* pe),
     SwapExtentInfo(pexSwap* swapPtr, CARD32 num, pexExtentInfo* pe);
 
 LOCAL_FLAG unsigned char* SwapFontProp(pexSwap* swapPtr, pexFontProp* pfp);
+
+LOCAL_FLAG void SwapListOfOutputCommands(pexContext* cntxtPtr, CARD32 num,
+					 CARD32* oc);

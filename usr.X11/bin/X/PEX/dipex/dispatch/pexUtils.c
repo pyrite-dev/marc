@@ -24,6 +24,7 @@ SOFTWARE.
 
 ******************************************************************/
 
+#include <stdlib.h>
 #include "ddpex.h"
 #include "pexUtils.h"
 #include "PEX.h"
