@@ -28,27 +28,27 @@
  *	@(#)extern.h	8.1 (Berkeley) 5/31/93
  */
 
-extern VAR var[];
+extern VAR     var[];
 extern VARENT *vhead, *vtail;
-extern int eval, termwidth, totwidth;
-extern time_t now;
+extern int     eval, termwidth, totwidth;
+extern time_t  now;
 
-void command(KINFO* k, VARENT* v);
-void cputime(KINFO* k, VARENT* v);
+void   command(KINFO* k, VARENT* v);
+void   cputime(KINFO* k, VARENT* v);
 double getpcpu(KINFO* k);
-void logname(KINFO* k, VARENT* v);
-void longtname(KINFO* k, VARENT* v);
-void lstarted(KINFO* k, VARENT* v);
-void parsefmt(char* fmt);
-void pcpu(KINFO* k, VARENT* v);
-void printheader(void);
-void pvar(KINFO* k, VARENT* v);
-void rssize(KINFO* k, VARENT* v);
-void runame(KINFO* k, VARENT* v);
-void showkey(void);
-void started(KINFO* k, VARENT* v);
-void state(KINFO* k, VARENT* v);
-void tname(KINFO* k, VARENT* v);
-void ucomm(KINFO* k, VARENT* v);
-void uname(KINFO* k, VARENT* v);
-void vsize(KINFO* k, VARENT* v);
+void   logname(KINFO* k, VARENT* v);
+void   longtname(KINFO* k, VARENT* v);
+void   lstarted(KINFO* k, VARENT* v);
+void   parsefmt(char* fmt);
+void   pcpu(KINFO* k, VARENT* v);
+void   printheader(void);
+void   pvar(KINFO* k, VARENT* v);
+void   rssize(KINFO* k, VARENT* v);
+void   runame(KINFO* k, VARENT* v);
+void   showkey(void);
+void   started(KINFO* k, VARENT* v);
+void   state(KINFO* k, VARENT* v);
+void   tname(KINFO* k, VARENT* v);
+void   ucomm(KINFO* k, VARENT* v);
+void   uname(KINFO* k, VARENT* v);
+void   vsize(KINFO* k, VARENT* v);

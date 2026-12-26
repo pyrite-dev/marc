@@ -38,7 +38,7 @@
 #include "ps.h"
 
 void printheader(void) {
-	VAR* v;
+	VAR*	       v;
 	struct varent* vent;
 
 	for(vent = vhead; vent; vent = vent->next) {
@@ -58,8 +58,8 @@ void printheader(void) {
 }
 
 void command(KINFO* k, VARENT* ve) {
-	VAR* v;
-	int left;
+	VAR*	    v;
+	int	    left;
 	const char* cp;
 
 	v  = ve->var;
@@ -86,7 +86,7 @@ void logname(KINFO* k, VARENT* ve) {
 }
 
 void state(KINFO* k, VARENT* ve) {
-	char buf[16];
+	char  buf[16];
 	char* cp;
 
 	cp = buf;
@@ -166,7 +166,7 @@ void pcpu(KINFO* k, VARENT* ve) {
 }
 
 void started(KINFO* k, VARENT* ve) {
-	char buf[64];
+	char	  buf[64];
 	struct tm tm;
 	struct tm nowtm;
 
@@ -185,7 +185,7 @@ void started(KINFO* k, VARENT* ve) {
 }
 
 void lstarted(KINFO* k, VARENT* ve) {
-	char buf[64];
+	char	   buf[64];
 	struct tm* tm;
 
 	if(k->start_time <= 0) {
@@ -198,9 +198,9 @@ void lstarted(KINFO* k, VARENT* ve) {
 }
 
 void pvar(KINFO* k, VARENT* ve) {
-	VAR* v;
-	char fmt[16];
-	char buf[32];
+	VAR*  v;
+	char  fmt[16];
+	char  buf[32];
 	char* p;
 
 	v = ve->var;

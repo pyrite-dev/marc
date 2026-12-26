@@ -42,15 +42,19 @@
 
 #include "ps.h"
 
-KINFO* kinfo;
+KINFO*	       kinfo;
 struct varent *vhead, *vtail;
 
-int eval;      /* exit value */
-int termwidth; /* width of screen (0 == infinity) */
-int totwidth;  /* calculated width of requested variables */
+int    eval;	  /* exit value */
+int    termwidth; /* width of screen (0 == infinity) */
+int    totwidth;  /* calculated width of requested variables */
 time_t now;
 
-enum sort { DEFAULT, SORTMEM, SORTCPU } sortby = DEFAULT;
+enum sort {
+	DEFAULT,
+	SORTMEM,
+	SORTCPU
+} sortby = DEFAULT;
 
 static char dfmt[] = "pid tt state time command";
 static char jfmt[] = "user pid ppid pgid sess state tt time command";
@@ -61,19 +65,19 @@ static char ufmt[] = "user pid %cpu vsz rss tt state start time command";
 static char vfmt[] = "pid state time vsz rss %cpu command";
 
 static char* kludge_oldps_options(char* s);
-static int pscomp(const void* a, const void* b);
-static void scanvars(void);
-static void usage(void);
+static int   pscomp(const void* a, const void* b);
+static void  scanvars(void);
+static void  usage(void);
 
 int main(int argc, char** argv) {
 	struct varent* vent;
 	struct winsize ws;
-	char ttynamebuf[64];
-	const char* ttyarg;
-	pid_t pid;
-	uid_t uid;
-	int all, ch, fmt, i, lineno, nentries;
-	int prtheader, wflag, xflg;
+	char	       ttynamebuf[64];
+	const char*    ttyarg;
+	pid_t	       pid;
+	uid_t	       uid;
+	int	       all, ch, fmt, i, lineno, nentries;
+	int	       prtheader, wflag, xflg;
 
 	if((ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == -1 && ioctl(STDERR_FILENO, TIOCGWINSZ, &ws) == -1 &&
 	    ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == -1) ||
@@ -125,7 +129,8 @@ int main(int argc, char** argv) {
 		case 'r':
 			sortby = SORTCPU;
 			break;
-		case 'T': {
+		case 'T':
+		{
 			char* name;
 			char* slash;
 
@@ -219,8 +224,8 @@ int main(int argc, char** argv) {
 
 static void scanvars(void) {
 	struct varent* vent;
-	VAR* v;
-	int i;
+	VAR*	       v;
+	int	       i;
 
 	for(vent = vhead; vent; vent = vent->next) {
 		v = vent->var;
@@ -232,7 +237,7 @@ static void scanvars(void) {
 }
 
 static int pscomp(const void* a, const void* b) {
-	int i;
+	int    i;
 	double d;
 
 	if(sortby == SORTCPU) {
@@ -256,9 +261,9 @@ static int pscomp(const void* a, const void* b) {
  */
 static char* kludge_oldps_options(char* s) {
 	size_t len;
-	char* newopts;
-	char* ns;
-	char* cp;
+	char*  newopts;
+	char*  ns;
+	char*  cp;
 
 	len = strlen(s);
 	if((newopts = ns = malloc(len + 2)) == NULL) err(1, NULL);

@@ -38,57 +38,57 @@
 #include "ps.h"
 
 static VAR* findvar(char* p);
-static int vcmp(const void* a, const void* b);
+static int  vcmp(const void* a, const void* b);
 
 /* Compute offset in struct procinfo. */
 #define POFF(x) offsetof(struct procinfo, x)
 
-#define UIDFMT "d"
-#define UIDLEN 5
-#define PIDFMT "d"
-#define PIDLEN 5
+#define UIDFMT	"d"
+#define UIDLEN	5
+#define PIDFMT	"d"
+#define PIDLEN	5
 #define USERLEN 8
 
 VAR var[] = {
-	{"%cpu", "%CPU", NULL, 0, pcpu, 4},
-	{"command", "COMMAND", NULL, LJUST, command, 16},
-	{"cputime", "", "time"},
-	{"egid", "EGID", NULL, 0, pvar, UIDLEN, POFF(egid), INT, UIDFMT},
-	{"euid", "EUID", NULL, 0, pvar, UIDLEN, POFF(euid), INT, UIDFMT},
-	{"gid", "", "egid"},
-	{"login", "LOGIN", NULL, LJUST, logname, PROCINFO_LOGIN_MAX},
-	{"logname", "", "login"},
-	{"lstart", "STARTED", NULL, LJUST, lstarted, 24},
-	{"ni", "", "nice"},
-	{"nice", "NI", NULL, 0, pvar, 3, POFF(nice), INT, "d"},
-	{"pgid", "PGID", NULL, 0, pvar, PIDLEN, POFF(pgid), INT, PIDFMT},
-	{"pid", "PID", NULL, 0, pvar, PIDLEN, POFF(pid), INT, PIDFMT},
-	{"ppid", "PPID", NULL, 0, pvar, PIDLEN, POFF(ppid), INT, PIDFMT},
-	{"rgid", "RGID", NULL, 0, pvar, UIDLEN, POFF(rgid), INT, UIDFMT},
-	{"rss", "RSS", NULL, 0, rssize, 6},
-	{"rsz", "", "rss"},
-	{"ruid", "RUID", NULL, 0, pvar, UIDLEN, POFF(ruid), INT, UIDFMT},
-	{"ruser", "RUSER", NULL, LJUST, runame, USERLEN},
-	{"sess", "SESS", NULL, 0, pvar, PIDLEN, POFF(sid), INT, PIDFMT},
-	{"sid", "", "sess"},
-	{"start", "STARTED", NULL, LJUST, started, 8},
-	{"stat", "", "state"},
-	{"state", "STAT", NULL, 0, state, 4},
-	{"threads", "THR", NULL, 0, pvar, 3, POFF(nthreads), INT, "d"},
-	{"time", "TIME", NULL, 0, cputime, 9},
-	{"tt", "TT", NULL, LJUST, tname, 8},
-	{"tty", "TTY", NULL, LJUST, longtname, 8},
-	{"ucomm", "UCOMM", NULL, LJUST, ucomm, PROCINFO_CMDNAME_MAX - 1},
-	{"uid", "", "euid"},
-	{"user", "USER", NULL, LJUST, uname, USERLEN},
-	{"vsize", "", "vsz"},
-	{"vsz", "VSZ", NULL, 0, vsize, 6},
-	{""},
+    {"%cpu", "%CPU", NULL, 0, pcpu, 4},
+    {"command", "COMMAND", NULL, LJUST, command, 16},
+    {"cputime", "", "time"},
+    {"egid", "EGID", NULL, 0, pvar, UIDLEN, POFF(egid), INT, UIDFMT},
+    {"euid", "EUID", NULL, 0, pvar, UIDLEN, POFF(euid), INT, UIDFMT},
+    {"gid", "", "egid"},
+    {"login", "LOGIN", NULL, LJUST, logname, PROCINFO_LOGIN_MAX},
+    {"logname", "", "login"},
+    {"lstart", "STARTED", NULL, LJUST, lstarted, 24},
+    {"ni", "", "nice"},
+    {"nice", "NI", NULL, 0, pvar, 3, POFF(nice), INT, "d"},
+    {"pgid", "PGID", NULL, 0, pvar, PIDLEN, POFF(pgid), INT, PIDFMT},
+    {"pid", "PID", NULL, 0, pvar, PIDLEN, POFF(pid), INT, PIDFMT},
+    {"ppid", "PPID", NULL, 0, pvar, PIDLEN, POFF(ppid), INT, PIDFMT},
+    {"rgid", "RGID", NULL, 0, pvar, UIDLEN, POFF(rgid), INT, UIDFMT},
+    {"rss", "RSS", NULL, 0, rssize, 6},
+    {"rsz", "", "rss"},
+    {"ruid", "RUID", NULL, 0, pvar, UIDLEN, POFF(ruid), INT, UIDFMT},
+    {"ruser", "RUSER", NULL, LJUST, runame, USERLEN},
+    {"sess", "SESS", NULL, 0, pvar, PIDLEN, POFF(sid), INT, PIDFMT},
+    {"sid", "", "sess"},
+    {"start", "STARTED", NULL, LJUST, started, 8},
+    {"stat", "", "state"},
+    {"state", "STAT", NULL, 0, state, 4},
+    {"threads", "THR", NULL, 0, pvar, 3, POFF(nthreads), INT, "d"},
+    {"time", "TIME", NULL, 0, cputime, 9},
+    {"tt", "TT", NULL, LJUST, tname, 8},
+    {"tty", "TTY", NULL, LJUST, longtname, 8},
+    {"ucomm", "UCOMM", NULL, LJUST, ucomm, PROCINFO_CMDNAME_MAX - 1},
+    {"uid", "", "euid"},
+    {"user", "USER", NULL, LJUST, uname, USERLEN},
+    {"vsize", "", "vsz"},
+    {"vsz", "VSZ", NULL, 0, vsize, 6},
+    {""},
 };
 
 void showkey(void) {
-	VAR* v;
-	int i;
+	VAR*  v;
+	int   i;
 	char* p;
 	char* sep;
 
@@ -110,8 +110,8 @@ void showkey(void) {
 void parsefmt(char* p) {
 #define FMTSEP " \t,\n"
 	while(p && *p) {
-		char* cp;
-		VAR* v;
+		char*	       cp;
+		VAR*	       v;
 		struct varent* vent;
 
 		while((cp = strsep(&p, FMTSEP)) != NULL && *cp == '\0');
@@ -130,8 +130,8 @@ void parsefmt(char* p) {
 }
 
 static VAR* findvar(char* p) {
-	VAR* v;
-	VAR key;
+	VAR*  v;
+	VAR   key;
 	char* hp;
 
 	hp = strchr(p, '=');

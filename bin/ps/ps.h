@@ -31,7 +31,12 @@
 #include <sys/procinfo.h>
 
 #define UNLIMITED 0 /* unlimited terminal width */
-enum type { INT, UINT, LONG, ULONG };
+enum type {
+	INT,
+	UINT,
+	LONG,
+	ULONG
+};
 
 typedef struct procinfo KINFO;
 
@@ -48,10 +53,10 @@ typedef struct var {
 #define LJUST 0x02    /* left adjust on output (trailing blanks) */
 	unsigned int flag;
 	void (*oproc)(KINFO*, VARENT*); /* output routine */
-	short width;			/* printing width */
-	int   off;			/* offset in struct procinfo */
+	short	  width;		/* printing width */
+	int	  off;			/* offset in struct procinfo */
 	enum type type;			/* type of element */
-	char* fmt;			/* printf format */
+	char*	  fmt;			/* printf format */
 } VAR;
 
 #include "extern.h"

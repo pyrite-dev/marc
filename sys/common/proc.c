@@ -3216,7 +3216,7 @@ int sys_getprocents(struct procinfo* buf, int max, int* count) {
 	infos  = NULL;
 	copied = 0;
 	want   = 0;
-	total = 0;
+	total  = 0;
 	for(tries = 0; tries < 4; tries++) {
 		flags = spinlock_lock_irqsave(&proc_lock);
 		total = 0;
