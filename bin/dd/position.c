@@ -50,14 +50,12 @@
  * Seeking past the end of file can cause null blocks to be written to the
  * output.
  */
-void
-pos_in()
-{
+void pos_in(void) {
 	int bcnt, cnt, nr, warned;
 
 	/* If not a character, pipe or tape device, try to seek on it. */
-	if (!(in.flags & (ISCHR|ISPIPE|ISTAPE))) {
-		if (lseek(in.fd, (off_t)(in.offset * in.dbsz), SEEK_CUR) == -1)
+	if(!(in.flags & (ISCHR | ISPIPE | ISTAPE))) {
+		if(lseek(in.fd, (off_t)(in.offset * in.dbsz), SEEK_CUR) == -1)
 			err(1, "%s", in.name);
 		return;
 	}
@@ -67,10 +65,10 @@ pos_in()
 	 * being skipped.  No differentiation for reading complete and partial
 	 * blocks for other devices.
 	 */
-	for (bcnt = in.dbsz, cnt = in.offset, warned = 0; cnt;) {
-		if ((nr = read(in.fd, in.db, bcnt)) > 0) {
-			if (in.flags & ISPIPE) {
-				if (!(bcnt -= nr)) {
+	for(bcnt = in.dbsz, cnt = in.offset, warned = 0; cnt;) {
+		if((nr = read(in.fd, in.db, bcnt)) > 0) {
+			if(in.flags & ISPIPE) {
+				if(!(bcnt -= nr)) {
 					bcnt = in.dbsz;
 					--cnt;
 				}
@@ -79,8 +77,8 @@ pos_in()
 			continue;
 		}
 
-		if (nr == 0) {
-			if (files_cnt > 1) {
+		if(nr == 0) {
+			if(files_cnt > 1) {
 				--files_cnt;
 				continue;
 			}
@@ -92,8 +90,8 @@ pos_in()
 		 * If noerror not set die.  POSIX requires that the warning
 		 * message be followed by an I/O display.
 		 */
-		if (ddflags & C_NOERROR) {
-			if (!warned) {
+		if(ddflags & C_NOERROR) {
+			if(!warned) {
 				warn("%s", in.name);
 				warned = 1;
 				summary();
@@ -104,40 +102,38 @@ pos_in()
 	}
 }
 
-void
-pos_out()
-{
+void pos_out(void) {
 	struct mtop t_op;
-	int cnt, n;
+	int	    cnt, n;
 
 	/*
 	 * If not a tape, try seeking on the file.  Seeking on a pipe is
 	 * going to fail, but don't protect the user -- they shouldn't
 	 * have specified the seek operand.
 	 */
-	if (!(out.flags & ISTAPE)) {
-		if (lseek(out.fd,
-		    (off_t)out.offset * out.dbsz, SEEK_SET) == -1)
+	if(!(out.flags & ISTAPE)) {
+		if(lseek(out.fd,
+			 (off_t)out.offset * out.dbsz, SEEK_SET) == -1)
 			err(1, "%s", out.name);
 		return;
 	}
 
 	/* If no read access, try using mtio. */
-	if (out.flags & NOREAD) {
-		t_op.mt_op = MTFSR;
+	if(out.flags & NOREAD) {
+		t_op.mt_op    = MTFSR;
 		t_op.mt_count = out.offset;
 
-		if (ioctl(out.fd, MTIOCTOP, &t_op) < 0)
+		if(ioctl(out.fd, MTIOCTOP, &t_op) < 0)
 			err(1, "%s", out.name);
 		return;
 	}
 
 	/* Read it. */
-	for (cnt = 0; cnt < out.offset; ++cnt) {
-		if ((n = read(out.fd, out.db, out.dbsz)) > 0)
+	for(cnt = 0; cnt < out.offset; ++cnt) {
+		if((n = read(out.fd, out.db, out.dbsz)) > 0)
 			continue;
 
-		if (n < 0)
+		if(n < 0)
 			err(1, "%s", out.name);
 
 		/*
@@ -145,13 +141,13 @@ pos_out()
 		 * the EOF mark.  Note, cnt has not yet been incremented, so
 		 * the EOF read does not count as a seek'd block.
 		 */
-		t_op.mt_op = MTBSR;
+		t_op.mt_op    = MTBSR;
 		t_op.mt_count = 1;
-		if (ioctl(out.fd, MTIOCTOP, &t_op) == -1)
+		if(ioctl(out.fd, MTIOCTOP, &t_op) == -1)
 			err(1, "%s", out.name);
 
-		while (cnt++ < out.offset)
-			if ((n = write(out.fd, out.db, out.dbsz)) != out.dbsz)
+		while(cnt++ < out.offset)
+			if((n = write(out.fd, out.db, out.dbsz)) != out.dbsz)
 				err(1, "%s", out.name);
 		break;
 	}

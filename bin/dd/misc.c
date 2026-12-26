@@ -43,50 +43,45 @@
 #include "dd.h"
 #include "extern.h"
 
-void
-summary()
-{
+void summary(void) {
 	time_t secs;
-	char buf[100];
+	char   buf[100];
 
 	(void)time(&secs);
-	if ((secs -= st.start) == 0)
+	if((secs -= st.start) == 0)
 		secs = 1;
 	/* Use snprintf(3) so that we don't reenter stdio(3). */
 	(void)snprintf(buf, sizeof(buf),
-	    "%u+%u records in\n%u+%u records out\n",
-	    st.in_full, st.in_part, st.out_full, st.out_part);
+		       "%u+%u records in\n%u+%u records out\n",
+		       (u_int)st.in_full, (u_int)st.in_part,
+		       (u_int)st.out_full, (u_int)st.out_part);
 	(void)write(STDERR_FILENO, buf, strlen(buf));
-	if (st.swab) {
+	if(st.swab) {
 		(void)snprintf(buf, sizeof(buf), "%u odd length swab %s\n",
-		     st.swab, (st.swab == 1) ? "block" : "blocks");
+			       (u_int)st.swab, (st.swab == 1) ? "block" : "blocks");
 		(void)write(STDERR_FILENO, buf, strlen(buf));
 	}
-	if (st.trunc) {
+	if(st.trunc) {
 		(void)snprintf(buf, sizeof(buf), "%u truncated %s\n",
-		     st.trunc, (st.trunc == 1) ? "block" : "blocks");
+			       (u_int)st.trunc, (st.trunc == 1) ? "block" : "blocks");
 		(void)write(STDERR_FILENO, buf, strlen(buf));
 	}
 	(void)snprintf(buf, sizeof(buf),
-	    "%u bytes transferred in %u secs (%u bytes/sec)\n",
-	    st.bytes, secs, st.bytes / secs);
+		       "%u bytes transferred in %u secs (%u bytes/sec)\n",
+		       (u_int)st.bytes, (u_int)secs, (u_int)(st.bytes / secs));
 	(void)write(STDERR_FILENO, buf, strlen(buf));
 }
 
 /* ARGSUSED */
-void
-summaryx(notused)
-	int notused;
-{
+void summaryx(int notused) {
 
+	(void)notused;
 	summary();
 }
 
 /* ARGSUSED */
-void
-terminate(notused)
-	int notused;
-{
+void terminate(int notused) {
 
+	(void)notused;
 	exit(0);
 }

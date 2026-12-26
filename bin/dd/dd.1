@@ -300,15 +300,6 @@ block size.
 If
 .Nm dd
 receives a
-.Dv SIGINFO
-(see the ``status'' argument for
-.Xr stty 1 )
-signal, the current input and output block counts will
-be written to the standard error output
-in the same format as the standard completion message.
-If
-.Nm dd
-receives a
 .Dv SIGINT
 signal, the current input and output block counts will
 be written to the standard error output
@@ -321,7 +312,6 @@ The
 utility exits 0 on success and >0 if an error occurred.
 .Sh SEE ALSO
 .Xr cp 1 ,
-.Xr mt 1 ,
 .Xr tr 1
 .Sh STANDARDS
 The
