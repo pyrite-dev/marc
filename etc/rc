@@ -1,11 +1,11 @@
 #!/bin/sh
 /bin/hostname -s marc
 
-/sbin/mount -a
-
 mount -t devfs devfs /dev
 mount -t ptyfs ptyfs /dev/pts
 mount -t tmpfs tmpfs /tmp
+
+/sbin/mount -a
 
 echo test | tee /test >/dev/null 2>&1
 if [ ! "$?" = "0" ]; then

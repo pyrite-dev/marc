@@ -268,13 +268,19 @@ static int ncr_match(struct device* parent, struct device_attach_args* args) {
 
 static int ncr_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct ncr_softc* softc;
+	paddr_t		  locators[DEVICE_LOCATOR_COUNT];
+	int		  i;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
 
 	memset(softc, 0, sizeof(*softc));
 
-	bus_space_init(&softc->space, args->locators);
+	for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) locators[i] = args->locators[i];
+	if(locators[DEVICE_LOCATOR_ADDR] == 0x50f10000 &&
+	   locators[DEVICE_LOCATOR_WADDR] == 0x50f12000)
+		locators[DEVICE_LOCATOR_WADDR] = locators[DEVICE_LOCATOR_ADDR];
+	bus_space_init(&softc->space, locators);
 
 	if(softc->space.addr == 0x50f10000) {
 		softc->dma_read	 = (volatile unsigned int*)(softc->space.addr - 0xa000);

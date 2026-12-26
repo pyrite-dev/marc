@@ -11,6 +11,10 @@ void _intr_init(void) {
 
 	for(i = 2; i < VECTOR_COUNT; i++) vectors[i] = (unsigned int)m68k_vector_stubs[i];
 
+#ifdef __mc68020__
+	__asm__ __volatile__("moveq #0,%%d0\n\tmovec %%d0,%%vbr" ::: "d0", "memory");
+#endif
+
 	/* lower the interrupt priority mask to 0 so that interrupts can be taken */
 	__asm__ __volatile__("movew #0x2000,%%sr" ::: "cc");
 }

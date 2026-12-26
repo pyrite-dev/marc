@@ -29,24 +29,49 @@ void machdep_init(void) {
 
 	mac68k_identify();
 
-	if(mac68k_machine.model == MAC68K_MODEL_II) {
-		volatile unsigned char* via1 = (volatile unsigned char*)mac68k_machine.via_addr;
-		volatile unsigned char* via2 = via1 + 0x2000;
-
-		via1[512 * VIA_IER] = 0x7f;
-		via1[512 * VIA_IFR] = 0xff;
-		via2[512 * VIA_IER] = 0x7f;
-		via2[512 * VIA_IFR] = 0xff;
-	} else if(mac68k_machine.via_addr != 0) {
+	if(mac68k_machine.via_addr != 0) {
 		volatile unsigned char* via = (volatile unsigned char*)mac68k_machine.via_addr;
 
 		via[512 * VIA_IER] = 0x7f; /* disable all VIA interrupts until a driver asks for them */
 		via[512 * VIA_IFR] = 0x7f; /* and clear anything that is already pending */
+
+		if(mac68k_machine.model == MAC68K_MODEL_QUADRA800 ||
+		   mac68k_machine.model == MAC68K_MODEL_LC475) {
+			via[512 * VIA_DDRB] |= 0x40;
+			via[512 * VIA_ORB] |= 0x40;
+		} else if(mac68k_machine.via_irq == 6) {
+			via[512 * VIA_DDRB] |= 0x40;
+			via[512 * VIA_ORB] &= ~0x40;
+		}
+	}
+
+	if(mac68k_machine.via2_type == MAC68K_VIA2_VIA) {
+		volatile unsigned char* via2 = (volatile unsigned char*)mac68k_machine.via2_addr;
+
+		via2[mac68k_machine.via2_stride * VIA_IER] = 0x7f;
+		via2[mac68k_machine.via2_stride * VIA_IFR] = 0xff;
+	} else if(mac68k_machine.via2_type == MAC68K_VIA2_RBV) {
+		volatile unsigned char* rbv = (volatile unsigned char*)mac68k_machine.via2_addr;
+
+		rbv[0x13] = 0x7f;
+		rbv[0x03] = 0xff;
+	}
+
+	if(mac68k_machine.model == MAC68K_MODEL_QUADRA700 ||
+	   mac68k_machine.model == MAC68K_MODEL_QUADRA800 ||
+	   mac68k_machine.model == MAC68K_MODEL_LC475 ||
+	   mac68k_machine.model == MAC68K_MODEL_QUADRA900 ||
+	   mac68k_machine.model == MAC68K_MODEL_QUADRA950) {
+		volatile unsigned char* asc = (volatile unsigned char*)0x50f14000;
+
+		asc[0x01] = 0;
+		(void)asc[0x804];
 	}
 
 	kmem_init(&_end, (void*)(MAC_MEMTOP - MAC_VIDEO_RESERVE));
 
-	if(m68k_cpu == M68K_CPU_68020) {
+	if(m68k_cpu == M68K_CPU_68020 || m68k_cpu == M68K_CPU_68030 ||
+	   m68k_cpu == M68K_CPU_68040) {
 		unsigned short sr;
 		unsigned int   rombase = MAC_ROMBASE;
 
@@ -57,23 +82,16 @@ void machdep_init(void) {
 
 		pmap_bootstrap();
 
-		if(mac68k_machine.model == MAC68K_MODEL_II && m68k_cpu == M68K_CPU_68030) {
-			mac68k_machine.cpu  = M68K_CPU_68030;
-			mac68k_machine.name = ((unsigned int)MAC_SCRNBASE >> 28) == 0xE ? "Macintosh SE/30" : "Macintosh IIx/IIcx";
-		}
-
 		if(pmap_mmu_present()) {
-			int error = 0;
-
-			error |= pmap_map_kernel(0, (size_t)MAC_MEMTOP);
+			int error;
+			error = pmap_map_kernel(0, (size_t)MAC_MEMTOP);
 			error |= pmap_map_kernel(rombase, 0x100000);
 
 			if(mac68k_machine.via_addr != 0)
 				error |= pmap_map_kernel((unsigned int)mac68k_machine.via_addr & ~0xfffffU, 0x100000);
 
-			/* NuBus super slot: map the slot holding the display, the
-			   whole 256MB range would overflow a 32-bit end address */
-			error |= pmap_map_kernel((unsigned int)MAC_SCRNBASE & 0xff000000U, 0x1000000U);
+			/* Map the display aperture selected by the machine profile. */
+			error |= pmap_map_kernel((unsigned int)mac68k_framebuffer_address() & 0xff000000U, 0x1000000U);
 
 			if(error == 0) pmap_start();
 		}

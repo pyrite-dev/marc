@@ -4,6 +4,7 @@
 #include <machine/pmap.h>
 
 void _sched_yield(void) {
+	if(sched_started) __asm__ __volatile__("trap #1" ::: "memory");
 }
 
 void _sched_idle(void) {

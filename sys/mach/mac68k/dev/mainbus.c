@@ -41,13 +41,15 @@ static void mainbus_scan(struct device* self) {
 	mainbus_clear(locators);
 	device_attach_any(self, "macfb", locators);
 
-	mainbus_clear(locators);
-	locators[DEVICE_LOCATOR_ADDR]  = mac68k_machine.scc_addr;
-	locators[DEVICE_LOCATOR_WADDR] = mac68k_machine.scc_waddr;
-	locators[DEVICE_LOCATOR_IRQ]   = mac68k_machine.scc_irq;
-	locators[DEVICE_LOCATOR_CLOCK] = mac68k_machine.scc_clock;
-	locators[DEVICE_LOCATOR_BAUD]  = mac68k_machine.scc_baud;
-	device_attach_any(self, "scc", locators);
+	if(mac68k_machine.scc_addr != 0) {
+		mainbus_clear(locators);
+		locators[DEVICE_LOCATOR_ADDR]  = mac68k_machine.scc_addr;
+		locators[DEVICE_LOCATOR_WADDR] = mac68k_machine.scc_waddr;
+		locators[DEVICE_LOCATOR_IRQ]   = mac68k_machine.scc_irq;
+		locators[DEVICE_LOCATOR_CLOCK] = mac68k_machine.scc_clock;
+		locators[DEVICE_LOCATOR_BAUD]  = mac68k_machine.scc_baud;
+		device_attach_any(self, "scc", locators);
+	}
 
 	if(mac68k_machine.ncr_addr != 0) {
 		mainbus_clear(locators);
@@ -57,10 +59,20 @@ static void mainbus_scan(struct device* self) {
 		device_attach_any(self, "ncr", locators);
 	}
 
-	mainbus_clear(locators);
-	locators[DEVICE_LOCATOR_ADDR]	= mac68k_machine.iwm_addr;
-	locators[DEVICE_LOCATOR_STRIDE] = mac68k_machine.iwm_stride;
-	device_attach_any(self, "iwm", locators);
+	if(mac68k_machine.esp_addr != 0) {
+		mainbus_clear(locators);
+		locators[DEVICE_LOCATOR_ADDR]	= mac68k_machine.esp_addr;
+		locators[DEVICE_LOCATOR_WADDR]	= mac68k_machine.esp_pdma;
+		locators[DEVICE_LOCATOR_STRIDE] = 16;
+		device_attach_any(self, "esp", locators);
+	}
+
+	if(mac68k_machine.iwm_addr != 0) {
+		mainbus_clear(locators);
+		locators[DEVICE_LOCATOR_ADDR]	= mac68k_machine.iwm_addr;
+		locators[DEVICE_LOCATOR_STRIDE] = mac68k_machine.iwm_stride;
+		device_attach_any(self, "iwm", locators);
+	}
 
 	if(mac68k_machine.nubus) {
 		mainbus_clear(locators);

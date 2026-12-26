@@ -19,6 +19,7 @@ struct via_softc {
 	bus_space_t space;
 
 	int vector;
+	int primary;
 
 	unsigned int timer_ticks;
 	unsigned int vbl_ticks;
@@ -199,23 +200,47 @@ static int via_attach(struct device* parent, struct device* self, struct device_
 	softc->vector = vector;
 
 	bus_space_init(&softc->space, args->locators);
+#ifdef __m68k__
+	softc->primary = (softc->space.addr == mac68k_machine.via_addr);
+#else
+	softc->primary = 1;
+#endif
 
 	via_timer_init(softc, count);
 
 	hz = clock / count;
 
+#ifdef __m68k__
+	if(softc->primary &&
+	   (mac68k_machine.adb == MAC68K_ADB_MACKBD || mac68k_machine.adb == MAC68K_ADB_DIRECT))
+		rtc_register(self, &via_rtc_ops);
+#else
 	rtc_register(self, &via_rtc_ops);
+#endif
 
 	return 0;
 }
 
 static void via_enable_ints(struct device* self) {
 	struct via_softc* softc = self->softc;
+	unsigned char	  mask = VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK;
+
+	if(!softc->primary) {
+		bus_space_write8(&softc->space, VIA_IER, 0x7f);
+		return;
+	}
+
+#ifdef __m68k__
+	if(mac68k_machine.adb == MAC68K_ADB_MACKBD || mac68k_machine.adb == MAC68K_ADB_DIRECT)
+		mask |= VIA_INT_KBRDY;
+#else
+	mask |= VIA_INT_KBRDY;
+#endif
 
 	intr_register(softc->vector, via_interrupt, self);
 	intr_enable(softc->vector);
 
-	bus_space_write8(&softc->space, VIA_IER, VIA_IER_SET | VIA_INT_TIMER1 | VIA_INT_VBLANK | VIA_INT_KBRDY);
+	bus_space_write8(&softc->space, VIA_IER, mask);
 }
 
 static void via_detach(struct device* self) {
@@ -236,9 +261,16 @@ static void via_scan(struct device* self) {
 	paddr_t locators[DEVICE_LOCATOR_COUNT];
 	int	i;
 
+	if(!((struct via_softc*)self->softc)->primary) return;
+
 	for(i = 0; i < DEVICE_LOCATOR_COUNT; i++) locators[i] = DEVICE_LOCATOR_UNSET;
 
-	device_attach_any(self, mac68k_machine.adb ? "adb" : "mackbd", locators);
+	if(mac68k_machine.adb == MAC68K_ADB_DIRECT ||
+	   mac68k_machine.adb == MAC68K_ADB_EGRET ||
+	   mac68k_machine.adb == MAC68K_ADB_CUDA)
+		device_attach_any(self, "adb", locators);
+	else if(mac68k_machine.adb == MAC68K_ADB_MACKBD)
+		device_attach_any(self, "mackbd", locators);
 }
 #else
 #define via_scan NULL

@@ -11,6 +11,7 @@
 #include <sys/swap.h>
 #include <sys/vm.h>
 #include <sys/panic.h>
+#include <sys/cons.h>
 
 #include <stddef.h>
 #include <stdlib.h>
