@@ -15,6 +15,20 @@
 
 #define ELF_MAX_SECTIONS 64
 
+static int exec_elf_reloc_at(struct exec_ctx* ctx, unsigned int type, paddr_t P, paddr_t bias, paddr_t S, paddr_t addend, int rela) {
+	unsigned int   word;
+	unsigned char* p;
+	int	       i;
+	int	       error;
+
+	p = (unsigned char*)&word;
+	for(i = 0; i < 4; i++) p[i] = *(unsigned char*)exec_ptr(ctx, (void*)(P + i));
+	error = _exec_elf_reloc(type, &word, bias, P, S, addend, rela);
+	if(error != 0) return error;
+	for(i = 0; i < 4; i++) *(unsigned char*)exec_ptr(ctx, (void*)(P + i)) = p[i];
+	return 0;
+}
+
 #ifdef EXEC_ELF_REL
 
 #define ELF_CHUNK 4096
@@ -310,7 +324,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					Seff = rel_symaddr(ctx, secofs, &syms[sym]);
 					if((syms[sym].info & 0xf) == 3) Seff -= syms[sym].value;
 
-					error = _exec_elf_reloc(info & 0xff, (unsigned int*)exec_ptr(ctx, (void*)P), bias, P, Seff, addend, rela);
+					error = exec_elf_reloc_at(ctx, info & 0xff, P, bias, Seff, addend, rela);
 				}
 				if(error != 0) break;
 			}
@@ -840,7 +854,7 @@ int exec_elf_load(struct exec_ctx* ctx) {
 					break;
 				}
 
-				error = _exec_elf_reloc(info & 0xff, (unsigned int*)exec_ptr(ctx, (void*)P), bias, P, symaddr[sym], addend, rela);
+				error = exec_elf_reloc_at(ctx, info & 0xff, P, bias, symaddr[sym], addend, rela);
 				if(error != 0) break;
 			}
 		}
