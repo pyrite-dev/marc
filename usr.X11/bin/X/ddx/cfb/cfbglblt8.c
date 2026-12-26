@@ -83,7 +83,8 @@ static void cfbPolyGlyphBlt8Clipped(DrawablePtr pDrawable, GCPtr pGC, int x, int
 #define USE_STIPPLE_CODE
 #endif
 
-#if defined(__GNUC__) && !defined(GLYPHROP) && (defined(mc68020) || defined(__mc68020__)) && !defined(USE_LEFTBITS)
+/* The inline assembly uses the old GNU m68k assembler dialect. */
+#if defined(__GNUC__) && __GNUC__ < 3 && !defined(GLYPHROP) && (defined(mc68020) || defined(__mc68020__)) && !defined(USE_LEFTBITS)
 #include <stip68kgnu.h>
 #endif
 

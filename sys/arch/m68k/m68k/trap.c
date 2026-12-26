@@ -16,6 +16,7 @@
 #define VECTOR_AUTOVECTOR_1  25
 #define VECTOR_AUTOVECTOR_7  31
 #define VECTOR_TRAP_0	     32
+#define VECTOR_TRAP_1	     33
 #define VECTOR_TRAP_15	     47
 
 /* number of autovector interrupts currently on the kernel stack */
@@ -91,6 +92,11 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 		return;
 	}
 
+	if(vector == VECTOR_TRAP_1) {
+		if(sched_started) sched_preempt((thread_context_t*)frame);
+		return;
+	}
+
 	if(vector >= VECTOR_AUTOVECTOR_1 && vector <= VECTOR_AUTOVECTOR_7) {
 		intr_depth++;
 		intr_dispatch(vector, frame);
@@ -111,21 +117,37 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 
 	if(vector == VECTOR_BUS_ERROR || vector == VECTOR_ADDRESS_ERROR) {
 		int write = 1;
+		int translation_fault = 1;
 
 		if(m68k_cpu >= M68K_CPU_68020) {
 			unsigned short format = *(volatile unsigned short*)(ef + 6) & 0xf000;
-			unsigned short ssw    = *(volatile unsigned short*)(ef + 10);
 
 			sr	= *(volatile unsigned short*)ef;
 			pc	= *(volatile unsigned int*)(ef + 2);
-			address = *(volatile unsigned int*)(ef + 16);
-			write	= (ssw & 0x0040) == 0;
 
-			/* group 0 frames are larger than the normal 8-byte frame */
-			if(format == 0xa000)
-				frame->sp = (unsigned int)ef + 32;
-			else if(format == 0xb000)
-				frame->sp = (unsigned int)ef + 92;
+			if(m68k_cpu == M68K_CPU_68040) {
+				translation_fault = 0;
+			}
+
+			if(m68k_cpu == M68K_CPU_68040 && format == 0x7000) {
+				unsigned short ssw = *(volatile unsigned short*)(ef + 12);
+
+				address = *(volatile unsigned int*)(ef + 20);
+				write = (ssw & 0x0300) != 0x0100;
+				translation_fault = (ssw & 0x0400) != 0;
+				frame->sp = (unsigned int)ef + 60;
+			} else {
+				unsigned short ssw = *(volatile unsigned short*)(ef + 10);
+
+				address = *(volatile unsigned int*)(ef + 16);
+				write	= (ssw & 0x0040) == 0;
+
+				/* group 0 frames are larger than the normal 8-byte frame */
+				if(format == 0xa000)
+					frame->sp = (unsigned int)ef + 32;
+				else if(format == 0xb000)
+					frame->sp = (unsigned int)ef + 92;
+			}
 		} else {
 			/* group 0 frame: special status word, access address, instruction register, SR, PC */
 			address	  = *(volatile unsigned int*)(ef + 2);
@@ -134,7 +156,9 @@ void m68k_trap(unsigned int vector, struct iregs* frame) {
 			frame->sp = (unsigned int)ef + 14;
 		}
 
-		if(vector == VECTOR_BUS_ERROR && vm_fault(proc_current(), address, write) == 0) return;
+		if(vector == VECTOR_BUS_ERROR && translation_fault &&
+		   vm_fault(proc_current(), address, write) == 0)
+			return;
 
 		/* A fault during copyin/copyout is recoverable. */
 		if(uaccess_fault()) return;

@@ -2,6 +2,7 @@
 
 #include <machine/bootinfo.h>
 #include <machine/mac_hw.h>
+#include <machine/mac_machine.h>
 #include <machine/pmap.h>
 
 #include "../../../dev/fb.h"
@@ -15,10 +16,58 @@ struct macfb_softc {
 	struct fb_transport transport;
 
 	unsigned char palette[256][3];
+	int palette_last;
 
 	volatile unsigned char* screen;
 	unsigned int		fb_size;
 };
+
+static int macfb_set_palette(struct device* fb, int index, int r, int g, int b) {
+	struct macfb_softc* softc = fb->softc;
+	unsigned int	     entries;
+
+	if(softc->transport.bpp >= 16) return -1;
+	entries = 1U << softc->transport.bpp;
+	if((unsigned int)index >= entries) return -1;
+
+	if(mac68k_machine.via2_type == MAC68K_VIA2_RBV) {
+		volatile unsigned char* cmap = (volatile unsigned char*)0x50f24000;
+
+		cmap[0x8] = 0xff;
+		cmap[0] = (unsigned char)(index + 256 - entries);
+		cmap[0x4] = (unsigned char)r;
+		cmap[0x4] = (unsigned char)g;
+		cmap[0x4] = (unsigned char)b;
+	} else if(mac68k_machine.model == MAC68K_MODEL_LC475 ||
+		  mac68k_machine.model == MAC68K_MODEL_QUADRA700 ||
+		  mac68k_machine.model == MAC68K_MODEL_QUADRA800 ||
+		  mac68k_machine.model == MAC68K_MODEL_QUADRA900 ||
+		  mac68k_machine.model == MAC68K_MODEL_QUADRA950) {
+		volatile unsigned int* reset = (volatile unsigned int*)0xf9800200;
+		volatile unsigned char* lut = (volatile unsigned char*)0xf9800213;
+		int i;
+
+		if(index != softc->palette_last + 1) {
+			*reset = 0;
+			for(i = 0; i < index; i++) {
+				*lut = softc->palette[i][0];
+				*lut = softc->palette[i][1];
+				*lut = softc->palette[i][2];
+			}
+		}
+		*lut = (unsigned char)r;
+		*lut = (unsigned char)g;
+		*lut = (unsigned char)b;
+		softc->palette_last = index;
+	} else {
+		return -1;
+	}
+
+	softc->palette[index][0] = (unsigned char)r;
+	softc->palette[index][1] = (unsigned char)g;
+	softc->palette[index][2] = (unsigned char)b;
+	return 0;
+}
 
 static int macfb_write(struct device* fb, unsigned int offset, const unsigned char* data, unsigned int len) {
 	struct macfb_softc* softc = fb->softc;
@@ -67,6 +116,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	if(softc == NULL) return -1;
 
 	memset(softc, 0, sizeof(*softc));
+	softc->palette_last = -2;
 
 	width  = boot_screen_width;
 	height = boot_screen_height;
@@ -81,8 +131,9 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	if(row_bytes == 0xffff || row_bytes == 0) row_bytes = width / 8;
 
 	bpp = (row_bytes * 8) / width;
+	if(mac68k_machine.video_bpp != 0) bpp = (unsigned int)mac68k_machine.video_bpp;
 
-	screen	       = (unsigned int)MAC_SCRNBASE;
+	screen	       = (unsigned int)mac68k_framebuffer_address();
 	softc->screen  = (volatile unsigned char*)screen;
 	softc->fb_size = row_bytes * height;
 
@@ -100,7 +151,7 @@ static int macfb_attach(struct device* parent, struct device* self, struct devic
 	softc->transport.write	     = macfb_write;
 	softc->transport.read	     = macfb_read;
 	softc->transport.copy	     = macfb_copy;
-	softc->transport.set_palette = NULL;
+	softc->transport.set_palette = macfb_set_palette;
 
 	if(bpp == 16) {
 		softc->transport.red_mask_size	 = 5;

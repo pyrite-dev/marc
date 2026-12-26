@@ -13,6 +13,8 @@
 #include <sys/uio.h>
 #include <sys/waiter.h>
 
+#include <machine/mac_machine.h>
+
 #include "../../../dev/via.h"
 #include "akbd.h"
 
@@ -24,6 +26,10 @@
 #define ADB_MOUSE_R0 0x3c /* address 3, talk register 0 */
 #define ADB_ST_MASK  0x30
 #define ADB_CTLR_IRQ 0x08
+#define ADB_PACKET_TIP 0x20
+#define ADB_PACKET_ACK 0x10
+#define ADB_PACKET_REQ 0x08
+#define ADB_PACKET_WAIT 100000
 
 /*
  * ADB keyboard codes from the Apple Extended Keyboard register 0 layout.
@@ -249,6 +255,160 @@ static void adb_process_reply(struct adb_softc* softc) {
 	softc->reply_len = 0;
 }
 
+static int adb_packet_wait(struct adb_softc* softc) {
+	int i;
+
+	for(i = 0; i < ADB_PACKET_WAIT; i++) {
+		if(via_read(softc->via, VIA_IFR) & VIA_INT_KBRDY) {
+			via_write(softc->via, VIA_IFR, VIA_INT_KBRDY);
+			return 0;
+		}
+	}
+
+	return -1;
+}
+
+static void adb_packet_set_shift(struct adb_softc* softc, int output) {
+	unsigned char acr = via_read(softc->via, VIA_ACR);
+
+	acr = (acr & ~0x1c) | 0x0c;
+	if(output) acr |= 0x10;
+	via_write(softc->via, VIA_ACR, acr);
+}
+
+static void adb_packet_idle(struct adb_softc* softc) {
+	unsigned char orb;
+
+	adb_packet_set_shift(softc, 0);
+	orb = via_read(softc->via, VIA_ORB);
+	if(mac68k_machine.adb == MAC68K_ADB_EGRET)
+		orb &= ~ADB_ST_MASK;
+	else
+		orb |= ADB_ST_MASK;
+	via_write(softc->via, VIA_ORB, orb);
+	(void)via_read(softc->via, VIA_SR);
+	via_write(softc->via, VIA_IFR, VIA_INT_KBRDY);
+}
+
+static void adb_packet_poll(struct adb_softc* softc) {
+	unsigned char packet[16];
+	unsigned char orb;
+	unsigned char reply[16];
+	int	     i;
+	int	     count = 0;
+	int	     failed = 0;
+
+	softc->reply_len = 0;
+	packet[0] = 0;
+	packet[1] = (unsigned char)softc->target;
+
+	adb_packet_set_shift(softc, 1);
+	orb = via_read(softc->via, VIA_ORB);
+
+	if(mac68k_machine.adb == MAC68K_ADB_EGRET) {
+		orb &= ~ADB_ST_MASK;
+		via_write(softc->via, VIA_ORB, orb);
+		for(i = 0; i < 2; i++) {
+			via_write(softc->via, VIA_SR, packet[i]);
+			if(i == 0) {
+				orb |= ADB_PACKET_TIP;
+				via_write(softc->via, VIA_ORB, orb);
+			}
+			orb |= ADB_PACKET_ACK;
+			via_write(softc->via, VIA_ORB, orb);
+			if(adb_packet_wait(softc) != 0) {
+				failed = 1;
+				break;
+			}
+			(void)via_read(softc->via, VIA_SR);
+			if(i == 0) {
+				orb &= ~ADB_PACKET_ACK;
+				via_write(softc->via, VIA_ORB, orb);
+			}
+		}
+
+		if(!failed) {
+			orb &= ~ADB_PACKET_TIP;
+			via_write(softc->via, VIA_ORB, orb);
+			adb_packet_set_shift(softc, 0);
+			if(adb_packet_wait(softc) != 0) {
+				failed = 1;
+			} else {
+				(void)via_read(softc->via, VIA_SR);
+				orb |= ADB_PACKET_ACK;
+				via_write(softc->via, VIA_ORB, orb);
+				orb |= ADB_PACKET_TIP;
+				via_write(softc->via, VIA_ORB, orb);
+
+				for(i = 0; i < (int)sizeof(reply); i++) {
+					if(adb_packet_wait(softc) != 0) {
+						failed = 1;
+						break;
+					}
+					reply[count++] = via_read(softc->via, VIA_SR);
+					if(via_read(softc->via, VIA_ORB) & ADB_PACKET_REQ) break;
+
+					orb &= ~ADB_PACKET_ACK;
+					via_write(softc->via, VIA_ORB, orb);
+					orb |= ADB_PACKET_ACK;
+					via_write(softc->via, VIA_ORB, orb);
+				}
+			}
+		}
+	} else {
+		orb |= ADB_ST_MASK;
+		via_write(softc->via, VIA_ORB, orb);
+		for(i = 0; i < 2; i++) {
+			via_write(softc->via, VIA_SR, packet[i]);
+			if(i == 0)
+				orb &= ~ADB_PACKET_TIP;
+			else
+				orb ^= ADB_PACKET_ACK;
+			via_write(softc->via, VIA_ORB, orb);
+			if(adb_packet_wait(softc) != 0) {
+				failed = 1;
+				break;
+			}
+			(void)via_read(softc->via, VIA_SR);
+		}
+
+		if(!failed) {
+			adb_packet_set_shift(softc, 0);
+			orb |= ADB_PACKET_TIP;
+			via_write(softc->via, VIA_ORB, orb);
+			if(adb_packet_wait(softc) != 0) {
+				failed = 1;
+			} else {
+				(void)via_read(softc->via, VIA_SR);
+				orb &= ~ADB_PACKET_TIP;
+				via_write(softc->via, VIA_ORB, orb);
+				for(i = 0; i < (int)sizeof(reply); i++) {
+					if(adb_packet_wait(softc) != 0) {
+						failed = 1;
+						break;
+					}
+					reply[count++] = via_read(softc->via, VIA_SR);
+					if(via_read(softc->via, VIA_ORB) & ADB_PACKET_REQ) break;
+
+					orb ^= ADB_PACKET_ACK;
+					via_write(softc->via, VIA_ORB, orb);
+				}
+			}
+		}
+	}
+
+	adb_packet_idle(softc);
+	if(failed || count < 3 || reply[0] != 0 || reply[1] != 0 ||
+	   reply[2] != (unsigned char)softc->target)
+		return;
+
+	softc->reply_len = count - 3;
+	if(softc->reply_len > (int)sizeof(softc->reply))
+		softc->reply_len = sizeof(softc->reply);
+	memcpy(softc->reply, reply + 3, softc->reply_len);
+	adb_process_reply(softc);
+}
+
 static void adb_bus_reset(struct adb_softc* softc) {
 	unsigned char	      acr = via_read(softc->via, VIA_ACR);
 	volatile unsigned int i;
@@ -303,6 +463,10 @@ static void adb_irq(void* arg, unsigned char ifr) {
 	struct adb_softc* softc = arg;
 	unsigned char	  x;
 	unsigned char	  status;
+
+	if(mac68k_machine.adb == MAC68K_ADB_EGRET ||
+	   mac68k_machine.adb == MAC68K_ADB_CUDA)
+		return;
 
 	if(!(ifr & VIA_INT_KBRDY)) return;
 
@@ -380,6 +544,13 @@ static void adb_tick(void* arg) {
 	struct adb_softc* softc = arg;
 
 	softc->ticks++;
+
+	if(mac68k_machine.adb == MAC68K_ADB_EGRET ||
+	   mac68k_machine.adb == MAC68K_ADB_CUDA) {
+		softc->target = (softc->ticks & 3) == 0 ? ADB_MOUSE_R0 : ADB_TALK_R0;
+		adb_packet_poll(softc);
+		return;
+	}
 
 	if(softc->poll_state == ADB_IDLE) {
 		if((softc->ticks & 3) == 0) {
@@ -697,17 +868,19 @@ static int adb_attach(struct device* parent, struct device* self, struct device_
 	waiter_init(&softc->kbd_rwait);
 	softc->kbd_sel.proc = NULL;
 
-	/* PB3 is the modem's interrupt input; PB4/PB5 are the ADB state
-	   outputs. The shift register is clocked externally by the modem. */
 	via_write(parent, VIA_DDRB, (via_read(parent, VIA_DDRB) | ADB_ST_MASK) & ~ADB_CTLR_IRQ);
-	via_write(parent, VIA_ORB, via_read(parent, VIA_ORB) | ADB_ST_MASK);
+	if(mac68k_machine.adb == MAC68K_ADB_EGRET)
+		via_write(parent, VIA_ORB, via_read(parent, VIA_ORB) & ~ADB_ST_MASK);
+	else
+		via_write(parent, VIA_ORB, via_read(parent, VIA_ORB) | ADB_ST_MASK);
 
 	acr = via_read(parent, VIA_ACR);
 	via_write(parent, VIA_ACR, (acr & ~0x1c) | 0x0c);
 	(void)via_read(parent, VIA_SR);
 	via_write(parent, VIA_IFR, VIA_INT_KBRDY);
 
-	adb_bus_reset(softc);
+	if(mac68k_machine.adb == MAC68K_ADB_DIRECT)
+		adb_bus_reset(softc);
 
 	if(via_intr_register(parent, &adb_intr_ops, softc) != 0) {
 		free(softc);
