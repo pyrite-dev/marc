@@ -69,6 +69,7 @@ while read i; do
 		echo "	\$(AS) \$(ASFLAGS) -o \$@ $INPUT"
 		;;
 	*.S)
+		MMD="" # seems broken
 		if [ -n "$MMD" ]; then
 			echo "	\$(CPP) \$(CPPFLAGS) -MMD -MP -MF \$@.d.tmp \$< | \$(AS) \$(ASFLAGS) -o \$@ && sed 's|^[^:]*\\.o:|\$@:|' \$@.d.tmp > \$@.d && rm -f \$@.d.tmp"
 		else

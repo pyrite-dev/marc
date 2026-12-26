@@ -19,5 +19,5 @@ makeoptions ARFLAGS="rcs"
 
 makeoptions STRIP="strip"
 
-makeoptions CPP="cpp"
+makeoptions CPP="gcc -E"
 makeoptions CPPFLAGS=""

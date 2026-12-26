@@ -18,7 +18,7 @@ makeoptions ARFLAGS="rcs"
 
 makeoptions STRIP="strip"
 
-makeoptions CPP="cpp"
+makeoptions CPP="$(OBJ)/pcc/bin/pcc -E"
 makeoptions CPPFLAGS=""
 
 options VM

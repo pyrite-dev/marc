@@ -1,4 +1,4 @@
-# struct vm86_context offsets
+/* struct vm86_context offsets */
 .set VM86_EAX,    0
 .set VM86_EBX,    4
 .set VM86_ECX,    8
@@ -18,7 +18,7 @@
 
 .section .text
 
-# void _vm86_enter(struct vm86_context* ctx);
+/* void _vm86_enter(struct vm86_context* ctx); */
 .global _vm86_enter
 _vm86_enter:
 	movl 4(%esp), %eax

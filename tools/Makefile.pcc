@@ -111,7 +111,7 @@ $(PCCOBJ)/cpp-bltin.o: $(PCCOBJ)/bltin.c
 $(PCCOBJ)/bltin.c: $(PCCOBJ)/bltin.i
 	awk -f $(PCCSRC)/cc/cpp/mkbltin.awk $(PCCOBJ)/bltin.i > $@
 
-$(PCCOBJ)/bltin.i: $(PCCSRC)/cc/ccom/builtins.c $(PCCSRC)/cc/ccom/gcc_compat.c
+$(PCCOBJ)/bltin.i: $(PCCSRC)/cc/ccom/builtins.c $(PCCSRC)/cc/ccom/gcc_compat.c $(PCCOBJ)/external.h
 	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -E $(PCCSRC)/cc/ccom/builtins.c > $@
 	$(HOSTCC) $(HOSTCFLAGS) $(CPPPP) -E $(PCCSRC)/cc/ccom/gcc_compat.c >> $@
 
