@@ -300,7 +300,7 @@ elif [ "$1" = "libc" -o "$1" = "libm" -o "$1" = "libterm" -o "$1" = "libcurses" 
 		echo "	rm -f \$(ROOT)/$LIBOUT/$LIBNAME.so \$(PICOBJS)"
 		echo ""
 	fi
-	
+
 	echo "LIBS += \$(ROOT)/$LIBOUT/$LIBNAME.a $SHLIB_DEPS" | sed 's/\.so/.a/g' > compile/usr/obj/Makefile.static.$1
 elif [ "$1" = "csu" ]; then
 	mkdir -p compile/usr/obj/lib/csu
@@ -353,7 +353,7 @@ elif [ "$1" = "include" ]; then
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xaw"
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/Xmu"
 	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/extensions"
-	echo "\tmkdir -p \$(ROOT)/usr/X11/include/X11/PEX5"
+	echo "	mkdir -p \$(ROOT)/usr/X11/include/X11/PEX5"
 	echo "	cp -rfp \$(TOP)/sys/arch/\$(ARCH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rfp \$(TOP)/sys/mach/\$(MACH)/include/* \$(ROOT)/usr/include/"
 	echo "	cp -rfp \$(TOP)/sys/include/* \$(ROOT)/usr/include/"
@@ -370,7 +370,7 @@ elif [ "$1" = "include" ]; then
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXext/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXi/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
 	echo "	cp -rfp \$(TOP)/usr.X11/lib/libXtst/*.h \$(ROOT)/usr/X11/include/X11/extensions/"
-	echo "\tcp -rfp \$(TOP)/usr.X11/lib/libPEX5/PEX.h \$(TOP)/usr.X11/lib/libPEX5/PEXlib.h \$(TOP)/usr.X11/lib/libPEX5/PEXproto.h \$(TOP)/usr.X11/lib/libPEX5/PEXprotost.h \$(ROOT)/usr/X11/include/X11/PEX5/"
+	echo "	cp -rfp \$(TOP)/usr.X11/lib/libPEX5/PEX.h \$(TOP)/usr.X11/lib/libPEX5/PEXlib.h \$(TOP)/usr.X11/lib/libPEX5/PEXproto.h \$(TOP)/usr.X11/lib/libPEX5/PEXprotost.h \$(ROOT)/usr/X11/include/X11/PEX5/"
 	if [ "$PCCSTAGE" != "1" -a "$ARCH" != "i960" -a "$ARCH" != "i386" ]; then
 		echo "	cp \`\$(CC) -print-file-name=include/stdarg.h\` \$(ROOT)/usr/include/"
 	fi

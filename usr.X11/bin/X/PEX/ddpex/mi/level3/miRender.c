@@ -856,7 +856,7 @@ init_pipeline(ddRendererPtr pRend, DrawablePtr pDrawable) {
 	}
 
 	/* set the filter_flags in pddc for high, invis, pick, search */
-	mi_set_filters(pRend, pddc);
+	mi_set_filters(pRend, pddc, 0);
 
 	MI_DDC_SET_DO_PRIMS(pRend, pddc);
 

@@ -911,7 +911,9 @@ void SWAP_FUNC_PREFIX(EscapeWithReplyReply)(pexContext*		   cntxtPtr,
 	/* vendor specific stuff goes here */
 }
 
-void SWAP_FUNC_PREFIX(NoReply)() {
+void SWAP_FUNC_PREFIX(NoReply)(pexContext* cntxtPtr, pexResourceReq* strmPtr) {
+	(void)cntxtPtr;
+	(void)strmPtr;
 }
 
 /****************************************************************

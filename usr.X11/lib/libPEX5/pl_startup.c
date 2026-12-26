@@ -44,7 +44,6 @@ PEXInitialize(Display *display, PEXExtensionInfo **info_return, int length,
     unsigned long		*numReturn;
     char			*string;
 
-    extern XExtCodes		*XInitExtension(Display *dpy, char *name);
     extern Status		_PEXConvertMaxHitsEvent(Display *display, XEvent *client, xEvent *wire);
     Bool			_PEXConvertOCError(Display *display, XErrorEvent *client_error, xError *wire_error);
     void			_PEXPrintOCError(Display *display, XErrorEvent *error, void *fp);

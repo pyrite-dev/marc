@@ -1274,7 +1274,10 @@ SWAP_FUNC_PREFIX(PEXEscapeWithReply)(pexContext*	    cntxtPtr,
 }
 
 ErrorCode
-SWAP_FUNC_PEX_PFX(RequestUnused)() {
+SWAP_FUNC_PEX_PFX(RequestUnused)(pexContext* cntxtPtr, pexReq* strmPtr) {
+	(void)cntxtPtr;
+	(void)strmPtr;
+	return PEX_ERROR_CODE(BadRequest);
 }
 
 /****************************************************************
