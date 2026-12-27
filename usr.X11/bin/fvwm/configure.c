@@ -822,7 +822,7 @@ void nofont(char* name) {
 MenuRoot* ParseMenuBody(char* name, FILE* fd) {
 	MenuRoot*      mr;
 	char	       newline[256];
-	register char* pline;
+	char* pline;
 	char	       unit_1, unit_2;
 	int	       n;
 

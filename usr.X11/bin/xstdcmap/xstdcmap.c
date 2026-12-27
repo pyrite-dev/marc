@@ -109,7 +109,7 @@ void Exit(Status status) {
 }
 
 void usage(Status status) {
-	register char** i;
+	char** i;
 	(void)fprintf(stderr, "usage:  %s [-options]\n\n", program_name);
 	(void)fprintf(stderr, "where options include:\n");
 	for(i = usage_message; *i != NULL; i++)
@@ -151,7 +151,7 @@ parse(int argc, char** argv) {
 
 	(void)sprintf(option, "%s%s", program_name, ".delete");
 	if(XrmGetResource(database, option, (char*)NULL, &type, &value)) {
-		register int i;
+		int i;
 		for(i = 0; i < NPROPERTIES; i++)
 			if(strncmp((char*)value.addr, propertyTable[i].nickname,
 				   (int)value.size) == 0) {
@@ -194,7 +194,7 @@ getDeepestVisual(
     XVisualInfo* vinfo,	       /* specifies all visuals for a screen */
     int		 nvisuals      /* specifies number of visuals in the list */
 ) {
-	register int i;
+	int i;
 	unsigned int maxdepth = 0;
 	XVisualInfo* v	      = NULL;
 

@@ -4,10 +4,6 @@
 
 static const int monthdays[MONSPERYEAR] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-static int isleap(int year) {
-	return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-}
-
 struct tm* gmtime_r(const time_t* clock, struct tm* result) {
 	time_t t;
 	long   days, secs;

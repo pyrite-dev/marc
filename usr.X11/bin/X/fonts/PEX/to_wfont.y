@@ -378,7 +378,7 @@ glyph_header(npath, center, right, npts)
 	                right;
 {
      {
-	register Path  *strk = strokes + tableindex;
+	Path  *strk = strokes + tableindex;
 	
         if (npath > 0)     /* Don't allocate space unless the character
 			      has strokes associated with it. */
@@ -401,7 +401,7 @@ glyph_header(npath, center, right, npts)
 	}
       }
       {
-		register Dispatch *tbl = table + tableindex;
+		Dispatch *tbl = table + tableindex;
 
 		tbl->offset = 0;
 		tbl->center = center;
@@ -418,7 +418,7 @@ std_space(l_bear, wide, r_bear)
 	      wide,
 	      r_bear;
 {
-	register Standard *tbl = sp_table +tableindex;
+	Standard *tbl = sp_table +tableindex;
 	tbl->std_left = l_bear;
 	tbl->std_wide = wide;
 	tbl->std_rght = r_bear;
@@ -429,7 +429,7 @@ init_path(close, n)
 	int             close,
 	                n;
 {
-	register Path_subpath *path;
+	Path_subpath *path;
 
 	if (++count.path >= strokes[tableindex].n_subpaths)
 		BYE(EXCEED_PATH);
@@ -451,8 +451,8 @@ add_point(x, y)
 	float           x,
 	                y;
 {
-	register Path_subpath   *path;
-	register Path_point2df	*pt_ptr;
+	Path_subpath   *path;
+	Path_point2df	*pt_ptr;
 
 	path = current_path;
 	if (++count.point >= path->n_pts)
@@ -471,15 +471,15 @@ fini()
 	static long     zero = 0;
 
 	/* pointers used to walk the arrays */
-	register Path_subpath *spath;
-	register Dispatch *tbl_ptr;
-	register Path  *strptr;
-	register Property *prop_ptr;
+	Path_subpath *spath;
+	Dispatch *tbl_ptr;
+	Path  *strptr;
+	Property *prop_ptr;
 
 	FILE           *fp;
 	long            offset;
 	int             npath;
-	register int    i,
+	int    i,
 	                j,
 			k;
 	Standard	*sp_ptr;
@@ -593,9 +593,9 @@ fini()
 
 freeall()
 {
-	register Path  *path;
-	register Path_subpath *spath;
-	register int    i,
+	Path  *path;
+	Path_subpath *spath;
+	int    i,
 	                j,
 	                n;
 

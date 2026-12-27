@@ -3,7 +3,7 @@
 #include <ctype.h>
 
 int mystrncasecmp(char* s1, char* s2, int n) {
-	register int c1, c2;
+	int c1, c2;
 
 	for(;;) {
 		if(!n) return (0);

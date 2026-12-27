@@ -195,7 +195,7 @@ void print_extension_info(Display* dpy) {
 	printf("number of extensions:    %d\n", n);
 
 	if(extlist) {
-		register int i;
+		int i;
 
 		for(i = 0; i < n; i++) {
 			printf("    %s\n", extlist[i]);
@@ -402,7 +402,7 @@ int print_event_mask(
 
 #define INDENT() \
 	{ \
-		register int i; \
+		int i; \
 		len = indent; \
 		for(i = 0; i < indent; i++) buf[i] = ' '; \
 	}
