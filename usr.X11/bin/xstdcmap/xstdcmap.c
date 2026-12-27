@@ -194,7 +194,7 @@ getDeepestVisual(
     XVisualInfo* vinfo,	       /* specifies all visuals for a screen */
     int		 nvisuals      /* specifies number of visuals in the list */
 ) {
-	int i;
+	int	     i;
 	unsigned int maxdepth = 0;
 	XVisualInfo* v	      = NULL;
 

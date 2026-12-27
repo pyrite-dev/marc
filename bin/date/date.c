@@ -47,20 +47,20 @@ static void badformat(void);
 static void usage(void);
 
 int main(int argc, char** argv) {
-	int ch, rflag;
-	char* format, buf[1024];
+	int	   ch, rflag;
+	char *	   format, buf[1024];
 	struct tm* lt;
 
 	rflag = 0;
 	while((ch = getopt(argc, argv, "nr:u")) != -1)
 		switch((char)ch) {
-		case 'n':		/* no timed; local only */
+		case 'n': /* no timed; local only */
 			break;
-		case 'r':		/* user specified seconds */
+		case 'r': /* user specified seconds */
 			rflag = 1;
-			tval = atol(optarg);
+			tval  = atol(optarg);
 			break;
-		case 'u':		/* do everything in GMT */
+		case 'u': /* do everything in GMT */
 			(void)setenv("TZ", "GMT0", 1);
 			break;
 		default:
@@ -69,23 +69,23 @@ int main(int argc, char** argv) {
 	argc -= optind;
 	argv += optind;
 
-	if (!rflag && time(&tval) == -1)
+	if(!rflag && time(&tval) == -1)
 		err(1, "time");
 
 	format = "%a %b %e %H:%M:%S %Z %Y";
 
 	/* allow the operands in any order */
-	if (*argv && **argv == '+') {
+	if(*argv && **argv == '+') {
 		format = *argv + 1;
 		++argv;
 	}
 
-	if (*argv) {
+	if(*argv) {
 		setthetime(*argv);
 		++argv;
 	}
 
-	if (*argv && **argv == '+')
+	if(*argv && **argv == '+')
 		format = *argv + 1;
 
 	lt = localtime(&tval);
@@ -95,16 +95,18 @@ int main(int argc, char** argv) {
 	exit(0);
 }
 
-#define	ATOI2(ar)	((ar)[0] - '0') * 10 + ((ar)[1] - '0'); (ar) += 2;
+#define ATOI2(ar) \
+	((ar)[0] - '0') * 10 + ((ar)[1] - '0'); \
+	(ar) += 2;
 static void setthetime(char* p) {
-	struct tm* lt;
+	struct tm*     lt;
 	struct timeval tv;
-	char *dot, *t;
+	char *	       dot, *t;
 
-	for (t = p, dot = NULL; *t; ++t) {
-		if (isdigit(*t))
+	for(t = p, dot = NULL; *t; ++t) {
+		if(isdigit(*t))
 			continue;
-		if (*t == '.' && dot == NULL) {
+		if(*t == '.' && dot == NULL) {
 			dot = t;
 			continue;
 		}
@@ -114,41 +116,41 @@ static void setthetime(char* p) {
 	lt = localtime(&tval);
 	if(lt == NULL) badformat();
 
-	if (dot != NULL) {			/* .ss */
+	if(dot != NULL) { /* .ss */
 		*dot++ = '\0';
-		if (strlen(dot) != 2)
+		if(strlen(dot) != 2)
 			badformat();
 		lt->tm_sec = ATOI2(dot);
-		if (lt->tm_sec > 61)
+		if(lt->tm_sec > 61)
 			badformat();
 	} else
 		lt->tm_sec = 0;
 
-	switch (strlen(p)) {
-	case 10:				/* yy */
+	switch(strlen(p)) {
+	case 10: /* yy */
 		lt->tm_year = ATOI2(p);
-		if (lt->tm_year < 69)		/* hack for 2000 ;-} */
+		if(lt->tm_year < 69) /* hack for 2000 ;-} */
 			lt->tm_year += 100;
 		/* FALLTHROUGH */
-	case 8:					/* mm */
+	case 8: /* mm */
 		lt->tm_mon = ATOI2(p);
-		if (lt->tm_mon > 12)
+		if(lt->tm_mon > 12)
 			badformat();
-		--lt->tm_mon;			/* time struct is 0 - 11 */
-		/* FALLTHROUGH */
-	case 6:					/* dd */
+		--lt->tm_mon; /* time struct is 0 - 11 */
+			      /* FALLTHROUGH */
+	case 6:		      /* dd */
 		lt->tm_mday = ATOI2(p);
-		if (lt->tm_mday > 31)
+		if(lt->tm_mday > 31)
 			badformat();
 		/* FALLTHROUGH */
-	case 4:					/* hh */
+	case 4: /* hh */
 		lt->tm_hour = ATOI2(p);
-		if (lt->tm_hour > 23)
+		if(lt->tm_hour > 23)
 			badformat();
 		/* FALLTHROUGH */
-	case 2:					/* mm */
+	case 2: /* mm */
 		lt->tm_min = ATOI2(p);
-		if (lt->tm_min > 59)
+		if(lt->tm_min > 59)
 			badformat();
 		break;
 	default:
@@ -156,11 +158,11 @@ static void setthetime(char* p) {
 	}
 
 	/* convert broken-down time to GMT clock time */
-	if ((tval = mktime(lt)) == -1)
+	if((tval = mktime(lt)) == -1)
 		badformat();
 
 	logwtmp("|", "date", "");
-	tv.tv_sec = tval;
+	tv.tv_sec  = tval;
 	tv.tv_usec = 0;
 	if(settimeofday(&tv, NULL)) {
 		perror("date: settimeofday");
@@ -168,7 +170,7 @@ static void setthetime(char* p) {
 	}
 	logwtmp("{", "date", "");
 
-	if ((p = getlogin()) == NULL)
+	if((p = getlogin()) == NULL)
 		p = "???";
 	syslog(LOG_AUTH | LOG_NOTICE, "date set by %s", p);
 }
@@ -180,7 +182,7 @@ static void badformat(void) {
 
 static void usage(void) {
 	(void)fprintf(stderr,
-	    "usage: date [-nu] [-r seconds] [+format]\n");
+		      "usage: date [-nu] [-r seconds] [+format]\n");
 	(void)fprintf(stderr, "            [yy[mm[dd[hh]]]]mm[.ss]]\n");
 	exit(1);
 }

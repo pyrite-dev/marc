@@ -45,7 +45,7 @@ int sys_settimeofday(const struct timeval* tv, const void* tzp) {
 	int	       error;
 
 	(void)tzp;
-	
+
 	proc = proc_current();
 	if(proc == NULL) return -ESRCH;
 	if(proc->euid != 0) return -EPERM;

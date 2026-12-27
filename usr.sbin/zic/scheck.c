@@ -37,49 +37,47 @@
 #include <string.h>
 #include <stdlib.h>
 
-char *
-scheck(const char * const	string, const char * const	format)
-{
-	char *		fbuf;
-	const char *	fp;
-	char *		tp;
-	int		c;
-	char *		result;
-	char			dummy;
+char* scheck(const char* const string, const char* const format) {
+	char*	    fbuf;
+	const char* fp;
+	char*	    tp;
+	int	    c;
+	char*	    result;
+	char	    dummy;
 
 	result = "";
-	if (string == NULL || format == NULL)
+	if(string == NULL || format == NULL)
 		return result;
 	fbuf = malloc(2 * strlen(format) + 4);
-	if (fbuf == NULL)
+	if(fbuf == NULL)
 		return result;
 	fp = format;
 	tp = fbuf;
-	while ((*tp++ = c = *fp++) != '\0') {
-		if (c != '%')
+	while((*tp++ = c = *fp++) != '\0') {
+		if(c != '%')
 			continue;
-		if (*fp == '%') {
+		if(*fp == '%') {
 			*tp++ = *fp++;
 			continue;
 		}
 		*tp++ = '*';
-		if (*fp == '*')
+		if(*fp == '*')
 			++fp;
-		while (isascii(*fp) && isdigit(*fp))
+		while(isascii(*fp) && isdigit(*fp))
 			*tp++ = *fp++;
-		if (*fp == 'l' || *fp == 'h')
+		if(*fp == 'l' || *fp == 'h')
 			*tp++ = *fp++;
-		else if (*fp == '[')
+		else if(*fp == '[')
 			do *tp++ = *fp++;
-				while (*fp != '\0' && *fp != ']');
-		if ((*tp++ = *fp++) == '\0')
+			while(*fp != '\0' && *fp != ']');
+		if((*tp++ = *fp++) == '\0')
 			break;
 	}
 	*(tp - 1) = '%';
-	*tp++ = 'c';
-	*tp = '\0';
-	if (sscanf((char *)string, fbuf, &dummy) != 1)
-		result = (char *) format;
+	*tp++	  = 'c';
+	*tp	  = '\0';
+	if(sscanf((char*)string, fbuf, &dummy) != 1)
+		result = (char*)format;
 	ifree(fbuf);
 	return result;
 }

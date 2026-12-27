@@ -820,11 +820,11 @@ void nofont(char* name) {
  *
  ****************************************************************************/
 MenuRoot* ParseMenuBody(char* name, FILE* fd) {
-	MenuRoot*      mr;
-	char	       newline[256];
-	char* pline;
-	char	       unit_1, unit_2;
-	int	       n;
+	MenuRoot* mr;
+	char	  newline[256];
+	char*	  pline;
+	char	  unit_1, unit_2;
+	int	  n;
 
 	pline	   = fgets(newline, (sizeof newline) - 1, fd);
 	orig_tline = pline;

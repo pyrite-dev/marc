@@ -36,83 +36,70 @@
 #include <stdlib.h>
 
 #ifdef MAL
-#define NULLMAL(x)	((x) == NULL || (x) == MAL)
+#define NULLMAL(x) ((x) == NULL || (x) == MAL)
 #else /* !defined MAL */
-#define NULLMAL(x)	((x) == NULL)
+#define NULLMAL(x) ((x) == NULL)
 #endif /* !defined MAL */
 
-#define nonzero(n)	(((n) == 0) ? 1 : (n))
+#define nonzero(n) (((n) == 0) ? 1 : (n))
 
-char *	icalloc (int nelem, int elsize);
-char *	icatalloc (char * old, const char * new);
-char *	icpyalloc (const char * string);
-char *	imalloc (int n);
-char *	irealloc (char * pointer, int size);
-void	ifree (char * pointer);
+char* icalloc(int nelem, int elsize);
+char* icatalloc(char* old, const char* new);
+char* icpyalloc(const char* string);
+char* imalloc(int n);
+char* irealloc(char* pointer, int size);
+void  ifree(char* pointer);
 
-char *
-imalloc (const int n)
-{
+char* imalloc(const int n) {
 #ifdef MAL
-	char *	result;
+	char* result;
 
-	result = malloc((size_t) nonzero(n));
+	result = malloc((size_t)nonzero(n));
 	return NULLMAL(result) ? NULL : result;
-#else /* !defined MAL */
-	return malloc((size_t) nonzero(n));
+#else  /* !defined MAL */
+	return malloc((size_t)nonzero(n));
 #endif /* !defined MAL */
 }
 
-char *
-icalloc (int nelem, int elsize)
-{
-	if (nelem == 0 || elsize == 0)
+char* icalloc(int nelem, int elsize) {
+	if(nelem == 0 || elsize == 0)
 		nelem = elsize = 1;
-	return calloc((size_t) nelem, (size_t) elsize);
+	return calloc((size_t)nelem, (size_t)elsize);
 }
 
-char *
-irealloc (char *const pointer, const int size)
-{
-	if (NULLMAL(pointer))
+char* irealloc(char* const pointer, const int size) {
+	if(NULLMAL(pointer))
 		return imalloc(size);
-	return realloc((void *) pointer, (size_t) nonzero(size));
+	return realloc((void*)pointer, (size_t)nonzero(size));
 }
 
-char *
-icatalloc (char *const old, const char *const new)
-{
-	char *	result;
-	int oldsize, newsize;
+char* icatalloc(char* const old, const char* const new) {
+	char* result;
+	int   oldsize, newsize;
 
 	newsize = NULLMAL(new) ? 0 : strlen(new);
-	if (NULLMAL(old))
+	if(NULLMAL(old))
 		oldsize = 0;
-	else if (newsize == 0)
+	else if(newsize == 0)
 		return old;
-	else	oldsize = strlen(old);
-	if ((result = irealloc(old, oldsize + newsize + 1)) != NULL)
-		if (!NULLMAL(new))
-			(void) strcpy(result + oldsize, new);
+	else
+		oldsize = strlen(old);
+	if((result = irealloc(old, oldsize + newsize + 1)) != NULL)
+		if(!NULLMAL(new))
+			(void)strcpy(result + oldsize, new);
 	return result;
 }
 
-char *
-icpyalloc (const char *const string)
-{
-	return icatalloc((char *) NULL, string);
+char* icpyalloc(const char* const string) {
+	return icatalloc((char*)NULL, string);
 }
 
-void 
-ifree (char *const p)
-{
-	if (!NULLMAL(p))
-		(void) free(p);
+void ifree(char* const p) {
+	if(!NULLMAL(p))
+		(void)free(p);
 }
 
-void 
-icfree (char *const p)
-{
-	if (!NULLMAL(p))
-		(void) free(p);
+void icfree(char* const p) {
+	if(!NULLMAL(p))
+		(void)free(p);
 }

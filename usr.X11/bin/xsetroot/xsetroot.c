@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
 	char*	     bitmap_file = NULL;
 	int	     mod_x	 = 0;
 	int	     mod_y	 = 0;
-	int i;
+	int	     i;
 	unsigned int ww, hh;
 	Pixmap	     bitmap;
 

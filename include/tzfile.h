@@ -32,17 +32,17 @@
 #ifndef __TZFILE_H__
 #define __TZFILE_H__
 
-#define TZDIR           "/usr/share/zoneinfo"
-#define TZDEFAULT       "/etc/localtime"
-#define TZDEFRULES      "posixrules"
+#define TZDIR	   "/usr/share/zoneinfo"
+#define TZDEFAULT  "/etc/localtime"
+#define TZDEFRULES "posixrules"
 
 struct tzhead {
-        char    tzh_reserved[24];       /* reserved for future use */
-        char    tzh_ttisstdcnt[4];      /* coded number of trans. time flags */
-        char    tzh_leapcnt[4];         /* coded number of leap seconds */
-        char    tzh_timecnt[4];         /* coded number of transition times */
-        char    tzh_typecnt[4];         /* coded number of local time types */
-        char    tzh_charcnt[4];         /* coded number of abbr. chars */
+	char tzh_reserved[24];	/* reserved for future use */
+	char tzh_ttisstdcnt[4]; /* coded number of trans. time flags */
+	char tzh_leapcnt[4];	/* coded number of leap seconds */
+	char tzh_timecnt[4];	/* coded number of transition times */
+	char tzh_typecnt[4];	/* coded number of local time types */
+	char tzh_charcnt[4];	/* coded number of abbr. chars */
 };
 
 #define SECSPERMIN   60
@@ -76,12 +76,12 @@ struct tzhead {
 #define TM_NOVEMBER  10
 #define TM_DECEMBER  11
 
-#define TZ_MAX_TIMES    370
-#define TZ_MAX_TYPES    10
-#define TZ_MAX_CHARS    50
-#define TZ_MAX_LEAPS    50
+#define TZ_MAX_TIMES 370
+#define TZ_MAX_TYPES 10
+#define TZ_MAX_CHARS 50
+#define TZ_MAX_LEAPS 50
 
-#define TZ_MAX_LEAPS    50
+#define TZ_MAX_LEAPS 50
 
 #define TM_YEAR_BASE 1900
 
