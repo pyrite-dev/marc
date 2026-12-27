@@ -40,31 +40,21 @@
 #include <unistd.h>
 #include <util.h>
 
-#include "extern.h"
-
 time_t tval;
-int retval, nflag;
 
-static void setthetime (char *);
-static void badformat (void);
-static void usage (void);
+static void setthetime(char* p);
+static void badformat(void);
+static void usage(void);
 
-int 
-main (int argc, char **argv)
-{
-	struct timezone tz;
+int main(int argc, char** argv) {
 	int ch, rflag;
-	char *format, buf[1024];
+	char* format, buf[1024];
+	struct tm* lt;
 
-	tz.tz_dsttime = tz.tz_minuteswest = 0;
 	rflag = 0;
-	while ((ch = getopt(argc, argv, "d:nr:ut:")) != -1)
+	while((ch = getopt(argc, argv, "nr:u")) != -1)
 		switch((char)ch) {
-		case 'd':		/* daylight savings time */
-			tz.tz_dsttime = atoi(optarg) ? 1 : 0;
-			break;
-		case 'n':		/* don't set network */
-			nflag = 1;
+		case 'n':		/* no timed; local only */
 			break;
 		case 'r':		/* user specified seconds */
 			rflag = 1;
@@ -73,26 +63,11 @@ main (int argc, char **argv)
 		case 'u':		/* do everything in GMT */
 			(void)setenv("TZ", "GMT0", 1);
 			break;
-		case 't':		/* minutes west of GMT */
-					/* error check; don't allow "PST" */
-			if (isdigit(*optarg)) {
-				tz.tz_minuteswest = atoi(optarg);
-				break;
-			}
-			/* FALLTHROUGH */
 		default:
 			usage();
 		}
 	argc -= optind;
 	argv += optind;
-
-	/*
-	 * If -d or -t, set the timezone or daylight savings time; this
-	 * doesn't belong here, there kernel should not know about either.
-	 */
-	if ((tz.tz_minuteswest || tz.tz_dsttime) &&
-	    settimeofday(NULL, &tz))
-		err(1, "settimeofday");
 
 	if (!rflag && time(&tval) == -1)
 		err(1, "time");
@@ -113,16 +88,16 @@ main (int argc, char **argv)
 	if (*argv && **argv == '+')
 		format = *argv + 1;
 
-	(void)strftime(buf, sizeof(buf), format, localtime(&tval));
+	lt = localtime(&tval);
+	if(lt == NULL) errx(1, "localtime failed");
+	(void)strftime(buf, sizeof(buf), format, lt);
 	(void)printf("%s\n", buf);
-	exit(retval);
+	exit(0);
 }
 
 #define	ATOI2(ar)	((ar)[0] - '0') * 10 + ((ar)[1] - '0'); (ar) += 2;
-static void 
-setthetime (register char *p)
-{
-	register struct tm *lt;
+static void setthetime(char* p) {
+	struct tm* lt;
 	struct timeval tv;
 	char *dot, *t;
 
@@ -137,6 +112,7 @@ setthetime (register char *p)
 	}
 
 	lt = localtime(&tval);
+	if(lt == NULL) badformat();
 
 	if (dot != NULL) {			/* .ss */
 		*dot++ = '\0';
@@ -183,35 +159,28 @@ setthetime (register char *p)
 	if ((tval = mktime(lt)) == -1)
 		badformat();
 
-	/* set the time */
-	if (nflag || netsettime(tval)) {
-		logwtmp("|", "date", "");
-		tv.tv_sec = tval;
-		tv.tv_usec = 0;
-		if (settimeofday(&tv, NULL)) {
-			perror("date: settimeofday");
-			exit(1);
-		}
-		logwtmp("{", "date", "");
+	logwtmp("|", "date", "");
+	tv.tv_sec = tval;
+	tv.tv_usec = 0;
+	if(settimeofday(&tv, NULL)) {
+		perror("date: settimeofday");
+		exit(1);
 	}
+	logwtmp("{", "date", "");
 
 	if ((p = getlogin()) == NULL)
 		p = "???";
 	syslog(LOG_AUTH | LOG_NOTICE, "date set by %s", p);
 }
 
-static void 
-badformat (void)
-{
+static void badformat(void) {
 	warnx("illegal time format");
 	usage();
 }
 
-static void 
-usage (void)
-{
+static void usage(void) {
 	(void)fprintf(stderr,
-	    "usage: date [-nu] [-d dst] [-r seconds] [-t west] [+format]\n");
+	    "usage: date [-nu] [-r seconds] [+format]\n");
 	(void)fprintf(stderr, "            [yy[mm[dd[hh]]]]mm[.ss]]\n");
 	exit(1);
 }

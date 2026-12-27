@@ -38,9 +38,7 @@
 .Nd display or set date and time
 .Sh SYNOPSIS
 .Nm date
-.Op Fl d Ar dst
 .Op Fl r Ar seconds
-.Op Fl t Ar minutes_west
 .Op Fl nu
 .Op Cm + Ns Ar format
 .Op [yy[mm[dd[hh]]]]mm[\&.ss]
@@ -53,41 +51,14 @@ Only the superuser may set the date.
 .Pp
 The options are as follows:
 .Bl -tag -width Ds
-.It Fl d
-Set the kernel's value for daylight savings time.
-If
-.Ar dst
-is non-zero, future calls
-to
-.Xr gettimeofday 2
-will return a non-zero
-.Ql tz_dsttime  .
 .It Fl n
-The utility
-.Xr timed 8
-is used to synchronize the clocks on groups of machines.
-By default, if
-.Xr timed
-is running,
-.Nm date
-will set the time on all of the machines in the local group.
-The
-.Fl n
-option stops
-.Nm date
-from setting the time for other than the current machine.
+Accepted for compatibility; there is no
+.Xr timed 8 ,
+so the time is always set locally.
 .It Fl r
 Print out the date and time in
 .Ar seconds
 from the Epoch.
-.It Fl t
-Set the kernel's value for minutes west of
-.Tn GMT .
-.Ar Minutes_west
-specifies the number of minutes returned in
-.Ql tz_minuteswest  
-by future calls to
-.Xr gettimeofday 2 .
 .It Fl u
 Display or set the date in
 .Tn UCT
@@ -179,33 +150,9 @@ A record of the user setting the time.
 .Sh SEE ALSO
 .Xr gettimeofday 2 ,
 .Xr strftime 3 ,
-.Xr utmp 5 ,
-.Xr timed 8
-.Rs
-.%T "TSP: The Time Synchronization Protocol for UNIX 4.3BSD"
-.%A R. Gusella
-.%A S. Zatti
-.Re
+.Xr utmp 5
 .Sh DIAGNOSTICS
-Exit status is 0 on success, 1 if unable to set the date, and 2
-if able to set the local date, but unable to set it globally.
-.Pp
-Occasionally, when
-.Xr timed
-synchronizes the time on many hosts, the setting of a new time value may
-require more than a few seconds.
-On these occasions,
-.Nm date
-prints:
-.Ql Network time being set .
-The message
-.Ql Communication error with timed
-occurs when the communication
-between
-.Nm date
-and
-.Xr timed
-fails.
+Exit status is 0 on success and 1 on failure.
 .Sh BUGS
 The system attempts to keep the date in a format closely compatible
 with
