@@ -56,6 +56,10 @@ char*	   strptime(const char* s, const char* format, struct tm* tm);
 
 void tzset(void);
 
+extern char* tzname[2];
+extern long  timezone;
+extern int   daylight;
+
 __END_EXTERN_C__
 
 #endif
