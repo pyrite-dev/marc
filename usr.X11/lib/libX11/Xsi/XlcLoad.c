@@ -758,7 +758,7 @@ ReadNLSDir(char *dir)
 
 
 static void
-ReadNLS()
+ReadNLS(void)
 {
     char 		nlspath[PATH_MAX];
     char 	       *path;
@@ -819,8 +819,7 @@ _XlcFindNLSDir(char *lc_name, char *fname)
 static char *lastBadLCName;
 
 static XLocaleDB *
-_XlcGetLocaleDB(lc_name)
-    char	*lc_name;	/* locale name */
+_XlcGetLocaleDB(char *lc_name)
 {
     XLocaleDB	  *xlc_db;
     char	  fn[PATH_MAX];

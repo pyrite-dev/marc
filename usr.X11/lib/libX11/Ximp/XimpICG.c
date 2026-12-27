@@ -40,18 +40,12 @@ Author: Takashi Fujiwara     FUJITSU LIMITED
 
 #include "Ximplc.h"
 
-extern char 		*_Ximp_GetICValues();
-extern Bool		 _Ximp_GetICExtension();
-extern Bool		 _Ximp_CMPredicate32();
 
-static Bool 		 _Ximp_PreGetAttributes();
-static Bool 		 _Ximp_StatusGetAttributes();
+static Bool _Ximp_PreGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name);
+static Bool _Ximp_StatusGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name);
 
 static XPointer
-_Ximp_GetRequestIM(ic, mask, get_atom_id, atom_id)
-Ximp_XIC	 ic;
-unsigned long	 mask;
-Atom		 get_atom_id, atom_id;
+_Ximp_GetRequestIM(Ximp_XIC ic, unsigned long mask, Atom get_atom_id, Atom atom_id)
 {
     XEvent			event;
     Atom			actual_type_ret;
@@ -86,9 +80,7 @@ Atom		 get_atom_id, atom_id;
 }
 
 char *
-_Ximp_GetICValues(ic, values)
-Ximp_XIC	 ic;
-XIMArg		*values;
+_Ximp_GetICValues(Ximp_XIC ic, XIMArg *values)
 {
     XIMArg	*p;
     char	*p_char;
@@ -183,10 +175,7 @@ XIMArg		*values;
 }
 
 static Bool
-_Ximp_PreGetAttributes(ic, vl, return_name)
-Ximp_XIC	 ic;
-XIMArg		*vl;
-char		**return_name;
+_Ximp_PreGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name)
 {
     XIMArg			*p;
     XRectangle			*p_rect;
@@ -481,10 +470,7 @@ char		**return_name;
 }
 
 static Bool
-_Ximp_StatusGetAttributes(ic, vl, return_name)
-	Ximp_XIC	 ic;
-	XIMArg	 	*vl;
-	char		**return_name;
+_Ximp_StatusGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name)
 {
     XIMArg			*p;
     XRectangle			*p_rect;

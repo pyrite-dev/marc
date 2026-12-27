@@ -60,7 +60,7 @@ SOFTWARE.
 
 /*ARGSUSED*/
 void mfbPutImage(DrawablePtr dst, GCPtr pGC, int depth, int x, int y, int w, int h,
-		 int leftPad, unsigned int format, int* pImage) {
+		 int leftPad, unsigned int format, char* pImage) {
 	PixmapRec FakePixmap;
 
 	if(!(pGC->planemask & 1))

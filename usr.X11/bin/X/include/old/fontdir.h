@@ -73,8 +73,8 @@ typedef struct _FontTable {
 
 /* from fontdir.c */
 
-extern int	 AddFileEntry();
-extern Boolean	 AddNameEntry();
-extern void	 FreeFontTable();
-extern FontTable MakeFontTable();
-extern Boolean	 Match();
+extern int	 AddFileEntry(FontTable table, char* name, Boolean alias);
+extern Boolean	 AddNameEntry(FontTable table, char* name, int index);
+extern void	 FreeFontTable(FontTable table);
+extern FontTable MakeFontTable(char* directory, int size);
+extern Boolean	 Match(char* name, char* pat, int head, int tail, int len);

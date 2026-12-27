@@ -56,8 +56,6 @@ char_type magic_header[] = {"\037\235"}; /* 1F 9D */
 #define MAXCODE(n_bits) ((1 << (n_bits)) - 1)
 #endif /* COMPATIBLE */
 
-static code_int getcode();
-
 /*
  * the next two codes should not be changed lightly, as they must not
  * lie within the contiguous general code space.
@@ -91,7 +89,9 @@ typedef struct _compressedFILE {
 	unsigned short* tab_prefix;
 } CompressedFile;
 
-writeerr() {
+static code_int getcode(CompressedFile* file);
+
+writeerr(void) {
 	fprintf(stderr, "cannot write output\n");
 	exit(1);
 }
@@ -104,9 +104,7 @@ int hsize_table[] = {
     69001  /* 16 bits - 95% occupancy */
 };
 
-FID   CompressedFontFileInit(f)
-FILE* f;
-{
+FID CompressedFontFileInit(FILE* f) {
 	int		code;
 	int		maxbits;
 	int		hsize;
@@ -152,9 +150,7 @@ FILE* f;
 	return (FID)file;
 }
 
-FILE* CompressedFontFileDone(fid)
-FID   fid;
-{
+FILE* CompressedFontFileDone(FID fid) {
 	CompressedFile* file;
 	FILE*		f;
 
@@ -166,9 +162,7 @@ FID   fid;
 
 #define getdcchar(file) ((file)->stackp > (file)->de_stack ? (*--((file)->stackp)) : _filldcbuf(file))
 
-_filldcbuf(file)
-    CompressedFile* file;
-{
+_filldcbuf(CompressedFile* file) {
 	char_type* stackp;
 	code_int   code, incode;
 
@@ -238,9 +232,7 @@ _filldcbuf(file)
 static char_type rmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff};
 
 static code_int
-		getcode(file)
-CompressedFile* file;
-{
+getcode(CompressedFile* file) {
 	code_int   code;
 	int	   r_off, bits;
 	char_type* bp = file->buf;
@@ -310,11 +302,7 @@ CompressedFile* file;
 	return code;
 }
 
-CompressedFontFileRead(buf, itemsize, nitems, fid) char* buf;
-unsigned itemsize;
-unsigned nitems;
-FID	 fid;
-{
+CompressedFontFileRead(char* buf, unsigned itemsize, unsigned nitems, FID fid) {
 	CompressedFile* file;
 	int		c;
 	int		nbytes;
@@ -330,9 +318,7 @@ FID	 fid;
 	return nitems - nbytes / itemsize;
 }
 
-CompressedFontFileSkip(bytes, fid) unsigned bytes;
-FID fid;
-{
+CompressedFontFileSkip(unsigned bytes, FID fid) {
 	int c;
 
 	while(bytes-- && ((c = getdcchar((CompressedFile*)fid)) != EOF));
@@ -340,7 +326,7 @@ FID fid;
 }
 
 #ifdef TEST
-main() {
+main(void) {
 	CompressedFile* input;
 	int		c;
 

@@ -152,7 +152,8 @@ void x_putc(int c) {
 }
 
 #ifdef DEBUG
-int x_debug_info(void) {
+int x_debug_info(int c) {
+	(void)c;
 	x_flush();
 	printf("\nksh debug:\n");
 	printf("\tx_col == %d,\t\tx_cols == %d,\tx_displen == %d\n",

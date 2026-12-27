@@ -57,6 +57,7 @@ static void	 build_edge_reps(miDDContext* pddc, Nurb_surf_state* state, miNurbSu
 static void	 make_edge_segments(Nurb_surf_state* state);
 static void	 span_evaluation_points(ddFLOAT* knots, int span, double tmin, double tmax, double apxval, int* num_vals, double* vals);
 #ifdef TRIMING
+int		 phg_nt_trim_rect(Nurb_surf_state* state, miNurbSurfaceStruct* surface, Nurb_edge_point** rect, ddpex3rtn (*output)(Nurb_surf_state*, miNurbSurfaceStruct*, miSOFASStruct*, Nurb_facet_op, Nurb_edge_point*), miSOFASStruct* ddSOFAS);
 static ddpex3rtn add_pgon_point(Nurb_surf_state* state, miNurbSurfaceStruct* surface, miSOFASStruct* ddSOFAS, Nurb_facet_op op, Nurb_edge_point* ep);
 #endif
 
@@ -1049,10 +1050,6 @@ avg_vertex_normal(int count, ddCoord3D* pt, ddCoord3D* ptp, ddCoord3D* ptq,
 
 static ddpex3rtn
 build_facets(Nurb_surf_state* state, miNurbSurfaceStruct* surface) {
-
-#ifdef TRIMING
-	ddpex3rtn phg_nt_trim_rect(Nurb_surf_state * state, miNurbSurfaceStruct * surface, Nurb_edge_point * *rect, ddpex3rtn(*output)(), miSOFASStruct * ddSOFAS);
-#endif /* TRIMING */
 
 	Nurb_edge_point* rect[4];
 	int		 g;

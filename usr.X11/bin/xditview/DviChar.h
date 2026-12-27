@@ -32,7 +32,7 @@ typedef struct _dviCharNameMap {
 extern DviCharNameMap* DviFindMap(char* encoding);
 extern void	       DviRegisterMap(DviCharNameMap* map);
 #ifdef NOTDEF
-extern char* DviCharName(/* DviCharNameMap *map, int index, int synonym */);
+extern char* DviCharName(DviCharNameMap* map, int index, int synonym);
 #else
 #define DviCharName(map, index, synonym) ((map)->dvi_names[index][synonym])
 #endif

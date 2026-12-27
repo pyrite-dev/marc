@@ -303,173 +303,173 @@ int (*SwappedProcVector[256])(ClientPtr) =
 	0,
 	SProcNoOperation};
 
-void (*EventSwapVector[128])() =
+void (*EventSwapVector[128])(xEvent*, xEvent*) =
     {
-	SErrorEvent,
-	NotImplemented,
-	SKeyButtonPtrEvent,
-	SKeyButtonPtrEvent,
-	SKeyButtonPtrEvent,
-	SKeyButtonPtrEvent, /* 5 */
-	SKeyButtonPtrEvent,
-	SEnterLeaveEvent,
-	SEnterLeaveEvent,
-	SFocusEvent,
-	SFocusEvent, /* 10 */
-	SKeymapNotifyEvent,
-	SExposeEvent,
-	SGraphicsExposureEvent,
-	SNoExposureEvent,
-	SVisibilityEvent, /* 15 */
-	SCreateNotifyEvent,
-	SDestroyNotifyEvent,
-	SUnmapNotifyEvent,
-	SMapNotifyEvent,
-	SMapRequestEvent, /* 20 */
-	SReparentEvent,
-	SConfigureNotifyEvent,
-	SConfigureRequestEvent,
-	SGravityEvent,
-	SResizeRequestEvent, /* 25 */
-	SCirculateEvent,
-	SCirculateEvent,
-	SPropertyEvent,
-	SSelectionClearEvent,
-	SSelectionRequestEvent, /* 30 */
-	SSelectionNotifyEvent,
-	SColormapEvent,
-	SClientMessageEvent,
-	SMappingEvent,
+	(void (*)(xEvent*, xEvent*))SErrorEvent,
+	(void (*)(xEvent*, xEvent*))NotImplemented,
+	(void (*)(xEvent*, xEvent*))SKeyButtonPtrEvent,
+	(void (*)(xEvent*, xEvent*))SKeyButtonPtrEvent,
+	(void (*)(xEvent*, xEvent*))SKeyButtonPtrEvent,
+	(void (*)(xEvent*, xEvent*))SKeyButtonPtrEvent, /* 5 */
+	(void (*)(xEvent*, xEvent*))SKeyButtonPtrEvent,
+	(void (*)(xEvent*, xEvent*))SEnterLeaveEvent,
+	(void (*)(xEvent*, xEvent*))SEnterLeaveEvent,
+	(void (*)(xEvent*, xEvent*))SFocusEvent,
+	(void (*)(xEvent*, xEvent*))SFocusEvent, /* 10 */
+	(void (*)(xEvent*, xEvent*))SKeymapNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SExposeEvent,
+	(void (*)(xEvent*, xEvent*))SGraphicsExposureEvent,
+	(void (*)(xEvent*, xEvent*))SNoExposureEvent,
+	(void (*)(xEvent*, xEvent*))SVisibilityEvent, /* 15 */
+	(void (*)(xEvent*, xEvent*))SCreateNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SDestroyNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SUnmapNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SMapNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SMapRequestEvent, /* 20 */
+	(void (*)(xEvent*, xEvent*))SReparentEvent,
+	(void (*)(xEvent*, xEvent*))SConfigureNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SConfigureRequestEvent,
+	(void (*)(xEvent*, xEvent*))SGravityEvent,
+	(void (*)(xEvent*, xEvent*))SResizeRequestEvent, /* 25 */
+	(void (*)(xEvent*, xEvent*))SCirculateEvent,
+	(void (*)(xEvent*, xEvent*))SCirculateEvent,
+	(void (*)(xEvent*, xEvent*))SPropertyEvent,
+	(void (*)(xEvent*, xEvent*))SSelectionClearEvent,
+	(void (*)(xEvent*, xEvent*))SSelectionRequestEvent, /* 30 */
+	(void (*)(xEvent*, xEvent*))SSelectionNotifyEvent,
+	(void (*)(xEvent*, xEvent*))SColormapEvent,
+	(void (*)(xEvent*, xEvent*))SClientMessageEvent,
+	(void (*)(xEvent*, xEvent*))SMappingEvent,
 };
 
-void (*ReplySwapVector[256])() =
+void (*ReplySwapVector[256])(ClientPtr, int, pointer) =
     {
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	SGetWindowAttributesReply,
-	NotImplemented,
-	NotImplemented, /* 5 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 10 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	SGetGeometryReply,
-	SQueryTreeReply, /* 15 */
-	SInternAtomReply,
-	SGetAtomNameReply,
-	NotImplemented,
-	NotImplemented,
-	SGetPropertyReply, /* 20 */
-	SListPropertiesReply,
-	NotImplemented,
-	SGetSelectionOwnerReply,
-	NotImplemented,
-	NotImplemented, /* 25 */
-	SGenericReply,	/* SGrabPointerReply, */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 30 */
-	SGenericReply,	/* SGrabKeyboardReply, */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 35 */
-	NotImplemented,
-	NotImplemented,
-	SQueryPointerReply,
-	SGetMotionEventsReply,
-	STranslateCoordsReply, /* 40 */
-	NotImplemented,
-	NotImplemented,
-	SGetInputFocusReply,
-	SQueryKeymapReply,
-	NotImplemented, /* 45 */
-	NotImplemented,
-	SQueryFontReply,
-	SQueryTextExtentsReply,
-	SListFontsReply,
-	SListFontsWithInfoReply, /* 50 */
-	NotImplemented,
-	SGetFontPathReply,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 55 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 60 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 65 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 70 */
-	NotImplemented,
-	NotImplemented,
-	SGetImageReply,
-	NotImplemented,
-	NotImplemented, /* 75 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 80 */
-	NotImplemented,
-	NotImplemented,
-	SListInstalledColormapsReply,
-	SAllocColorReply,
-	SAllocNamedColorReply, /* 85 */
-	SAllocColorCellsReply,
-	SAllocColorPlanesReply,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 90 */
-	SQueryColorsReply,
-	SLookupColorReply,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 95 */
-	NotImplemented,
-	SQueryBestSizeReply,
-	SGenericReply, /* SQueryExtensionReply, */
-	SListExtensionsReply,
-	NotImplemented, /* 100 */
-	SGetKeyboardMappingReply,
-	NotImplemented,
-	SGetKeyboardControlReply,
-	NotImplemented,
-	NotImplemented, /* 105 */
-	SGetPointerControlReply,
-	NotImplemented,
-	SGetScreenSaverReply,
-	NotImplemented,
-	SListHostsReply, /* 110 */
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented,
-	NotImplemented, /* 115 */
-	SGenericReply,	/* SetPointerMapping */
-	SGetPointerMappingReply,
-	SGenericReply,		  /* SetModifierMapping */
-	SGetModifierMappingReply, /* 119 */
-	NotImplemented,		  /* 120 */
-	NotImplemented,		  /* 121 */
-	NotImplemented,		  /* 122 */
-	NotImplemented,		  /* 123 */
-	NotImplemented,		  /* 124 */
-	NotImplemented,		  /* 125 */
-	NotImplemented,		  /* 126 */
-	NotImplemented,		  /* NoOperation */
-	NotImplemented};
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetWindowAttributesReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 5 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 10 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetGeometryReply,
+	(void (*)(ClientPtr, int, pointer))SQueryTreeReply, /* 15 */
+	(void (*)(ClientPtr, int, pointer))SInternAtomReply,
+	(void (*)(ClientPtr, int, pointer))SGetAtomNameReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetPropertyReply, /* 20 */
+	(void (*)(ClientPtr, int, pointer))SListPropertiesReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetSelectionOwnerReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 25 */
+	(void (*)(ClientPtr, int, pointer))SGenericReply,  /* SGrabPointerReply, */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 30 */
+	(void (*)(ClientPtr, int, pointer))SGenericReply,  /* SGrabKeyboardReply, */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 35 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SQueryPointerReply,
+	(void (*)(ClientPtr, int, pointer))SGetMotionEventsReply,
+	(void (*)(ClientPtr, int, pointer))STranslateCoordsReply, /* 40 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetInputFocusReply,
+	(void (*)(ClientPtr, int, pointer))SQueryKeymapReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 45 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SQueryFontReply,
+	(void (*)(ClientPtr, int, pointer))SQueryTextExtentsReply,
+	(void (*)(ClientPtr, int, pointer))SListFontsReply,
+	(void (*)(ClientPtr, int, pointer))SListFontsWithInfoReply, /* 50 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetFontPathReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 55 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 60 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 65 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 70 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetImageReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 75 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 80 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SListInstalledColormapsReply,
+	(void (*)(ClientPtr, int, pointer))SAllocColorReply,
+	(void (*)(ClientPtr, int, pointer))SAllocNamedColorReply, /* 85 */
+	(void (*)(ClientPtr, int, pointer))SAllocColorCellsReply,
+	(void (*)(ClientPtr, int, pointer))SAllocColorPlanesReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 90 */
+	(void (*)(ClientPtr, int, pointer))SQueryColorsReply,
+	(void (*)(ClientPtr, int, pointer))SLookupColorReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 95 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SQueryBestSizeReply,
+	(void (*)(ClientPtr, int, pointer))SGenericReply, /* SQueryExtensionReply, */
+	(void (*)(ClientPtr, int, pointer))SListExtensionsReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 100 */
+	(void (*)(ClientPtr, int, pointer))SGetKeyboardMappingReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetKeyboardControlReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 105 */
+	(void (*)(ClientPtr, int, pointer))SGetPointerControlReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SGetScreenSaverReply,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))SListHostsReply, /* 110 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented,
+	(void (*)(ClientPtr, int, pointer))NotImplemented, /* 115 */
+	(void (*)(ClientPtr, int, pointer))SGenericReply,  /* SetPointerMapping */
+	(void (*)(ClientPtr, int, pointer))SGetPointerMappingReply,
+	(void (*)(ClientPtr, int, pointer))SGenericReply,	     /* SetModifierMapping */
+	(void (*)(ClientPtr, int, pointer))SGetModifierMappingReply, /* 119 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 120 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 121 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 122 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 123 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 124 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 125 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* 126 */
+	(void (*)(ClientPtr, int, pointer))NotImplemented,	     /* NoOperation */
+	(void (*)(ClientPtr, int, pointer))NotImplemented};

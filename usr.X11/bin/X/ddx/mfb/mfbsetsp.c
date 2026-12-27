@@ -104,7 +104,7 @@ void mfbSetScanline(int y, int xOrigin, int xStart, int xEnd, int* psrc,
  * Source bit lines are server scanline padded so that they always begin
  * on a word boundary.
  */
-void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
+void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc,
 		 DDXPointPtr ppt, int* pwidth, int nspans, int fSorted) {
 	int*	    pdstBase; /* start of dst bitmap */
 	int	    widthDst; /* width of bitmap in words */
@@ -163,7 +163,7 @@ void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
 				/* at least some of the scanline is in the current clip box */
 				xStart = max(pbox->x1, ppt->x);
 				xEnd   = min(ppt->x + *pwidth, pbox->x2);
-				mfbSetScanline(ppt->y, ppt->x, xStart, xEnd, psrc, alu,
+				mfbSetScanline(ppt->y, ppt->x, xStart, xEnd, (int*)psrc, alu,
 					       pdstBase, widthDst);
 				if(ppt->x + *pwidth <= pbox->x2) {
 					/* End of the line, as it were */
@@ -198,7 +198,7 @@ void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
 						xStart = max(pbox->x1, ppt->x);
 						xEnd   = min(pbox->x2, ppt->x + *pwidth);
 						mfbSetScanline(ppt->y, ppt->x, xStart, xEnd,
-							       psrc, alu, pdstBase, widthDst);
+							       (int*)psrc, alu, pdstBase, widthDst);
 					}
 				}
 			}

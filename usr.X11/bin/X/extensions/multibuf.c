@@ -217,11 +217,11 @@ void MultibufferExtensionInit(void) {
 	 * create the resource types
 	 */
 	MultibufferDrawableResType =
-	    CreateNewResourceType(MultibufferDrawableDelete) | RC_CACHED | RC_DRAWABLE;
-	MultibufferResType    = CreateNewResourceType(MultibufferDelete);
-	MultibuffersResType   = CreateNewResourceType(MultibuffersDelete);
-	DisplayRequestResType = CreateNewResourceType(DisplayRequestDelete);
-	OtherClientResType    = CreateNewResourceType(OtherClientDelete);
+	    CreateNewResourceType((DeleteType)MultibufferDrawableDelete) | RC_CACHED | RC_DRAWABLE;
+	MultibufferResType    = CreateNewResourceType((DeleteType)MultibufferDelete);
+	MultibuffersResType   = CreateNewResourceType((DeleteType)MultibuffersDelete);
+	DisplayRequestResType = CreateNewResourceType((DeleteType)DisplayRequestDelete);
+	OtherClientResType    = CreateNewResourceType((DeleteType)OtherClientDelete);
 	if(MultibufferDrawableResType && MultibufferResType &&
 	   MultibuffersResType && DisplayRequestResType &&
 	   OtherClientResType &&

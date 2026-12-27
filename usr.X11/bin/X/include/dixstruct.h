@@ -48,7 +48,7 @@ typedef struct _Client {
 	pointer requestBuffer;
 	pointer osPrivate; /* for OS layer, including scheduler */
 	Bool	swapped;
-	void (*pSwapReplyFunc)();
+	void (*pSwapReplyFunc)(ClientPtr, int, pointer);
 	XID errorValue;
 	int sequence;
 	int closeDownMode;

@@ -988,7 +988,7 @@ void raisePanFrames(void) {
  * Creates the windows for edge-scrolling
  *
  ****************************************************************************/
-void initPanFrames() {
+void initPanFrames(void) {
 	XSetWindowAttributes attributes; /* attributes for create */
 	unsigned long	     valuemask;
 
@@ -1043,7 +1043,7 @@ void initPanFrames() {
  * Save Desktop State
  *
  ****************************************************************************/
-void SaveDesktopState() {
+void SaveDesktopState(void) {
 	FvwmWindow*   t;
 	unsigned long data[1];
 

@@ -33,9 +33,9 @@ SOFTWARE.
 #include "miStrMacro.h"
 #include "pexUtils.h"
 
-extern ocTableType ParseOCTable[];
-extern ocTableType CopyOCTable[];
-extern ocTableType InquireOCTable[];
+extern parseOCTableType	  ParseOCTable[];
+extern copyOCTableType	  CopyOCTable[];
+extern inquireOCTableType InquireOCTable[];
 
 extern void	 miRemoveWksFromAppearLists(diStructHandle pStruct, diWKSHandle pWKS);
 extern int	 miAddWksToAppearLists(diStructHandle pStruct, diWKSHandle pWKS);
@@ -78,7 +78,7 @@ createCSS_Exec_Struct(diStructHandle pStruct, pexExecuteStructure* pPEXOC,
 
 	*ppCSSElement = (miGenericElementPtr)NULL;
 
-	err = (*ParseOCTable[PEX_EL_TYPE(pPEXOC)])(pPEXOC, ppCSSElement);
+	err = (*ParseOCTable[PEX_EL_TYPE(pPEXOC)])((ddElementInfo*)pPEXOC, ppCSSElement);
 
 	if(err != Success)
 		return (err);

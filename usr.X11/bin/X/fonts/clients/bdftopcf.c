@@ -21,8 +21,7 @@
 #include "fontstruct.h"
 #include <stdio.h>
 
-main(argc, argv) char** argv;
-{
+main(int argc, char** argv) {
 	FontRec font;
 	FILE *	input, *output;
 	char *	input_name = 0, *output_name = 0;

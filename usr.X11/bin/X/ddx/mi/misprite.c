@@ -79,7 +79,7 @@ static int miSpriteGCIndex;
 static void miSpriteValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable);
 static void miSpriteCopyGC(GCPtr pGCSrc, unsigned long mask, GCPtr pGCDst);
 static void miSpriteDestroyGC(GCPtr pGC);
-static void miSpriteChangeGC(GCPtr pGC, unsigned long mask);
+static void miSpriteChangeGC(GCPtr pGC, BITS32 mask);
 static void miSpriteChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects);
 static void miSpriteDestroyClip(GCPtr pGC);
 static void miSpriteCopyClip(GCPtr pgcDst, GCPtr pgcSrc);
@@ -774,7 +774,7 @@ miSpriteValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 }
 
 static void
-miSpriteChangeGC(GCPtr pGC, unsigned long mask) {
+miSpriteChangeGC(GCPtr pGC, BITS32 mask) {
 	GC_FUNC_PROLOGUE(pGC);
 
 	(*pGC->funcs->ChangeGC)(pGC, mask);

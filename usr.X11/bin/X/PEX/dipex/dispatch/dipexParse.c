@@ -73,9 +73,9 @@ int ProcPEXDispatch(ClientPtr client) {
 
 	if((op >= PEX_GetExtensionInfo) && (op <= PEXMaxRequest)) {
 
-		if(!(err = set_tables[op](cntxtPtr, stuff))) {
+		if(!(err = ((ErrorCode(*)(pexContext*, pexReq*))set_tables[op])(cntxtPtr, (pexReq*)stuff))) {
 			cntxtPtr->current_req = (pexReq*)stuff;
-			err		      = cntxtPtr->pexRequest[op](cntxtPtr, stuff);
+			err		      = ((ErrorCode(*)(pexContext*, pexReq*))cntxtPtr->pexRequest[op])(cntxtPtr, (pexReq*)stuff);
 		}
 
 	} else {

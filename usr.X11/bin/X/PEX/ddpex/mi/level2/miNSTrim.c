@@ -876,8 +876,8 @@ insert_pt(Nurb_trim_data* tdata, unsigned normflag, char rat, double u,
 }
 
 static void
-traverse(Nurb_surf_state* state, miNurbSurfaceStruct* surface,
-	 ddpex3rtn (*output)(), miSOFASStruct* ddSOFAS, int el, int winding) {
+traverse(Nurb_surf_state* state, miNurbSurfaceStruct*										      surface,
+	 ddpex3rtn (*output)(Nurb_surf_state*, miNurbSurfaceStruct*, miSOFASStruct*, Nurb_facet_op, Nurb_edge_point*), miSOFASStruct* ddSOFAS, int el, int winding) {
 	int	      inside, branch, forward;
 	int	      more  = 1;
 	Nurb_facet_op start = NURB_NEW_FACET;
@@ -1000,7 +1000,7 @@ traverse(Nurb_surf_state* state, miNurbSurfaceStruct* surface,
 		   rat, (_u), (_v), (_ea), (_eb), (_ec), (_ed)))
 
 int phg_nt_trim_rect(Nurb_surf_state* state, miNurbSurfaceStruct* surface,
-		     Nurb_edge_point** rect, ddpex3rtn (*output)(), miSOFASStruct* ddSOFAS) {
+		     Nurb_edge_point** rect, ddpex3rtn (*output)(Nurb_surf_state*, miNurbSurfaceStruct*, miSOFASStruct*, Nurb_facet_op, Nurb_edge_point*), miSOFASStruct* ddSOFAS) {
 	double		  u0, u1, v0, v1; /* rectangle in u,v space */
 	double		  itr;
 	double		  oldu, oldv, newu, newv;

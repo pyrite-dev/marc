@@ -32,19 +32,20 @@ SOFTWARE.
 #include "region.h"
 #include "pixmap.h"
 #include "screenint.h"
+#include "dixfont.h"
 
 /*
  * functions which modify the state of the GC
  */
 
 typedef struct _GCFuncs {
-	void (*ValidateGC)();  /* pGC, pDrawable */
-	void (*ChangeGC)();    /* pGC, mask */
-	void (*CopyGC)();      /* pGCSrc, mask, pGCDst */
-	void (*DestroyGC)();   /* pGC */
-	void (*ChangeClip)();  /* pGC, clipType, pointer, nrects */
-	void (*DestroyClip)(); /* pGC */
-	void (*CopyClip)();    /* pgcDst, pgcSrc */
+	void (*ValidateGC)(GCPtr, Mask, DrawablePtr);
+	void (*ChangeGC)(GCPtr, BITS32);
+	void (*CopyGC)(GCPtr, Mask, GCPtr);
+	void (*DestroyGC)(GCPtr);
+	void (*ChangeClip)(GCPtr, int, pointer, int);
+	void (*DestroyClip)(GCPtr);
+	void (*CopyClip)(GCPtr, GCPtr);
 	DevUnion devPrivate;
 } GCFuncs;
 
@@ -53,27 +54,27 @@ typedef struct _GCFuncs {
  */
 
 typedef struct _GCOps {
-	void (*FillSpans)();
-	void (*SetSpans)();
-	void (*PutImage)();
-	RegionPtr (*CopyArea)();
-	RegionPtr (*CopyPlane)();
-	void (*PolyPoint)();
-	void (*Polylines)();
-	void (*PolySegment)();
-	void (*PolyRectangle)();
-	void (*PolyArc)();
-	void (*FillPolygon)();
-	void (*PolyFillRect)();
-	void (*PolyFillArc)();
-	int (*PolyText8)();
-	int (*PolyText16)();
-	void (*ImageText8)();
-	void (*ImageText16)();
-	void (*ImageGlyphBlt)();
-	void (*PolyGlyphBlt)();
-	void (*PushPixels)();
-	void (*LineHelper)();
+	void (*FillSpans)(DrawablePtr, GCPtr, int, DDXPointPtr, int*, int);
+	void (*SetSpans)(DrawablePtr, GCPtr, unsigned int*, DDXPointPtr, int*, int, int);
+	void (*PutImage)(DrawablePtr, GCPtr, int, int, int, int, int, int, unsigned int, char*);
+	RegionPtr (*CopyArea)(DrawablePtr, DrawablePtr, GCPtr, int, int, int, int, int, int);
+	RegionPtr (*CopyPlane)(DrawablePtr, DrawablePtr, GCPtr, int, int, int, int, int, int, unsigned long);
+	void (*PolyPoint)(DrawablePtr, GCPtr, int, int, xPoint*);
+	void (*Polylines)(DrawablePtr, GCPtr, int, int, DDXPointPtr);
+	void (*PolySegment)(DrawablePtr, GCPtr, int, xSegment*);
+	void (*PolyRectangle)(DrawablePtr, GCPtr, int, xRectangle*);
+	void (*PolyArc)(DrawablePtr, GCPtr, int, xArc*);
+	void (*FillPolygon)(DrawablePtr, GCPtr, int, int, int, DDXPointPtr);
+	void (*PolyFillRect)(DrawablePtr, GCPtr, int, xRectangle*);
+	void (*PolyFillArc)(DrawablePtr, GCPtr, int, xArc*);
+	int (*PolyText8)(DrawablePtr, GCPtr, int, int, int, char*);
+	int (*PolyText16)(DrawablePtr, GCPtr, int, int, int, unsigned short*);
+	void (*ImageText8)(DrawablePtr, GCPtr, int, int, int, char*);
+	void (*ImageText16)(DrawablePtr, GCPtr, int, int, int, unsigned short*);
+	void (*ImageGlyphBlt)(DrawablePtr, GCPtr, int, int, unsigned int, CharInfoPtr*, unsigned char*);
+	void (*PolyGlyphBlt)(DrawablePtr, GCPtr, int, int, unsigned int, CharInfoPtr*, unsigned char*);
+	void (*PushPixels)(GCPtr, PixmapPtr, DrawablePtr, int, int, int, int);
+	void (*LineHelper)(void);
 	DevUnion devPrivate;
 } GCOps;
 

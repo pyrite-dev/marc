@@ -76,8 +76,8 @@ extern void	 cfbFillPoly1RectCopy(DrawablePtr pDrawable, GCPtr pGC, int shape, i
 extern void	 cfbFillPoly1RectGeneral(DrawablePtr pDrawable, GCPtr pGC, int shape, int mode, int count, DDXPointPtr ptsIn);
 
 extern void cfbPushPixels8(GCPtr pGC, PixmapPtr pBitmap, DrawablePtr pDrawable, int dx, int dy, int xOrg, int yOrg);
-extern void cfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned long* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
-extern void cfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt, int* pwidth, int nspans, unsigned long* pdstStart);
+extern void cfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
+extern void cfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt, int* pwidth, int nspans, unsigned int* pdstStart);
 extern void cfbSolidSpansCopy(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
 extern void cfbSolidSpansXor(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
 extern void cfbSolidSpansGeneral(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
@@ -103,7 +103,7 @@ extern void cfbRestoreAreas(PixmapPtr pPixmap, RegionPtr prgnRestore, int xorg, 
 /* included from mfb.h; we can't include mfb.h directly because of other
  * conflicts */
 extern void	 mfbPushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDrawable, int dx, int dy, int xOrg, int yOrg);
-extern void	 mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
+extern void	 mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
 extern void	 mfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt, int* pwidth, int nspans, unsigned int* pdstStart);
 extern void	 mfbUnnaturalTileFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
 extern void	 mfbUnnaturalStippleFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);

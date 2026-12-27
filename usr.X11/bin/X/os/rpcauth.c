@@ -30,10 +30,7 @@
 #include "os.h"
 
 static char*
-      authdes_ezdecode(inmsg, len)
-char* inmsg;
-int   len;
-{
+authdes_ezdecode(char* inmsg, int len) {
 	enum auth_stat why;
 	struct rpc_msg msg;
 	char	       cred_area[MAX_AUTH_BYTES];
@@ -88,19 +85,12 @@ bad1:
 static XID rpc_id = (XID)~0L;
 
 static Bool
-	       CheckNetName(addr, len, closure)
-unsigned char* addr;
-int	       len;
-pointer	       closure;
-{
+CheckNetName(unsigned char* addr, int len, pointer closure) {
 	return (len == strlen((char*)closure) &&
 		strncmp((char*)addr, (char*)closure, len) == 0);
 }
 
-XID	       SecureRPCCheck(data_length, data)
-unsigned short data_length;
-char*	       data;
-{
+XID SecureRPCCheck(unsigned short data_length, char* data) {
 	char* fullname;
 
 	if(rpc_id != (XID)~0L &&
@@ -111,43 +101,30 @@ char*	       data;
 	return (XID)~0L;
 }
 
-SecureRPCInit() {
+SecureRPCInit(void) {
 	if(rpc_id == ~0L)
 		AddAuthorization(9, "SUN-DES-1", 0, (char*)0);
 }
 
-int	       SecureRPCAdd(data_length, data, id)
-unsigned short data_length;
-char*	       data;
-XID	       id;
-{
+int SecureRPCAdd(unsigned short data_length, char* data, XID id) {
 	if(data_length)
 		AddHost((pointer)0, FamilyNetname, data_length, data);
 	rpc_id = id;
 }
 
-int SecureRPCReset() {
+int SecureRPCReset(void) {
 	rpc_id = (XID)~0L;
 }
 
-XID	       SecureRPCToID(data_length, data)
-unsigned short data_length;
-char*	       data;
-{
+XID SecureRPCToID(unsigned short data_length, char* data) {
 	return rpc_id;
 }
 
-SecureRPCFromID(id, data_lenp, datap)
-    XID id;
-unsigned short* data_lenp;
-char**		datap;
-{
+SecureRPCFromID(XID id, unsigned short* data_lenp, char** datap) {
 	return 0;
 }
 
-SecureRPCRemove(data_length, data) unsigned short data_length;
-char* data;
-{
+SecureRPCRemove(unsigned short data_length, char* data) {
 	return 0;
 }
 #endif SECURE_RPC

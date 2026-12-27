@@ -19,11 +19,10 @@
 #include <setjmp.h>
 #include "vi.h"
 
-extern SIGTYPE trapint(); /* defined below */
-jmp_buf	       jmpenv;
+jmp_buf jmpenv;
 
 #ifndef NO_DIGRAPH
-static init_digraphs(void);
+static int init_digraphs(void);
 #endif
 
 /*---------------------------------------------------------------------*/

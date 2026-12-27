@@ -160,7 +160,7 @@ parseColourOC(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC),
     parseSetMCVolume(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC),
     parseSetMCVolume2D(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC);
 
-ocTableType ParseOCTable[] = {
+parseOCTableType ParseOCTable[] = {
     parsePropOC,	    /* 0 dummy entry */
     parseSetAttribute,	    /* 1 marker type */
     parseSetAttribute,	    /* 2 marker scale */
@@ -745,7 +745,7 @@ copyAnnotationText(miGenericElementStr* pSrc, miGenericElementStr** ppDst),
     copyText2D(miGenericElementStr* pSrc, miGenericElementStr** ppDst),
     copyTriangleStrip(miGenericElementStr* pSrc, miGenericElementStr** ppDst);
 
-ocTableType CopyOCTable[] = {
+copyOCTableType CopyOCTable[] = {
     copyPropOC,		   /* 0 dummy entry */
     copySetAttribute,	   /* 1 marker type */
     copySetAttribute,	   /* 2 marker scale */
@@ -891,7 +891,7 @@ inquireAnnotationText(miGenericElementStr* pExecuteOC, ddBuffer* pBuf, pexElemen
     inquireMCVolume(miGenericElementStr* pExecuteOC, ddBuffer* pBuf, pexElementInfo** ppPEXOC),
     inquireMCVolume2D(miGenericElementStr* pExecuteOC, ddBuffer* pBuf, pexElementInfo** ppPEXOC);
 
-ocTableType InquireOCTable[] = {
+inquireOCTableType InquireOCTable[] = {
     inquirePropOC,	      /* 0 dummy entry */
     inquireSetAttribute,      /* 1 marker type */
     inquireSetAttribute,      /* 2 marker scale */
@@ -1004,7 +1004,7 @@ replaceNurbSurface(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC),
     replaceLightState(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC),
     replaceSOFAS(ddElementInfo* pPEXOC, miGenericElementPtr* ppExecuteOC);
 
-ocTableType ReplaceOCTable[] = {
+parseOCTableType ReplaceOCTable[] = {
     parsePropOC,	    /* 0 dummy entry */
     parseSetAttribute,	    /* 1 marker type */
     parseSetAttribute,	    /* 2 marker scale */

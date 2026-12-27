@@ -28,12 +28,12 @@ SOFTWARE.
 #define SWAPCONV_H 1
 
 #define SWAPINT(A) \
-	if(swapPtr->ConvertCARD32) swapPtr->ConvertCARD32(&(A))
+	if(swapPtr->ConvertCARD32) swapPtr->ConvertCARD32((CARD32*)&(A))
 
 #define SWAPSHORT(A) \
-	if(swapPtr->ConvertCARD16) swapPtr->ConvertCARD16(&(A))
+	if(swapPtr->ConvertCARD16) swapPtr->ConvertCARD16((CARD16*)&(A))
 
 #define SWAPFLOAT(A) \
-	if(swapPtr->ConvertFLOAT) swapPtr->ConvertFLOAT(&(A))
+	if(swapPtr->ConvertFLOAT) swapPtr->ConvertFLOAT((PEXFLOAT*)&(A))
 
 #endif /* SWAPCONV_H */

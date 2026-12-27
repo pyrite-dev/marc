@@ -75,19 +75,19 @@ void PexExtensionInit(void) {
 	    FreeNameSet(diNSHandle pNS, ddResourceId NSid), FreeWksDrawable(dipexWksDrawable * ptr, Drawable id);
 	dipexFont* pPEXFont;
 
-	PEXStructType  = CreateNewResourceType(DeleteStructure);
-	PEXSearchType  = CreateNewResourceType(FreeSearchContext);
-	PEXRendType    = CreateNewResourceType(FreeRenderer);
-	PEXPickType    = CreateNewResourceType(FreePickMeasure);
-	PEXWksType     = CreateNewResourceType(dipexFreePhigsWks);
-	PEXPipeType    = CreateNewResourceType(FreePipelineContext);
-	PEXNameType    = CreateNewResourceType(FreeNameSet);
-	PEXLutType     = CreateNewResourceType(FreeLUT);
-	PEXFontType    = CreateNewResourceType(FreePEXFont);
-	PEXContextType = CreateNewResourceType(DeletePexClient);
+	PEXStructType  = CreateNewResourceType((DeleteType)DeleteStructure);
+	PEXSearchType  = CreateNewResourceType((DeleteType)FreeSearchContext);
+	PEXRendType    = CreateNewResourceType((DeleteType)FreeRenderer);
+	PEXPickType    = CreateNewResourceType((DeleteType)FreePickMeasure);
+	PEXWksType     = CreateNewResourceType((DeleteType)dipexFreePhigsWks);
+	PEXPipeType    = CreateNewResourceType((DeleteType)FreePipelineContext);
+	PEXNameType    = CreateNewResourceType((DeleteType)FreeNameSet);
+	PEXLutType     = CreateNewResourceType((DeleteType)FreeLUT);
+	PEXFontType    = CreateNewResourceType((DeleteType)FreePEXFont);
+	PEXContextType = CreateNewResourceType((DeleteType)DeletePexClient);
 
 	PEXClass	   = CreateNewResourceClass();
-	PEXWksDrawableType = CreateNewResourceType(FreeWksDrawable);
+	PEXWksDrawableType = CreateNewResourceType((DeleteType)FreeWksDrawable);
 
 	if(!PEXStructType || !PEXSearchType || !PEXRendType || !PEXWksDrawableType || !PEXWksType || !PEXPipeType || !PEXNameType || !PEXFontType || !PEXLutType || !PEXPickType || !PEXClass || !PEXContextType) {
 		ErrorF("PEXExtensionInit: Could not create PEX resource types");

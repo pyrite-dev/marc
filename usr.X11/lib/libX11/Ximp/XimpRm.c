@@ -40,7 +40,6 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 #include "Xresource.h"
 
-extern void	_Ximp_OpenIMResourceExtension();
 
 #ifndef	isalnum
 #define	isalnum(c)	\
@@ -50,10 +49,7 @@ extern void	_Ximp_OpenIMResourceExtension();
 #endif
 
 static void
-_Ximp_Get_resource_name(im, res_name, res_class)
-Ximp_XIM	 im;
-char		*res_name;
-char		*res_class;
+_Ximp_Get_resource_name(Ximp_XIM im, char *res_name, char *res_class)
 {
     if(im->core.res_name == NULL) {
 	strcpy(res_name, "*");
@@ -72,8 +68,7 @@ char		*res_class;
 }
 
 static void
-_Ximp_Local_Processing(im)
-Ximp_XIM	 im;
+_Ximp_Local_Processing(Ximp_XIM im)
 {
     char		 res_name[256];
     char		 res_class[256];
@@ -98,9 +93,7 @@ Ximp_XIM	 im;
 }
 
 static void
-_Ximp_parse( im, event )
-Ximp_XIM	 im;
-char		*event;
+_Ximp_parse(Ximp_XIM im, char *event)
 {
     Ximp_Key		key;
     char		*modifier, *detail;
@@ -120,7 +113,6 @@ char		*event;
 	{ "Alt",	3,	Mod1Mask	},
 	{ "Meta",	4,	Mod1Mask	},
 	{ NULL,		0,	0		}};
-    extern char		*_Ximp_Strstr();
 #define	AllMask	(ControlMask | LockMask | ShiftMask | Mod1Mask)
 
     if( (ss = _Ximp_Strstr( event, "<Key>" )) == NULL )
@@ -197,8 +189,7 @@ char		*event;
 }
 
 static void
-_Ximp_InputServerMode(im)
-Ximp_XIM	 im;
+_Ximp_InputServerMode(Ximp_XIM im)
 {
     char		 res_name[256];
     char		 res_class[256];
@@ -344,8 +335,7 @@ Ximp_XIM	 im;
 }
 
 static void
-_Ximp_CallBackWchar(im)
-Ximp_XIM	 im;
+_Ximp_CallBackWchar(Ximp_XIM im)
 {
     char		 res_name[256];
     char		 res_class[256];
@@ -364,8 +354,7 @@ Ximp_XIM	 im;
 }
 
 static void
-_Ximp_ForceSelectKeyRelease(im)
-Ximp_XIM	 im;
+_Ximp_ForceSelectKeyRelease(Ximp_XIM im)
 {
     char		 res_name[256];
     char		 res_class[256];
@@ -384,7 +373,7 @@ Ximp_XIM	 im;
 }
 
 static int
-_Ximp_Environ()
+_Ximp_Environ(void)
 {
     char	*env_p;
 #ifdef sun
@@ -412,8 +401,7 @@ _Ximp_Environ()
 }
 
 static int
-_Ximp_InputTypeResource(im)
-Ximp_XIM	 im;
+_Ximp_InputTypeResource(Ximp_XIM im)
 {
     char		 res_name[256];
     char		 res_class[256];
@@ -449,8 +437,7 @@ Ximp_XIM	 im;
 }
 
 void
-_Ximp_OpenIM_Resource(im)
-Ximp_XIM	 im;
+_Ximp_OpenIM_Resource(Ximp_XIM im)
 {
     int		 mode;
 
@@ -481,9 +468,7 @@ Ximp_XIM	 im;
 }
 
 void
-_Ximp_SetValue_Resource(ic, mask)
-Ximp_XIC	 ic;
-XimpChangeaMask	 mask;
+_Ximp_SetValue_Resource(Ximp_XIC ic, XimpChangeaMask mask)
 {
     Ximp_XIM	 im;
     char	 res_name[256];

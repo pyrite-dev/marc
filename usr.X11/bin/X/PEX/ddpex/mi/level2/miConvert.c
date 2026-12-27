@@ -31,7 +31,7 @@ SOFTWARE.
 
 #include <stdio.h>
 
-typedef void (*ColorConversionTableType)();
+typedef void (*ColorConversionTableType)(ddRendererPtr, char**, char**);
 static void PEXIndexedColour_to_PEXRdrColourModelRGB(ddRendererPtr pRend, ddIndexedColour** in_col, ddRgbFloatColour** out_col);
 static void PEXRgb8Colour_to_PEXRdrColourModelRGB(ddRendererPtr pRend, ddRgb8Colour** in_col, ddRgbFloatColour** out_col);
 static void PEXRgb16Colour_to_PEXRdrColourModelRGB(ddRendererPtr pRend, ddRgb16Colour** in_col, ddRgbFloatColour** out_col);
@@ -52,45 +52,45 @@ static void NoChange(ddRendererPtr pRend, ddRgb16Colour** in_col, ddRgbFloatColo
 static ColorConversionTableType
     ColourConversionRoutine[(PEXRdrColourModelHLS + 1) * (PEXMaxColour + 1)] = {
 	/* Convert to Implementation dependant Color Model */
-	PEXIndexedColour_to_PEXRdrColourModelRGB, /* Indexed -> ImpDep */
-	NoChange,				  /* RgbFloat -> ImpDep */
-	NULL,					  /* Cie -> ImpDep */
-	NULL,					  /* Hsv -> ImpDep */
-	NULL,					  /* Hls -> ImpDep */
-	PEXRgb8Colour_to_PEXRdrColourModelRGB,	  /* Rgb8 -> ImpDep */
-	PEXRgb16Colour_to_PEXRdrColourModelRGB,	  /* Rgb16 -> ImpDep */
-						  /* Convert to Rgb Float */
-	PEXIndexedColour_to_PEXRdrColourModelRGB, /* Indexed -> RgbFloat */
-	NoChange,				  /* RgbFloat -> RgbFloat */
-	NULL,					  /* Cie -> RgbFloat */
-	NULL,					  /* Hsv -> RgbFloat */
-	NULL,					  /* Hls -> RgbFloat */
-	PEXRgb8Colour_to_PEXRdrColourModelRGB,	  /* Rgb8 -> RgbFloat */
-	PEXRgb16Colour_to_PEXRdrColourModelRGB,	  /* Rgb16 -> RgbFloat */
-						  /* Convert to Cie Float */
-	NULL,					  /* Indexed -> CieFloat */
-	NULL,					  /* RgbFloat -> CieFloat */
-	NULL,					  /* Cie -> CieFloat */
-	NULL,					  /* Hsv -> CieFloat */
-	NULL,					  /* Hls -> CieFloat */
-	NULL,					  /* Rgb8 -> CieFloat */
-	NULL,					  /* Rgb16 -> CieFloat */
-						  /* Convert to Hsv Float */
-	NULL,					  /* Indexed -> HsvFloat */
-	NULL,					  /* RgbFloat -> HsvFloat */
-	NULL,					  /* Cie -> HsvFloat */
-	NULL,					  /* Hsv -> HsvFloat */
-	NULL,					  /* Hls -> HsvFloat */
-	NULL,					  /* Rgb8 -> HsvFloat */
-	NULL,					  /* Rgb16 -> HsvFloat */
-						  /* Convert to Hls Float */
-	NULL,					  /* Indexed -> HlsFloat */
-	NULL,					  /* RgbFloat -> HlsFloat */
-	NULL,					  /* Cie -> HlsFloat */
-	NULL,					  /* Hsv -> HlsFloat */
-	NULL,					  /* Hls -> HlsFloat */
-	NULL,					  /* Rgb8 -> HlsFloat */
-	NULL,					  /* Rgb16 -> HlsFloat */
+	(ColorConversionTableType)PEXIndexedColour_to_PEXRdrColourModelRGB, /* Indexed -> ImpDep */
+	(ColorConversionTableType)NoChange,				    /* RgbFloat -> ImpDep */
+	NULL,								    /* Cie -> ImpDep */
+	NULL,								    /* Hsv -> ImpDep */
+	NULL,								    /* Hls -> ImpDep */
+	(ColorConversionTableType)PEXRgb8Colour_to_PEXRdrColourModelRGB,    /* Rgb8 -> ImpDep */
+	(ColorConversionTableType)PEXRgb16Colour_to_PEXRdrColourModelRGB,   /* Rgb16 -> ImpDep */
+									    /* Convert to Rgb Float */
+	(ColorConversionTableType)PEXIndexedColour_to_PEXRdrColourModelRGB, /* Indexed -> RgbFloat */
+	(ColorConversionTableType)NoChange,				    /* RgbFloat -> RgbFloat */
+	NULL,								    /* Cie -> RgbFloat */
+	NULL,								    /* Hsv -> RgbFloat */
+	NULL,								    /* Hls -> RgbFloat */
+	(ColorConversionTableType)PEXRgb8Colour_to_PEXRdrColourModelRGB,    /* Rgb8 -> RgbFloat */
+	(ColorConversionTableType)PEXRgb16Colour_to_PEXRdrColourModelRGB,   /* Rgb16 -> RgbFloat */
+									    /* Convert to Cie Float */
+	NULL,								    /* Indexed -> CieFloat */
+	NULL,								    /* RgbFloat -> CieFloat */
+	NULL,								    /* Cie -> CieFloat */
+	NULL,								    /* Hsv -> CieFloat */
+	NULL,								    /* Hls -> CieFloat */
+	NULL,								    /* Rgb8 -> CieFloat */
+	NULL,								    /* Rgb16 -> CieFloat */
+									    /* Convert to Hsv Float */
+	NULL,								    /* Indexed -> HsvFloat */
+	NULL,								    /* RgbFloat -> HsvFloat */
+	NULL,								    /* Cie -> HsvFloat */
+	NULL,								    /* Hsv -> HsvFloat */
+	NULL,								    /* Hls -> HsvFloat */
+	NULL,								    /* Rgb8 -> HsvFloat */
+	NULL,								    /* Rgb16 -> HsvFloat */
+									    /* Convert to Hls Float */
+	NULL,								    /* Indexed -> HlsFloat */
+	NULL,								    /* RgbFloat -> HlsFloat */
+	NULL,								    /* Cie -> HlsFloat */
+	NULL,								    /* Hsv -> HlsFloat */
+	NULL,								    /* Hls -> HlsFloat */
+	NULL,								    /* Rgb8 -> HlsFloat */
+	NULL,								    /* Rgb16 -> HlsFloat */
 };
 
 static void
@@ -106,7 +106,7 @@ PEXIndexedColour_to_PEXRdrColourModelRGB(ddRendererPtr	   pRend,
 
 	/* Insure that LUT entry is in correct color model */
 	if(pintcolour->entry.colourType != PEXRgbFloatColour)
-		ColourConversionRoutine[pintcolour->entry.colourType * PEXRdrColourModelRGB](pRend, &pintcolour->entry.colour.rgbFloat, out_col);
+		ColourConversionRoutine[pintcolour->entry.colourType * PEXRdrColourModelRGB](pRend, (char**)&pintcolour->entry.colour.rgbFloat, (char**)out_col);
 	else
 		*((*out_col)++) = pintcolour->entry.colour.rgbFloat;
 }
@@ -145,7 +145,7 @@ miConvertColor(ddRendererPtr pRend, ddColourSpecifier* cinput,
 	convert = ColourConversionRoutine[cinput->colourType * rdrColourModel];
 
 	/* convert is 1 if input and output color model are the same */
-	if(convert == NoChange) {
+	if(convert == (ColorConversionTableType)NoChange) {
 		/* no conversion necessary */
 		*coutput = *cinput;
 		return Success;
@@ -226,7 +226,7 @@ miConvertVertexColors(ddRendererPtr pRend, miListHeader* vinput,
 	convert = ColourConversionRoutine[input_color * rdrColourModel];
 
 	/* convert is 1 if input and output color model are the same */
-	if(convert == NoChange) {
+	if(convert == (ColorConversionTableType)NoChange) {
 		/* no conversion necessary */
 		*voutput = vinput;
 		return Success;
@@ -376,7 +376,7 @@ miConvertFacetColors(ddRendererPtr pRend, listofddFacet* finput,
 	convert = ColourConversionRoutine[input_color * rdrColourModel];
 
 	/* convert is 1 if input and output color model are the same */
-	if(convert == NoChange) {
+	if(convert == (ColorConversionTableType)NoChange) {
 		/* no conversion necessary */
 		*foutput = finput;
 		return Success;
@@ -437,7 +437,7 @@ miConvertFacetColors(ddRendererPtr pRend, listofddFacet* finput,
 	for(j = 0; j < finput->numFacets; j++) {
 
 		/* convert the color */
-		(*convert)(pRend, &(in_fct.pNoFacet), &(out_fct.pNoFacet));
+		(*convert)(pRend, (char**)&(in_fct.pNoFacet), (char**)&(out_fct.pNoFacet));
 
 		/* Copy the input normal */
 		if(DD_IsFacetNormal(finput->type))

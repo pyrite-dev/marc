@@ -55,11 +55,19 @@ int fs_register_fpe_functions(void) {
 void SpeedoRegisterFontFileFunctions(void) {
 }
 
-int snfReadFont(void) {
+int snfReadFont(struct _Font* pFont, FILE* file, int bit, int byte, int glyph, int scan) {
+	(void)pFont;
+	(void)file;
+	(void)bit;
+	(void)byte;
+	(void)glyph;
+	(void)scan;
 	return -1;
 }
 
-int snfReadFontInfo(void) {
+int snfReadFontInfo(struct _FontInfo* pFontInfo, FILE* file) {
+	(void)pFontInfo;
+	(void)file;
 	return -1;
 }
 

@@ -29,8 +29,8 @@ int ttyread(
     int	  len, /* maximum number of characters to read */
     int	  time /* maximum time to allow for reading */
 ) {
-	fd_set rd;  /* the file descriptors that we want to read from */
-	static tty; /* 'y' if reading from tty, or 'n' if not a tty */
+	fd_set		rd;  /* the file descriptors that we want to read from */
+	static int	tty; /* 'y' if reading from tty, or 'n' if not a tty */
 	int		i;
 	struct timeval	t;
 	struct timeval* tp;

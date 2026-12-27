@@ -68,7 +68,7 @@ extern char *_XAllocScratch(Display *dpy, unsigned long nbytes);
 static void miRegionOp(Region newReg, Region reg1, Region reg2, voidProcp overlapFunc, voidNonOProcp nonOverlap1Func, voidNonOProcp nonOverlap2Func);
 /*	Create a new empty region	*/
 Region
-XCreateRegion()
+XCreateRegion(void)
 {
     Region temp;
 
@@ -583,10 +583,7 @@ TopRects(Region newReg, BOX *rects, Region reg1, Region reg2, BOX *FirstRect)
  */
 /* static int*/
 static
-int miCoalesce (pReg, prevStart, curStart)
-    Region	pReg;	    	/* Region to coalesce */
-    int	    	  	prevStart;  	/* Index of start of previous band */
-    int	    	  	curStart;   	/* Index of start of current band */
+int miCoalesce(Region pReg, int prevStart, int curStart)
 {
     BoxPtr	pPrevBox;   	/* Current box in previous band */
     BoxPtr	pCurBox;    	/* Current box in current band */

@@ -155,7 +155,7 @@ static void compl_file(int type);
 static void compl_command(int type);
 static int  strmatch(char* s1, char* s2);
 static int  x_set_arg(int c);
-static int  x_prev_histword(void);
+static int  x_prev_histword(int c);
 static int  x_fold_case(int c);
 
 static struct x_ftab const x_ftab[] = {
@@ -254,7 +254,6 @@ int x_emacs(char* buf, size_t len) {
 	char c;
 	int  i;
 	int (*func)(int);
-	extern int x_insert(int c);
 
 	xbp = xbuf = buf;
 	xend	   = buf + len;
@@ -318,7 +317,7 @@ int x_emacs(char* buf, size_t len) {
 }
 
 static int
-x_insert(c) {
+x_insert(int c) {
 	char str[2];
 
 	/*
@@ -335,7 +334,7 @@ x_insert(c) {
 }
 
 static int
-x_ins_string(c) {
+x_ins_string(int c) {
 	if(*macroptr) {
 		x_putc(BEL);
 		return KSTD;
@@ -383,7 +382,7 @@ x_ins(char* cp) {
 }
 
 static int
-x_del_back(c) {
+x_del_back(int c) {
 	if(xcp == xbuf) {
 		x_putc(BEL);
 		return KSTD;
@@ -394,7 +393,7 @@ x_del_back(c) {
 }
 
 static int
-x_del_char(c) {
+x_del_char(int c) {
 	if(xcp == xep) {
 		x_putc(BEL);
 		return KSTD;
@@ -457,31 +456,31 @@ x_delete(int nc) {
 }
 
 static int
-x_del_bword(c) {
+x_del_bword(int c) {
 	x_delete(x_bword());
 	return KSTD;
 }
 
 static int
-x_mv_bword(c) {
+x_mv_bword(int c) {
 	(void)x_bword();
 	return KSTD;
 }
 
 static int
-x_mv_fword(c) {
+x_mv_fword(int c) {
 	x_goto(xcp + x_fword());
 	return KSTD;
 }
 
 static int
-x_del_fword(c) {
+x_del_fword(int c) {
 	x_delete(x_fword());
 	return KSTD;
 }
 
 static int
-x_bword() {
+x_bword(void) {
 	int   nc = 0;
 	char* cp = xcp;
 
@@ -506,7 +505,7 @@ x_bword() {
 }
 
 static int
-x_fword() {
+x_fword(void) {
 	int   nc = 0;
 	char* cp = xcp;
 
@@ -633,7 +632,7 @@ x_search_char(int c) {
 }
 
 static int
-x_newline(c) {
+x_newline(int c) {
 	x_putc('\n');
 	x_flush();
 	*xep++ = '\n';
@@ -785,7 +784,7 @@ x_match(char* str, char* pat) {
 }
 
 static int
-x_del_line(c) {
+x_del_line(int c) {
 	int i, j;
 
 	*xep = 0;
@@ -802,19 +801,19 @@ x_del_line(c) {
 }
 
 static int
-x_mv_end(c) {
+x_mv_end(int c) {
 	x_goto(xep);
 	return KSTD;
 }
 
 static int
-x_mv_begin(c) {
+x_mv_begin(int c) {
 	x_goto(xbuf);
 	return KSTD;
 }
 
 static int
-x_draw_line(c) {
+x_draw_line(int c) {
 	x_redraw(-1);
 	return KSTD;
 }
@@ -869,7 +868,7 @@ void x_redraw(int limit) {
 }
 
 static int
-x_transpose(c) {
+x_transpose(int c) {
 	char tmp;
 	if(xcp == xbuf) {
 		x_putc(BEL);
@@ -899,25 +898,25 @@ x_transpose(c) {
 }
 
 static int
-x_literal(c) {
+x_literal(int c) {
 	x_curprefix = -1;
 	return KSTD;
 }
 
 static int
-x_meta1(c) {
+x_meta1(int c) {
 	x_curprefix = 1;
 	return KPREF;
 }
 
 static int
-x_meta2(c) {
+x_meta2(int c) {
 	x_curprefix = 2;
 	return KPREF;
 }
 
 static int
-x_kill(c) {
+x_kill(int c) {
 	int i;
 
 	i	  = xep - xcp;
@@ -941,7 +940,7 @@ x_push(int nchars) {
 }
 
 static int
-x_yank(c) {
+x_yank(int c) {
 	if(killsp == 0)
 		killtp = KILLSIZE;
 	else
@@ -958,7 +957,7 @@ x_yank(c) {
 }
 
 static int
-x_meta_yank(c) {
+x_meta_yank(int c) {
 	int len;
 	if(x_last_command != x_yank && x_last_command != x_meta_yank) {
 		x_puts("\nyank something first");
@@ -979,7 +978,7 @@ x_meta_yank(c) {
 }
 
 static int
-x_abort(c) {
+x_abort(int c) {
 	/* x_zotc(c); */
 	xlp = xep = xcp = xbp = xbuf;
 	xlp_valid	      = TRUE;
@@ -988,13 +987,13 @@ x_abort(c) {
 }
 
 static int
-x_error(c) {
+x_error(int c) {
 	x_putc(BEL);
 	return KSTD;
 }
 
 static int
-x_stuffreset(c) {
+x_stuffreset(int c) {
 #ifdef TIOCSTI
 	(void)x_stuff(c);
 	return KINTR;
@@ -1009,7 +1008,7 @@ x_stuffreset(c) {
 }
 
 static int
-x_stuff(c) {
+x_stuff(int c) {
 #if 0 || defined TIOCSTI
 	char	ch = c;
 	bool_t	savmode = x_mode(FALSE);
@@ -1162,13 +1161,13 @@ void x_emacs_keys(int erase, int kill, int werase, int intr, int quit) {
 }
 
 static int
-x_set_mark(c) {
+x_set_mark(int c) {
 	xmp = xcp;
 	return KSTD;
 }
 
 static int
-x_kill_region(c) {
+x_kill_region(int c) {
 	int   rsize;
 	char* xr;
 
@@ -1191,7 +1190,7 @@ x_kill_region(c) {
 }
 
 static int
-x_xchg_point_mark(c) {
+x_xchg_point_mark(int c) {
 	char* tmp;
 
 	if(xmp == NULL) {
@@ -1206,7 +1205,7 @@ x_xchg_point_mark(c) {
 
 #if 0
 static int
-x_copy_arg(c)	{
+x_copy_arg(int c) {
 	char *last;
 	if ((last = strval(local("_"))) && *last)
 		x_ins(last);
@@ -1215,13 +1214,13 @@ x_copy_arg(c)	{
 #endif
 
 static int
-x_noop(c) {
+x_noop(int c) {
 	return KNULL;
 }
 
 #ifdef SILLY
 static int
-x_game_of_life(c) {
+x_game_of_life(int c) {
 	char  newbuf[256 + 1];
 	char *ip, *op;
 	int   i, len;
@@ -1354,32 +1353,32 @@ list_stash(void) {
 }
 
 static int
-x_comp_comm(c) {
+x_comp_comm(int c) {
 	compl_command(1);
 	return KSTD;
 }
 static int
-x_list_comm(c) {
+x_list_comm(int c) {
 	compl_command(0);
 	return KSTD;
 }
 static int
-x_complete(c) {
+x_complete(int c) {
 	compl_dec(1);
 	return KSTD;
 }
 static int
-x_enumerate(c) {
+x_enumerate(int c) {
 	compl_dec(0);
 	return KSTD;
 }
 static int
-x_comp_file(c) {
+x_comp_file(int c) {
 	compl_file(1);
 	return KSTD;
 }
 static int
-x_list_file(c) {
+x_list_file(int c) {
 	compl_file(0);
 	return KSTD;
 }
@@ -1617,10 +1616,12 @@ x_set_arg(int c) {
  */
 
 static int
-x_prev_histword(void) {
+x_prev_histword(int c) {
 	char*  rcp;
 	char*  cp;
 	char** hp;
+
+	(void)c;
 
 	hp = x_histp - 1;
 	if(hp < history || hp > histptr) {

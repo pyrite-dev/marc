@@ -240,7 +240,7 @@ extern Status _XcmsResolveColorString(XcmsCCC ccc, const char **color_string, Xc
 
 typedef int (*_XcmsColorProc)(Display *dpy, Colormap cmap, XColor *color);
 typedef int (*_XcmsColorsProc)(Display *dpy, Colormap cmap, XColor *colors, int ncolors);
-typedef Status (*_XcmsSetGetProc)();
+typedef Status (*_XcmsSetGetProc)();	/* callees differ: _XcmsColorProc vs _XcmsColorsProc */
 
 extern Status _XcmsSetGetColors(_XcmsSetGetProc xColorProc, Display *dpy, Colormap cmap, XcmsColor *pColors_in_out, unsigned int nColors, XcmsColorFormat result_format, Bool *pCompressed);
 extern Status XcmsCIEXYZ_ValidSpec(XcmsColor *pColor);

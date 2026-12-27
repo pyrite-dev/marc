@@ -251,7 +251,7 @@ int SProcConvertSelection(ClientPtr client) {
 int SProcSendEvent(ClientPtr client) {
 	char   n;
 	xEvent eventT;
-	void (*proc)();
+	void (*proc)(xEvent*, xEvent*);
 	REQUEST(xSendEventReq);
 	swaps(&stuff->length, n);
 	REQUEST_SIZE_MATCH(xSendEventReq);
@@ -260,7 +260,7 @@ int SProcSendEvent(ClientPtr client) {
 
 	/* Swap event */
 	proc = EventSwapVector[stuff->event.u.u.type & 0177];
-	if(!proc || proc == (void (*)())NotImplemented) /* no swapping proc; invalid event type? */
+	if(!proc || proc == (void (*)(xEvent*, xEvent*))NotImplemented) /* no swapping proc; invalid event type? */
 		return (BadValue);
 	(*proc)(&stuff->event, &eventT);
 	stuff->event = eventT;

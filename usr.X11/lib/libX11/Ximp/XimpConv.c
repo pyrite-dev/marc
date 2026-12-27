@@ -100,21 +100,16 @@ error: \
     return ret;
 
 int
-_Xlc_str_charlen(lcd, strtocs, from, from_len)
-    XLCd lcd;
-    int (*strtocs)(State, unsigned char *, int, unsigned char *, int *);
-    unsigned char *from;
-    int from_len;
+_Xlc_str_charlen(XLCd lcd,
+	int (*strtocs)(State, unsigned char *, int, unsigned char *, int *),
+	unsigned char *from, int from_len)
 {
     unsigned char *from_ptr = from;
     CHAR_LENGTH(strtocs)
 }
 
 int
-_Ximp_mbs_charlen(lcd, mbstr, mbstr_len)
-    XLCd lcd;
-    unsigned char *mbstr;
-    int mbstr_len;
+_Ximp_mbs_charlen(XLCd lcd, unsigned char *mbstr, int mbstr_len)
 {
     LCMethods methods = LC_METHODS(lcd);
 
@@ -170,14 +165,11 @@ error: \
     return ret;
 
 static int
-strtowstr(lcd, strtocs, from, from_len, cstowstr, to, to_len)
-    XLCd lcd;
-    int (*strtocs)(State, unsigned char *, int, unsigned char *, int *);
-    unsigned char *from;
-    int from_len;
-    int (*cstowstr)(State, unsigned char *, int, wchar_t *, int *);
-    wchar_t *to;
-    int *to_len;
+strtowstr(XLCd lcd,
+	int (*strtocs)(State, unsigned char *, int, unsigned char *, int *),
+	unsigned char *from, int from_len,
+	int (*cstowstr)(State, unsigned char *, int, wchar_t *, int *),
+	wchar_t *to, int *to_len)
 {
     unsigned char *from_ptr = from;
     wchar_t *to_ptr = to;
@@ -185,14 +177,11 @@ strtowstr(lcd, strtocs, from, from_len, cstowstr, to, to_len)
 }
 
 static int
-wstrtostr(lcd, wstrtocs, from, from_len, cstostr, to, to_len)
-    XLCd lcd;
-    int (*wstrtocs)(State, wchar_t *, int, unsigned char *, int *);
-    wchar_t *from;
-    int from_len;
-    int (*cstostr)(State, unsigned char *, int, unsigned char *, int *);
-    unsigned char *to;
-    int *to_len;
+wstrtostr(XLCd lcd,
+	int (*wstrtocs)(State, wchar_t *, int, unsigned char *, int *),
+	wchar_t *from, int from_len,
+	int (*cstostr)(State, unsigned char *, int, unsigned char *, int *),
+	unsigned char *to, int *to_len)
 {
     wchar_t *from_ptr = from;
     unsigned char *to_ptr = to;
@@ -201,18 +190,13 @@ wstrtostr(lcd, wstrtocs, from, from_len, cstostr, to, to_len)
 
 
 int
-_Xmblen(str, len)
-    char *str;
-    int len;
+_Xmblen(char *str, int len)
 {
     return _Xmbtowc(NULL, str, len);
 }
 
 int
-_Xmbtowc(wstr, str, len)
-    wchar_t *wstr;
-    char *str;
-    int len;
+_Xmbtowc(wchar_t *wstr, char *str, int len)
 {
     XimpLCd lcd = (XimpLCd) _XlcCurrentLC();
     LCMethods methods = LC_METHODS(lcd);
@@ -237,9 +221,7 @@ _Xmbtowc(wstr, str, len)
 }
 
 int
-_Xwctomb(str, wc)
-    char *str;
-    wchar_t wc;
+_Xwctomb(char *str, wchar_t wc)
 {
     int len;
     XimpLCd lcd = (XimpLCd) _XlcCurrentLC();
@@ -259,10 +241,7 @@ _Xwctomb(str, wc)
 }
 
 int
-_Xmbstowcs(wstr, str, len)
-    wchar_t *wstr;
-    char *str;
-    int len;
+_Xmbstowcs(wchar_t *wstr, char *str, int len)
 {
     XLCd lcd = _XlcCurrentLC();
     LCMethods methods = LC_METHODS(lcd);
@@ -282,10 +261,7 @@ _Xmbstowcs(wstr, str, len)
 }
 
 int
-_Xwcstombs(str, wstr, len)
-    char *str;
-    wchar_t *wstr;
-    int len;
+_Xwcstombs(char *str, wchar_t *wstr, int len)
 {
     XLCd lcd = _XlcCurrentLC();
     LCMethods methods = LC_METHODS(lcd);
@@ -304,8 +280,7 @@ _Xwcstombs(str, wstr, len)
 }
 
 wchar_t *
-_Xwcscpy(wstr1, wstr2)
-    wchar_t *wstr1, *wstr2;
+_Xwcscpy(wchar_t *wstr1, wchar_t *wstr2)
 {
     wchar_t *wstr_tmp = wstr1;
 
@@ -316,9 +291,7 @@ _Xwcscpy(wstr1, wstr2)
 }
 
 wchar_t *
-_Xwcsncpy(wstr1, wstr2, len)
-    wchar_t *wstr1, *wstr2;
-    len;
+_Xwcsncpy(wchar_t *wstr1, wchar_t *wstr2, int len)
 {
     wchar_t *wstr_tmp = wstr1;
 
@@ -333,8 +306,7 @@ _Xwcsncpy(wstr1, wstr2, len)
 }
 
 int
-_Xwcslen(wstr)
-    wchar_t *wstr;
+_Xwcslen(wchar_t *wstr)
 {
     wchar_t *wstr_ptr = wstr;
 
@@ -345,8 +317,7 @@ _Xwcslen(wstr)
 }
 
 int
-_Xwcscmp(wstr1, wstr2)
-    wchar_t *wstr1, *wstr2;
+_Xwcscmp(wchar_t *wstr1, wchar_t *wstr2)
 {
     for ( ; *wstr1 && *wstr2; wstr1++, wstr2++)
 	if (*wstr1 != *wstr2)
@@ -356,9 +327,7 @@ _Xwcscmp(wstr1, wstr2)
 }
 
 int
-_Xwcsncmp(wstr1, wstr2, len)
-    wchar_t *wstr1, *wstr2;
-    len;
+_Xwcsncmp(wchar_t *wstr1, wchar_t *wstr2, int len)
 {
     for ( ; *wstr1 && *wstr2 && len > 0; wstr1++, wstr2++, len--)
 	if (*wstr1 != *wstr2)
@@ -373,10 +342,9 @@ _Xwcsncmp(wstr1, wstr2, len)
 
 char *
 #ifndef DYNAMICLIB
-XDefaultString()
+XDefaultString(void)
 #else
-_XimpDefaultString(lcd)
-XLCd  lcd ;
+_XimpDefaultString(XLCd lcd)
 #endif
 {
     return "";

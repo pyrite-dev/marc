@@ -270,12 +270,12 @@ miFillArea(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	} else
 		dc_facet = clip_facet;
 
-	return (pddc->Static.RenderProcs[FILLAREA_RENDER_TABLE_INDEX](pRend,
-								      pddc,
-								      dc_list,
-								      dc_facet,
-								      shape,
-								      noEdges));
+	return (((ddpex2rtn(*)(ddRendererPtr, miDDContext*, miListHeader*, listofddFacet*, ddBitmaskShort, ddUCHAR))pddc->Static.RenderProcs[FILLAREA_RENDER_TABLE_INDEX])(pRend,
+																					   pddc,
+																					   dc_list,
+																					   dc_facet,
+																					   shape,
+																					   noEdges));
 }
 
 ddpex3rtn

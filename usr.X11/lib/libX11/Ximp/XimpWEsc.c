@@ -70,10 +70,7 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 
 int
-_Ximp_wc_escapement(xfont_set, text, text_length)
-    XFontSet	xfont_set;
-    wchar_t	*text;
-    int		text_length;
+_Ximp_wc_escapement(XFontSet xfont_set, wchar_t *text, int text_length)
 {
 #define CNV_FUNC	wcstocs
 

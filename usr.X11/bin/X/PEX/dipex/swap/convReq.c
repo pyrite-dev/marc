@@ -57,7 +57,7 @@ extern RequestFunction PEXRequest[];
  *  		REQUESTS 					*
  ****************************************************************/
 
-#define CALL_REQUEST return (PEXRequest[strmPtr->opcode](cntxtPtr, strmPtr))
+#define CALL_REQUEST return (((ErrorCode(*)(pexContext*, pexReq*))PEXRequest[strmPtr->opcode])(cntxtPtr, (pexReq*)strmPtr))
 
 ErrorCode
 SWAP_FUNC_PREFIX(PEXGenericRequest)(pexContext* cntxtPtr, pexReq* strmPtr) {

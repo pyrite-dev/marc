@@ -93,7 +93,7 @@ long evaluate(const char* expr);
 void resetopts(void);
 int  c_getopts(char** wp);
 /* history.c */
-int    c_fc(register char** wp);
+int    c_fc(char** wp);
 void   histbackup(void);
 void   histsave(char* cmd);
 char** histget(char* str);

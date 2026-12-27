@@ -44,9 +44,7 @@
 # define Va_start(a,b) va_start(a,b)
 
 static int
-_XIMNestedListToNestedList(nlist, list)
-    XIMArg *nlist;   /* This is the new list */
-    XIMArg *list;    /* The original list */
+_XIMNestedListToNestedList(XIMArg *nlist, XIMArg *list)
 {
     XIMArg *ptr = list;
 

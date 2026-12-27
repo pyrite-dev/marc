@@ -530,7 +530,7 @@ int getpty(int* ptynum) {
 		}
 	}
 #else  /* CRAY */
-	extern lowpty, highpty;
+	extern int  lowpty, highpty;
 	struct stat sb;
 
 	for(*ptynum = lowpty; *ptynum <= highpty; (*ptynum)++) {

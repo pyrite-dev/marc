@@ -58,7 +58,6 @@ int StartServerOnce(struct display* d) {
 	char** f;
 	char** argv;
 	char   arg[1024];
-	char** parseArgs();
 	int    pid;
 
 	Debug("StartServer for %s\n", d->name);

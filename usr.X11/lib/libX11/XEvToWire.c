@@ -29,10 +29,7 @@ without express or implied warranty.
  * reformat a wire event into an XEvent structure of the right type.
  */
 Status
-_XEventToWire(dpy, re, event)
-Display *dpy;	/* pointer to display structure */
-XEvent *re;	/* pointer to where event should be reformatted */
-xEvent *event;	/* wire protocol event */
+_XEventToWire(Display *dpy, XEvent *re, xEvent *event)
 {
 	switch (event->u.u.type = re->type) {
 	      case KeyPress:

@@ -44,13 +44,9 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 
 
-extern void	_Ximp_IM_SendMessage();
-extern Bool     _Ximp_CMPredicate8();
 
 void
-_Ximp_CallGeometryCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallGeometryCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
 
@@ -61,16 +57,14 @@ _Ximp_CallGeometryCallback(xic, event)
 }
 
 void
-_Ximp_CallPreeditStartCallback(ic, event)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditStartCallback(Ximp_XIC ic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
              int          data;
 
     cb = &ic->core.preedit_attr.callbacks.start;
     if (cb->callback) {
-	data = (*(int (*) ()) cb->callback) (ic, cb->client_data, NULL);
+	data = (*(int (*)(Ximp_XIC, XPointer, XPointer)) cb->callback) (ic, cb->client_data, NULL);
 	ic->ximp_icpart->cbstatus |= XIMPCBPREEDITACTIVE ;
     } else {
 	data = -1;
@@ -79,9 +73,7 @@ _Ximp_CallPreeditStartCallback(ic, event)
 }
 
 void
-_Ximp_CallPreeditDoneCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditDoneCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
 
@@ -93,9 +85,7 @@ _Ximp_CallPreeditDoneCallback(xic, event)
 }
 
 void
-_Ximp_CallPreeditDrawCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditDrawCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     XIMPreeditDrawCallbackStruct CallData;
@@ -274,9 +264,7 @@ _Ximp_CallPreeditDrawCallback(xic, event)
 }
 
 void
-_Ximp_CallPreeditDrawCallback2(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditDrawCallback2(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
     XIMPreeditDrawCallbackStruct CallData;
@@ -425,9 +413,7 @@ _Ximp_CallPreeditDrawCallback2(xic, event)
 }
 
 void
-_Ximp_CallPreeditDrawCallback3(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditDrawCallback3(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb = &xic->core.preedit_attr.callbacks.draw ;
     XIMPreeditDrawCallbackStruct CallData;
@@ -483,9 +469,7 @@ _Ximp_CallPreeditDrawCallback3(xic, event)
 }
 
 void
-_Ximp_CallPreeditCaretCallback(ic, event)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
+_Ximp_CallPreeditCaretCallback(Ximp_XIC ic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     XIMPreeditCaretCallbackStruct CallData;
@@ -504,9 +488,7 @@ _Ximp_CallPreeditCaretCallback(ic, event)
 }
 
 void
-_Ximp_CallStatusStartCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallStatusStartCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
 
@@ -518,9 +500,7 @@ _Ximp_CallStatusStartCallback(xic, event)
 }
 
 void
-_Ximp_CallStatusDoneCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallStatusDoneCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
 
@@ -532,9 +512,7 @@ _Ximp_CallStatusDoneCallback(xic, event)
 }
 
 void
-_Ximp_CallStatusDrawCallback(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallStatusDrawCallback(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     char           *text;
@@ -647,9 +625,7 @@ _Ximp_CallStatusDrawCallback(xic, event)
 }
 
 void
-_Ximp_CallStatusDrawCallback2(xic, event)
-    Ximp_XIC        xic;
-    XClientMessageEvent *event;
+_Ximp_CallStatusDrawCallback2(Ximp_XIC xic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     unsigned char        *ct = NULL;

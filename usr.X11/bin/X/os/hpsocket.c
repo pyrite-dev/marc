@@ -5,10 +5,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 
-int  set_socket_option(socket_id, option)
-int  socket_id;
-char option;
-{
+int set_socket_option(int socket_id, char option) {
 	int  optlen = 1;
 	char optval = 0x0;
 
@@ -19,10 +16,7 @@ char option;
 	setsockopt(socket_id, SOL_SOCKET, option, &optval, 1);
 }
 
-int  unset_socket_option(socket_id, option)
-int  socket_id;
-char option;
-{
+int unset_socket_option(int socket_id, char option) {
 	int  optlen = 1;
 	char optval = 0x0;
 

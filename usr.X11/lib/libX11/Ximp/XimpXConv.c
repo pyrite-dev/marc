@@ -70,9 +70,7 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 
 static FontSetRec *
-GetFontSetFromCodeSet(xfont_set, codeset)
-    XimpFontSet xfont_set;
-    CodeSet codeset;
+GetFontSetFromCodeSet(XimpFontSet xfont_set, CodeSet codeset)
 {
     FontSetRec *fontset = xfont_set->ximp_fspart.fontset;
     int num = xfont_set->ximp_fspart.fontset_num;
@@ -85,14 +83,8 @@ GetFontSetFromCodeSet(xfont_set, codeset)
 }
 
 int
-_Ximp_cstoxchar(xfont_set, string, length, ret_buf, ret_len, codeset, ret_font)
-    XFontSet xfont_set;
-    unsigned char *string;
-    int length;
-    unsigned char *ret_buf;
-    int *ret_len;
-    CodeSet codeset;
-    XFontStruct **ret_font;
+_Ximp_cstoxchar(XFontSet xfont_set, unsigned char *string, int length, unsigned char *ret_buf,
+	int *ret_len, CodeSet codeset, XFontStruct **ret_font)
 {
     unsigned char mask, *strptr = string;
     unsigned char *bufptr = ret_buf;
@@ -120,14 +112,8 @@ _Ximp_cstoxchar(xfont_set, string, length, ret_buf, ret_len, codeset, ret_font)
 }
 
 int
-_Ximp_cstoxchar2b(xfont_set, string, length, ret_buf, ret_len, codeset, ret_font)
-    XFontSet xfont_set;
-    unsigned char *string;
-    int length;
-    XChar2b *ret_buf;
-    int *ret_len;
-    CodeSet codeset;
-    XFontStruct **ret_font;
+_Ximp_cstoxchar2b(XFontSet xfont_set, unsigned char *string, int length, XChar2b *ret_buf,
+	int *ret_len, CodeSet codeset, XFontStruct **ret_font)
 {
     unsigned char mask, *strptr = string;
     XChar2b *bufptr = ret_buf;

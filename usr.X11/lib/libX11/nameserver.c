@@ -32,20 +32,19 @@
 static int svr4plus = 0;
 static char clonedev[MAX_AUTO_BUF_LEN];
 
-static int OpenAndBind();
-static int Read();
+static int OpenAndBind(char *name, int port, int maxcon, char *nettype, int type);
+static int Read(int fd, char *buf, int count);
 
 /* Routines for handling TLI streams */
 
-_XsSetupTliStream(display, stype)
-    char *display;
-    char *stype;
+int _XsSetupTliStream(char *display, char *stype)
 {
 	int	i, n;
 	int	fd, type;
 	struct	utsname  machine;
 	struct listenCall *tmp;
-	int	nameserver();
+	int nameserver(int fd, char *nettype, int service,
+		char **arg1, char **arg2, int *arg3);
 	static int first=1;
 
 	PRMSG("Calling SetupTliStream()\n",0,0);
@@ -150,10 +149,7 @@ _XsSetupTliStream(display, stype)
 	PRMSG("SetupTliStream () (success) fd = %d\n", fd,0);
 	return(fd);
 }
-_XsCallTliServer(host, idisplay, nettype)
-    char *host;
-    int	idisplay;
-    char *nettype;
+int _XsCallTliServer(char *host, int idisplay, char *nettype)
 {
 	int	fd, i, t;
 	PFV	savef;
@@ -438,10 +434,7 @@ outofloop:
 }
 
 static int
-OpenAndBind(name, port, maxcon, nettype, type)
-    char *name;
-    int	port, maxcon, type;
-    char *nettype;
+OpenAndBind(char *name, int port, int maxcon, char *nettype, int type)
 {
 	char	bind_buf[MAX_AUTO_BUF_LEN];
 	int	i, fd;
@@ -511,8 +504,7 @@ OpenAndBind(name, port, maxcon, nettype, type)
 	return(fd);
 }
 
-static char *erazeComment(line)
-    char *line;
+static char *erazeComment(char *line)
 {
  	char	*ptr = line;
 
@@ -536,14 +528,8 @@ static char *erazeComment(line)
 
 #define XNETDB "lib/Xconnections"
 
-int _XMakeStreamsConnection (name, idisplay, retries,
-			     familyp, serveraddrlenp, serveraddrp)
-    char	*name;
-    int	idisplay;
-    int	retries;
-    int	*familyp;		/* return */
-    int	*serveraddrlenp;	/* return */
-    char **serveraddrp;		/* return */
+int _XMakeStreamsConnection(char *name, int idisplay, int retries, int *familyp,
+	int *serveraddrlenp, char **serveraddrp)
 {
 	struct	utsname	 machine;
 	register	i;
@@ -658,9 +644,7 @@ int _XMakeStreamsConnection (name, idisplay, retries,
 
 
 #ifdef DEBUG
-dump(buf, len)
-    char *buf;
-    int	len;
+int dump(char *buf, int len)
 {
  	int	i;
 	if(buf != NULL)
@@ -678,16 +662,13 @@ dump(buf, len)
 static int	_errflag = 0;
 
 /* ARGSUSED */
-static SIGNAL_T OnAlarm(i)
-    int i;
+static SIGNAL_T OnAlarm(int i)
 {
 	_errflag = 1;
 }
 
 static int
-CallTheNameServer(service, nettype, arg1, arg2, arg3)
-    char	*nettype, **arg1, **arg2;
-    int	service, *arg3;
+CallTheNameServer(int service, char *nettype, char **arg1, char **arg2, int *arg3)
 {
 	int	m, n, ret;
 	char   *ptr, *p;
@@ -803,9 +784,7 @@ theend:
 
 
 static int
-Read(fd, buf, count)
-    int	fd, count;
-    char	*buf;
+Read(int fd, char *buf, int count)
 {
 	int	n;
 	while((n = read(fd, buf, count)) > 0)
@@ -821,8 +800,7 @@ Read(fd, buf, count)
 }
 
 static int
-OpenVirtualCircuit(lfd)
-    int	lfd;
+OpenVirtualCircuit(int lfd)
 {
 	return(OpenAndBind(NULL, -1, 0,
 		 	Network._net[_XsTypeOfStream[lfd]], _XsTypeOfStream[lfd]));

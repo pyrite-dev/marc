@@ -179,9 +179,7 @@ int addressEqual(XdmcpNetaddr a1, int len1, XdmcpNetaddr a2, int len2) {
 
 #ifdef DEBUG
 /*ARGSUSED*/
-PrintSockAddr(a, len) /* Debugging routine */
-    struct sockaddr* a;
-int len;
+PrintSockAddr(struct sockaddr* a, int len) /* Debugging routine */
 {
 	unsigned char *t, *p;
 

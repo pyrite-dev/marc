@@ -118,9 +118,7 @@ typedef struct _LineFace {
 #define ICEIL(x) ((int)ceil(x))
 #else
 #ifdef __GNUC__
-static __inline int ICEIL(x)
-double		    x;
-{
+static __inline int ICEIL(double x) {
 	int _cTmp = x;
 	return ((x == _cTmp) || (x < 0.0)) ? _cTmp : _cTmp + 1;
 }

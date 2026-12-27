@@ -66,7 +66,7 @@ XSetLocaleModifiers(
 }
 
 Bool
-XSupportsLocale()
+XSupportsLocale(void)
 {
     return _XlcCurrentLC() != (XLCd)NULL;
 }
@@ -144,7 +144,7 @@ _XlcAddLoader(XLCdLoadProc proc)
  */
 
 XLCd
-_XlcCurrentLC ()
+_XlcCurrentLC(void)
 {
     char *name;
     XLCd lcd;

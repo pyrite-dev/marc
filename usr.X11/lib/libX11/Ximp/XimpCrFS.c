@@ -76,12 +76,7 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #define CHARSET_REGISTRY_FIELD	(AVERAGE_WIDTH_FIELD + 1)
 #define MAX_EXT_FONT	10
 
-static void _Ximp_free_fontset();
-extern int _Ximp_mb_escapement(), _Ximp_wc_escapement();
-extern int _Ximp_mb_extents(), _Ximp_wc_extents();
-extern Status _Ximp_mb_extents_per_char(), _Ximp_wc_extents_per_char();
-extern int _Ximp_mb_draw_string(), _Ximp_wc_draw_string();
-extern void _Ximp_mb_draw_image_string(), _Ximp_wc_draw_image_string();
+static void _Ximp_free_fontset(Display *dpy, XFontSet xfont_set);
 
 typedef struct {
     char *charset_name;
@@ -106,8 +101,7 @@ static XFontSetMethodsRec fontset_methods = {
 };
 
 static XimpFontSet
-initFontSet(lcd)
-    XimpLCd lcd;
+initFontSet(XimpLCd lcd)
 {
     XimpFontSet ximp_fontset;
     XFontSetXimpRec *fspart;
@@ -140,9 +134,7 @@ error:
 }
 
 static int
-getCharsetName(lcd, font_info)
-    XimpLCd lcd;
-    FontInfoRec *font_info;
+getCharsetName(XimpLCd lcd, FontInfoRec *font_info)
 {
     FontSetDataRec *data = lcd->locale.fontset_data;
     FontInfoRec *info_ptr;
@@ -176,9 +168,7 @@ getCharsetName(lcd, font_info)
 }
 
 static char *
-getFontName(dpy, fs)
-    Display *dpy;
-    XFontStruct	*fs;
+getFontName(Display *dpy, XFontStruct *fs)
 {
     unsigned long fp;
     char *fname = NULL;
@@ -190,9 +180,7 @@ getFontName(dpy, fs)
 }
 
 static Bool
-checkCharSet(xlfd_name, charset)
-    char *xlfd_name;
-    char *charset;
+checkCharSet(char *xlfd_name, char *charset)
 {
     char *charset_field;
     int len1, len2;
@@ -210,15 +198,8 @@ checkCharSet(xlfd_name, charset)
 }
 
 static int
-matchingCharSet(dpy, font_info, font_info_num, fn_list, fs_list, list_num, 
-		found_num)
-    Display *dpy;
-    FontInfoRec *font_info;
-    int font_info_num;
-    char **fn_list;
-    XFontStruct *fs_list;
-    int list_num;
-    int found_num;
+matchingCharSet(Display *dpy, FontInfoRec *font_info, int font_info_num, char **fn_list,
+	XFontStruct *fs_list, int list_num, int found_num)
 {
     FontInfoRec *info_ptr;
     char *fname, *prop_fname;
@@ -257,12 +238,8 @@ found:
 }
 
 static Bool
-setInternalPartData(lcd, dpy, xfont_set, font_info, font_info_num)
-    XimpLCd lcd;
-    Display *dpy;
-    XimpFontSet xfont_set;
-    FontInfoRec *font_info;
-    int font_info_num;
+setInternalPartData(XimpLCd lcd, Display *dpy, XimpFontSet xfont_set, FontInfoRec *font_info,
+	int font_info_num)
 {
     FontSetRec *fontset = xfont_set->ximp_fspart.fontset;
     FontInfoRec *info_ptr;
@@ -291,8 +268,7 @@ setInternalPartData(lcd, dpy, xfont_set, font_info, font_info_num)
 }
 
 static void
-setFontSetExtents(font_set)
-    XimpFontSet font_set;
+setFontSetExtents(XimpFontSet font_set)
 {
     XRectangle *ink = &font_set->core.font_set_extents.max_ink_extent;
     XRectangle *logical = &font_set->core.font_set_extents.max_logical_extent;
@@ -331,10 +307,7 @@ setFontSetExtents(font_set)
 }
 
 static Bool
-setCorePartData(font_set, font_info, font_info_num)
-    XimpFontSet font_set;
-    FontInfoRec *font_info;
-    int font_info_num;
+setCorePartData(XimpFontSet font_set, FontInfoRec *font_info, int font_info_num)
 {
     FontInfoRec *info_ptr;
     XFontStruct **font_struct_list;
@@ -394,14 +367,8 @@ error:
 }
 
 static Bool
-setMissingList(lcd, xfont_set, font_info, font_info_num, 
-	       missing_charset_list, missing_charset_count)
-    XimpLCd lcd;
-    XimpFontSet xfont_set;
-    FontInfoRec *font_info;
-    int font_info_num;
-    char ***missing_charset_list;
-    int *missing_charset_count;
+setMissingList(XimpLCd lcd, XimpFontSet xfont_set, FontInfoRec *font_info, int font_info_num,
+	char ***missing_charset_list, int *missing_charset_count)
 {
     FontSetRec *fontset = xfont_set->ximp_fspart.fontset;
     FontSetDataRec *data;
@@ -454,15 +421,8 @@ setMissingList(lcd, xfont_set, font_info, font_info_num,
 }
 
 XFontSet
-_XDefaultCreateFontSet(xlcd, dpy, base_name, name_list, count,
-		       missing_charset_list, missing_charset_count)
-    XLCd xlcd;
-    Display *dpy;
-    char *base_name;
-    char **name_list;		
-    int count;
-    char ***missing_charset_list;
-    int *missing_charset_count;	
+_XDefaultCreateFontSet(XLCd xlcd, Display *dpy, char *base_name, char **name_list, int count,
+	char ***missing_charset_list, int *missing_charset_count)
 {
     XimpLCd lcd = (XimpLCd) xlcd;
     XimpFontSet font_set;
@@ -588,9 +548,7 @@ error:
 }
 
 static void
-_Ximp_free_fontset(dpy, xfont_set)
-    Display *dpy;
-    XFontSet xfont_set;
+_Ximp_free_fontset(Display *dpy, XFontSet xfont_set)
 {
     XFontSetXimpRec *fspart = &((XimpFontSet) xfont_set)->ximp_fspart;
     FontSetRec *fontset = fspart->fontset;

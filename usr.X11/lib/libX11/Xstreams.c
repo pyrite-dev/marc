@@ -58,10 +58,10 @@ extern char *sys_errlist[];
 #include <netconfig.h>
 #ifndef __STDC__
 /* buggy SVR4 include file */
-char *setnetpath();
-struct netconfig *getnetconfigent();
-struct netconfig *getnetpath();
-int endnetpath();
+void *setnetpath(void);
+struct netconfig *getnetconfigent(char *netid);
+struct netconfig *getnetpath(void *handlep);
+int endnetpath(void *handlep);
 #endif
 #endif
 
@@ -111,7 +111,7 @@ static char	*ptmx = "/dev/ptmx";
 static char	*dispno = "0";
 
 #ifdef  att
-extern char *GetXWINHome ();
+extern char *GetXWINHome(char *name);
 #endif
 
 static  char _dispno[MAX_DISP_DIGITS];
@@ -135,25 +135,25 @@ static int named = 0;	/* not using named streams connection */
 */
 
 #ifdef USL_COMPAT
-void CloseTcpStream () {}
-void WriteTcpStream () {}
-void ReadTcpStream () {}
-void CallTcpServer () {}
-void ConnectTcpClient () {}
-void SetupTcpStream () {}
+void CloseTcpStream(void) {}
+void WriteTcpStream(void) {}
+void ReadTcpStream(void) {}
+void CallTcpServer(void) {}
+void ConnectTcpClient(void) {}
+void SetupTcpStream(void) {}
 
-int CloseTliStream(){}
-int WriteTliStream(){}
-int ReadTliStream(){} 
-int CloseLocalStream(){} 
-int WriteLocalStream(){} 
+int CloseTliStream(void) {}
+int WriteTliStream(void) {}
+int ReadTliStream(void) {}
+int CloseLocalStream(void) {}
+int WriteLocalStream(void) {}
 #endif /* USL_COMPAT */
 
 #ifdef USL_SHARELIB
 #define fopen (*_libX_fopen)
-extern FILE *fopen();
+extern FILE *fopen(char *path, char *mode);
 #define t_bind (*_libX_t_bind)
-extern int t_bind();
+extern int t_bind(int fd, struct t_bind *req, struct t_bind *ret);
 #undef t_bind
 #define _iob (*_libX__iob)
 extern FILE _iob[];
@@ -167,7 +167,7 @@ extern int t_errno;
 #define SIGNAL_T void
 #endif
 typedef SIGNAL_T (*PFV)(int);
-extern PFV signal();
+extern PFV signal(int sig, PFV handler);
 
 #define SUCCESS		"1"
 
@@ -176,21 +176,34 @@ extern Xstream _XsStream[];
 
 static networkInfo Network;
 static int NameServer = -1;
-static int CallTheNameServer();
+static int CallTheNameServer(int service,
+#ifdef SVR4
+	struct netconfig *nettype,
+#else
+	char *nettype,
+#endif
+	char **arg1, char **arg2, int *arg3);
 static void checkNewEvent(int fd);
-static int OpenVirtualCircuit();
+static int OpenVirtualCircuit(int lfd);
 static void LookForEvents(struct listenQue *FreeHead, struct listenQue *PendHead, int fd);
 static int CheckListenQue(struct listenQue *FreeHead, struct listenQue *PendHead, int fd, char *MoreConnections);
-static void ClearCall(), RemoveCall();
+static void ClearCall(struct t_call *call);
+static void RemoveCall(struct listenQue *freeq, struct listenQue *pendq, struct t_discon *disc);
 static int OpenLocalServer(char *node);
 static int OpenNamedServer(char *node);
-static int nameserver();
+static nameserver(int fd,
+#ifdef SVR4
+	struct netconfig *nettype,
+#else
+	char *nettype,
+#endif
+	int service, char **arg1, char **arg2, int *arg3);
 
 /* Routines everybody shares */
 
 
 
-_XsErrorCall()
+int _XsErrorCall(void)
 {
 	fprintf(stderr, "ErrorCall: invalid or unsupported subroutine call\n");
 	return(-1);
@@ -281,6 +294,7 @@ deQue(struct listenQue *head)
 /* Routines for handling local Named streams  */
 
 #ifdef SVR4
+int
 _XsSetupNamedStream(char *display, char *stype)
 {
 	int 	munix, sunix;
@@ -347,8 +361,7 @@ _XsSetupSpStream(char *display, char *stype)
 }
 
 int
-_XsConnectSpClient (connmaster)		/* Add connection to new slave */
-	int			connmaster; /* Master request connection */
+_XsConnectSpClient(int connmaster)	/* Add connection to new slave */
 {
 }
 /* End Enhanced Application Compatibility Support */
@@ -360,13 +373,20 @@ _XsConnectSpClient (connmaster)		/* Add connection to new slave */
 
 /* Routines for handling local streams (streams-pipes) */
 
+int
 _XsSetupLocalStream(char *display, char *stype)
 {
 	int 	munix, sunix;
 	char *	slave;
 	char	buf[MAX_AUTO_BUF_LEN];
 	int	type = X_LOCAL_STREAM;
-	int 	nameserver();
+	nameserver(int fd,
+#ifdef SVR4
+		struct netconfig *nettype,
+#else
+		char *nettype,
+#endif
+		int service, char **arg1, char **arg2, int *arg3);
 
 	PRMSG("Calling SetupLocalStream()\n",0,0);
 
@@ -446,6 +466,7 @@ _XsSetupLocalStream(char *display, char *stype)
 	return(munix);
 }
 
+int
 _XsConnectLocalClient(int ufd, char *MoreConnections)
 {
 	
@@ -523,15 +544,12 @@ static void dummy(int sig)
 {
 }
 
-_XsCallLocalServer(host, idisplay, nettype)
-char	*host;
-int	idisplay;
+int _XsCallLocalServer(char *host, int idisplay,
 #ifdef SVR4
-struct netconfig *nettype;
+	struct netconfig *nettype)
 #else
-char	*nettype;
+	char *nettype)
 #endif
-
 {
 	char	buf[MAX_AUTO_BUF_LEN];
 	char    *listener;
@@ -736,6 +754,7 @@ static dumpBytes(int len, char *data)
 #undef XSTREAMS_COMPILE
 
 
+int
 _XsReadLocalStream(int fd, char *buf, int count, int do_buffering)
 {
 	int	amount;
@@ -777,12 +796,14 @@ _XsReadLocalStream(int fd, char *buf, int count, int do_buffering)
 
 }
 
+int
 _XsWriteLocalStream(int fd, char *buf, int count)
 {
 /* obsolete code */
 	return (write(fd, buf, count));
 }
 
+int
 _XsCloseLocalStream(int fd)
 {
 /* obvsolete code */
@@ -792,6 +813,7 @@ _XsCloseLocalStream(int fd)
 
 
 
+int
 _XsConnectTliClient(int sfd, char *MoreConnections)
 {
 	register	char	type = _XsTypeOfStream[sfd];
@@ -836,6 +858,7 @@ checkNewEvent(int fd)
   	}
 }
 
+int
 _XsReadTliStream(int fd, char *buf, int count, int do_buffering)
 {
 	int n;
@@ -844,6 +867,7 @@ _XsReadTliStream(int fd, char *buf, int count, int do_buffering)
 /* obsolete code */
 }
 
+int
 _XsWriteTliStream(int fd, char *buf, int count)
 {
 
@@ -856,6 +880,7 @@ OnError(int sig)
 {
 }
 
+int
 _XsCloseTliStream(int fd)
 {
 
@@ -1079,16 +1104,13 @@ RemoveCall(struct listenQue *freeq, struct listenQue *pendq, struct t_discon *di
 
 
 static int
-nameserver(fd, nettype, service, arg1, arg2, arg3)
-    int       fd;
+nameserver(int fd,
 #ifdef SVR4
-    struct netconfig *nettype;
+	struct netconfig *nettype,
 #else
-    char     *nettype;
-#endif 
-    int	      service;
-    char     **arg1, **arg2;
-    int	     *arg3;
+	char *nettype,
+#endif
+	int service, char **arg1, char **arg2, int *arg3)
 {
 
     char	*ptr;
@@ -1361,7 +1383,7 @@ int _XBytesReadable(int fd, int *ptr)
 	note that efds parameter is not fully supported (or understood)
 */
 
-extern long ulimit();
+extern long ulimit(int cmd, long newlimit);
 
 int
 pollselect(int nfds, unsigned long *rfds, unsigned long *wfds, unsigned long *efds, struct timeval *timeout)

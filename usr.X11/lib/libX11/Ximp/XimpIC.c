@@ -39,30 +39,14 @@ PERFORMANCE OF THIS SOFTWARE.
 
 #include "Ximplc.h"
 
-static void		_Ximp_DestroyIC();
-static void		_Ximp_SetFocus();
-static void		_Ximp_UnSetFocus();
-extern char 		*_Ximp_SetICValues();
-extern char 		*_Ximp_GetICValues();
-extern char		*_Ximp_MbReset();
-extern wchar_t		*_Ximp_WcReset();
-extern int		_Ximp_MbLookupString();
-extern int		_Ximp_WcLookupString();
+static void _Ximp_DestroyIC(Ximp_XIC ic);
+static void _Ximp_SetFocus(Ximp_XIC ic);
+static void _Ximp_UnSetFocus(Ximp_XIC ic);
+extern char *_Ximp_SetICValues(Ximp_XIC ic, XIMArg *values);
 
-extern char 		*_Ximp_SetICValueData();
-extern void		_Ximp_SetValue_Resource();
-extern Bool		_Ximp_ConnectIC();
+extern char *_Ximp_SetICValueData(Ximp_XIC ic, XIMArg *values, int mode,
+	XimpChangeaMask change_mask);
 
-extern void		_Ximp_SetFocusWindowProp();
-extern void		_Ximp_SetFocusWindowFilter();
-extern void		_Ximp_SetPreeditAtr();
-extern void		_Ximp_SetPreeditFont();
-extern void		_Ximp_SetStatusAtr();
-extern void		_Ximp_SetStatusFont();
-extern Bool		_Ximp_XimFilter_Keypress();
-extern Bool		_Ximp_XimFilter_Keyrelease();
-extern Bool		_Ximp_XimFilter_Client();
-extern void 		_Ximp_IM_SendMessage();
 
 static XICMethodsRec Ximp_ic_methods = {
     _Ximp_DestroyIC, 		/* destroy */
@@ -77,9 +61,7 @@ static XICMethodsRec Ximp_ic_methods = {
 };
 
 XIC
-_Ximp_CreateIC(im, values)
-XIM		 im;
-XIMArg		*values;
+_Ximp_CreateIC(XIM im, XIMArg *values)
 {
     Ximp_XIC		 ic;
     XimpChangeMaskRec	 dummy;
@@ -150,8 +132,7 @@ Set_Error :
 }
 
 static void
-_Ximp_DestroyIC(ic)
-Ximp_XIC	 ic;
+_Ximp_DestroyIC(Ximp_XIC ic)
 {
     if(ic->ximp_icpart->filter_mode & 0x1) {
 	_XUnregisterFilter (ic->core.im->core.display,
@@ -180,8 +161,7 @@ Ximp_XIC	 ic;
 }
 
 static void
-_Ximp_SetFocus(ic)
-Ximp_XIC	ic;
+_Ximp_SetFocus(Ximp_XIC ic)
 {
     if(IS_IC_CONNECTED(ic))
 	_Ximp_IM_SendMessage(ic, XIMP_SETFOCUS(ic), NULL, NULL, NULL);
@@ -202,8 +182,7 @@ Ximp_XIC	ic;
 }
 
 static void
-_Ximp_UnSetFocus(ic)
-Ximp_XIC	ic;
+_Ximp_UnSetFocus(Ximp_XIC ic)
 {
     if(IS_IC_CONNECTED(ic))
 	_Ximp_IM_SendMessage(ic, XIMP_UNSETFOCUS(ic), NULL, NULL, NULL);
@@ -222,8 +201,7 @@ Ximp_XIC	ic;
 }
 
 void
-_Ximp_SetFocusWindowFilter(ic)
-Ximp_XIC	 ic;
+_Ximp_SetFocusWindowFilter(Ximp_XIC ic)
 {
     if(ic->ximp_icpart->filter_mode & 0x1) {
 	_XUnregisterFilter (ic->core.im->core.display,
@@ -269,10 +247,7 @@ Ximp_XIC	 ic;
 }
 
 static void
-_Ximp_AttributesSetL(data, setdata, cnt)
-char	*data;
-long	 setdata;
-int	 cnt;
+_Ximp_AttributesSetL(char *data, long setdata, int cnt)
 {
     long	*ptr;
 
@@ -282,8 +257,7 @@ int	 cnt;
 }
 
 void
-_Ximp_SetFocusWindowProp(ic)
-Ximp_XIC	 ic;
+_Ximp_SetFocusWindowProp(Ximp_XIC ic)
 {
     XChangeProperty(ic->core.im->core.display, ic->core.client_window,
 		((Ximp_XIM)ic->core.im)->ximp_impart->focus_win_id,
@@ -293,8 +267,7 @@ Ximp_XIC	 ic;
 }
 
 void
-_Ximp_SetPreeditAtr(ic)
-Ximp_XIC		 ic;
+_Ximp_SetPreeditAtr(Ximp_XIC ic)
 {
     Ximp_PreeditPropRec4	*preedit_atr;
     unsigned char		 prop_data[XIMP_PREEDIT_MAX_CHAR4];
@@ -337,8 +310,7 @@ Ximp_XIC		 ic;
 }
 
 void
-_Ximp_SetPreeditFont(ic)
-Ximp_XIC		 ic;
+_Ximp_SetPreeditFont(Ximp_XIC ic)
 {
     if (ic->core.preedit_attr.fontset != NULL) {
 	XChangeProperty(ic->core.im->core.display, ic->core.client_window,
@@ -350,8 +322,7 @@ Ximp_XIC		 ic;
 }
 
 void
-_Ximp_SetStatusAtr(ic)
-Ximp_XIC		 ic;
+_Ximp_SetStatusAtr(Ximp_XIC ic)
 {
     Ximp_StatusPropRec4		*status_atr;
     unsigned char		 prop_data[XIMP_STATUS_MAX_CHAR4];
@@ -392,8 +363,7 @@ Ximp_XIC		 ic;
 }
 
 void
-_Ximp_SetStatusFont(ic)
-Ximp_XIC		ic;
+_Ximp_SetStatusFont(Ximp_XIC ic)
 {
     if (ic->core.status_attr.fontset != NULL) {
 	XChangeProperty(ic->core.im->core.display, ic->core.client_window,
@@ -405,10 +375,8 @@ Ximp_XIC		ic;
 }
 
 void
-_Ximp_IM_SendMessage(ic, request, data1, data2, data3)
-Ximp_XIC	ic;
-unsigned long	request;
-unsigned long	data1, data2, data3;
+_Ximp_IM_SendMessage(Ximp_XIC ic, unsigned long request, unsigned long data1,
+	unsigned long data2, unsigned long data3)
 {
     XEvent		Message;
 

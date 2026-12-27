@@ -30,10 +30,10 @@ SOFTWARE.
 #ifdef FONT_SNF
 #ifdef COMPRESSED_FONTS
 
-extern int CompressedFontFileRead();
-extern int CompressedFontFileSkip();
-extern FID CompressedFontFileInit();
-extern int CompressedFontFileDone();
+extern int   CompressedFontFileRead(char* buf, unsigned itemsize, unsigned nitems, FID fid);
+extern int   CompressedFontFileSkip(unsigned bytes, FID fid);
+extern FID   CompressedFontFileInit(FILE* f);
+extern FILE* CompressedFontFileDone(FID fid);
 
 #endif
 #endif
@@ -48,9 +48,9 @@ extern int CompressedFontFileDone();
 #define SHELLPATH "/bin/sh"
 #endif
 
-extern FontPtr ReadSNFFont();
-extern Bool    ReadSNFProperties();
-extern void    FreeSNFFont();
+extern FontPtr ReadSNFFont(FontFIDPtr fid);
+extern Bool    ReadSNFProperties(FontFIDPtr fid, FontInfoPtr fi, DIXFontPropPtr* props);
+extern void    FreeSNFFont(FontPtr font);
 
 #ifdef FONT_BDF
 static char*

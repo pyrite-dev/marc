@@ -14,8 +14,8 @@
 #include "regexp.h"
 #include <string.h>
 
-static regexp* re; /* compiled version of the pattern to search for */
-static prevsf;	   /* boolean: previous search direction was forward? */
+static regexp* re;     /* compiled version of the pattern to search for */
+static int     prevsf; /* boolean: previous search direction was forward? */
 
 #ifndef NO_EXTENSIONS
 /*ARGSUSED*/

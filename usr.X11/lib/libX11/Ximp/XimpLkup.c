@@ -44,34 +44,14 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 #include "Ximplc.h"
 
-extern Ximp_XIC		_Ximp_LookupXIC();
-extern Atom		_Ximp_Protocol_id();
-extern Bool 		_Ximp_XimFilter_Client();
-extern Bool 		_Ximp_XimFilter_Destroy();
-extern Bool 		_Ximp_ConnectIC();
-extern void 		_Ximp_IM_SendMessage();
-extern int		_Ximp_SetupFree();
 
-extern void		_Ximp_A_CreateExtension();
-extern void		_Ximp_SetupFreeExtension();
-extern void		_Ximp_ProcExtension();
 
-extern void		_Ximp_ProcError();
 
-static void		_Ximp_ServerProcessStopped();
+static void _Ximp_ServerProcessStopped(Display *d, Window w, XClientMessageEvent *ev);
 
 Bool
-_XimpIfEvent( ic, event, predicate, arg )
-Ximp_XIC	ic;
-XEvent		*event;
-Bool		(*predicate)(
-#if NeedNestedPrototypes
-	Display*,
-	XEvent*,
-	char*
-#endif
-);
-char		*arg;
+_XimpIfEvent(Ximp_XIC ic, XEvent *event,
+	Bool (*predicate)(Display *, XEvent *, char *), char *arg)
 {
     XIfEvent( ic->core.im->core.display, event, predicate, arg );
     if( event->type == DestroyNotify ) {
@@ -85,17 +65,8 @@ char		*arg;
 }
 
 static Bool
-_XimpCheckIfEvent( ic, event, predicate, arg )
-Ximp_XIC	ic;
-XEvent		*event;
-Bool		(*predicate)(
-#if NeedNestedPrototypes
-	Display*,
-	XEvent*,
-	char*
-#endif
-);
-char		*arg;
+_XimpCheckIfEvent(Ximp_XIC ic, XEvent *event,
+	Bool (*predicate)(Display *, XEvent *, char *), char *arg)
 {
     if( !XCheckIfEvent( ic->core.im->core.display, event, predicate, arg ) ) {
 	event->type = LASTEvent;
@@ -112,10 +83,7 @@ char		*arg;
 }
 
 Bool
-_Ximp_CMPredicateAll(d, ev, arg0)
-Display *d;
-XEvent *ev;
-XPointer arg0;
+_Ximp_CMPredicateAll(Display *d, XEvent *ev, XPointer arg0)
 {
     XimpCMPredicateArg arg = (XimpCMPredicateArg)arg0;
     ICID	icid;
@@ -142,10 +110,7 @@ XPointer arg0;
 }
 
 Bool
-_Ximp_CMPredicate32(d, ev, arg0)
-Display *d;
-XEvent *ev;
-XPointer arg0;
+_Ximp_CMPredicate32(Display *d, XEvent *ev, XPointer arg0)
 {
     XimpCMPredicateArg arg = (XimpCMPredicateArg)arg0;
 
@@ -166,10 +131,7 @@ XPointer arg0;
 }
 
 Bool
-_Ximp_CMPredicate8(d, ev, arg0)
-Display *d;
-XEvent *ev;
-XPointer arg0;
+_Ximp_CMPredicate8(Display *d, XEvent *ev, XPointer arg0)
 {
     ICID	icid;
     long	nicid;
@@ -195,10 +157,7 @@ XPointer arg0;
 }
 
 static Bool
-combine_multiple_cm( ev, buf, len )
-XClientMessageEvent	*ev;
-unsigned char		**buf;
-int			*len;
+combine_multiple_cm(XClientMessageEvent *ev, unsigned char **buf, int *len)
 {
     int	i;
     unsigned char	*p;
@@ -219,9 +178,7 @@ int			*len;
 }
 
 int
-_Ximp_CombineMultipleCM( ic, ct )
-Ximp_XIC	ic;
-unsigned char	**ct;
+_Ximp_CombineMultipleCM(Ximp_XIC ic, unsigned char **ct)
 {
     XimpCMPredicateArgRec	Arg;
     int				len = 0;
@@ -261,9 +218,7 @@ unsigned char	**ct;
 }
 
 static unsigned char *
-_Ximp_Reset( ic, length )
-Ximp_XIC	ic;
-int		*length;
+_Ximp_Reset(Ximp_XIC ic, int *length)
 {
     XEvent		 	Message;
     XEvent		 	event;
@@ -342,8 +297,7 @@ int		*length;
 }
 
 char *
-_Ximp_MbReset( ic )
-Ximp_XIC	ic;
+_Ximp_MbReset(Ximp_XIC ic)
 {
     char		*mb;
     int			length = 0;
@@ -362,8 +316,7 @@ Ximp_XIC	ic;
 }
 
 wchar_t *
-_Ximp_WcReset( ic )
-Ximp_XIC	ic;
+_Ximp_WcReset(Ximp_XIC ic)
 {
     wchar_t		*wc;
     int			length = 0;
@@ -392,13 +345,8 @@ static unsigned char	*_xim_message_buff = (unsigned char *)NULL;
 static Ximp_XIC		 _xim_message_ic   = (Ximp_XIC)NULL;
 
 int
-_Ximp_MbLookupString(ic, ev, buffer, bytes, keysym, status)
-Ximp_XIC	 ic;
-XKeyEvent	*ev;
-char		*buffer;
-int		 bytes;
-KeySym		*keysym;
-Status		*status;
+_Ximp_MbLookupString(Ximp_XIC ic, XKeyEvent *ev, char *buffer, int bytes, KeySym *keysym,
+	Status *status)
 {
     XComposeStatus	*comp_status = NULL;
     int			 ret = 0, len;
@@ -468,13 +416,8 @@ Status		*status;
 }
 
 int
-_Ximp_WcLookupString(ic, ev, buffer, wlen, keysym, status)
-Ximp_XIC	ic;
-XKeyEvent	*ev;
-wchar_t		*buffer;
-int		 wlen;
-KeySym		*keysym;
-Status		*status;
+_Ximp_WcLookupString(Ximp_XIC ic, XKeyEvent *ev, wchar_t *buffer, int wlen, KeySym *keysym,
+	Status *status)
 {
     XComposeStatus	*comp_status = NULL;
     int			 ret, len;
@@ -544,9 +487,7 @@ Status		*status;
 }
 
 static Bool
-_Ximp_FocusInput (window, mask)
-Window		window;
-unsigned long	*mask;
+_Ximp_FocusInput(Window window, unsigned long *mask)
 {
     int		i;
     Ximp_XIM	pim;
@@ -569,10 +510,7 @@ unsigned long	*mask;
 }
 
 void
-_Ximp_GetFocusWindowSelectMask(ic, client_window, mask)
-Ximp_XIC	 ic;
-Window		 client_window;
-unsigned long	*mask;
+_Ximp_GetFocusWindowSelectMask(Ximp_XIC ic, Window client_window, unsigned long *mask)
 {
     Display	 *d = ic->core.im->core.display;
     XWindowAttributes		ret_attributes;
@@ -590,9 +528,7 @@ unsigned long	*mask;
 }
 
 static Bool
-isRegisterdKey(list, ev)
-Ximp_KeyList *list ;
-XKeyEvent *ev;
+isRegisterdKey(Ximp_KeyList *list, XKeyEvent *ev)
 {
 #define	BUFFLIM		32
     register		i;
@@ -613,9 +549,7 @@ XKeyEvent *ev;
 }
 
 static Bool
-isOnEvent(ic, ev)
-Ximp_XIC ic ;
-XEvent *ev ;
+isOnEvent(Ximp_XIC ic, XEvent *ev)
 {
     Ximp_KeyList *list = ((Ximp_XIM)ic->core.im)->ximp_impart->im_keyslist ;
     if(isRegisterdKey(list, ev)){
@@ -628,9 +562,7 @@ XEvent *ev ;
 }
 
 static Bool
-isOffEvent(ic, ev)
-Ximp_XIC ic ;
-XEvent *ev ;
+isOffEvent(Ximp_XIC ic, XEvent *ev)
 {
     Ximp_KeyList *list = ((Ximp_XIM)ic->core.im)->ximp_impart->im_offkeyslist ;
     if(isRegisterdKey(list, ev)){
@@ -646,10 +578,7 @@ XEvent *ev ;
  * Queueing the XIMProtocols for specified IC until specified XIMProtocol has reached
  */
 
-_Ximp_Q_align(ic, Arg, enque_proto)
-Ximp_XIC ic;
-XimpCMPredicateArgRec	*Arg;
-Bool enque_proto; /* Flag for enqueing the sync protocol */
+int _Ximp_Q_align(Ximp_XIC ic, XimpCMPredicateArgRec *Arg, Bool enque_proto)
 {
     static XEvent	*ev_que = NULL;
     static int		que_size = 0;
@@ -700,9 +629,7 @@ Bool enque_proto; /* Flag for enqueing the sync protocol */
 }
 
 static Bool
-_Ximp_ForwardEvent(ic, ev)
-Ximp_XIC ic;
-XKeyEvent *ev;
+_Ximp_ForwardEvent(Ximp_XIC ic, XKeyEvent *ev)
 {
     XimpCMPredicateArgRec	Arg;
 
@@ -745,9 +672,7 @@ XKeyEvent *ev;
 }
 
 static void
-_Ximp_RegKeyPressed( ic, ev )
-Ximp_XIC	ic;
-XKeyEvent	*ev;
+_Ximp_RegKeyPressed(Ximp_XIC ic, XKeyEvent *ev)
 {
     unsigned long		dummy_mask;
     XWindowAttributes		ret_attributes;
@@ -803,9 +728,7 @@ XKeyEvent	*ev;
 }
 
 static Bool
-_Ximp_KeypressFilter( ic, ev )
-Ximp_XIC	ic;
-XKeyEvent	*ev;
+_Ximp_KeypressFilter(Ximp_XIC ic, XKeyEvent *ev)
 {
     Bool	isFilterd = False;
 
@@ -843,9 +766,7 @@ XKeyEvent	*ev;
 }
 
 static Bool
-_Ximp_KeyreleaseFilter( ic, ev )
-Ximp_XIC	ic;
-XKeyEvent	*ev;
+_Ximp_KeyreleaseFilter(Ximp_XIC ic, XKeyEvent *ev)
 {
     XimpCMPredicateArgRec	Arg;
 
@@ -888,9 +809,7 @@ XKeyEvent	*ev;
 }
 
 Bool
-_Ximp_ConnectIC(ic, mode)
-Ximp_XIC	ic;
-int		mode;
+_Ximp_ConnectIC(Ximp_XIC ic, int mode)
 {
     unsigned long		 mask;
     XEvent			 event;
@@ -1019,22 +938,14 @@ int		mode;
 }
 
 void
-_Ximp_MakeKeypress (d, w, ev)
-Display			*d;
-Window			w;
-XKeyEvent		*ev;
+_Ximp_MakeKeypress(Display *d, Window w, XKeyEvent *ev)
 {
     ev->type = KeyPress;
     ev->keycode = 0;
 }
 
 static Bool
-_Ximp_ProcKey(d, w, ev, kev, type)
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
-XKeyEvent		*kev;
-int			 type;
+_Ximp_ProcKey(Display *d, Window w, XClientMessageEvent *ev, XKeyEvent *kev, int type)
 {
     ICID		icid = ev->data.l[1];
     Ximp_XIC 		ic;
@@ -1063,10 +974,7 @@ int			 type;
 }
 
 static void
-_Ximp_ProcCreateReturn (d, w, ev)
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
+_Ximp_ProcCreateReturn(Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID	icid;
 
@@ -1074,10 +982,7 @@ XClientMessageEvent	*ev;
 }
 
 static void
-_Ximp_ServerProcessStarted (d, w, ev)
-Display		       *d;
-Window			w;
-XClientMessageEvent    *ev;
+_Ximp_ServerProcessStarted(Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID		icid = ev->data.l[1];
     Ximp_XIC		ic = _Ximp_LookupXIC(icid);
@@ -1119,8 +1024,7 @@ XClientMessageEvent    *ev;
 
 /* Ximp4.0 */
 void
-_Ximp_ConvertOn (ic)
-Ximp_XIC		ic;
+_Ximp_ConvertOn(Ximp_XIC ic)
 {
     XWindowAttributes	ret_attributes;
     unsigned long	mask;
@@ -1147,10 +1051,7 @@ Ximp_XIC		ic;
 }
 
 static void
-_Ximp_ServerProcessStopped(d, w, ev)
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
+_Ximp_ServerProcessStopped(Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID		icid = ev->data.l[1];
     Ximp_XIC		ic   = _Ximp_LookupXIC(icid);
@@ -1174,8 +1075,7 @@ XClientMessageEvent	*ev;
 
 /* Ximp4.0 */
 void
-_Ximp_ConvertOff (ic)
-Ximp_XIC		ic;
+_Ximp_ConvertOff(Ximp_XIC ic)
 {
     if(ISFE1(ic) || (IS_FORCESELECTKEYRELEASE(ic->core.im) && ISBE1(ic))) {
 	XSelectInput(ic->core.im->core.display,
@@ -1187,10 +1087,7 @@ Ximp_XIC		ic;
 }
 
 static void
-_Ximp_ProcReadProperty (d, w, ev)
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
+_Ximp_ProcReadProperty(Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID		icid      = ev->data.l[1];
     Atom		read_prop = ev->data.l[2];
@@ -1225,11 +1122,7 @@ XClientMessageEvent	*ev;
 }
 
 void
-_Ximp_ProcError (ic0, d, w, ev)
-Ximp_XIC		ic0;
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
+_Ximp_ProcError(Ximp_XIC ic0, Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID		icid;
     Ximp_XIC		ic;
@@ -1260,11 +1153,7 @@ XClientMessageEvent	*ev;
 }
 
 static Bool
-_Ximp_ProtoReceive (d, w, ev, client_data)
-Display			*d;
-Window			w;
-XClientMessageEvent	*ev;
-XPointer		*client_data;
+_Ximp_ProtoReceive(Display *d, Window w, XClientMessageEvent *ev, XPointer client_data)
 {
     XKeyEvent kev;
     Ximp_XIC	ic;
@@ -1390,10 +1279,7 @@ XPointer		*client_data;
 }
 
 static 
-_Ximp_CallbackDestroy(ic, w, ev)
-XIC			ic ;
-Window			w;
-XEvent			*ev;
+_Ximp_CallbackDestroy(XIC ic, Window w, XEvent *ev)
 {
     XICXimpRec *xic = ((Ximp_XIC)ic)->ximp_icpart ;
     XIMCallback *pcb = &ic->core.preedit_attr.callbacks.done;
@@ -1419,11 +1305,7 @@ XEvent			*ev;
     }
 }
 static Bool
-_Ximp_ServerDestroy (d, w, ev, client_data)
-Display			*d;
-Window			 w;
-XEvent			*ev;
-XPointer		*client_data;
+_Ximp_ServerDestroy(Display *d, Window w, XEvent *ev, XPointer client_data)
 {
     extern Ximp_XIM	*Ximp_Xim_List;
     extern int		 Ximp_Xim_count;
@@ -1478,39 +1360,15 @@ XPointer		*client_data;
 }
 
 Bool
-#if NeedFunctionPrototypes
-_Ximp_XimFilter_Keypress (
-			    Display		*d,
-			    Window		w,
-			    XEvent		*ev,
-			    XPointer	client_data
-			    )
-#else
-_Ximp_XimFilter_Keypress (d, w, ev, client_data)
-Display		*d;
-Window		w;
-XEvent		*ev;
-XPointer	client_data;
-#endif
+_Ximp_XimFilter_Keypress(Display *d, Window w, XEvent *ev,
+	XPointer client_data)
 {
     return( _Ximp_KeypressFilter( (Ximp_XIC)client_data, ev ) );
 }
 
 Bool
-#if NeedFunctionPrototypes
-_Ximp_XimFilter_Keyrelease (
-			    Display		*d,
-			    Window		w,
-			    XEvent		*ev,
-			    XPointer	client_data
-			    )
-#else
-_Ximp_XimFilter_Keyrelease (d, w, ev, client_data)
-Display		*d;
-Window		w;
-XEvent		*ev;
-XPointer	client_data;
-#endif
+_Ximp_XimFilter_Keyrelease(Display *d, Window w, XEvent *ev,
+	XPointer client_data)
 {
     return( _Ximp_KeyreleaseFilter( (Ximp_XIC)client_data, ev ) );
 }
@@ -1524,21 +1382,13 @@ XPointer	client_data;
  */
 
 Bool
-_Ximp_XimFilter_Client (d, w, ev, client_data)
-Display		*d;
-Window		w;
-XEvent		*ev;
-XPointer	*client_data;
+_Ximp_XimFilter_Client(Display *d, Window w, XEvent *ev, XPointer client_data)
 {
-    return(_Ximp_ProtoReceive (d, w, ev, client_data));
+    return(_Ximp_ProtoReceive (d, w, (XClientMessageEvent *)ev, client_data));
 }
 
 Bool
-_Ximp_XimFilter_Destroy (d, w, ev, client_data)
-Display		*d;
-Window		w;
-XEvent		*ev;
-XPointer	*client_data;
+_Ximp_XimFilter_Destroy(Display *d, Window w, XEvent *ev, XPointer client_data)
 {
     return(_Ximp_ServerDestroy (d, w, ev, client_data));
 }

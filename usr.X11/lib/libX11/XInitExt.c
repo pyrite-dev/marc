@@ -72,9 +72,7 @@ XExtCodes *XAddExtension(Display *dpy)
     return (&ext->codes);		/* tell him which extension */
 }
 
-static _XExtension *XLookupExtension (dpy, extension)
-	Display *dpy;	/* display */
-	int extension;	/* extension number */
+static _XExtension *XLookupExtension(Display *dpy, int extension)
 {
 	_XExtension *ext = dpy->ext_procs;
 	while (ext != NULL) {

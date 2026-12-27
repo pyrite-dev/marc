@@ -216,12 +216,7 @@ _XcmsParseColorString(XcmsCCC ccc, char *color_string, XcmsColor *pColor)
  *	SYNOPSIS
  */
 static int
-FirstCmp(p1, p2)
-#if __STDC__
-    const void *p1, *p2;
-#else
-    XcmsPair *p1, *p2;
-#endif
+FirstCmp(const void *p1, const void *p2)
 /*
  *	DESCRIPTION
  *		Compares the color names of XcmsColorTuples.
@@ -246,7 +241,7 @@ FirstCmp(p1, p2)
  *	SYNOPSIS
  */
 static void
-SetNoVisit()
+SetNoVisit(void)
 /*
  *	DESCRIPTION
  *
@@ -675,7 +670,7 @@ static Status LoadColornameDB(void)
  *	SYNOPSIS
  */
 void
-XcmsFreeColorDB()
+XcmsFreeColorDB(void)
 /*
  *	DESCRIPTION
  *		Creates

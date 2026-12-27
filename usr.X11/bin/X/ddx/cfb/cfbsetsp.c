@@ -107,7 +107,7 @@ void cfbSetScanline(int y, int xOrigin, int xStart, int xEnd, int* psrc,
  * Source bit lines are server scanline padded so that they always begin
  * on a word boundary.
  */
-void cfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned long* psrc,
+void cfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc,
 		 DDXPointPtr ppt, int* pwidth, int nspans, int fSorted) {
 	unsigned long* pdstBase; /* start of dst bitmap */
 	int	       widthDst; /* width of bitmap in words */

@@ -42,7 +42,7 @@ SOFTWARE.
  * out to an integral number of words.
  */
 void cfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt,
-		 int* pwidth, int nspans, unsigned long* pdstStart) {
+		 int* pwidth, int nspans, unsigned int* pdstStart) {
 	unsigned long* pdst;	 /* where to put the bits */
 	unsigned long* psrc;	 /* where to get the bits */
 	unsigned long  tmpSrc;	 /* scratch buffer for bits */
@@ -81,7 +81,7 @@ void cfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt,
 		return;
 	}
 #endif
-	pdst	= pdstStart;
+	pdst	= (unsigned long*)pdstStart;
 	pptLast = ppt + nspans;
 	while(ppt < pptLast) {
 		xEnd   = min(ppt->x + *pwidth, (widthSrc >> 2) << PWSH);

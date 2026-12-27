@@ -1085,7 +1085,7 @@ struct resolution* GetClientResolutions(int* num) {
  * should be called (only once!) by each type of fpe when initialized
  */
 
-int RegisterFPEFunctions(Bool (*name_func)(), int (*init_func)(), int (*free_func)(), int (*reset_func)(), int (*open_func)(), int (*close_func)(), int (*list_func)(), int (*start_lfwi_func)(), int (*next_lfwi_func)(), int (*wakeup_func)(), int (*client_died)()) {
+int RegisterFPEFunctions(int (*name_func)(char*), int (*init_func)(FontPathElementPtr), int (*free_func)(FontPathElementPtr), int (*reset_func)(FontPathElementPtr), int (*open_func)(pointer, FontPathElementPtr, int, char*, int, fsBitmapFormat, fsBitmapFormatMask, XID, FontPtr*, char**), void (*close_func)(FontPathElementPtr, FontPtr), int (*list_func)(pointer, FontPathElementPtr, char*, int, int, FontNamesPtr), int (*start_lfwi_func)(pointer, FontPathElementPtr, char*, int, int, pointer*), int (*next_lfwi_func)(pointer, FontPathElementPtr, char**, int*, FontInfoPtr*, int*, pointer), int (*wakeup_func)(FontPathElementPtr, long*), int (*client_died)(pointer, FontPathElementPtr)) {
 	FPEFunctions* new;
 
 	/* grow the list */

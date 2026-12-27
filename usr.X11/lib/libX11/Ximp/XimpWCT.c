@@ -70,7 +70,6 @@ OR PERFORMANCE OF THIS SOFTWARE.
 
 extern int _Xlc_cstostring(State, unsigned char *, int, unsigned char *, int *);
 extern int _Xlc_cstoct(State, unsigned char *, int, unsigned char *, int *);
-extern int _XlcCheckESCSequence(), _XlcCheckCSISequence();
 
 #define STRING_CONV(xxxtocs, cstoxxx) \
     unsigned char buf[BUFSIZE]; \
@@ -126,15 +125,11 @@ error: \
     return ret;
 
 static int
-strtowstr(lcd, strtocs, from, from_len, cstowstr, to, to_len, unconv_num)
-    XLCd lcd;
-    int (*strtocs)(State, unsigned char *, int, unsigned char *, int *);
-    unsigned char *from;
-    int from_len;
-    int (*cstowstr)(State, unsigned char *, int, wchar_t *, int *);
-    wchar_t *to;
-    int *to_len;
-    int *unconv_num;
+strtowstr(XLCd lcd,
+	int (*strtocs)(State, unsigned char *, int, unsigned char *, int *),
+	unsigned char *from, int from_len,
+	int (*cstowstr)(State, unsigned char *, int, wchar_t *, int *),
+	wchar_t *to, int *to_len, int *unconv_num)
 {
     unsigned char *from_ptr = from;
     wchar_t *to_ptr = to;
@@ -142,15 +137,11 @@ strtowstr(lcd, strtocs, from, from_len, cstowstr, to, to_len, unconv_num)
 }
 
 static int
-wstrtostr(lcd, wstrtocs, from, from_len, cstostr, to, to_len, unconv_num)
-    XLCd lcd;
-    int (*wstrtocs)(State, wchar_t *, int, unsigned char *, int *);
-    wchar_t *from;
-    int from_len;
-    int (*cstostr)(State, unsigned char *, int, unsigned char *, int *);
-    unsigned char *to;
-    int *to_len;
-    int *unconv_num;
+wstrtostr(XLCd lcd,
+	int (*wstrtocs)(State, wchar_t *, int, unsigned char *, int *),
+	wchar_t *from, int from_len,
+	int (*cstostr)(State, unsigned char *, int, unsigned char *, int *),
+	unsigned char *to, int *to_len, int *unconv_num)
 {
     wchar_t *from_ptr = from;
     unsigned char *to_ptr = to;
@@ -158,13 +149,8 @@ wstrtostr(lcd, wstrtocs, from, from_len, cstostr, to, to_len, unconv_num)
 }
 
 int
-_Xlc_mbstowcs(lcd, mbstr, mbstr_len, wcstr, wcstr_len, unconv_num)
-    XLCd lcd;
-    unsigned char *mbstr;
-    int mbstr_len;
-    wchar_t *wcstr;
-    int *wcstr_len;
-    int *unconv_num;
+_Xlc_mbstowcs(XLCd lcd, unsigned char *mbstr, int mbstr_len, wchar_t *wcstr, int *wcstr_len,
+	int *unconv_num)
 {
     LCMethods methods = LC_METHODS(lcd);
 
@@ -176,13 +162,8 @@ _Xlc_mbstowcs(lcd, mbstr, mbstr_len, wcstr, wcstr_len, unconv_num)
 }
 
 int
-_Xlc_wcstombs(lcd, wcstr, wcstr_len, mbstr, mbstr_len, unconv_num)
-    XLCd lcd;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *mbstr;
-    int *mbstr_len;
-    int *unconv_num;
+_Xlc_wcstombs(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *mbstr, int *mbstr_len,
+	int *unconv_num)
 {
     LCMethods methods = LC_METHODS(lcd);
 
@@ -194,12 +175,8 @@ _Xlc_wcstombs(lcd, wcstr, wcstr_len, mbstr, mbstr_len, unconv_num)
 }
 
 int
-Ximp_wcstostring(wcstr, wcstr_len, string, string_len, unconv_num)
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *string;
-    int *string_len;
-    int *unconv_num;
+Ximp_wcstostring(wchar_t *wcstr, int wcstr_len, unsigned char *string, int *string_len,
+	int *unconv_num)
 {
     XLCd lcd = _XlcCurrentLC();
 
@@ -211,13 +188,8 @@ Ximp_wcstostring(wcstr, wcstr_len, string, string_len, unconv_num)
 }
 
 int
-_Ximp_wcstostring(lcd, wcstr, wcstr_len, string, string_len, unconv_num)
-    XLCd lcd;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *string;
-    int *string_len;
-    int *unconv_num;
+_Ximp_wcstostring(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *string,
+	int *string_len, int *unconv_num)
 {
     LCMethods methods = LC_METHODS(lcd);
 
@@ -227,12 +199,7 @@ _Ximp_wcstostring(lcd, wcstr, wcstr_len, string, string_len, unconv_num)
 
 
 int
-Ximp_wcstoct(wcstr, wcstr_len, ctext, ctext_len, unconv_num)
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *ctext;
-    int *ctext_len;
-    int *unconv_num;
+Ximp_wcstoct(wchar_t *wcstr, int wcstr_len, unsigned char *ctext, int *ctext_len, int *unconv_num)
 {
     XLCd lcd = _XlcCurrentLC();
 
@@ -243,13 +210,8 @@ Ximp_wcstoct(wcstr, wcstr_len, ctext, ctext_len, unconv_num)
 }
 
 int
-_Ximp_wcstoct(lcd, wcstr, wcstr_len, ctext, ctext_len, unconv_num)
-    XLCd lcd;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *ctext;
-    int *ctext_len;
-    int *unconv_num;
+_Ximp_wcstoct(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *ctext, int *ctext_len,
+	int *unconv_num)
 {
     LCMethods methods = LC_METHODS(lcd);
 
@@ -259,12 +221,7 @@ _Ximp_wcstoct(lcd, wcstr, wcstr_len, ctext, ctext_len, unconv_num)
 
 
 int
-Ximp_cttowcs(ctext, ctext_len, wcstr, wcstr_len, unconv_num)
-    unsigned char *ctext;
-    int ctext_len;
-    wchar_t *wcstr;
-    int *wcstr_len;
-    int *unconv_num;
+Ximp_cttowcs(unsigned char *ctext, int ctext_len, wchar_t *wcstr, int *wcstr_len, int *unconv_num)
 {
     XLCd lcd = _XlcCurrentLC();
 
@@ -275,13 +232,8 @@ Ximp_cttowcs(ctext, ctext_len, wcstr, wcstr_len, unconv_num)
 }
 
 int
-_Ximp_cttowcs(lcd, ctext, ctext_len, wcstr, wcstr_len, unconv_num)
-    XLCd lcd;
-    unsigned char *ctext;
-    int ctext_len;
-    wchar_t *wcstr;
-    int *wcstr_len;
-    int *unconv_num;
+_Ximp_cttowcs(XLCd lcd, unsigned char *ctext, int ctext_len, wchar_t *wcstr, int *wcstr_len,
+	int *unconv_num)
 {
     unsigned char ch, *ctptr = ctext;
     wchar_t *bufptr = wcstr;
@@ -365,11 +317,7 @@ error:
 }
 
 int
-_Ximp_ct_wcslen(lcd, ctext, ctext_len, unconv_num)
-    XLCd lcd;
-    unsigned char *ctext;
-    int ctext_len;
-    int *unconv_num;
+_Ximp_ct_wcslen(XLCd lcd, unsigned char *ctext, int ctext_len, int *unconv_num)
 {
     unsigned char ch, *ctptr = ctext;
     unsigned char *tmpptr;

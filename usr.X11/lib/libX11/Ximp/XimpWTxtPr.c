@@ -70,21 +70,15 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
-extern int _Ximp_wcstostring(), _Ximp_wcstoct(), _Xlc_wcstombs();
-extern int _Xwcslen();
 
 int
 #ifndef DYNAMICLIB
-XwcTextListToTextProperty(dpy, list, count, style, text_prop)
+XwcTextListToTextProperty(Display *dpy, wchar_t **list, int count,
+	XICCEncodingStyle style, XTextProperty *text_prop)
 #else
-_XimpwcTextListToTextProperty(lcd, dpy, list, count, style, text_prop)
-    XLCd     lcd;
+_XimpwcTextListToTextProperty(XLCd lcd, Display *dpy, wchar_t **list,
+	int count, XICCEncodingStyle style, XTextProperty *text_prop)
 #endif
-    Display *dpy;
-    wchar_t **list;
-    int count;
-    XICCEncodingStyle style;
-    XTextProperty *text_prop;
 {
     wchar_t **list_ptr = list;
     int i, buf_len = 0;

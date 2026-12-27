@@ -37,14 +37,9 @@ static mbox_t*	       mplist	 = NULL;
 static mbox_t	       mbox	 = {NULL, NULL, NULL, 0};
 static long	       mlastchkd = 0;	 /* when mail was last checked */
 static struct mailmsg* mmsgs	 = NULL; /* Messages to be printed */
-#if 0
-static void	munset();		/* free mlist and mval */
-static mbox_t  *mballoc();		/* allocate a new mbox */
-static void	maddmsg();
-#endif
-static void    munset(mbox_t* mlist);
-static mbox_t* mballoc(char* p, char* m);
-static void    maddmsg(mbox_t* mbp);
+static void	       munset(mbox_t* mlist);
+static mbox_t*	       mballoc(char* p, char* m);
+static void	       maddmsg(mbox_t* mbp);
 
 void mcheck(void) {
 	mbox_t*	    mbp;

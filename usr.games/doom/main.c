@@ -35,7 +35,7 @@ static unsigned int s_PositionY = 0;
 
 static struct fb_info s_FramebufferInfo;
 
-uint32_t DG_GetTicksMs();
+uint32_t DG_GetTicksMs(void);
 
 static int addKeyToQueue(int pressed, unsigned char key) {
 	unsigned int next = (s_KeyQueueWriteIndex + 1) % KEYQUEUE_SIZE;
@@ -116,13 +116,13 @@ static void handlePlainKey(unsigned char c) {
 struct termios orig_termios;
 static int     HaveOrigTermios = 0;
 
-void disableRawMode() {
+void disableRawMode(void) {
 	// printf("returning original termios\n");
 	if(HaveOrigTermios)
 		tcsetattr(KeyboardFd, TCSAFLUSH, &orig_termios);
 }
 
-void enableRawMode() {
+void enableRawMode(void) {
 	struct termios raw;
 
 	if(KeyboardFd < 0)
@@ -202,7 +202,7 @@ static void AddDefaultIWAD(void) {
 	myargc = argc;
 }
 
-void DG_Init() {
+void DG_Init(void) {
 	int on = 1;
 	int argPosX = 0;
 	int argPosY = 0;
@@ -415,7 +415,7 @@ static int parseKey(const unsigned char* buf, int len, int flush) {
 	return 1;
 }
 
-static void handleKeyInput() {
+static void handleKeyInput(void) {
 	unsigned char tmp[64];
 	int	      n;
 	int	      got = 0;
@@ -457,7 +457,7 @@ static void handleKeyInput() {
 	releaseExpiredKeys();
 }
 
-void DG_DrawFrame() {
+void DG_DrawFrame(void) {
 	int i;
 	if(FrameBuffer && FrameBufferFd >= 0) {
 		for(i = 0; i < DOOMGENERIC_RESY; ++i) {
@@ -499,7 +499,7 @@ void DG_SleepMs(uint32_t ms) {
 	usleep(ms * 1000);
 }
 
-uint32_t DG_GetTicksMs() {
+uint32_t DG_GetTicksMs(void) {
 	struct timeval tp;
 
 	gettimeofday(&tp, NULL);

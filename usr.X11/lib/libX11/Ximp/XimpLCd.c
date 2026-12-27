@@ -109,8 +109,7 @@ static XLCdMethodsRec lcd_methods ;
 #endif
 
 Bool
-_XlcRegisterCharSet(charset)
-    CharSet charset;
+_XlcRegisterCharSet(CharSet charset)
 {
     CharSet *new;
     static num;
@@ -138,8 +137,7 @@ _XlcRegisterCharSet(charset)
 }
 
 CharSet
-_XlcGetCharSetFromEncoding(encoding)
-    char *encoding;
+_XlcGetCharSetFromEncoding(char *encoding)
 {
     CharSet *charset = charset_list;
 
@@ -152,9 +150,7 @@ _XlcGetCharSetFromEncoding(encoding)
 }
 
 CharSet
-_XlcGetCharSetFromName(name, side)
-    char *name;
-    unsigned side;
+_XlcGetCharSetFromName(char *name, unsigned side)
 {
     CharSet *charset = charset_list;
 
@@ -167,9 +163,7 @@ _XlcGetCharSetFromName(name, side)
 }
 
 CodeSet
-_XlcGetCodeSetFromCharSet(lcd, charset)
-    XimpLCd lcd;
-    CharSet charset;
+_XlcGetCodeSetFromCharSet(XimpLCd lcd, CharSet charset)
 {
     CodeSet *codeset = lcd->locale.codeset_list;
     CharSet *charset_list;
@@ -187,12 +181,11 @@ _XlcGetCodeSetFromCharSet(lcd, charset)
 }
 
 
-extern XLCd _XlcCLoader(), _XlcGenericLoader();
 #ifdef XIMP_BC
-extern XLCd _XlcEUCLoader();
+extern XLCd _XlcEUCLoader(char *name);
 #endif
 #ifdef USE_SJIS
-extern XLCd _XlcSJISLoader();
+extern XLCd _XlcSJISLoader(char *name);
 #endif
 
 static XLCdLoadProc default_loader[] = {
@@ -209,8 +202,7 @@ static XLCdLoadProc default_loader[] = {
 static XLCdLoadProc *loader_list = NULL;
 
 Bool
-_XlcInsertLoader(proc)
-    XLCdLoadProc proc;
+_XlcInsertLoader(XLCdLoadProc proc)
 {
     XLCdLoadProc *new;
     static num;
@@ -239,11 +231,10 @@ _XlcInsertLoader(proc)
 
 XLCd
 #ifndef DYNAMICLIB
-_XlcDefaultLoader(name)
+_XlcDefaultLoader(char *name)
 #else
-_XlcInitLocale(name)
+_XlcInitLocale(char *name)
 #endif
-    char *name;
 {
     XLCd lcd;
     CharSet charset;
@@ -251,7 +242,7 @@ _XlcInitLocale(name)
     int num;
 #if !defined(X_NOT_STDC_ENV) && !defined(X_LOCALE)
     char siname[256];
-    char *_XlcMapOSLocaleName();
+    char *_XlcMapOSLocaleName(char *osname, char *siname);
 
     name = _XlcMapOSLocaleName(name, siname);
 #endif
@@ -282,8 +273,7 @@ _XlcInitLocale(name)
 
 
 static void
-mbinit(state)
-    XPointer state;
+mbinit(XPointer state)
 {
     LCMethods methods = LC_METHODS(((State)state)->lcd);
 
@@ -291,10 +281,7 @@ mbinit(state)
 }
 
 static char
-mbchar(state, str, lenp)
-    XPointer state;
-    char *str;
-    int *lenp;
+mbchar(XPointer state, char *str, int *lenp)
 {
     LCMethods methods = LC_METHODS(((State)state)->lcd);
 
@@ -302,8 +289,7 @@ mbchar(state, str, lenp)
 }
 
 static void
-mbfinish(state)
-    XPointer state;
+mbfinish(XPointer state)
 {
     LCMethods methods = LC_METHODS(((State)state)->lcd);
 
@@ -311,15 +297,13 @@ mbfinish(state)
 }
 
 static char *
-lcname(state)
-    XPointer state;
+lcname(XPointer state)
 {
     return ((State)state)->lcd->core.name;
 }
 
 static void
-destroy(state)
-    XPointer state;
+destroy(XPointer state)
 {
     LCMethods methods = LC_METHODS(((State)state)->lcd);
 
@@ -336,12 +320,9 @@ static XrmMethodsRec rm_methods = {
 
 XrmMethods
 #ifndef DYNAMICLIB
-_XrmInitParseInfo(statep)
-XPointer *statep;
+_XrmInitParseInfo(XPointer *statep)
 #else
-_XimprmInitParseInfo(lcd, state)
-State *state;
-XLCd lcd ;
+_XimprmInitParseInfo(XLCd lcd, State *state)
 #endif
 {
 #ifndef DYNAMICLIB
@@ -362,13 +343,17 @@ XLCd lcd ;
 }
 
 #ifdef DYNAMICLIB
-extern int           _XimpmbTextPropertyToTextList();
-extern int           _XimpwcTextPropertyToTextList();
-extern int           _XimpmbTextListToTextProperty();
-extern int           _XimpwcTextListToTextProperty();
-extern XrmMethods    _XimprmInitParseInfo();
-extern void          _XimpwcFreeStringList();
-extern char         *_XimpDefaultString();
+extern int _XimpmbTextPropertyToTextList(XLCd lcd, Display *dpy, XTextProperty *text_prop,
+	char ***list_ret, int *count_ret);
+extern int _XimpwcTextPropertyToTextList(XLCd lcd, Display *dpy, XTextProperty *text_prop,
+	wchar_t ***list_ret, int *count_ret);
+extern int _XimpmbTextListToTextProperty(XLCd lcd, Display *dpy, char **list, int count,
+	XICCEncodingStyle style, XTextProperty *text_prop);
+extern int _XimpwcTextListToTextProperty(XLCd lcd, Display *dpy, wchar_t **list, int count,
+	XICCEncodingStyle style, XTextProperty *text_prop);
+extern XrmMethods _XimprmInitParseInfo(XLCd lcd, State *state);
+extern void _XimpwcFreeStringList(XLCd lcd, wchar_t **list);
+extern char *_XimpDefaultString(XLCd lcd);
 
 static XLCdMethodsRec lcd_methods = {
        _XlcDefaultMapModifiers,

@@ -156,7 +156,7 @@ void main(int argc, char** argv) {
 /******************************************************************************
   EndLessLoop -  Read and redraw until we get killed, blocking when can't read
 ******************************************************************************/
-void EndLessLoop() {
+void EndLessLoop(void) {
 	fd_set	       readset;
 	struct timeval tv;
 
@@ -194,7 +194,7 @@ void EndLessLoop() {
     Originally Loop() from FvwmIdent:
       Copyright 1994, Robert Nation and Nobutaka Suzuki.
 ******************************************************************************/
-void ReadFvwmPipe() {
+void ReadFvwmPipe(void) {
 	int	      count, total, count2 = 0, body_length;
 	unsigned long header[3], *body;
 	char*	      cbody;
@@ -358,7 +358,7 @@ void ConsoleMessage(char* fmt, ...) {
 /******************************************************************************
   OpenConsole - Open the console as a way of sending messages
 ******************************************************************************/
-int OpenConsole() {
+int OpenConsole(void) {
 #ifndef NO_CONSOLE
 	if((console = fopen("/dev/console", "w")) == NULL) {
 		fprintf(stderr, "%s: cannot open console\n", Module);
@@ -412,7 +412,7 @@ void ParseConfig(char* file) {
 /******************************************************************************
   LoopOnEvents - Process all the X events we get
 ******************************************************************************/
-void LoopOnEvents() {
+void LoopOnEvents(void) {
 	int	     num;
 	char	     buffer[10];
 	XEvent	     Event;
@@ -508,7 +508,7 @@ void LoopOnEvents() {
 /******************************************************************************
   AdjustWindow - Resize the window according to maxwidth by number of buttons
 ******************************************************************************/
-void AdjustWindow() {
+void AdjustWindow(void) {
 	int   new_width = 0, new_height = 0, tw, i, total;
 	char* temp;
 
@@ -704,7 +704,7 @@ void MakeMeWindow(void) {
 /******************************************************************************
   StartMeUp - Do X initialization things
 ******************************************************************************/
-void StartMeUp() {
+void StartMeUp(void) {
 	if(!(dpy = XOpenDisplay(""))) {
 		fprintf(stderr, "%s: can't open display %s", Module,
 			XDisplayName(""));

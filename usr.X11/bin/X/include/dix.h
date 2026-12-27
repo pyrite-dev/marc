@@ -104,13 +104,13 @@ typedef struct _ScreenInfo ScreenInfo;
 
 #define WriteReplyToClient(pClient, size, pReply) \
 	if((pClient)->swapped) \
-		(*ReplySwapVector[((xReq*)(pClient)->requestBuffer)->reqType])(pClient, (int)(size), pReply); \
+		(*ReplySwapVector[((xReq*)(pClient)->requestBuffer)->reqType])(pClient, (int)(size), (pointer)(pReply)); \
 	else \
 		(void)WriteToClient(pClient, (int)(size), (char*)(pReply));
 
 #define WriteSwappedDataToClient(pClient, size, pbuf) \
 	if((pClient)->swapped) \
-		(*(pClient)->pSwapReplyFunc)(pClient, (int)(size), pbuf); \
+		(*(pClient)->pSwapReplyFunc)(pClient, (int)(size), (pointer)(pbuf)); \
 	else \
 		(void)WriteToClient(pClient, (int)(size), (char*)(pbuf));
 
@@ -131,8 +131,9 @@ extern long*	  checkForInput[2];
 extern int (*InitialVector[3])(ClientPtr);
 extern int (*ProcVector[256])(ClientPtr);
 extern int (*SwappedProcVector[256])(ClientPtr);
-extern void (*EventSwapVector[128])();
-extern void (*ReplySwapVector[256])();
+struct _xEvent;
+extern void (*EventSwapVector[128])(struct _xEvent*, struct _xEvent*);
+extern void (*ReplySwapVector[256])(ClientPtr, int, pointer);
 
 /* atom.c */
 extern Atom  MakeAtom(char* string, unsigned len, Bool makeit);

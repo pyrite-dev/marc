@@ -2599,7 +2599,7 @@ void StyleClearDoc(void) {
 /* formatting functions, here starts what should become format.c */
 
 #if 0
-StyleStackElement *NewStackElement()
+StyleStackElement *NewStackElement(void)
 {
     return (StyleStackElement *)calloc(1,sizeof(StyleStackElement));
 }

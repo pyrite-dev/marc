@@ -391,7 +391,7 @@ Bool StashEventTime(XEvent* ev) {
  * Cleare the CIRCULATED field of the window flags.
  *
  *****************************************************************************/
-void ClearCirculatedFlag() {
+void ClearCirculatedFlag(void) {
 	FvwmWindow* temp;
 	int	    i = 0;
 

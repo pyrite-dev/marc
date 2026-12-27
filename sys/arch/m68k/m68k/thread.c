@@ -106,14 +106,14 @@ int _thread_fpu_alloc(thread_t* thread) {
 	struct m68k_fpu_state* st;
 
 	if(thread == NULL) return -1;
-	thread->fpu_state = NULL;
+	thread->fpu_state     = NULL;
 	thread->fpu_state_raw = NULL;
 	if(!m68k_fpu_enabled()) return 0;
 
 	st = (struct m68k_fpu_state*)malloc(sizeof(*st));
 	if(st == NULL) return -1;
 	memset(st, 0, sizeof(*st));
-	thread->fpu_state = st;
+	thread->fpu_state     = st;
 	thread->fpu_state_raw = st;
 	return 0;
 }
@@ -141,7 +141,7 @@ void _thread_fpu_free(thread_t* thread) {
 	if(thread->fpu_state_raw != NULL) {
 		free(thread->fpu_state_raw);
 	}
-	thread->fpu_state = NULL;
+	thread->fpu_state     = NULL;
 	thread->fpu_state_raw = NULL;
 }
 
@@ -152,10 +152,9 @@ void _thread_fpu_save(thread_t* thread) {
 	st = (struct m68k_fpu_state*)thread->fpu_state;
 	if(st == NULL) return;
 	__asm__ __volatile__(
-		"fmovem.l %%fpcr/%%fpsr/%%fpiar,%0\n\t"
-		"fmovem.x %%fp0-%%fp7,%1\n\t"
-		: "=m"(st->control), "=m"(st->regs)
-	);
+	    "fmovem.l %%fpcr/%%fpsr/%%fpiar,%0\n\t"
+	    "fmovem.x %%fp0-%%fp7,%1\n\t"
+	    : "=m"(st->control), "=m"(st->regs));
 }
 
 void _thread_fpu_restore(thread_t* thread) {
@@ -165,11 +164,10 @@ void _thread_fpu_restore(thread_t* thread) {
 	st = (struct m68k_fpu_state*)thread->fpu_state;
 	if(st == NULL) return;
 	__asm__ __volatile__(
-		"fmovem.l %0,%%fpcr/%%fpsr/%%fpiar\n\t"
-		"fmovem.x %1,%%fp0-%%fp7\n\t"
-		:
-		: "m"(st->control), "m"(st->regs)
-	);
+	    "fmovem.l %0,%%fpcr/%%fpsr/%%fpiar\n\t"
+	    "fmovem.x %1,%%fp0-%%fp7\n\t"
+	    :
+	    : "m"(st->control), "m"(st->regs));
 }
 
 int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {

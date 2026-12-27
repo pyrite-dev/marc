@@ -477,7 +477,7 @@ PUBLIC HTBTElement* HTBTree_next(HTBTree* tree, HTBTElement* element) {
 }
 
 #ifdef TEST
-main()
+main(void)
 /******************************************************
 ** This is just a test to show how to handle HTBTree.c
 */

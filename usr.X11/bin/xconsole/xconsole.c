@@ -68,6 +68,8 @@ int TextAppend(Widget w, char* s, int len);
 int TextInsert(Widget w, char* s, int len);
 int get_pty(int* pty, int* tty, char* ttydev, char* ptydev);
 
+extern char* _XawTextGetSTRING(TextWidget ctx, XawTextPosition left, XawTextPosition right);
+
 static Widget top, text;
 
 static XtInputId input_id;
@@ -394,7 +396,6 @@ ConvertSelection(Widget w, Atom* selection, Atom* target, Atom* type, XtPointer*
 	if(*target == XA_STRING ||
 	   *target == XA_TEXT(d) ||
 	   *target == XA_COMPOUND_TEXT(d)) {
-		extern char* _XawTextGetSTRING();
 		if(*target == XA_COMPOUND_TEXT(d))
 			*type = *target;
 		else

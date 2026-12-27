@@ -46,6 +46,7 @@ static char sccs_id[] = "@(#)trace.c     1.2  91/11/22  22:53:56  (sjg)";
 /* include files */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define EXTERN
 #include "trace.h"
@@ -75,18 +76,16 @@ static char sccs_id[] = "@(#)trace.c     1.2  91/11/22  22:53:56  (sjg)";
  * RETURN VALUE:
  *      None
  */
-extern char* _CDECL strdup(char* s);
-
 #include <stdarg.h>
 
 ENTRY void _CDECL
-checkpoint(char* fmt) {
-	int	c;
-	va_list arg_ptr;
-	FILE*	fp;
-	char*	rcp;
-	char*	mode;
-	static setup;
+checkpoint(char* fmt, ...) {
+	int	   c;
+	va_list	   arg_ptr;
+	FILE*	   fp;
+	char*	   rcp;
+	char*	   mode;
+	static int setup;
 
 	va_start(arg_ptr, fmt);
 
@@ -112,6 +111,7 @@ checkpoint(char* fmt) {
 	if(fp != (FILE*)NULL) {
 		vfprintf(fp, fmt, arg_ptr);
 		fputc('\n', fp);
+		va_end(arg_ptr);
 		if(fp == stderr)
 			fflush(fp);
 		else

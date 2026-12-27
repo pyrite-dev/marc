@@ -361,7 +361,7 @@ Bool QueueWorkProc(Bool (*function)(ClientPtr, pointer), ClientPtr client, point
 typedef struct _SleepQueue {
 	struct _SleepQueue* next;
 	ClientPtr	    client;
-	Bool (*function)();
+	Bool (*function)(ClientPtr, pointer);
 	pointer closure;
 } SleepQueueRec, *SleepQueuePtr;
 

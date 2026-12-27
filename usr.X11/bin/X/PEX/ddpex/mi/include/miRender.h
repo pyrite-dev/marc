@@ -136,7 +136,8 @@ typedef struct _miDynamicDDContext {
 #define TRISTRIP_RENDER_TABLE_INDEX 4
 #define RENDER_TABLE_LENGTH	    5
 
-typedef ddpex2rtn (*RendTableType)();
+struct _miDDContext;
+typedef ddpex2rtn (*RendTableType)(ddRendererPtr, struct _miDDContext*, miListHeader*);
 
 /*
  * This structure is a copy of the attributes in the PipeLine context

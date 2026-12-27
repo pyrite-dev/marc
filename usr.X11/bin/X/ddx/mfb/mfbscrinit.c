@@ -108,7 +108,7 @@ Bool mfbScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize,
 	pScreen->InstallColormap	= mfbInstallColormap;
 	pScreen->UninstallColormap	= mfbUninstallColormap;
 	pScreen->ListInstalledColormaps = mfbListInstalledColormaps;
-	pScreen->StoreColors		= NoopDDA;
+	pScreen->StoreColors		= (void (*)(ColormapPtr, int, xColorItem*))NoopDDA;
 	pScreen->ResolveColor		= mfbResolveColor;
 	pScreen->BitmapToRegion		= mfbPixmapToRegion;
 	return miScreenInit(pScreen, pbits, xsize, ysize, dpix, dpiy, width,

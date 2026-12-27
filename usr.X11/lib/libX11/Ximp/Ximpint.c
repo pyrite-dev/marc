@@ -75,7 +75,9 @@ static unsigned char greek[128] = {
     0xf8, 0xf9, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
-static unsigned char get_code(), get_greek(), get_cyril();
+static unsigned char get_code(KeySym keysym);
+static unsigned char get_greek(KeySym keysym);
+static unsigned char get_cyril(KeySym keysym);
 
 struct CodesetRec {
     unsigned long kset;
@@ -98,33 +100,26 @@ static struct CodesetRec codeset[] = {
 static codeset_size = sizeof(codeset) / sizeof(codeset[0]);
 
 static unsigned char
-get_code(keysym)
-KeySym keysym;
+get_code(KeySym keysym)
 {
     return((unsigned char)(keysym & 0xff));
 }
 
 static unsigned char
-get_cyril(keysym)
-KeySym keysym;
+get_cyril(KeySym keysym)
 {
     return(cyrillic[keysym & 0x7f]);
 }
 
 static unsigned char
-get_greek(keysym)
-KeySym keysym;
+get_greek(KeySym keysym)
 {
     return(greek[keysym & 0x7f]);
 }
 
 int
-XLookupCompundText(event, buffer, nbytes, keysym, status)
-XKeyEvent *event;
-char *buffer;
-int nbytes;
-KeySym *keysym;
-XComposeStatus *status;
+XLookupCompundText(XKeyEvent *event, char *buffer, int nbytes, KeySym *keysym,
+	XComposeStatus *status)
 {
     int count;
     KeySym symbol;
@@ -163,13 +158,8 @@ static char local_buf[BUF_SIZE] = {0};	/* Clean up bss */
 static unsigned char look[BUF_SIZE] = {0};	/* Clean up bss */
 
 int
-_Ximp_LookupMBText(ic, event, buffer, nbytes, keysym, status)
-Ximp_XIC ic;
-XKeyEvent *event;
-unsigned char *buffer;
-int nbytes;
-KeySym *keysym;
-XComposeStatus *status;
+_Ximp_LookupMBText(Ximp_XIC ic, XKeyEvent *event, unsigned char *buffer, int nbytes,
+	KeySym *keysym, XComposeStatus *status)
 {
     int count, local_count;
     KeySym symbol;
@@ -215,13 +205,8 @@ XComposeStatus *status;
 }
 
 int
-_Ximp_LookupWCText(ic, event, buffer, nbytes, keysym, status)
-Ximp_XIC ic;
-XKeyEvent *event;
-wchar_t *buffer;
-int nbytes;
-KeySym *keysym;
-XComposeStatus *status;
+_Ximp_LookupWCText(Ximp_XIC ic, XKeyEvent *event, wchar_t *buffer, int nbytes, KeySym *keysym,
+	XComposeStatus *status)
 {
     int count, local_count;
     KeySym symbol;

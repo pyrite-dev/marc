@@ -36,11 +36,11 @@ SOFTWARE.
 /*  Level 4 Workstation Support */
 /*  Structure Procedures  */
 
-extern cssTableType CreateCSSElementTable[];
-extern cssTableType DestroyCSSElementTable[];
-extern cssTableType CopyCSSElementTable[];
-extern cssTableType ReplaceCSSElementTable[];
-extern cssTableType InquireCSSElementTable[];
+extern cssCreateTableType  CreateCSSElementTable[];
+extern cssDestroyTableType DestroyCSSElementTable[];
+extern cssCopyTableType	   CopyCSSElementTable[];
+extern cssReplaceTableType ReplaceCSSElementTable[];
+extern cssInquireTableType InquireCSSElementTable[];
 
 extern ddBOOL miGetStructurePriority(diWKSHandle pWKS, diStructHandle pStruct, ddFLOAT* ppriority);
 

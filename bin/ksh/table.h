@@ -101,16 +101,15 @@ Extern char* prompt;   /* PS1 or PS2 */
 
 void	    newblock(void);
 void	    popblock(void);
-struct tbl* global(/* char *s */);
-struct tbl* local(/* char *s */);
-struct tbl* typeset(/* char *var; int set, clr */);
-struct tbl* setvar(/* struct tbl *vdst, *vsrc */);
-struct tbl* strint(/* struct tbl *vdst, *vsrc */);
-long	    intval(/* struct tbl *vp */);
-void	    setint(/* struct tbl *vp; long n */);
-char*	    strval(/* struct tbl *vp */);
-void	    setstr(/* struct tbl *vp; char *s */);
-void	    unset(/* struct tbl *vp */);
-int	    import(/* char *s */);
+struct tbl* global(char* n);
+struct tbl* local(char* n);
+struct tbl* typeset(char* var, int set, int clr);
+struct tbl* strint(struct tbl* vq, struct tbl* vp);
+long	    intval(struct tbl* vp);
+void	    setint(struct tbl* vq, long n);
+char*	    strval(struct tbl* vp);
+void	    setstr(struct tbl* vq, char* s);
+void	    unset(struct tbl* vp);
+int	    import(char* thing);
 char**	    makenv(void);
-int	    isassign(/* char *s */);
+int	    isassign(char* s);

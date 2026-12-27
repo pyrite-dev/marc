@@ -514,7 +514,7 @@ int tmpsave(
 		stat(filename, &statb);
 		/* Create a new VMS version of this file. */
 		{
-			char *strrchr(), *ptr = strrchr(filename, ';');
+			char* ptr = strrchr(filename, ';');
 			if(ptr) *ptr = '\0'; /* Snip off any ;number in the name */
 		}
 		fd = creat(filename, (statb.st_mode & 511));

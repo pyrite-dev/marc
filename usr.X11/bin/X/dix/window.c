@@ -295,7 +295,7 @@ Bool ChangeSaveUnder(WindowPtr pWin, WindowPtr first) {
  */
 void DoChangeSaveUnder(WindowPtr pWin, WindowPtr pFirst) {
 	WindowPtr pChild;
-	Bool (*ChangeWindowAttributes)();
+	Bool (*ChangeWindowAttributes)(WindowPtr, unsigned long);
 
 	ChangeWindowAttributes = pWin->drawable.pScreen->ChangeWindowAttributes;
 	if(!pWin->DIXsaveUnder &&
@@ -414,9 +414,9 @@ int WalkTree(ScreenPtr pScreen, int (*func)(WindowPtr, pointer), pointer data) {
 static void HandleExposures(WindowPtr pWin) {
 	WindowPtr   pChild;
 	ValidatePtr val;
-	Bool (*RegionNotEmpty)();
-	void (*RegionUninit)();
-	void (*WindowExposures)();
+	Bool (*RegionNotEmpty)(RegionPtr);
+	void (*RegionUninit)(RegionPtr);
+	void (*WindowExposures)(WindowPtr, RegionPtr, RegionPtr);
 
 	pChild		= pWin;
 	RegionNotEmpty	= pChild->drawable.pScreen->RegionNotEmpty;
@@ -907,7 +907,7 @@ WindowPtr CreateWindow(Window wid, WindowPtr pParent, short x, short y, unsigned
 
 static void FreeWindowResources(WindowPtr pWin) {
 	ScreenPtr pScreen;
-	void (*proc)();
+	void (*proc)(RegionPtr);
 
 	pScreen = pWin->drawable.pScreen;
 
@@ -938,7 +938,7 @@ static void FreeWindowResources(WindowPtr pWin) {
 
 static void CrushTree(WindowPtr pWin) {
 	WindowPtr pChild, pSib, pParent;
-	Bool (*UnrealizeWindow)();
+	Bool (*UnrealizeWindow)(WindowPtr);
 	xEvent event;
 
 	if(!(pChild = pWin->firstChild))
@@ -2944,7 +2944,7 @@ static void MarkWindow(WindowPtr pWin) {
 static Bool MarkOverlappedWindows(WindowPtr pWin, WindowPtr pFirst) {
 	BoxPtr	  box;
 	WindowPtr pChild, pLast;
-	int (*RectIn)();
+	int (*RectIn)(RegionPtr, BoxPtr);
 	Bool anyMarked = FALSE;
 
 	if(pWin == pFirst) {
@@ -2997,7 +2997,7 @@ static Bool MarkOverlappedWindows(WindowPtr pWin, WindowPtr pFirst) {
 
 static void RealizeTree(WindowPtr pWin) {
 	WindowPtr pChild;
-	Bool (*Realize)();
+	Bool (*Realize)(WindowPtr);
 
 	Realize = pWin->drawable.pScreen->RealizeWindow;
 	pChild	= pWin;
@@ -3189,9 +3189,9 @@ void MapSubwindows(WindowPtr pParent, ClientPtr client) {
 
 static void UnrealizeTree(WindowPtr pWin, Bool fromConfigure) {
 	WindowPtr pChild;
-	void (*RegionEmpty)();
-	Bool (*Unrealize)();
-	void (*ClipNotify)();
+	void (*RegionEmpty)(RegionPtr);
+	Bool (*Unrealize)(WindowPtr);
+	void (*ClipNotify)(WindowPtr, int, int);
 
 	RegionEmpty = pWin->drawable.pScreen->RegionEmpty;
 	Unrealize   = pWin->drawable.pScreen->UnrealizeWindow;

@@ -59,7 +59,7 @@ int    x_getc(void);
 void   x_flush(void);
 void   x_adjust(void);
 void   x_putc(int c);
-int    x_debug_info(void);
+int    x_debug_info(int c);
 void   x_puts(char* s);
 void   x_init(void);
 bool_t x_mode(bool_t onoff);

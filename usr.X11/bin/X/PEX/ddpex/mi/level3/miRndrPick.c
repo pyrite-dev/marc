@@ -46,15 +46,15 @@ THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 /* External variables used */
 
-extern void	   mi_set_filters(ddRendererPtr pRend, miDDContext* pddc, ddBitmask namesets);
-extern ddpex3rtn   miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
-extern ocTableType ParseOCTable[];
-extern void (*DestroyOCTable[])();
-extern ocTableType   InitExecuteOCTable[];
-extern ocTableType   PickExecuteOCTable[];
-extern ocTableType   SearchExecuteOCTable[];
-extern RendTableType RenderPrimitiveTable[];
-extern RendTableType PickPrimitiveTable[];
+extern void		mi_set_filters(ddRendererPtr pRend, miDDContext* pddc, ddBitmask namesets);
+extern ddpex3rtn	miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
+extern parseOCTableType ParseOCTable[];
+extern destroyTableType DestroyOCTable[];
+extern ocTableType	InitExecuteOCTable[];
+extern ocTableType	PickExecuteOCTable[];
+extern ocTableType	SearchExecuteOCTable[];
+extern RendTableType	RenderPrimitiveTable[];
+extern RendTableType	PickPrimitiveTable[];
 
 /* Level III Renderer Pick Procedures */
 

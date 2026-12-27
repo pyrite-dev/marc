@@ -94,7 +94,7 @@ Window PressedW;
  *	DispatchEvent - handle a single X event stored in global var Event
  *
  ************************************************************************/
-void DispatchEvent() {
+void DispatchEvent(void) {
 	Window w = Event.xany.window;
 
 	StashEventTime(&Event);
@@ -173,7 +173,7 @@ void DispatchEvent() {
  *	HandleEvents - handle X events
  *
  ************************************************************************/
-void HandleEvents() {
+void HandleEvents(void) {
 	while(TRUE) {
 		last_event_type = 0;
 		if(My_XNextEvent(dpy, &Event)) {
@@ -255,7 +255,7 @@ int GetContext(FvwmWindow* t, XEvent* e, Window* w) {
  *	HandleFocusIn - handles focus in events
  *
  ************************************************************************/
-void HandleFocusIn() {
+void HandleFocusIn(void) {
 	XEvent d;
 	Window w;
 
@@ -283,7 +283,7 @@ void HandleFocusIn() {
  *	HandleKeyPress - key press event handler
  *
  ************************************************************************/
-void HandleKeyPress() {
+void HandleKeyPress(void) {
 	FuncKey*     key;
 	unsigned int modifier;
 	Window	     dummy;
@@ -331,7 +331,7 @@ void HandleKeyPress() {
 #define MAX_NAME_LEN	  200L /* truncate to this many */
 #define MAX_ICON_NAME_LEN 200L /* ditto */
 
-void HandlePropertyNotify() {
+void HandlePropertyNotify(void) {
 	char*	      prop   = NULL;
 	Atom	      actual = None;
 	int	      actual_format;
@@ -474,7 +474,7 @@ void HandlePropertyNotify() {
  *	HandleClientMessage - client message event handler
  *
  ************************************************************************/
-void HandleClientMessage() {
+void HandleClientMessage(void) {
 	XEvent button;
 
 	if((Event.xclient.message_type == _XA_WM_CHANGE_STATE) &&
@@ -497,7 +497,7 @@ void HandleClientMessage() {
  *	HandleExpose - expose event handler
  *
  ***********************************************************************/
-void HandleExpose() {
+void HandleExpose(void) {
 	if(Event.xexpose.count != 0)
 		return;
 
@@ -529,7 +529,7 @@ void HandleExpose() {
  *	HandleDestroyNotify - DestroyNotify event handler
  *
  ***********************************************************************/
-void HandleDestroyNotify() {
+void HandleDestroyNotify(void) {
 	Destroy(Tmp_win);
 }
 
@@ -539,7 +539,7 @@ void HandleDestroyNotify() {
  *	HandleMapRequest - MapRequest event handler
  *
  ************************************************************************/
-void HandleMapRequest() {
+void HandleMapRequest(void) {
 	extern long isIconicState;
 
 	Event.xany.window = Event.xmaprequest.window;
@@ -614,7 +614,7 @@ void HandleMapRequest() {
  *	HandleMapNotify - MapNotify event handler
  *
  ***********************************************************************/
-void HandleMapNotify() {
+void HandleMapNotify(void) {
 	if(!Tmp_win) {
 		return;
 	}
@@ -667,7 +667,7 @@ void HandleMapNotify() {
  *	HandleUnmapNotify - UnmapNotify event handler
  *
  ************************************************************************/
-void HandleUnmapNotify() {
+void HandleUnmapNotify(void) {
 	int		   dstx, dsty;
 	Window		   dumwin;
 	XEvent		   dummy;
@@ -775,7 +775,7 @@ void HandleUnmapNotify() {
  *	HandleMotionNotify - MotionNotify event handler
  *
  **********************************************************************/
-void HandleMotionNotify() {
+void HandleMotionNotify(void) {
 #ifndef NO_PAGER
 	extern Bool EnablePagerRedraw;
 
@@ -796,7 +796,7 @@ void HandleMotionNotify() {
  *	HandleButtonPress - ButtonPress event handler
  *
  ***********************************************************************/
-void HandleButtonPress() {
+void HandleButtonPress(void) {
 #ifndef NO_PAGER
 	extern Bool EnablePagerRedraw;
 #endif
@@ -910,7 +910,7 @@ void HandleButtonPress() {
  *	HandleButtonRelease - ButtonRelease event handler
  *
  ***********************************************************************/
-void HandleButtonRelease() {
+void HandleButtonRelease(void) {
 #ifndef NO_PAGER
 	extern Bool EnablePagerRedraw;
 	if((Tmp_win) && (Event.xany.window == Scr.Pager_w) &&
@@ -936,7 +936,7 @@ void HandleButtonRelease() {
  *	HandleEnterNotify - EnterNotify event handler
  *
  ************************************************************************/
-void HandleEnterNotify() {
+void HandleEnterNotify(void) {
 	XEnterWindowEvent* ewp = &Event.xcrossing;
 	XEvent		   d;
 
@@ -995,7 +995,7 @@ void HandleEnterNotify() {
  *	HandleLeaveNotify - LeaveNotify event handler
  *
  ************************************************************************/
-void HandleLeaveNotify() {
+void HandleLeaveNotify(void) {
 	/* If we leave the root window, then we're really moving
 	 * another screen on a multiple screen display, and we
 	 * need to de-focus and unhighlight to make sure that we
@@ -1019,7 +1019,7 @@ void HandleLeaveNotify() {
  *	HandleConfigureRequest - ConfigureRequest event handler
  *
  ************************************************************************/
-void HandleConfigureRequest() {
+void HandleConfigureRequest(void) {
 	XWindowChanges		xwc;
 	unsigned long		xwcm;
 	int			x, y, width, height;
@@ -1164,7 +1164,7 @@ void HandleShapeNotify(void) {
  *      use in the RaiseLower function and the OnTop type windows.
  *
  ************************************************************************/
-void HandleVisibilityNotify() {
+void HandleVisibilityNotify(void) {
 	XVisibilityEvent* vevent = (XVisibilityEvent*)&Event;
 
 	if(Tmp_win) {

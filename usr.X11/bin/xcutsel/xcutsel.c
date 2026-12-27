@@ -73,21 +73,13 @@ typedef struct {
 
 static ButtonState state;
 
-Syntax(call) char* call;
-{
+Syntax(char* call) {
 	fprintf(stderr, "usage:  %s [-selection name] [-cutbuffer number]\n",
 		call);
 	exit(1);
 }
 
-static void StoreBuffer(w, client_data, selection, type, value, length, format)
-    Widget w;
-XtPointer      client_data;
-Atom *	       selection, *type;
-XtPointer      value;
-unsigned long* length;
-int*	       format;
-{
+static void StoreBuffer(Widget w, XtPointer client_data, Atom* selection, Atom* type, XtPointer value, unsigned long* length, int* format) {
 
 	if(*type == 0 || *type == XT_CONVERT_FAIL || *length == 0) {
 		XBell(XtDisplay(w), 0);
@@ -179,10 +171,7 @@ int*	       format;
 	return False;
 }
 
-static void SetButton(state, on)
-    ButtonState* state;
-Boolean on;
-{
+static void SetButton(ButtonState* state, Boolean on) {
 	if(state->is_on != on) {
 		Arg   args[2];
 		Pixel fg, bg;
@@ -196,42 +185,27 @@ Boolean on;
 	}
 }
 
-static void LoseSelection(w, selection)
-    Widget w;
-Atom* selection;
-{
+static void LoseSelection(Widget w, Atom* selection) {
 	XtFree(options.value);
 	options.value = NULL;
 	SetButton(&state, False);
 }
 
 /* ARGSUSED */
-static void Quit(w, closure, callData)
-    Widget w;
-XtPointer closure;  /* unused */
-XtPointer callData; /* unused */
-{
+static void Quit(Widget w, XtPointer closure, XtPointer callData) {
 	XtCloseDisplay(XtDisplay(w));
 	exit(0);
 }
 
 /* ARGSUSED */
-static void GetSelection(w, closure, callData)
-    Widget w;
-XtPointer closure;  /* unused */
-XtPointer callData; /* unused */
-{
+static void GetSelection(Widget w, XtPointer closure, XtPointer callData) {
 	XtGetSelectionValue(w, options.selection, XA_STRING,
 			    StoreBuffer, NULL,
 			    XtLastTimestampProcessed(XtDisplay(w)));
 }
 
 /* ARGSUSED */
-static void GetBuffer(w, closure, callData)
-    Widget w;
-XtPointer closure;
-XtPointer callData; /* unused */
-{
+static void GetBuffer(Widget w, XtPointer closure, XtPointer callData) {
 	XtFree(options.value);
 	options.value =
 	    XFetchBuffer(XtDisplay(w), &options.length, options.buffer);
@@ -243,9 +217,7 @@ XtPointer callData; /* unused */
 	}
 }
 
-void  main(argc, argv) int argc;
-char* argv[];
-{
+void main(int argc, char* argv[]) {
 	char	     label[100];
 	Widget	     box, button;
 	XtAppContext appcon;

@@ -19,11 +19,12 @@
 #define _XFUNCS_H_
 
 #include <X11/Xosdefs.h>
+#include <stddef.h>
 
 #ifdef X_USEBFUNCS
-void bcopy();
-void bzero();
-int bcmp();
+void bcopy(const void* src, void* dest, size_t n);
+void bzero(void* s, size_t n);
+int bcmp(const void* s1, const void* s2, size_t n);
 #else
 #if (__STDC__ && !defined(X_NOT_STDC_ENV) && !defined(sun) && !defined(macII)) || defined(SVR4) || defined(hpux) || defined(_IBMR2)
 #include <string.h>
@@ -40,13 +41,13 @@ int bcmp();
 #define bcopy _XBCOPYFUNC
 #define _XNEEDBCOPYFUNC
 #endif
-void bcopy();
+void bcopy(const void* src, void* dest, size_t n);
 #define bzero(b,len) memset(b, 0, len)
 #define bcmp(b1,b2,len) memcmp(b1, b2, len)
 #else /* bsd */
-void bcopy();
-void bzero();
-int bcmp();
+void bcopy(const void* src, void* dest, size_t n);
+void bzero(void* s, size_t n);
+int bcmp(const void* s1, const void* s2, size_t n);
 #endif /* SYSV */
 #endif /* sgi */
 #endif /* __STDC__ and relatives */

@@ -74,7 +74,7 @@ int thread_init(thread_t* thread, void* stack, size_t stack_size, void (*entry)(
 	thread->preempt = 0;
 	thread->quantum = SCHED_QUANTUM;
 
-	thread->fpu_state = NULL;
+	thread->fpu_state     = NULL;
 	thread->fpu_state_raw = NULL;
 
 	memset(&thread->context, 0, sizeof(thread->context));

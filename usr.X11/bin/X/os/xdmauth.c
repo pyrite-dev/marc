@@ -37,10 +37,7 @@ static char	     XdmAuthenticationName[] = "XDM-AUTHENTICATION-1";
 #define XdmAuthenticationNameLen (sizeof XdmAuthenticationName - 1)
 static XdmAuthKeyRec rho;
 
-static Bool XdmAuthenticationValidator(privateData, incomingData, packet_type)
-ARRAY8Ptr   privateData, incomingData;
-xdmOpCode   packet_type;
-{
+static Bool XdmAuthenticationValidator(ARRAY8Ptr privateData, ARRAY8Ptr incomingData, xdmOpCode packet_type) {
 	XdmAuthKeyPtr incoming;
 
 	XdmcpUnwrap(incomingData->data, &privateKey,
@@ -57,10 +54,7 @@ xdmOpCode   packet_type;
 }
 
 static Bool
-	  XdmAuthenticationGenerator(privateData, outgoingData, packet_type)
-ARRAY8Ptr privateData, outgoingData;
-xdmOpCode packet_type;
-{
+XdmAuthenticationGenerator(ARRAY8Ptr privateData, ARRAY8Ptr outgoingData, xdmOpCode packet_type) {
 	outgoingData->length = 0;
 	outgoingData->data   = 0;
 	switch(packet_type) {
@@ -72,10 +66,7 @@ xdmOpCode packet_type;
 }
 
 static Bool
-      XdmAuthenticationAddAuth(name_len, name, data_len, data)
-int   name_len, data_len;
-char *name, *data;
-{
+XdmAuthenticationAddAuth(unsigned short name_len, char* name, unsigned short data_len, char* data) {
 	Bool ret;
 	XdmcpUnwrap(data, &privateKey, data, data_len);
 	authFromXDMCP = TRUE;
@@ -88,8 +79,7 @@ char *name, *data;
 					      : 'A' <= c && c <= 'F'   ? c - 'A' + 10 \
 								       : -1)
 
-static HexToBinary(in, out, len) char* out, *in;
-{
+static int HexToBinary(char* in, char* out, int len) {
 	int top, bottom;
 
 	while(len > 0) {
@@ -109,9 +99,7 @@ static HexToBinary(in, out, len) char* out, *in;
 	return 1;
 }
 
-XdmAuthenticationInit(cookie, cookie_len) char* cookie;
-int cookie_len;
-{
+XdmAuthenticationInit(char* cookie, int cookie_len) {
 	bzero(privateKey.data, 8);
 	if(!strncmp(cookie, "0x", 2) || !strncmp(cookie, "0X", 2)) {
 		if(cookie_len > 2 + 2 * 8)
@@ -157,9 +145,7 @@ static Bool	 gotClock;
 #define TwentyMinutes (20 * 60)
 
 static Bool
-		 XdmClientAuthCompare(a, b)
-XdmClientAuthPtr a, b;
-{
+XdmClientAuthCompare(XdmClientAuthPtr a, XdmClientAuthPtr b) {
 	int i;
 
 	if(!XdmcpCompareKeys(&a->rho, &b->rho))
@@ -170,9 +156,7 @@ XdmClientAuthPtr a, b;
 	return a->time == b->time;
 }
 
-static XdmClientAuthDecode(plain, auth) unsigned char* plain;
-XdmClientAuthPtr auth;
-{
+static XdmClientAuthDecode(unsigned char* plain, XdmClientAuthPtr auth) {
 	int i, j;
 
 	j = 0;
@@ -191,8 +175,7 @@ XdmClientAuthPtr auth;
 	}
 }
 
-XdmClientAuthTimeout(now) long now;
-{
+XdmClientAuthTimeout(long now) {
 	XdmClientAuthPtr client, next, prev;
 
 	prev = 0;
@@ -210,11 +193,7 @@ XdmClientAuthTimeout(now) long now;
 }
 
 static XdmClientAuthPtr
-	      XdmAuthorizationValidate(plain, length, rho)
-char*	      plain;
-int	      length;
-XdmAuthKeyPtr rho;
-{
+XdmAuthorizationValidate(char* plain, int length, XdmAuthKeyPtr rho) {
 	XdmClientAuthPtr client, existing;
 	long		 now;
 
@@ -248,11 +227,7 @@ XdmAuthKeyPtr rho;
 	return client;
 }
 
-int	       XdmAddCookie(data_length, data, id)
-unsigned short data_length;
-char*	       data;
-XID	       id;
-{
+int XdmAddCookie(unsigned short data_length, char* data, XID id) {
 	XdmAuthorizationPtr new;
 	unsigned char *rho_bits, *key_bits;
 
@@ -290,10 +265,7 @@ XID	       id;
 	return 1;
 }
 
-XID	       XdmCheckCookie(cookie_length, cookie)
-unsigned short cookie_length;
-char*	       cookie;
-{
+XID XdmCheckCookie(unsigned short cookie_length, char* cookie) {
 	XdmAuthorizationPtr auth;
 	XdmClientAuthPtr    client;
 	char*		    plain;
@@ -317,7 +289,7 @@ char*	       cookie;
 	return (XID)-1;
 }
 
-int XdmResetCookie() {
+int XdmResetCookie(void) {
 	XdmAuthorizationPtr auth, next_auth;
 	XdmClientAuthPtr    client, next_client;
 
@@ -333,10 +305,7 @@ int XdmResetCookie() {
 	xdmClients = (XdmClientAuthPtr)0;
 }
 
-XID	       XdmToID(cookie_length, cookie)
-unsigned short cookie_length;
-char*	       cookie;
-{
+XID XdmToID(unsigned short cookie_length, char* cookie) {
 	XdmAuthorizationPtr auth;
 	XdmClientAuthPtr    client;
 	char*		    plain;
@@ -356,11 +325,7 @@ char*	       cookie;
 	return (XID)-1;
 }
 
-XdmFromID(id, data_lenp, datap)
-    XID id;
-unsigned short* data_lenp;
-char**		datap;
-{
+XdmFromID(XID id, unsigned short* data_lenp, char** datap) {
 	XdmAuthorizationPtr auth;
 
 	for(auth = xdmAuth; auth; auth = auth->next) {
@@ -373,9 +338,7 @@ char**		datap;
 	return 0;
 }
 
-XdmRemoveCookie(data_length, data) unsigned short data_length;
-char* data;
-{
+XdmRemoveCookie(unsigned short data_length, char* data) {
 	XdmAuthorizationPtr auth, prev;
 	XdmAuthKeyPtr	    key_bits, rho_bits;
 

@@ -152,6 +152,8 @@ int  FlushClient(ClientPtr who, struct _osComm* oc, char* extraBuf, int extraCou
 void ResetAuthorization(void);
 void InitAuthorization(char* file_name);
 void OsInitColors(void);
+void AbortDDX(void);
+int  AddAuthorization(unsigned short name_length, char* name, unsigned short data_length, char* data);
 int  ffs(int i);
 
 #endif /* OS_H */

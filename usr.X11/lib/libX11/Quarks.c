@@ -130,7 +130,7 @@ char *Xpermalloc(unsigned int length)
 }
 
 static Bool
-ExpandQuarkTable()
+ExpandQuarkTable(void)
 {
     unsigned long oldmask, newmask;
     char c, *s;
@@ -325,7 +325,7 @@ XrmQuark XrmPermStringToQuark(
     return _XrmInternalStringToQuark(name, tname-(char *)name-1, sig, True);
 }
 
-XrmQuark XrmUniqueQuark()
+XrmQuark XrmUniqueQuark(void)
 {
     if (nextUniq == nextQuark)
 	return NULLQUARK;

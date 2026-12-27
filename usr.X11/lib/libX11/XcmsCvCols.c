@@ -191,14 +191,8 @@ ValidDDColorSpaceID(XcmsCCC ccc, XcmsColorFormat id)
  *	SYNOPSIS
  */
 static Status
-ConvertMixedColors(ccc, pColors_in_out, pWhitePt, nColors,
-	targetFormat, format_flag)
-    XcmsCCC ccc;
-    XcmsColor *pColors_in_out;
-    XcmsColor *pWhitePt;
-    unsigned int nColors;
-    XcmsColorFormat targetFormat;
-    unsigned char format_flag;
+ConvertMixedColors(XcmsCCC ccc, XcmsColor *pColors_in_out, XcmsColor *pWhitePt,
+	unsigned int nColors, XcmsColorFormat targetFormat, unsigned char format_flag)
 /*
  *	DESCRIPTION
  *		This routine will only convert the following types of

@@ -34,12 +34,14 @@ SOFTWARE.
 
 #include "PEXErr.h"
 
-typedef void (*ConvFunction)();
-typedef void (*SwapShortFunction)();
-typedef void (*SwapLongFunction)();
-typedef ErrorCode (*OCFunction)();
+struct _pexSwap;
+struct _pexElementInfo;
+typedef void (*ConvFunction)(PEXFLOAT*);
+typedef void (*SwapShortFunction)(CARD16*);
+typedef void (*SwapLongFunction)(CARD32*);
+typedef ErrorCode (*OCFunction)(struct _pexSwap*, struct _pexElementInfo*);
 
-typedef struct {
+typedef struct _pexSwap {
 	SwapShortFunction ConvertCARD16;
 	SwapLongFunction  ConvertCARD32;
 	ConvFunction	  ConvertFLOAT;

@@ -868,7 +868,7 @@ void SetMapStateProp(FvwmWindow* tmp_win, int state) {
  * obscured by other OnTop windows, which need to be raised here.
  *
  ****************************************************************************/
-void KeepOnTop() {
+void KeepOnTop(void) {
 	FvwmWindow* t;
 
 	/* flag that on-top windows should be re-raised */
@@ -1109,7 +1109,7 @@ Bool GrabEm(int cursor) {
  * UnGrab the pointer and keyboard
  *
  ****************************************************************************/
-void UngrabEm() {
+void UngrabEm(void) {
 	Window w;
 
 	XSync(dpy, 0);

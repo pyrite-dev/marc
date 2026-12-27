@@ -41,18 +41,18 @@ void cmd_substitute(
     int	  bang,
     char* extra /* rest of the command line */
 ) {
-	char*	line;	/* a line from the file */
-	regexp* re;	/* the compiled search expression */
-	char*	subst;	/* the substitution string */
-	char*	opt;	/* substitution options */
-	long	l;	/* a line number */
-	char *	s, *d;	/* used during subtitutions */
-	char*	conf;	/* used during confirmation */
-	long	chline; /* # of lines changed */
-	long	chsub;	/* # of substitutions made */
-	static optp;	/* boolean option: print when done? */
-	static optg;	/* boolean option: substitute globally in line? */
-	static optc;	/* boolean option: confirm before subst? */
+	char*	   line;   /* a line from the file */
+	regexp*	   re;	   /* the compiled search expression */
+	char*	   subst;  /* the substitution string */
+	char*	   opt;	   /* substitution options */
+	long	   l;	   /* a line number */
+	char *	   s, *d;  /* used during subtitutions */
+	char*	   conf;   /* used during confirmation */
+	long	   chline; /* # of lines changed */
+	long	   chsub;  /* # of substitutions made */
+	static int optp;   /* boolean option: print when done? */
+	static int optg;   /* boolean option: substitute globally in line? */
+	static int optc;   /* boolean option: confirm before subst? */
 #ifndef CRUNCH
 	long oldnlines;
 #endif
@@ -740,10 +740,10 @@ void cmd_source(MARK frommark, MARK tomark, CMD cmd, int bang, char* extra) {
 #ifndef NO_AT
 /*ARGSUSED*/
 void cmd_at(MARK frommark, MARK tomark, CMD cmd, int bang, char* extra) {
-	static nest = FALSE;
-	int   result;
-	char  buf[MAXRCLEN];
-	char *scan, *end;
+	static int nest = FALSE;
+	int	   result;
+	char	   buf[MAXRCLEN];
+	char *	   scan, *end;
 
 	/* don't allow nested macros */
 	if(nest) {

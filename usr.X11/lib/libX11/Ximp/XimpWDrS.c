@@ -70,14 +70,8 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 
 int
-_Ximp_wc_draw_string(dpy, d, xfont_set, gc, x, y, text, text_length)
-    Display	*dpy;
-    Drawable	d;
-    XFontSet	xfont_set;
-    GC		gc;
-    int		x, y;
-    wchar_t	*text;
-    int		text_length;
+_Ximp_wc_draw_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc, int x, int y,
+	wchar_t *text, int text_length)
 {
 #define CNV_FUNC	wcstocs
 
@@ -87,14 +81,8 @@ _Ximp_wc_draw_string(dpy, d, xfont_set, gc, x, y, text, text_length)
 }
 
 void
-_Ximp_wc_draw_image_string(dpy, d, xfont_set, gc, x, y, text, text_length)
-    Display	*dpy;
-    Drawable	d;
-    XFontSet	xfont_set;
-    GC		gc;
-    int		x, y;
-    wchar_t	*text;
-    int		text_length;
+_Ximp_wc_draw_image_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc, int x, int y,
+	wchar_t *text, int text_length)
 {
     XRectangle		log;
     XGCValues		val;

@@ -113,109 +113,109 @@ extern ErrorCode
 	SWAP_OC_PREFIX(Gdp2D)(pexSwap *swapPtr, pexGdp2D *strmPtr);
 
 OCFunction SWAP_OC_PREFIX(OutputCmd) [] = {
-	SwapPEXOCUnused,
-	SwapPEXMarkerType,
-	SwapPEXMarkerScale,
-	SwapPEXMarkerColourIndex,
-	SWAP_OC_PREFIX(MarkerColour),
-	SwapPEXMarkerBundleIndex,
-	SwapPEXMarkerBundleIndex,	/* TextFontIndex */
-	SwapPEXTextPrecision,
-	SwapPEXCharExpansion,
-	SwapPEXCharSpacing,
-	SwapPEXMarkerColourIndex,	/* TextColourIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* TextColour */
-	SwapPEXCharHeight,
-	SwapPEXCharUpVector,
-	SwapPEXTextPath,
-	SwapPEXTextAlignment,
-	SwapPEXCharHeight,	/* AtextHeight */
-	SwapPEXCharUpVector,	/* AtextUpVector */
-	SwapPEXTextPath,	/* AtextPath */
-	SwapPEXTextAlignment,	/* AtextAlignment */
-	SwapPEXAtextStyle,
-	SwapPEXMarkerBundleIndex,	/* TextBundleIndex */
-	SwapPEXLineType,
-	SwapPEXLineWidth,
-	SwapPEXMarkerColourIndex,	/* LineColourIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* LineColour */
-	SwapPEXCurveApproximation,
-	SwapPEXPolylineInterp,
-	SwapPEXMarkerBundleIndex,	/* LineBundleIndex */
-	SwapPEXInteriorStyle,
-	SwapPEXMarkerBundleIndex,	/* InteriorStyleIndex */
-	SwapPEXMarkerColourIndex,	/* SurfaceColourIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* SurfaceColour */
-	SWAP_OC_PREFIX(SurfaceReflAttr),
-	SwapPEXSurfaceReflModel,
-	SwapPEXSurfaceInterp,
-	SwapPEXInteriorStyle,	/* BfInteriorStyle */
-	SwapPEXMarkerBundleIndex,	/* BfInteriorStyleIndex */
-	SwapPEXMarkerColourIndex,	/* BfSurfaceColourIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* BfSurfaceColour */
-	SWAP_OC_PREFIX(SurfaceReflAttr),	/* BfSurfaceReflAttr */
-	SwapPEXSurfaceReflModel,	/* BfSurfaceReflModel */
-	SwapPEXSurfaceInterp,	/* BfSurfaceInterp */
-	SwapPEXSurfaceApproximation,
-	SwapPEXCullingMode,
-	SwapPEXDistinguishFlag,
-	SwapPEXPatternSize,
-	SwapPEXPatternRefPt,
-	SwapPEXPatternAttr,
-	SwapPEXMarkerBundleIndex,	/* InteriorBundleIndex */
-	SwapPEXSurfaceEdgeFlag,
-	SwapPEXSurfaceEdgeType,
-	SwapPEXLineWidth,	/* SurfaceEdgeWidth */
-	SwapPEXMarkerColourIndex,	/* SurfaceEdgeColourIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* SurfaceEdgeColour */
-	SwapPEXMarkerBundleIndex,	/* EdgeBundleIndex */
-	SwapPEXSetAsfValues,
-	SwapPEXLocalTransform,
-	SwapPEXLocalTransform2D,
-	SwapPEXGlobalTransform,
-	SwapPEXGlobalTransform2D,
-	SwapPEXModelClip,
-	SWAP_OC_PREFIX(ModelClipVolume),
-	SWAP_OC_PREFIX(ModelClipVolume2D),
-	SwapPEXRestoreModelClip,
-	SwapPEXMarkerBundleIndex,	/* ViewIndex */
-	SwapPEXLightState,
-	SwapPEXMarkerBundleIndex,	/* DepthCueIndex */
-	SwapPEXPickId,
-	SwapPEXHlhsrIdentifier,
-	SwapPEXMarkerBundleIndex,	/* ColourApproxIndex */
-	SWAP_OC_PREFIX(MarkerColour),	/* RenderingColourModel */
-	SWAP_OC_PREFIX(ParaSurfCharacteristics),
-	SWAP_OC_PREFIX(AddToNameSet),
-	SWAP_OC_PREFIX(AddToNameSet),	/* RemoveFromNameSet */
-	SwapPEXExecuteStructure,
-	SwapPEXLabel,
-	SwapPEXApplicationData,
-	SwapPEXGse,
-	SWAP_OC_PREFIX(Marker),
-	SWAP_OC_PREFIX(Marker2D),
-	SWAP_OC_PREFIX(Text),
-	SWAP_OC_PREFIX(Text2D),
-	SWAP_OC_PREFIX(AnnotationText),
-	SWAP_OC_PREFIX(AnnotationText2D),
-	SWAP_OC_PREFIX(Polyline),
-	SWAP_OC_PREFIX(Polyline2D),
-	SWAP_OC_PREFIX(PolylineSet),
-	SWAP_OC_PREFIX(NurbCurve),
-	SWAP_OC_PREFIX(FillArea),
-	SWAP_OC_PREFIX(FillArea2D),
-	SWAP_OC_PREFIX(ExtFillArea),
-	SWAP_OC_PREFIX(FillAreaSet),
-	SWAP_OC_PREFIX(FillAreaSet2D),
-	SWAP_OC_PREFIX(ExtFillAreaSet),
-	SWAP_OC_PREFIX(TriangleStrip),
-	SWAP_OC_PREFIX(QuadrilateralMesh),
-	SWAP_OC_PREFIX(SOFAS),
-	SWAP_OC_PREFIX(NurbSurface),
-	SWAP_OC_PREFIX(CellArray),
-	SWAP_OC_PREFIX(CellArray2D),
-	SWAP_OC_PREFIX(ExtCellArray),
-	SWAP_OC_PREFIX(Gdp),
+	(OCFunction)SwapPEXOCUnused,
+	(OCFunction)SwapPEXMarkerType,
+	(OCFunction)SwapPEXMarkerScale,
+	(OCFunction)SwapPEXMarkerColourIndex,
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),
+	(OCFunction)SwapPEXMarkerBundleIndex,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* TextFontIndex */
+	(OCFunction)SwapPEXTextPrecision,
+	(OCFunction)SwapPEXCharExpansion,
+	(OCFunction)SwapPEXCharSpacing,
+	(OCFunction)SwapPEXMarkerColourIndex,	/* TextColourIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* TextColour */
+	(OCFunction)SwapPEXCharHeight,
+	(OCFunction)SwapPEXCharUpVector,
+	(OCFunction)SwapPEXTextPath,
+	(OCFunction)SwapPEXTextAlignment,
+	(OCFunction)SwapPEXCharHeight,	/* AtextHeight */
+	(OCFunction)SwapPEXCharUpVector,	/* AtextUpVector */
+	(OCFunction)SwapPEXTextPath,	/* AtextPath */
+	(OCFunction)SwapPEXTextAlignment,	/* AtextAlignment */
+	(OCFunction)SwapPEXAtextStyle,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* TextBundleIndex */
+	(OCFunction)SwapPEXLineType,
+	(OCFunction)SwapPEXLineWidth,
+	(OCFunction)SwapPEXMarkerColourIndex,	/* LineColourIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* LineColour */
+	(OCFunction)SwapPEXCurveApproximation,
+	(OCFunction)SwapPEXPolylineInterp,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* LineBundleIndex */
+	(OCFunction)SwapPEXInteriorStyle,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* InteriorStyleIndex */
+	(OCFunction)SwapPEXMarkerColourIndex,	/* SurfaceColourIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* SurfaceColour */
+	(OCFunction)SWAP_OC_PREFIX(SurfaceReflAttr),
+	(OCFunction)SwapPEXSurfaceReflModel,
+	(OCFunction)SwapPEXSurfaceInterp,
+	(OCFunction)SwapPEXInteriorStyle,	/* BfInteriorStyle */
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* BfInteriorStyleIndex */
+	(OCFunction)SwapPEXMarkerColourIndex,	/* BfSurfaceColourIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* BfSurfaceColour */
+	(OCFunction)SWAP_OC_PREFIX(SurfaceReflAttr),	/* BfSurfaceReflAttr */
+	(OCFunction)SwapPEXSurfaceReflModel,	/* BfSurfaceReflModel */
+	(OCFunction)SwapPEXSurfaceInterp,	/* BfSurfaceInterp */
+	(OCFunction)SwapPEXSurfaceApproximation,
+	(OCFunction)SwapPEXCullingMode,
+	(OCFunction)SwapPEXDistinguishFlag,
+	(OCFunction)SwapPEXPatternSize,
+	(OCFunction)SwapPEXPatternRefPt,
+	(OCFunction)SwapPEXPatternAttr,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* InteriorBundleIndex */
+	(OCFunction)SwapPEXSurfaceEdgeFlag,
+	(OCFunction)SwapPEXSurfaceEdgeType,
+	(OCFunction)SwapPEXLineWidth,	/* SurfaceEdgeWidth */
+	(OCFunction)SwapPEXMarkerColourIndex,	/* SurfaceEdgeColourIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* SurfaceEdgeColour */
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* EdgeBundleIndex */
+	(OCFunction)SwapPEXSetAsfValues,
+	(OCFunction)SwapPEXLocalTransform,
+	(OCFunction)SwapPEXLocalTransform2D,
+	(OCFunction)SwapPEXGlobalTransform,
+	(OCFunction)SwapPEXGlobalTransform2D,
+	(OCFunction)SwapPEXModelClip,
+	(OCFunction)SWAP_OC_PREFIX(ModelClipVolume),
+	(OCFunction)SWAP_OC_PREFIX(ModelClipVolume2D),
+	(OCFunction)SwapPEXRestoreModelClip,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* ViewIndex */
+	(OCFunction)SwapPEXLightState,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* DepthCueIndex */
+	(OCFunction)SwapPEXPickId,
+	(OCFunction)SwapPEXHlhsrIdentifier,
+	(OCFunction)SwapPEXMarkerBundleIndex,	/* ColourApproxIndex */
+	(OCFunction)SWAP_OC_PREFIX(MarkerColour),	/* RenderingColourModel */
+	(OCFunction)SWAP_OC_PREFIX(ParaSurfCharacteristics),
+	(OCFunction)SWAP_OC_PREFIX(AddToNameSet),
+	(OCFunction)SWAP_OC_PREFIX(AddToNameSet),	/* RemoveFromNameSet */
+	(OCFunction)SwapPEXExecuteStructure,
+	(OCFunction)SwapPEXLabel,
+	(OCFunction)SwapPEXApplicationData,
+	(OCFunction)SwapPEXGse,
+	(OCFunction)SWAP_OC_PREFIX(Marker),
+	(OCFunction)SWAP_OC_PREFIX(Marker2D),
+	(OCFunction)SWAP_OC_PREFIX(Text),
+	(OCFunction)SWAP_OC_PREFIX(Text2D),
+	(OCFunction)SWAP_OC_PREFIX(AnnotationText),
+	(OCFunction)SWAP_OC_PREFIX(AnnotationText2D),
+	(OCFunction)SWAP_OC_PREFIX(Polyline),
+	(OCFunction)SWAP_OC_PREFIX(Polyline2D),
+	(OCFunction)SWAP_OC_PREFIX(PolylineSet),
+	(OCFunction)SWAP_OC_PREFIX(NurbCurve),
+	(OCFunction)SWAP_OC_PREFIX(FillArea),
+	(OCFunction)SWAP_OC_PREFIX(FillArea2D),
+	(OCFunction)SWAP_OC_PREFIX(ExtFillArea),
+	(OCFunction)SWAP_OC_PREFIX(FillAreaSet),
+	(OCFunction)SWAP_OC_PREFIX(FillAreaSet2D),
+	(OCFunction)SWAP_OC_PREFIX(ExtFillAreaSet),
+	(OCFunction)SWAP_OC_PREFIX(TriangleStrip),
+	(OCFunction)SWAP_OC_PREFIX(QuadrilateralMesh),
+	(OCFunction)SWAP_OC_PREFIX(SOFAS),
+	(OCFunction)SWAP_OC_PREFIX(NurbSurface),
+	(OCFunction)SWAP_OC_PREFIX(CellArray),
+	(OCFunction)SWAP_OC_PREFIX(CellArray2D),
+	(OCFunction)SWAP_OC_PREFIX(ExtCellArray),
+	(OCFunction)SWAP_OC_PREFIX(Gdp),
 	SWAP_OC_PREFIX(Gdp2D)
 };
 

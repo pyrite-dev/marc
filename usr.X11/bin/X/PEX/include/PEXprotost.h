@@ -197,7 +197,7 @@ typedef struct {
 	INT16 ymax B16;
 } pexDeviceRect;
 
-typedef struct {
+typedef struct _pexElementInfo {
 	CARD16 elementType B16;
 	CARD16 length	   B16;
 } pexElementInfo;

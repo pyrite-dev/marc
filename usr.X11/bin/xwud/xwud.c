@@ -55,12 +55,7 @@ int usage(void) {
 	exit(1);
 }
 
-Bool  Read(ptr, size, nitems, stream)
-char* ptr;
-int   size;
-int   nitems;
-FILE* stream;
-{
+Bool Read(char* ptr, int size, int nitems, FILE* stream) {
 	size *= nitems;
 	while(size) {
 		nitems = fread(ptr, 1, size, stream);

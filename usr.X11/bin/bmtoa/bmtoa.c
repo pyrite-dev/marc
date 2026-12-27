@@ -29,7 +29,7 @@
 
 char* ProgramName;
 
-static void usage() {
+static void usage(void) {
 	fprintf(stderr, "usage:  %s [-options ...] [filename]\n\n",
 		ProgramName);
 	fprintf(stderr,
@@ -40,7 +40,7 @@ static void usage() {
 	exit(1);
 }
 
-static char* copy_stdin() {
+static char* copy_stdin(void) {
 	static char tmpfilename[] = "/tmp/bmtoa.XXXXXX";
 	char	    buf[BUFSIZ];
 	FILE*	    fp;
@@ -71,10 +71,7 @@ static char* copy_stdin() {
 	return tmpfilename;
 }
 
-print_scanline(width, height, data, chars) unsigned int width, height;
-unsigned char* data;
-char*	       chars;
-{
+print_scanline(unsigned int width, unsigned int height, unsigned char* data, char* chars) {
 	char*		     scanline = (char*)malloc(width + 1);
 	unsigned char*	     dp	      = data;
 	int		     row, column;
@@ -106,9 +103,7 @@ char*	       chars;
 	return;
 }
 
-main(argc, argv) int argc;
-char** argv;
-{
+main(int argc, char** argv) {
 	char*	       filename = NULL;
 	int	       isstdin	= 0;
 	char*	       chars	= "-#";

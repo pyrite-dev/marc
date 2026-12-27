@@ -97,28 +97,10 @@ ZEROINIT (Display *, _XHeadOfDisplayList, NULL);
  */
 
 #include "Xstreams.h"
+#include <unistd.h>
 
 char _XsTypeOfStream[100] = { 0 };
 
-extern int write();
-extern int close();
-#ifdef SVR4
-extern int _XsSetupSpStream(char *display, char *stype);
-extern int _XsSetupNamedStream();
-#endif 
-extern int _XsSetupLocalStream();
-extern int _XsConnectLocalClient();
-extern int _XsCallLocalServer();
-extern int _XsReadLocalStream();
-extern int _XsErrorCall();
-extern int _XsWriteLocalStream();
-extern int _XsCloseLocalStream(); 
-extern int _XsSetupTliStream();
-extern int _XsConnectTliClient();
-extern int _XsCallTliServer(); 
-extern int _XsReadTliStream(); 
-extern int _XsWriteTliStream();
-extern int _XsCloseTliStream();
 
 
 Xstream _XsStream[] = {
@@ -131,7 +113,7 @@ Xstream _XsStream[] = {
 	_XsCallLocalServer,
 	_XsReadLocalStream,
 	_XsErrorCall,
-	write,
+	(int (*)(int, char *, int))write,
 	close,
 	NULL
     },
@@ -148,7 +130,7 @@ Xstream _XsStream[] = {
         _XsCallLocalServer,
         _XsReadLocalStream,
         _XsErrorCall,
-        write,
+        (int (*)(int, char *, int))write,
         close,
         NULL
     },
@@ -164,7 +146,7 @@ Xstream _XsStream[] = {
 	_XsCallLocalServer,
 	_XsReadLocalStream,
 	_XsErrorCall,
-	write,
+	(int (*)(int, char *, int))write,
 	close,
 	NULL
     },
@@ -172,23 +154,23 @@ Xstream _XsStream[] = {
 
     {
 	/* remote connections using tcp */
-        _XsSetupTliStream,
+        (int (*)(char *, char *))_XsSetupTliStream,
         _XsConnectTliClient,
         _XsCallTliServer,
         _XsReadLocalStream,
         _XsErrorCall,
-	write,
+	(int (*)(int, char *, int))write,
 	close,
 	NULL
     },
     {
 	/* remote connections using StarLan */
-        _XsSetupTliStream,
+        (int (*)(char *, char *))_XsSetupTliStream,
         _XsConnectTliClient,
         _XsCallTliServer,
         _XsReadLocalStream,
         _XsErrorCall,
-        write,
+        (int (*)(int, char *, int))write,
         close,
         NULL
     }

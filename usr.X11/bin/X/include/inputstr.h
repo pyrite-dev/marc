@@ -111,7 +111,7 @@ typedef struct _AxisInfo {
 } AxisInfo, *AxisInfoPtr;
 
 typedef struct _ValuatorClassRec {
-	int (*GetMotionProc)();
+	int (*GetMotionProc)(DeviceIntPtr, xTimecoord*, unsigned long, unsigned long, ScreenPtr);
 	int	       numMotionEvents;
 	WindowPtr      motionHintWindow;
 	AxisInfoPtr    axes;
@@ -150,39 +150,39 @@ typedef struct _BellFeedbackClassRec*	 BellFeedbackPtr;
 typedef struct _LedFeedbackClassRec*	 LedFeedbackPtr;
 
 typedef struct _KbdFeedbackClassRec {
-	void (*BellProc)();
-	void (*CtrlProc)();
+	void (*BellProc)(int, DeviceIntPtr);
+	void (*CtrlProc)(DeviceIntPtr, KeybdCtrl*);
 	KeybdCtrl      ctrl;
 	KbdFeedbackPtr next;
 } KbdFeedbackClassRec;
 
 typedef struct _PtrFeedbackClassRec {
-	void (*CtrlProc)();
+	void (*CtrlProc)(DeviceIntPtr, PtrCtrl*);
 	PtrCtrl	       ctrl;
 	PtrFeedbackPtr next;
 } PtrFeedbackClassRec;
 
 typedef struct _IntegerFeedbackClassRec {
-	void (*CtrlProc)();
+	void (*CtrlProc)(DeviceIntPtr, IntegerCtrl*);
 	IntegerCtrl	   ctrl;
 	IntegerFeedbackPtr next;
 } IntegerFeedbackClassRec;
 
 typedef struct _StringFeedbackClassRec {
-	void (*CtrlProc)();
+	void (*CtrlProc)(DeviceIntPtr, StringCtrl*);
 	StringCtrl	  ctrl;
 	StringFeedbackPtr next;
 } StringFeedbackClassRec;
 
 typedef struct _BellFeedbackClassRec {
-	void (*BellProc)();
-	void (*CtrlProc)();
+	void (*BellProc)(int, DeviceIntPtr);
+	void (*CtrlProc)(DeviceIntPtr, BellCtrl*);
 	BellCtrl	ctrl;
 	BellFeedbackPtr next;
 } BellFeedbackClassRec;
 
 typedef struct _LedFeedbackClassRec {
-	void (*CtrlProc)();
+	void (*CtrlProc)(DeviceIntPtr, LedCtrl*);
 	LedCtrl	       ctrl;
 	LedFeedbackPtr next;
 } LedFeedbackClassRec;
@@ -223,8 +223,8 @@ typedef struct _DeviceIntRec {
 	CARD8	activatingKey;
 	Bool	fromPassiveGrab;
 	GrabRec activeGrab;
-	void (*ActivateGrab)();
-	void (*DeactivateGrab)();
+	void (*ActivateGrab)(DeviceIntPtr, GrabPtr, TimeStamp, Bool);
+	void (*DeactivateGrab)(DeviceIntPtr);
 	KeyClassPtr	   key;
 	ValuatorClassPtr   valuator;
 	ButtonClassPtr	   button;

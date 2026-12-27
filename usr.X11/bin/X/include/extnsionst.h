@@ -44,9 +44,10 @@ typedef struct _ExtensionEntry {
 	unsigned short (*MinorOpcode)(ClientPtr); /* called for errors */
 } ExtensionEntry;
 
-extern void (*EventSwapVector[128])();
+struct _xEvent;
+extern void (*EventSwapVector[128])(struct _xEvent*, struct _xEvent*);
 
-typedef void (*ExtensionLookupProc)();
+typedef void (*ExtensionLookupProc)(void); /* generic: no in-tree registrant */
 
 typedef struct _ProcEntry {
 	char*		    name;

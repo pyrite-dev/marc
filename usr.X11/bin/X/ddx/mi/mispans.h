@@ -38,16 +38,16 @@ typedef struct {
 } SpanGroup;
 
 /* Initialize SpanGroup.  MUST BE DONE before use. */
-extern void miInitSpanGroup(/* spanGroup */);
+extern void miInitSpanGroup(SpanGroup* spanGroup);
 
 /* Add a Spans to a SpanGroup.  The spans MUST BE in y-sorted order */
-extern void miAppendSpans(/* spanGroup, spans */);
+extern void miAppendSpans(SpanGroup* spanGroup, Spans* spans);
 
 /* Paint a span group, possibly with some overlap */
-extern void miFillSpanGroup(/* spanGroup */);
+extern void miFillSpanGroup(DrawablePtr pDraw, GCPtr pGC, SpanGroup* spanGroup);
 
 /* Paint a span group, insuring that each pixel is painted at most once */
-extern void miFillUniqueSpanGroup(/* spanGroup */);
+extern void miFillUniqueSpanGroup(DrawablePtr pDraw, GCPtr pGC, SpanGroup* spanGroup);
 
 /* Free up data in a span group.  MUST BE DONE or you'll suffer memory leaks */
-extern void miFreeSpanGroup(/* spanGroup */);
+extern void miFreeSpanGroup(SpanGroup* spanGroup);

@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static void quit();
+static void quit(Widget w, XEvent* event, String* params, Cardinal* num_params);
 
 static XrmOptionDescRec options[] = {
     {"-shape", "*shapeWindow", XrmoptionNoArg, (char*)"on"},

@@ -145,11 +145,7 @@ static int _znormalizeimagebits(unsigned char *bp, XImage *img)
 	return 0;
 }
 
-static int _putbits (src, dstoffset, numbits, dst)
-    char *src;	/* address of source bit string */
-    int dstoffset;	/* bit offset into destination; range is 0-31 */
-    int numbits;/* number of bits to copy to destination */
-    char *dst;	/* address of destination bit string */
+static int _putbits(char *src, int dstoffset, int numbits, char *dst)
 {
 	unsigned char chlo, chhi;
 	int hibits;

@@ -792,7 +792,7 @@ MARK adjmove(
 
 #ifdef DEBUG
 int watch(void) {
-	static wasset;
+	static int wasset;
 
 	if(*origname) {
 		wasset = TRUE;

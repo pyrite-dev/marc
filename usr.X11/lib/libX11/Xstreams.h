@@ -223,4 +223,32 @@ extern Xstream _XsStream[];
  */
  
 #define HEADERSIZE	(5*sizeof(int))
+extern int _XMakeStreamsConnection(char *name, int idisplay, int retries,
+	int *familyp, int *serveraddrlenp, char **serveraddrp);
+extern int _XsSetupLocalStream(char *display, char *stype);
+extern int _XsSetupNamedStream(char *display, char *stype);
+extern int _XsSetupSpStream(char *display, char *stype);
+extern int _XsConnectLocalClient(int ufd, char *MoreConnections);
+extern int _XsCallLocalServer(char *host, int idisplay,
+#ifdef SVR4
+	struct netconfig *nettype);
+#else
+	char *nettype);
+#endif
+extern int _XsReadLocalStream(int fd, char *buf, int count, int do_buffering);
+extern int _XsWriteLocalStream(int fd, char *buf, int count);
+extern int _XsCloseLocalStream(int fd);
+extern int _XsErrorCall(void);
+#ifdef SVR4
+extern int _XsSetupTliStream(char *display, void *dummy);
+extern int _XsCallTliServer(char *host, int idisplay);
+#else
+extern int _XsSetupTliStream(char *display, char *stype);
+extern int _XsCallTliServer(char *host, int idisplay, char *nettype);
+#endif
+extern int _XsConnectTliClient(int sfd, char *MoreConnections);
+extern int _XsReadTliStream(int fd, char *buf, int count, int do_buffering);
+extern int _XsWriteTliStream(int fd, char *buf, int count);
+extern int _XsCloseTliStream(int fd);
+
 #endif /* _XSTREAMS_H_ */

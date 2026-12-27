@@ -564,7 +564,7 @@ void miPaintWindow(WindowPtr pWin, RegionPtr prgn, int what) {
 		 * draw the background to the root window
 		 */
 		if(screenContext[i] == (GCPtr)NULL) {
-			if(!ResType && !(ResType = CreateNewResourceType(tossGC)))
+			if(!ResType && !(ResType = CreateNewResourceType((DeleteType)tossGC)))
 				return;
 			screenContext[i] = CreateGC((DrawablePtr)pWin, (BITS32)0,
 						    (XID*)NULL, &status);

@@ -152,12 +152,12 @@ Bool cfbSetupScreen(ScreenPtr pScreen, pointer pbits, int xsize,
 	pScreen->UnrealizeFont		= mfbUnrealizeFont;
 	pScreen->CreateGC		= cfbCreateGC;
 	pScreen->CreateColormap		= cfbInitializeColormap;
-	pScreen->DestroyColormap	= NoopDDA;
+	pScreen->DestroyColormap	= (void (*)(ColormapPtr))NoopDDA;
 #ifdef STATIC_COLOR
 	pScreen->InstallColormap	= cfbInstallColormap;
 	pScreen->UninstallColormap	= cfbUninstallColormap;
 	pScreen->ListInstalledColormaps = cfbListInstalledColormaps;
-	pScreen->StoreColors		= NoopDDA;
+	pScreen->StoreColors		= (void (*)(ColormapPtr, int, xColorItem*))NoopDDA;
 #endif
 	pScreen->ResolveColor	= cfbResolveColor;
 	pScreen->BitmapToRegion = mfbPixmapToRegion;

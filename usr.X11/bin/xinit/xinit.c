@@ -29,7 +29,7 @@ without express or implied warranty.
 #ifndef X_NOT_STDC_ENV
 #include <stdlib.h>
 #else
-extern char* getenv();
+extern char* getenv(const char* name);
 #endif
 char** newenviron = NULL;
 

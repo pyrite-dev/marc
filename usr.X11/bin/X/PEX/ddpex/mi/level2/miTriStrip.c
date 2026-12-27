@@ -291,10 +291,10 @@ miTriangleStrip(ddRendererPtr pRend, miGenericStr* pExecuteOC) {
 	} else
 		dc_facet = cull_facet;
 
-	return (pddc->Static.RenderProcs[TRISTRIP_RENDER_TABLE_INDEX](pRend,
-								      pddc,
-								      dc_list,
-								      dc_facet));
+	return (((ddpex2rtn(*)(ddRendererPtr, miDDContext*, miListHeader*, listofddFacet*))pddc->Static.RenderProcs[TRISTRIP_RENDER_TABLE_INDEX])(pRend,
+																		  pddc,
+																		  dc_list,
+																		  dc_facet));
 }
 /*************************************************************************/
 

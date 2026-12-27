@@ -41,7 +41,7 @@ RendTableType RenderPrimitiveTable[] = {
     (RendTableType)miRenderFillArea, /* 1 Fill Areas */
     miRenderText,		     /* 2 Text */
     miRenderMarker,		     /* 3 Markers */
-    miRenderTriStrip,		     /* 4 Triangle Strips */
+    (RendTableType)miRenderTriStrip, /* 4 Triangle Strips */
 };
 
 /* Picking procedures for ExecuteOCTable */
@@ -56,5 +56,5 @@ RendTableType PickPrimitiveTable[] = {
     (RendTableType)miPick1FillArea, /* 1 Fill Areas */
     miPick1Text,		    /* 2 Text */
     miPick1Marker,		    /* 3 Markers */
-    miPick1TriStrip,		    /* 4 Triangle Strips */
+    (RendTableType)miPick1TriStrip, /* 4 Triangle Strips */
 };

@@ -32,9 +32,7 @@ SOFTWARE.
 #include "ddpex.h"
 #include "ddpex4.h"
 
-typedef ddpex4rtn (*cssTableType)();
-
-typedef struct {
+typedef struct _miGeneric {
 	ddUSHORT elementType;
 	ddUSHORT pexOClength;
 	/* concatenate imp. dep. data definitions here */
@@ -47,6 +45,12 @@ typedef struct _miCSSElement {
 	miGenericStr	      element; /* replace this with imp.
 					* dep. data structure */
 } miGenericElementStr, *miGenericElementPtr;
+
+typedef ddpex4rtn (*cssCreateTableType)(diStructHandle, ddPointer, miGenericElementStr**);
+typedef ddpex4rtn (*cssDestroyTableType)(diStructHandle, miGenericElementPtr);
+typedef ddpex4rtn (*cssCopyTableType)(miGenericElementPtr, diStructHandle, miGenericElementStr**);
+typedef ddpex4rtn (*cssReplaceTableType)(diStructHandle, miGenericElementPtr, ddElementInfo*);
+typedef ddpex4rtn (*cssInquireTableType)(miGenericElementPtr, ddBuffer*, ddElementInfo**);
 
 typedef struct _miCSSElementHead {
 	struct _miCSSElementHead *next, *prev;

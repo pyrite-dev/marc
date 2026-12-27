@@ -49,7 +49,7 @@
 #define NL                  0x0A        /* new line */
 
 char *
-XDefaultString()
+XDefaultString(void)
 {
     return("");
 }

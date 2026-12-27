@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static void quit();
+static void quit(Widget w, XEvent* event, String* params, Cardinal* num_params);
 
 /* Command line options table.  Only resources are entered here...there is a
    pass over the remaining options after XtParseCommand is let loose. */

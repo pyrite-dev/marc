@@ -70,20 +70,15 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
-extern int _Xlc_mbstowcs(), _Ximp_cttowcs();
-extern wchar_t *_Xwcscpy();
 
 int
 #ifndef DYNAMICLIB
-XwcTextPropertyToTextList(dpy, text_prop, list_ret, count_ret)
+XwcTextPropertyToTextList(Display *dpy, XTextProperty *text_prop,
+	wchar_t ***list_ret, int *count_ret)
 #else
-_XimpwcTextPropertyToTextList(lcd, dpy, text_prop, list_ret, count_ret)
-    XLCd     lcd;
+_XimpwcTextPropertyToTextList(XLCd lcd, Display *dpy,
+	XTextProperty *text_prop, wchar_t ***list_ret, int *count_ret)
 #endif
-    Display *dpy;
-    XTextProperty *text_prop;
-    wchar_t ***list_ret;
-    int *count_ret;
 {
     wchar_t **list, *wstr_ptr;
     wchar_t *buf, *buf_ptr;
@@ -131,12 +126,10 @@ no_mem:
 
 void
 #ifndef DYNAMICLIB
-XwcFreeStringList(list)
+XwcFreeStringList(wchar_t **list)
 #else
-_XimpwcFreeStringList(lcd, list)
-    XLCd      lcd ;
+_XimpwcFreeStringList(XLCd lcd, wchar_t **list)
 #endif
-    wchar_t **list;
 {
     if (list) {
         if (*list)

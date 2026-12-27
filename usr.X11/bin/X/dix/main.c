@@ -52,7 +52,7 @@ extern long defaultScreenSaverInterval;
 extern int  defaultScreenSaverBlanking;
 extern int  defaultScreenSaverAllowExposures;
 
-void ddxGiveUp();
+void ddxGiveUp(void);
 
 extern char*	 display;
 char*		 ConnectionInfo;
@@ -485,7 +485,7 @@ int AddScreen(Bool (*pfnInit)(int, ScreenPtr, int, char**), int argc, char** arg
 	int	  scanlinepad, format, depth, bitsPerPixel, j, k;
 	ScreenPtr pScreen;
 #ifdef DEBUG
-	void (**jNI)();
+	void (**jNI)(void);
 #endif /* DEBUG */
 
 	i = screenInfo.numScreens;
@@ -509,13 +509,13 @@ int AddScreen(Bool (*pfnInit)(int, ScreenPtr, int, char**), int argc, char** arg
 	pScreen->GCPrivateLen	    = 0;
 	pScreen->GCPrivateSizes	    = (unsigned*)NULL;
 	pScreen->totalGCSize	    = sizeof(GC);
-	pScreen->ClipNotify	    = (void (*)())NULL; /* for R4 ddx compatibility */
+	pScreen->ClipNotify	    = NULL; /* for R4 ddx compatibility */
 
 #ifdef DEBUG
-	for(jNI = &pScreen->QueryBestSize;
-	    jNI < (void (**)())&pScreen->SendGraphicsExpose;
+	for(jNI = (void (**)(void))&pScreen->QueryBestSize;
+	    jNI < (void (**)(void))&pScreen->SendGraphicsExpose;
 	    jNI++)
-		*jNI = NotImplemented;
+		*jNI = (void (*)(void))NotImplemented;
 #endif /* DEBUG */
 
 	/*

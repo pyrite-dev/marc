@@ -1114,21 +1114,19 @@ marcOpenMouse(void) {
 }
 
 static void
-marcBell(int loudness, DevicePtr pDevice, pointer ctrl, int class) {
+marcBell(int loudness, DeviceIntPtr pDevice) {
 	(void)loudness;
 	(void)pDevice;
-	(void)ctrl;
-	(void)class;
 }
 
 static void
-marcKbdCtrl(DevicePtr pDevice, KeybdCtrl* ctrl) {
+marcKbdCtrl(DeviceIntPtr pDevice, KeybdCtrl* ctrl) {
 	(void)pDevice;
 	marcAutoRepeat = ctrl->autoRepeat;
 }
 
 static void
-marcPtrCtrl(DevicePtr pDevice, PtrCtrl* ctrl) {
+marcPtrCtrl(DeviceIntPtr pDevice, PtrCtrl* ctrl) {
 	(void)pDevice;
 	(void)ctrl;
 }

@@ -1,7 +1,6 @@
 #include <X11/Xauth.h>
 
-main (argc, argv)
-char	**argv;
+int main(int argc, char **argv)
 {
     Xauth   test_data;
     char    *name, *data, *file;

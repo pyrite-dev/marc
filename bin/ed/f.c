@@ -57,7 +57,7 @@ void f(FILE* inputt, int* errnum) {
 		sigspecial++;
 		/* user wants the name from a sh command */
 		if(l_temp && l_temp[FILENAME_LEN + 1]) {
-			FILE *namestream, *popen();
+			FILE* namestream;
 			int   l_len;
 
 			if(l_temp[0] == '\0') {

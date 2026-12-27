@@ -71,17 +71,7 @@ typedef unsigned long RESTYPE;
 
 #define BAD_RESOURCE 0xe0000000
 
-RESTYPE	      CreateNewResourceType();
-RESTYPE	      CreateNewResourceClass();
-unsigned long FakeClientID();
-Bool	      AddResource();
-void	      FreeResource();
-void	      FreeClientResources();
-Bool	      LegalNewID();
-pointer	      LookupIDByType();
-pointer	      LookupIDByClass();
-
-typedef int (*DeleteType)();
+typedef int (*DeleteType)(pointer, XID);
 
 /* resource.c */
 extern RESTYPE CreateNewResourceType(DeleteType deleteFunc);

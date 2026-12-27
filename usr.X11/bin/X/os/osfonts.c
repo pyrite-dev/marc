@@ -34,6 +34,7 @@ SOFTWARE.
 #include "X.h"
 #include "Xmd.h"
 #include "Xproto.h"
+#include "misc.h"
 #include "dixfontstr.h"
 #include "fontstruct.h"
 #include "osstruct.h"
@@ -65,25 +66,22 @@ SOFTWARE.
 
 extern int errno;
 
-extern void  CopyISOLatin1Lowered();
-extern Atom  MakeAtom();
+extern void  CopyISOLatin1Lowered(unsigned char* dest, unsigned char* source, int length);
+extern Atom  MakeAtom(char* string, unsigned len, Bool makeit);
 extern char* defaultFontPath;
 
-static int ReadFontAlias();
-FontFile   FindFontFile();
-static int ReadFontDir();
+static int ReadFontAlias(char* directory, Bool isFile, FontTable* ptable, FontPathPtr path);
+FontFile   FindFontFile(FontPathPtr path, char* fontname, int depth, Bool followAliases, FontTable* table);
+static int ReadFontDir(char* directory, FontTable* ptable, FontPathPtr path);
 
-FontPathPtr GetFontPath();
+FontPathPtr GetFontPath(void);
 
 static FontPathPtr searchList = (FontPathPtr)NULL;
 
-extern void	FreeScaledFonts();
-extern FontFile FindScaledFont();
+extern void	FreeScaledFonts(void);
+extern FontFile FindScaledFont(FontPathPtr path, char* fontname, FontTable* table);
 
-void
-    FreeFontRecord(pFP)
-	FontPathPtr pFP;
-{
+void FreeFontRecord(FontPathPtr pFP) {
 	int i;
 	for(i = 0; i < pFP->npaths; i++) {
 		xfree(pFP->paths[i]);
@@ -95,9 +93,7 @@ void
 }
 
 static FontPathPtr
-	 MakeFontPathRecord(size)
-unsigned size;
-{
+MakeFontPathRecord(unsigned size) {
 	FontPathPtr fp;
 
 	fp = (FontPathPtr)xalloc(sizeof(FontPathRec));
@@ -119,12 +115,7 @@ unsigned size;
 }
 
 static int
-	    AddFontPathElement(path, element, length, fontDir)
-FontPathPtr path;
-char*	    element;
-int	    length;
-Bool	    fontDir;
-{
+AddFontPathElement(FontPathPtr path, char* element, int length, Bool fontDir) {
 	int	  index = path->npaths;
 	FontTable table;
 	char*	  nelt;
@@ -170,9 +161,7 @@ Bool	    fontDir;
 }
 
 static void
-    FreeFontPath(path)
-	FontPathPtr path;
-{
+FreeFontPath(FontPathPtr path) {
 	int	  i, j;
 	FontPtr	  font;
 	FontTable table;
@@ -201,9 +190,7 @@ static void
  *
  * Allow initial font path to have names separated by spaces tabs or commas
  */
-int   SetDefaultFontPath(name)
-char* name;
-{
+int SetDefaultFontPath(char* name) {
 	char *	    start, *end;
 	char	    dirName[PATH_MAX];
 	FontPathPtr path;
@@ -239,11 +226,7 @@ char* name;
 	return Success;
 }
 
-int	  SetFontPath(client, npaths, countedStrings)
-ClientPtr client;
-unsigned  npaths;
-char*	  countedStrings;
-{
+int SetFontPath(ClientPtr client, unsigned npaths, char* countedStrings) {
 	int	       i;
 	unsigned char* bufPtr = (unsigned char*)countedStrings;
 	char	       dirName[PATH_MAX];
@@ -278,14 +261,12 @@ char*	  countedStrings;
 }
 
 FontPathPtr
-GetFontPath() {
+GetFontPath(void) {
 	return (searchList);
 }
 
 static int
-      FindFileType(name)
-char* name;
-{
+FindFileType(char* name) {
 	int   i, j, k;
 	char* ext;
 
@@ -300,11 +281,7 @@ char* name;
 }
 
 static int
-	    ReadFontDir(directory, ptable, path)
-char*	    directory;
-FontTable*  ptable;
-FontPathPtr path;
-{
+ReadFontDir(char* directory, FontTable* ptable, FontPathPtr path) {
 	char	  file_name[PATH_MAX];
 	char	  font_name[MAXFNAMELEN];
 	char	  dir_file[PATH_MAX];
@@ -378,10 +355,7 @@ FontPathPtr path;
  */
 
 static Bool
-	    AddFileNameAliases(table, path)
-FontTable   table;
-FontPathPtr path;
-{
+AddFileNameAliases(FontTable table, FontPathPtr path) {
 	int	  i, typeIndex;
 	Boolean	  found;
 	FontTable matchTable;
@@ -420,7 +394,8 @@ FontPathPtr path;
  * token types
  */
 
-static int lexAlias(), lexc();
+static int lexAlias(FILE* file, char** lexToken);
+static int lexc(FILE* file);
 
 #define NAME	0
 #define NEWLINE 1
@@ -428,12 +403,7 @@ static int lexAlias(), lexc();
 #define EALLOC	3
 
 static int
-	    ReadFontAlias(directory, isFile, ptable, path)
-char*	    directory;
-Bool	    isFile;
-FontTable*  ptable;
-FontPathPtr path;
-{
+ReadFontAlias(char* directory, Bool isFile, FontTable* ptable, FontPathPtr path) {
 	char	  alias[MAXFNAMELEN];
 	char	  font_name[MAXFNAMELEN];
 	char	  alias_file[PATH_MAX];
@@ -525,10 +495,7 @@ FontPathPtr path;
 static int charClass;
 
 static int
-       lexAlias(file, lexToken)
-FILE*  file;
-char** lexToken;
-{
+lexAlias(FILE* file, char** lexToken) {
 	int   c;
 	char* t;
 	enum state {
@@ -607,9 +574,7 @@ char** lexToken;
 }
 
 static int
-      lexc(file)
-FILE* file;
-{
+lexc(FILE* file) {
 	int c;
 	c = getc(file);
 	switch(c) {
@@ -641,12 +606,7 @@ FILE* file;
 }
 
 static Bool
-	    SearchDirectory(index, pat, fontList, limit)
-int	    index;
-char*	    pat;
-FontPathPtr fontList;
-unsigned    limit;
-{
+SearchDirectory(int index, char* pat, FontPathPtr fontList, unsigned limit) {
 	int	  i, res, len, head, tail;
 	FontTable table;
 
@@ -684,11 +644,7 @@ unsigned    limit;
  *******************************************************************/
 
 FontPathPtr
-	 ExpandFontNamePattern(lenpat, countedPattern, maxNames)
-unsigned lenpat;
-char*	 countedPattern;
-unsigned maxNames;
-{
+ExpandFontNamePattern(unsigned lenpat, char* countedPattern, unsigned maxNames) {
 	char*	    pattern;
 	int	    i;
 	FontPathPtr fpr;
@@ -730,12 +686,7 @@ unsigned maxNames;
  * routines.
  */
 
-int	 FontFileRead(buf, itemsize, nitems, fid)
-char*	 buf;
-unsigned itemsize;
-unsigned nitems;
-FID	 fid;
-{
+int FontFileRead(char* buf, unsigned itemsize, unsigned nitems, FID fid) {
 	FontFileReadFunc reader;
 
 	if(reader = fontFileReaders[((FontFIDPtr)fid)->type].read)
@@ -743,10 +694,7 @@ FID	 fid;
 	return (int)fread(buf, (int)itemsize, (int)nitems, ((FontFIDPtr)fid)->fid);
 }
 
-int	 FontFileSkip(bytes, fid)
-unsigned bytes;
-FID	 fid;
-{
+int FontFileSkip(unsigned bytes, FID fid) {
 	struct stat	 stats;
 	int		 c;
 	FontFileSkipFunc skipper;
@@ -790,13 +738,7 @@ FID	 fid;
 #define MAX_LINKS 20
 
 FontFile
-	    FindFontFile(path, fontname, depth, followAliases, table)
-FontPathPtr path;
-char*	    fontname;
-int	    depth;
-Bool	    followAliases;
-FontTable*  table; /* returned */
-{
+FindFontFile(FontPathPtr path, char* fontname, int depth, Bool followAliases, FontTable* table) {
 	int	 nameIndex, i;
 	Bool	 found;
 	FontFile ff, resolved;
@@ -835,10 +777,7 @@ FontTable*  table; /* returned */
 #endif
 
 static int
-       FontFilter(fp, filter)
-FILE*  fp;
-char** filter;
-{
+FontFilter(FILE* fp, char** filter) {
 	int pfd[2];
 	int pid;
 
@@ -869,12 +808,7 @@ char** filter;
 }
 
 static FILE*
-	  OpenFontFile(table, name, typeIndex, pid)
-FontTable table;
-char*	  name;
-int*	  typeIndex;
-int*	  pid;
-{
+OpenFontFile(FontTable table, char* name, int* typeIndex, int* pid) {
 	char   pathName[PATH_MAX];
 	FILE*  fp;
 	char** filter;
@@ -895,10 +829,7 @@ int*	  pid;
 }
 
 static void
-    CloseFontFile(fp, pid)
-	FILE* fp;
-int pid;
-{
+CloseFontFile(FILE* fp, int pid) {
 	int child;
 
 	fclose(fp);
@@ -909,10 +840,7 @@ int pid;
 }
 
 FontPtr
-	 FontFileLoad(fontname, length)
-unsigned length;
-char*	 fontname;
-{
+FontFileLoad(char* fontname, unsigned length) {
 	FontPtr	   font;
 	char	   fName[MAXFNAMELEN];
 	char	   buf[BUFSIZ];
@@ -960,13 +888,7 @@ char*	 fontname;
  * then fills in the FontInfo and FontProp by reading from the disk.
  */
 
-Bool		FontFilePropLoad(fontname, length, font, fi, props)
-char*		fontname;
-unsigned int	length;
-FontInfoPtr	fi;
-DIXFontPropPtr* props; /* return */
-FontPtr*	font;  /* return */
-{
+Bool FontFilePropLoad(char* fontname, unsigned int length, FontPtr* font, FontInfoPtr fi, DIXFontPropPtr* props) {
 	char	   fName[MAXFNAMELEN];
 	FILE*	   fp;
 	FontTable  table;
@@ -1006,9 +928,7 @@ FontPtr*	font;  /* return */
 	return found;
 }
 
-void FontUnload(font)
-    FontPtr font;
-{
+void FontUnload(FontPtr font) {
 	FontFile ff;
 	if((ff = (FontFile)font->osPrivate) != NULL)
 		ff->private = NULL;

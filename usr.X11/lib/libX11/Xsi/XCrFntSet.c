@@ -354,10 +354,7 @@ getXLFDName(Display *dpy, XFontStruct *info)
 }
 
 static Bool
-matchCharset(font_name, cset, GLorGR)
-    char       *font_name,
-               *cset;
-    _CSID	GLorGR;
+matchCharset(char *font_name, char *cset, _CSID GLorGR)
 {
     char	*start = font_name;
     int		i;

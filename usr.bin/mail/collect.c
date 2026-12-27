@@ -68,7 +68,6 @@ FILE* collect(struct header* hp, int printheaders) {
 	extern char tempMail[];
 	char	    getsub;
 	int	    omask;
-	void	    collint(), collhup(), collstop();
 
 	collf = NULL;
 	/*

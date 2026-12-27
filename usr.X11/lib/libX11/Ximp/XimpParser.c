@@ -62,8 +62,7 @@ OR PERFORMANCE OF THIS SOFTWARE.
 static int lastch = NULL;
 
 static int
-nextch(fp)
-    FILE *fp;
+nextch(FILE *fp)
 {
     int c;
 
@@ -86,8 +85,7 @@ nextch(fp)
 }
 
 static void
-putbackch(c)
-    int c;
+putbackch(int c)
 {
     lastch = c;
 }
@@ -115,8 +113,7 @@ putbackch(c)
 static char tokenbuf[MAXSTRLEN];
 
 static int
-nexttoken(fp)
-    FILE *fp;
+nexttoken(FILE *fp)
 {
     int c;
     int token;
@@ -252,8 +249,7 @@ string_error:
 }
 
 static long
-modmask(name)
-    char *name;
+modmask(char *name)
 {
     long mask;
 
@@ -288,9 +284,7 @@ modmask(name)
 #define SEQUENCE_MAX	10
 
 static int
-parseline(fp, top)
-    FILE *fp;
-    DefTree **top;
+parseline(FILE *fp, DefTree **top)
 {
     int token;
     unsigned modifier_mask;
@@ -481,9 +475,7 @@ error:
 }
 
 int
-Ximp_ParseStringFile(fp, ptop)
-    FILE *fp;
-    DefTree **ptop;
+Ximp_ParseStringFile(FILE *fp, DefTree **ptop)
 {
     int max_ev_seq = 0, i;
     while ((i = parseline(fp, ptop)) >= 0) {

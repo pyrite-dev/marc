@@ -38,7 +38,7 @@ Bool	    DoHandlePageing   = True;
  * the really redraw only when an expose arrives. Advantage is that the
  * number of re-draws will be minimized
  ***************************************************************************/
-void RedrawPager() {
+void RedrawPager(void) {
 #ifndef NO_PAGER
 	if((Scr.FvwmPager) && (EnablePagerRedraw))
 		XClearArea(dpy, Scr.Pager_w, 0, 0, Scr.FvwmPager->frame_width,
@@ -46,7 +46,7 @@ void RedrawPager() {
 #endif
 }
 
-void ReallyRedrawPager() {
+void ReallyRedrawPager(void) {
 #ifndef NO_PAGER
 	FvwmWindow* t;
 	Pixel	    TextColor, BackColor;
@@ -273,7 +273,7 @@ void LowerWindow(FvwmWindow* t) {
 	RedrawPager();
 }
 
-void PagerMoveWindow() {
+void PagerMoveWindow(void) {
 #ifndef NO_PAGER
 	FvwmWindow*  tmp_win;
 	unsigned int width, height;

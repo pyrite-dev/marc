@@ -110,11 +110,9 @@ static LCMethodsRec lc_methods =
 #define SHIFT_BITS	8
 #endif	/* SVR4 */
 
-extern _XlcAddParseList();
 
 Bool
-_XimpBCSetAtr(lcd)
-    XimpLCd lcd;
+_XimpBCSetAtr(XimpLCd lcd)
 {
     Locale locale = &lcd->locale;
     CodeSet codeset;
@@ -161,8 +159,7 @@ _XimpBCSetAtr(lcd)
 #endif	/* XIMP_BC */
 
 XLCd
-_XlcEUCLoader(name)
-    char *name;
+_XlcEUCLoader(char *name)
 {
     XimpLCd lcd;
 

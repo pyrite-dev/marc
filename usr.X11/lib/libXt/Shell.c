@@ -112,13 +112,17 @@ static XtResource shellResources[]=
 	    Offset(shell.visual), XtRImmediate, CopyFromParent}
 };
 
-static void ClassPartInitialize(), Initialize(Widget req, Widget new, ArgList args, Cardinal *num_args);
+static void ClassPartInitialize(WidgetClass widget_class);
+static void Initialize(Widget req, Widget new, ArgList args, Cardinal *num_args);
 static void Realize(Widget wid, Mask *vmask, XSetWindowAttributes *attr);
 static void Resize(Widget w);
 static Boolean SetValues(Widget old, Widget ref, Widget new, ArgList args, Cardinal *num_args);
 static void GetValuesHook(Widget widget, ArgList args, Cardinal *num_args);
 static void ChangeManaged(Widget wid);
-static XtGeometryResult GeometryManager(), RootGeometryManager(Widget gw, XtWidgetGeometry *request, XtWidgetGeometry *reply);
+static XtGeometryResult GeometryManager(Widget wid, XtWidgetGeometry *request,
+	XtWidgetGeometry *reply);
+static XtGeometryResult RootGeometryManager(Widget gw, XtWidgetGeometry *request,
+	XtWidgetGeometry *reply);
 static void Destroy(Widget wid);
 
 static ShellClassExtensionRec shellClassExtRec = {

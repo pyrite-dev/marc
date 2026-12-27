@@ -108,7 +108,7 @@ void MFBIMAGEGLYPHBLT(DrawablePtr pDrawable, GC* pGC, int x, int y,
 	int endmask;
 
 	int nFirst; /* bits of glyph in current longword */
-	void (*oldFillArea)();
+	void (*oldFillArea)(DrawablePtr, int, BoxPtr, int, PixmapPtr);
 	/* we might temporarily usurp this
 	   field in devPriv */
 

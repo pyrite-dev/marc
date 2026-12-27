@@ -134,7 +134,7 @@ FormatChooserArgument(char* buf, int len) {
 	{
 		char*	  port;
 		int	  portlen;
-		ARRAY8Ptr localAddress, getLocalAddress();
+		ARRAY8Ptr localAddress;
 
 		port	      = NetaddrPort((XdmcpNetaddr)addr_buf, &portlen);
 		result_buf[0] = netfamily >> 8;
@@ -258,7 +258,7 @@ RemoveIndirectChoice(ARRAY8Ptr clientAddress, CARD16 connectionType) {
 /*ARGSUSED*/
 static void
 AddChooserHost(CARD16 connectionType, ARRAY8Ptr addr, char* closure) {
-	char ***argp, **parseArgs(char** argv, char* string);
+	char*** argp;
 	char	hostbuf[1024];
 
 	(void)connectionType;
@@ -317,7 +317,7 @@ void ProcessChooserSocket(int fd) {
 }
 
 void RunChooser(struct display* d) {
-	char **args, **parseArgs(char** argv, char* string), **systemEnv(struct display * d, char* user, char* home);
+	char** args;
 	char   buf[1024];
 	char** env;
 

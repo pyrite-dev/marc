@@ -85,8 +85,8 @@ typedef struct _ShapeEvent {
 void ShapeExtensionInit(void) {
 	ExtensionEntry *extEntry, *AddExtension();
 
-	ClientType = CreateNewResourceType(ShapeFreeClient);
-	EventType  = CreateNewResourceType(ShapeFreeEvents);
+	ClientType = CreateNewResourceType((DeleteType)ShapeFreeClient);
+	EventType  = CreateNewResourceType((DeleteType)ShapeFreeEvents);
 	if(ClientType && EventType &&
 	   (extEntry = AddExtension(SHAPENAME, ShapeNumberEvents, 0,
 				    ProcShapeDispatch, SProcShapeDispatch,

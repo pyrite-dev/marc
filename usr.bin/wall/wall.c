@@ -44,6 +44,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <utmp.h>
+#include <util.h>
 
 void makemsg(char*);
 
@@ -59,7 +60,7 @@ int main(int argc, char** argv) {
 	struct iovec iov;
 	struct utmp  utmp;
 	FILE*	     fp;
-	char *	     p, *ttymsg();
+	char*	     p;
 	char	     line[sizeof(utmp.ut_line) + 1];
 
 	while((ch = getopt(argc, argv, "n")) != EOF)

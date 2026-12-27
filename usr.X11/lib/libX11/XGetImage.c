@@ -19,8 +19,7 @@ without express or implied warranty.
 
 #define ROUNDUP(nbytes, pad) (((((nbytes) - 1) + (pad)) / (pad)) * (pad))
 
-static unsigned int Ones(mask)                /* HACKMEM 169 */
-    unsigned long mask;
+static unsigned int Ones(unsigned long mask)	/* HACKMEM 169 */
 {
     unsigned long y;
 

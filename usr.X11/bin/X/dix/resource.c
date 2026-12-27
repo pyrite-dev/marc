@@ -104,7 +104,7 @@ RESTYPE CreateNewResourceType(DeleteType deleteFunc) {
 		return 0;
 	lastResourceType  = next;
 	DeleteFuncs	  = funcs;
-	DeleteFuncs[next] = deleteFunc;
+	DeleteFuncs[next] = (DeleteType)deleteFunc;
 	return next;
 }
 
@@ -143,13 +143,13 @@ Bool InitClientResources(ClientPtr client) {
 		DeleteFuncs[RT_NONE & TypeMask]	       = (DeleteType)NoopDDA;
 		DeleteFuncs[RT_WINDOW & TypeMask]      = (DeleteType)DeleteWindow;
 		DeleteFuncs[RT_PIXMAP & TypeMask]      = (DeleteType)dixDestroyPixmap;
-		DeleteFuncs[RT_GC & TypeMask]	       = FreeGC;
-		DeleteFuncs[RT_FONT & TypeMask]	       = CloseFont;
-		DeleteFuncs[RT_CURSOR & TypeMask]      = FreeCursor;
-		DeleteFuncs[RT_COLORMAP & TypeMask]    = FreeColormap;
-		DeleteFuncs[RT_CMAPENTRY & TypeMask]   = FreeClientPixels;
-		DeleteFuncs[RT_OTHERCLIENT & TypeMask] = OtherClientGone;
-		DeleteFuncs[RT_PASSIVEGRAB & TypeMask] = DeletePassiveGrab;
+		DeleteFuncs[RT_GC & TypeMask]	       = (DeleteType)FreeGC;
+		DeleteFuncs[RT_FONT & TypeMask]	       = (DeleteType)CloseFont;
+		DeleteFuncs[RT_CURSOR & TypeMask]      = (DeleteType)FreeCursor;
+		DeleteFuncs[RT_COLORMAP & TypeMask]    = (DeleteType)FreeColormap;
+		DeleteFuncs[RT_CMAPENTRY & TypeMask]   = (DeleteType)FreeClientPixels;
+		DeleteFuncs[RT_OTHERCLIENT & TypeMask] = (DeleteType)OtherClientGone;
+		DeleteFuncs[RT_PASSIVEGRAB & TypeMask] = (DeleteType)DeletePassiveGrab;
 	}
 	clientTable[i = client->index].resources =
 	    (ResourcePtr*)xalloc(INITBUCKETS * sizeof(ResourcePtr));

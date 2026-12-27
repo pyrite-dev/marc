@@ -261,8 +261,8 @@ extern int	    JunkX, JunkY;
 extern unsigned int JunkWidth, JunkHeight, JunkBW, JunkDepth, JunkMask;
 
 #ifdef PAN_FRAMES
-extern void checkPanFrames();
-extern void raisePanFrames();
+extern void checkPanFrames(void);
+extern void raisePanFrames(void);
 #endif
 
 extern Atom _XA_MIT_PRIORITY_COLORS;

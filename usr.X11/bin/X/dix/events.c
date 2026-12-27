@@ -121,14 +121,6 @@ static struct {
 
 static void	 DoEnterLeaveEvents(WindowPtr fromWin, WindowPtr toWin, int mode);
 static WindowPtr XYToWindow(int x, int y);
-void		 DeliverFocusedEvent();
-int		 DeliverDeviceEvents();
-void		 DoFocusEvents();
-Mask		 EventMaskForClient();
-void		 WriteEventsToClient();
-Bool		 CheckDeviceGrabs();
-void		 NewCurrentScreen();
-void		 EnqueueEvent();
 
 extern Bool permitOldBugs;
 extern Bool Must_have_memory;

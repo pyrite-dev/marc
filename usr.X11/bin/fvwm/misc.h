@@ -62,11 +62,7 @@ typedef struct name_list_struct {
 /* used for parsing configuration */
 struct config {
 	char* keyword;
-#ifdef __STDC__
 	void (*action)(char*, FILE*, char**, int*);
-#else
-	void (*action)();
-#endif
 	char** arg;
 	int*   arg2;
 };
@@ -311,7 +307,7 @@ void		   initPanFrames(void);
 Bool		   StashEventTime(XEvent* ev);
 int		   matchWildcards(char* pattern, char* string);
 int		   My_XNextEvent(Display* dpy, XEvent* event);
-void		   ClearCirculatedFlag();
+void		   ClearCirculatedFlag(void);
 void		   FlushQueue(int module);
 void		   QuickRestart(void);
 void		   AddFuncKey(char*, int, int, int, char*, int, int, MenuRoot*,

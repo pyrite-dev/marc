@@ -70,17 +70,9 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include "Ximplc.h"
 
 Status
-_Ximp_mb_extents_per_char(xfont_set, text, text_length, ink_buf, logical_buf,
-			  buf_size, num_chars, overall_ink, overall_logical)
-    XFontSet	xfont_set;
-    char	*text;	
-    int		text_length;
-    XRectangle	*ink_buf;
-    XRectangle	*logical_buf;
-    int		buf_size;
-    int		*num_chars;
-    XRectangle	*overall_ink;
-    XRectangle	*overall_logical;
+_Ximp_mb_extents_per_char(XFontSet xfont_set, char *text, int text_length, XRectangle *ink_buf,
+	XRectangle *logical_buf, int buf_size, int *num_chars, XRectangle *overall_ink,
+	XRectangle *overall_logical)
 {
 #define CNV_FUNC	mbstocs
 

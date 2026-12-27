@@ -26,35 +26,34 @@ static char* RCSid = "$Id: vi.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #define CMDLEN		     256
 #define Ctrl(c)		     (c & 0x1f)
 #define bcopy(src, dst, len) memmove(dst, src, len)
-extern int histN(void);
 
-static int nextstate(int ch);
-static int vi_insert(int ch);
-static int vi_cmd(int argcnt, char* cmd);
-static int domove(int argcnt, char* cmd, int sub);
-static int redo_insert(int count);
-static yank_range(int a, int b);
-static int bracktype(int ch);
-static edit_reset(char* buf, int len);
-static int putbuf(char* buf, int len, int repl);
-static stripblanks(void);
-static del_range(int a, int b);
-static int findch(int ch, int cnt, int forw, int incl);
-static int forwword(int argcnt);
-static int backword(int argcnt);
-static int endword(int argcnt);
-static int Forwword(int argcnt);
-static int Backword(int argcnt);
-static int Endword(int argcnt);
-static int grabhist(int save, int n);
-static int grabsearch(int save, int start, int fwd, char* pat);
-static redraw_line(void);
-static refresh(int leftside);
-static int outofwin(void);
-static rewindow(void);
-static int newcol(int ch, int col);
-static display(char* wb1, char* wb2, int leftside);
-static ed_mov_opt(int col, char* wb);
+static int  nextstate(int ch);
+static int  vi_insert(int ch);
+static int  vi_cmd(int argcnt, char* cmd);
+static int  domove(int argcnt, char* cmd, int sub);
+static int  redo_insert(int count);
+static void yank_range(int a, int b);
+static int  bracktype(int ch);
+static void edit_reset(char* buf, int len);
+static int  putbuf(char* buf, int len, int repl);
+static void stripblanks(void);
+static void del_range(int a, int b);
+static int  findch(int ch, int cnt, int forw, int incl);
+static int  forwword(int argcnt);
+static int  backword(int argcnt);
+static int  endword(int argcnt);
+static int  Forwword(int argcnt);
+static int  Backword(int argcnt);
+static int  Endword(int argcnt);
+static int  grabhist(int save, int n);
+static int  grabsearch(int save, int start, int fwd, char* pat);
+static void redraw_line(void);
+static void refresh(int leftside);
+static int  outofwin(void);
+static void rewindow(void);
+static int  newcol(int ch, int col);
+static void display(char* wb1, char* wb2, int leftside);
+static void ed_mov_opt(int col, char* wb);
 
 #define C_ 0x1
 #define M_ 0x2
@@ -835,7 +834,6 @@ vi_cmd(int argcnt, char* cmd) {
 			char*  toglob = undo->cbuf;
 			char** ap;
 			char** ap2;
-			char** globstr();
 
 			if(isspace(es->cbuf[es->cursor]))
 				return -1;
@@ -1048,7 +1046,7 @@ redo_insert(int count) {
 	return 0;
 }
 
-static yank_range(int a, int b) {
+static void yank_range(int a, int b) {
 	yanklen = b - a;
 	if(yanklen != 0)
 		bcopy(&es->cbuf[a], ybuf, yanklen);
@@ -1108,7 +1106,7 @@ int restore_cbuf(void) {
 	bcopy(holdbuf, es->cbuf, holdlen);
 }
 
-static edit_reset(char* buf, int len) {
+static void edit_reset(char* buf, int len) {
 	es	       = &ebuf;
 	es->cbuf       = buf;
 	es->cbufsize   = len;
@@ -1151,7 +1149,7 @@ putbuf(char* buf, int len, int repl) {
 	return 0;
 }
 
-static stripblanks(void) {
+static void stripblanks(void) {
 	int ncursor;
 
 	ncursor = 0;
@@ -1160,7 +1158,7 @@ static stripblanks(void) {
 	del_range(0, ncursor);
 }
 
-static del_range(int a, int b) {
+static void del_range(int a, int b) {
 	if(es->linelen != b)
 		bcopy(&es->cbuf[b], &es->cbuf[a], es->linelen - b);
 	es->linelen -= b - a;
@@ -1345,7 +1343,7 @@ grabsearch(int save, int start, int fwd, char* pat) {
 	return histN();
 }
 
-static redraw_line(void) {
+static void redraw_line(void) {
 	x_putc('\r');
 	x_putc('\n');
 	x_flush();
@@ -1354,7 +1352,7 @@ static redraw_line(void) {
 	morec	= ' ';
 }
 
-static refresh(int leftside) {
+static void refresh(int leftside) {
 	if(leftside < 0)
 		leftside = lastref;
 	else
@@ -1380,7 +1378,7 @@ outofwin(void) {
 	return 0;
 }
 
-static rewindow(void) {
+static void rewindow(void) {
 	int tcur, tcol;
 	int holdcur1, holdcol1;
 	int holdcur2, holdcol2;
@@ -1412,7 +1410,7 @@ newcol(int ch, int col) {
 		return col + 1;
 }
 
-static display(char* wb1, char* wb2, int leftside) {
+static void display(char* wb1, char* wb2, int leftside) {
 	char *twb1, *twb2, mc;
 	int   cur, col, cnt;
 	int   ncol = 0; /* set to 0 kludge for gcc -W */
@@ -1499,7 +1497,7 @@ static display(char* wb1, char* wb2, int leftside) {
 		ed_mov_opt(ncol, wb1);
 }
 
-static ed_mov_opt(int col, char* wb) {
+static void ed_mov_opt(int col, char* wb) {
 	if(col < cur_col) {
 		if(col + 1 < cur_col - col) {
 			x_putc('\r');

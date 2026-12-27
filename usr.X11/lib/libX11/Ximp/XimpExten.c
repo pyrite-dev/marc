@@ -110,11 +110,6 @@ typedef struct _XIMLookupProcessCallbackStruct {
 						 * possible value. */
 }               XIMLookupProcessCallbackStruct;
 
-extern Ximp_XIC _Ximp_LookupXIC();
-extern void     _Ximp_IM_SendMessage();
-extern void 	_Ximp_ProcError();
-extern void 	_Ximp_ConvertOn();
-extern void 	_Ximp_ConvertOff();
 
 #define Private static
 /*
@@ -182,30 +177,30 @@ typedef enum {
 /*
  * Declaration of the entry functions for each extensions.
  */
-Private int     ximp_ext_backfront();
-Private int     ximp_ext_conversion();
-Private int     ximp_ext_statuswindow();
-Private int     ximp_ext_error();
+Private int ximp_ext_backfront(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_conversion(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_statuswindow(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_error(Ximp_XIC ic, XICOp_t op, long value);
 #ifdef EXTLOOKUPCALLBACK
-Private int     ximp_ext_lookup_begin();
-Private int     ximp_ext_lookup_start_callback();
-Private int     ximp_ext_lookup_draw_callback();
-Private int     ximp_ext_lookup_done_callback();
-Private int     ximp_ext_lookup_process_callback();
-Private int     ximp_ext_aux_start_callback();
-Private int     ximp_ext_aux_draw_callback();
-Private int     ximp_ext_aux_process_callback();
-Private int     ximp_ext_aux_done_callback();
+Private int ximp_ext_lookup_begin(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_lookup_start_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_lookup_draw_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_lookup_done_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_lookup_process_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_aux_start_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_aux_draw_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_aux_process_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_aux_done_callback(Ximp_XIC ic, XICOp_t op, long value);
 #endif
-Private int     ximp_ext_restart_callback();
-Private int     ximp_ext_destroy_callback();
-Private int	nested_list();
+Private int ximp_ext_restart_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int ximp_ext_destroy_callback(Ximp_XIC ic, XICOp_t op, long value);
+Private int nested_list(Ximp_XIC ic, XICOp_t op, XIMArg *args);
 
 /* If you need to extend IC attributes, please add function here */
 
 typedef struct {
     char           *name;
-    int             (*func) ();
+    int             (*func) ();	/* value is long or XIMArg * (nested_list) */
 }               icop_t;
 
 Private
@@ -244,10 +239,7 @@ icop_t icoptbl[] = {
  */
 
 Private int
-ximp_ext_backfront(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_backfront(Ximp_XIC ic, XICOp_t op, long value)
 {
     Ximp_ExtXIMRec *ext_im = (Ximp_ExtXIMRec *)(((Ximp_XIM)ic->core.im)->ximp_impart)->imtype;
 
@@ -332,18 +324,7 @@ typedef struct {
 } XimpConversionPredArgRec, *XimpConversionPredArg;
 
 Private Bool
-#if NeedFunctionPrototypes
-ximp_ext_conversionPredicate(
-    Display *d,
-    XEvent *ev,
-    XPointer arg0
-)
-#else
-ximp_ext_conversionPredicate(d, ev, arg0)
-Display *d;
-XEvent  *ev;
-XPointer arg0;
-#endif
+ximp_ext_conversionPredicate(Display *d, XEvent *ev, XPointer arg0)
 {
     XimpConversionPredArg arg = (XimpConversionPredArg) arg0;
     
@@ -369,10 +350,7 @@ XPointer arg0;
 }
 
 Private int
-ximp_ext_conversion(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_conversion(Ximp_XIC ic, XICOp_t op, long value)
 {
     Ximp_ExtXIMRec *ext_im = (Ximp_ExtXIMRec *)(((Ximp_XIM)ic->core.im)->ximp_impart)->imtype;
     XEvent	    event;
@@ -438,10 +416,7 @@ ximp_ext_conversion(ic, op, value)
  */
 
 Private int
-ximp_ext_statuswindow(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_statuswindow(Ximp_XIC ic, XICOp_t op, long value)
 {
     Ximp_ExtXIMRec *ext_im = (Ximp_ExtXIMRec *)(((Ximp_XIM)ic->core.im)->ximp_impart)->imtype;
 
@@ -470,10 +445,7 @@ ximp_ext_statuswindow(ic, op, value)
  */
 
 Private int
-ximp_ext_error(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_error(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -492,10 +464,7 @@ ximp_ext_error(ic, op, value)
 }
 
 Private int
-ximp_ext_restart_callback( ic, op, value )
-Ximp_XIC        ic;
-XICOp_t         op;
-long            value;
+ximp_ext_restart_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch( op ) {
       case XICOpCreate:
@@ -516,10 +485,7 @@ long            value;
 }
 
 Private int
-ximp_ext_destroy_callback( ic, op, value )
-Ximp_XIC        ic;
-XICOp_t         op;
-long            value;
+ximp_ext_destroy_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch( op ) {
       case XICOpCreate:
@@ -546,10 +512,7 @@ long            value;
 #ifdef EXTLOOKUPCALLBACK
 
 Private int
-ximp_ext_lookup_start_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_lookup_start_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -570,10 +533,7 @@ ximp_ext_lookup_start_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_lookup_draw_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_lookup_draw_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -594,10 +554,7 @@ ximp_ext_lookup_draw_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_lookup_done_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_lookup_done_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -618,10 +575,7 @@ ximp_ext_lookup_done_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_lookup_process_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_lookup_process_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -642,10 +596,7 @@ ximp_ext_lookup_process_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_aux_start_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_aux_start_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -664,10 +615,7 @@ ximp_ext_aux_start_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_aux_draw_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_aux_draw_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -686,10 +634,7 @@ ximp_ext_aux_draw_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_aux_process_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_aux_process_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -708,10 +653,7 @@ ximp_ext_aux_process_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_aux_done_callback(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_aux_done_callback(Ximp_XIC ic, XICOp_t op, long value)
 {
     switch (op) {
     case XICOpCreate:
@@ -730,10 +672,7 @@ ximp_ext_aux_done_callback(ic, op, value)
 }
 
 Private int
-ximp_ext_lookup_begin(ic, op, value)
-    Ximp_XIC        ic;
-    XICOp_t         op;
-    long            value;
+ximp_ext_lookup_begin(Ximp_XIC ic, XICOp_t op, long value)
 {
     XIMXimpRec     *im_impart = ((Ximp_XIM)ic->core.im)->ximp_impart;
     Ximp_ExtXIMRec *ext_im;
@@ -766,17 +705,13 @@ ximp_ext_lookup_begin(ic, op, value)
     return (False);
 }
 
-static void _Ximp_Extlookupstart();
-static void _Ximp_Extlookupdraw();
-static void _Ximp_Extlookupprocess();
-static void _Ximp_Extlookupdone();
+static void _Ximp_Extlookupstart(Ximp_XIC ic, XClientMessageEvent *event);
+static void _Ximp_Extlookupdraw(Ximp_XIC ic, XClientMessageEvent *event);
+static void _Ximp_Extlookupprocess(Ximp_XIC ic, XClientMessageEvent *event, Display *d, Window w);
+static void _Ximp_Extlookupdone(Ximp_XIC ic, XClientMessageEvent *event);
 
 void
-_Ximp_ExtLookup(d, w, ev, ic)
-    Display        *d;
-    Window          w;
-    XClientMessageEvent *ev;
-    Ximp_XIC        ic;
+_Ximp_ExtLookup(Display *d, Window w, XClientMessageEvent *ev, Ximp_XIC ic)
 {
     switch (ev->data.l[3]) {
     case LOOKUP_CHOICES_START_REQ:
@@ -796,8 +731,7 @@ _Ximp_ExtLookup(d, w, ev, ic)
 }
 
 static void
-FreeXIMLookupDrawCallbackStruct(p)
-XIMLookupDrawCallbackStruct *p;
+FreeXIMLookupDrawCallbackStruct(XIMLookupDrawCallbackStruct *p)
 {
     i ;
     for(i = 0 ; i < p->n_choices ; i++){
@@ -821,9 +755,7 @@ XIMLookupDrawCallbackStruct *p;
 }
 
 static void
-_Ximp_Extlookupstart(ic, event)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
+_Ximp_Extlookupstart(Ximp_XIC ic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     static XClientMessageEvent clmsg;
@@ -901,9 +833,7 @@ _Ximp_Extlookupstart(ic, event)
 }
 
 static void
-_Ximp_Extlookupdraw(ic, event)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
+_Ximp_Extlookupdraw(Ximp_XIC ic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
     static XClientMessageEvent clmsg;
@@ -1034,11 +964,7 @@ _Ximp_Extlookupdraw(ic, event)
 }
 
 static void
-_Ximp_Extlookupprocess(ic, event, d, w)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
-    Display        *d;
-    Window          w;
+_Ximp_Extlookupprocess(Ximp_XIC ic, XClientMessageEvent *event, Display *d, Window w)
 {
     XIMCallback *cb;
     static XClientMessageEvent clmsg;
@@ -1079,9 +1005,7 @@ _Ximp_Extlookupprocess(ic, event, d, w)
 }
 
 static void
-_Ximp_Extlookupdone(ic, event)
-    Ximp_XIC        ic;
-    XClientMessageEvent *event;
+_Ximp_Extlookupdone(Ximp_XIC ic, XClientMessageEvent *event)
 {
     XIMCallback *cb;
 
@@ -1103,11 +1027,7 @@ _Ximp_Extlookupdone(ic, event)
  */
 
 Private int
-_Ximp_ext_icop(ic, name, op, value)
-    Ximp_XIC        ic;
-    char           *name;
-    XICOp_t         op;
-    long            value;
+_Ximp_ext_icop(Ximp_XIC ic, char *name, XICOp_t op, long value)
 {
            i;
 
@@ -1123,10 +1043,7 @@ _Ximp_ext_icop(ic, name, op, value)
 }
 
 Private int
-nested_list(ic, op, args)
-Ximp_XIC ic ;
-XICOp_t op;
-XIMArg *args ;
+nested_list(Ximp_XIC ic, XICOp_t op, XIMArg *args)
 {
     i ;
     int status ;
@@ -1146,16 +1063,14 @@ XIMArg *args ;
  */
 
 void
-_Ximp_OpenIMResourceExtension(im)
-    Ximp_XIM        im;
+_Ximp_OpenIMResourceExtension(Ximp_XIM im)
 {
     /* Add extension here */
     return;
 }
 
 void
-_Ximp_SetupExtension(im)
-    Ximp_XIM        im;
+_Ximp_SetupExtension(Ximp_XIM im)
 {
     Ximp_ExtXIMRec *ext_im;
     Atom           *atom;
@@ -1225,8 +1140,7 @@ _Ximp_SetupExtension(im)
  */
 
 void
-_Ximp_SetupFreeExtension(im)
-    Ximp_XIM        im;
+_Ximp_SetupFreeExtension(Ximp_XIM im)
 {
     if (im->ximp_impart->imtype)
 	Xfree(im->ximp_impart->imtype);
@@ -1239,10 +1153,7 @@ _Ximp_SetupFreeExtension(im)
  */
 
 Bool
-_Ximp_GetIMExtension(ic, name, value)
-    Ximp_XIC        ic;
-    char           *name;
-    long            value;
+_Ximp_GetIMExtension(Ximp_XIC ic, char *name, long value)
 {
     /* Add extension here */
     return (False);
@@ -1253,11 +1164,7 @@ _Ximp_GetIMExtension(ic, name, value)
  */
 
 Bool
-_Ximp_SetICExtension(ic, name, value, mode)
-    Ximp_XIC        ic;
-    char           *name;
-    long            value;
-    int             mode;
+_Ximp_SetICExtension(Ximp_XIC ic, char *name, long value, int mode)
 {
     if(mode == XIMP_CREATE_IC)
 	return _Ximp_ext_icop(ic, name, XICOpCreate, value);
@@ -1270,10 +1177,7 @@ _Ximp_SetICExtension(ic, name, value, mode)
  */
 
 Bool
-_Ximp_GetICExtension(ic, name, value)
-    Ximp_XIC        ic;
-    char           *name;
-    long            value;
+_Ximp_GetICExtension(Ximp_XIC ic, char *name, long value)
 {
     return _Ximp_ext_icop(ic, name, XICOpGet, value);
 }
@@ -1284,8 +1188,7 @@ _Ximp_GetICExtension(ic, name, value)
  */
 
 void
-_Ximp_A_CreateExtension(ic)
-    Ximp_XIC        ic;
+_Ximp_A_CreateExtension(Ximp_XIC ic)
 {
     Ximp_ExtXIMRec *ext_im;
 
@@ -1320,10 +1223,7 @@ _Ximp_A_CreateExtension(ic)
  */
 
 void
-_Ximp_ProcExtension(d, w, ev)
-    Display        *d;
-    Window          w;
-    XClientMessageEvent *ev;
+_Ximp_ProcExtension(Display *d, Window w, XClientMessageEvent *ev)
 {
     ICID            icid;
     Ximp_XIC        ic;
@@ -1353,8 +1253,7 @@ _Ximp_ProcExtension(d, w, ev)
 
 
 void
-_Ximp_CallRestartCallbackExtension( xic )
-Ximp_XIC		xic;
+_Ximp_CallRestartCallbackExtension(Ximp_XIC xic)
 {
     register	XIMCallback	*cb;
 
@@ -1365,8 +1264,7 @@ Ximp_XIC		xic;
 }
 
 void
-_Ximp_CallDestroyCallbackExtension( xic )
-Ximp_XIC		xic;
+_Ximp_CallDestroyCallbackExtension(Ximp_XIC xic)
 {
     register	XIMCallback	*cb;
 

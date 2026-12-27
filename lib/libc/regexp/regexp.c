@@ -761,8 +761,8 @@ STATIC int regrepeat(char*);
 
 #ifdef DEBUG
 int	     regnarrate = 0;
-void	     regdump(int);
-STATIC char* regprop(int);
+void	     regdump(regexp* r);
+STATIC char* regprop(char* op);
 #endif
 
 /*
@@ -1121,8 +1121,6 @@ regnext(char* p) {
 }
 
 #ifdef DEBUG
-
-STATIC char* regprop();
 
 /*
  - regdump - dump a regexp onto stdout in vaguely comprehensible form

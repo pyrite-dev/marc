@@ -43,9 +43,9 @@ DBM* rgb_dbm = (DBM*)NULL;
 int rgb_dbm = 0;
 #endif
 
-extern void CopyISOLatin1Lowered();
+extern void CopyISOLatin1Lowered(unsigned char* dest, unsigned char* source, int length);
 
-int OsInitColors() {
+int OsInitColors(void) {
 	if(!rgb_dbm) {
 #ifdef NDBM
 		rgb_dbm = dbm_open(rgbPath, 0, 0);
@@ -62,13 +62,7 @@ int OsInitColors() {
 }
 
 /*ARGSUSED*/
-int		OsLookupColor(screen, name, len, pred, pgreen, pblue)
-int		screen;
-char*		name;
-unsigned	len;
-unsigned short *pred, *pgreen, *pblue;
-
-{
+int OsLookupColor(int screen, char* name, unsigned len, unsigned short* pred, unsigned short* pgreen, unsigned short* pblue) {
 	datum dbent;
 	RGB   rgb;
 	char  buf[64];

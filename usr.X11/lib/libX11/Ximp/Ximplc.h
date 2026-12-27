@@ -72,6 +72,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 */
 
 #define XIMP_40
+#include <stdio.h>
 #include "XIMProto.h"
 
 #ifndef NOT_USE_SJIS
@@ -242,21 +243,32 @@ typedef struct _XimpFontSetRec {
     XFontSetXimpRec	ximp_fspart;
 } XimpFontSetRec, *XimpFontSet;
 
-extern Bool _XlcRegisterCharSet();
-extern CharSet _XlcGetCharSetFromEncoding(), _XlcGetCharSetFromName();
-extern CodeSet _XlcGetCodeSetFromCharSet();
-extern Bool _XlcInsertLoader();
+extern Bool _XlcRegisterCharSet(CharSet charset);
+extern CharSet _XlcGetCharSetFromEncoding(char *encoding);
+extern CharSet _XlcGetCharSetFromName(char *name, unsigned side);
+extern CodeSet _XlcGetCodeSetFromCharSet(XimpLCd lcd, CharSet charset);
+extern Bool _XlcInsertLoader(XLCdLoadProc proc);
 
-extern XimpLCd _XlcCreateLC();
-extern Bool _XlcLoadCodeSet();
-extern void _XlcDestroyLC(), _XlcDestroyState(), _XlcCnvStart(), _XlcCnvEnd();
-extern State _XlcCreateState();
+extern XimpLCd _XlcCreateLC(char *core_name, XLCdMethods methods, LCMethods lc_methods);
+extern Bool _XlcLoadCodeSet(XimpLCd lcd);
+extern void _XlcDestroyLC(XimpLCd lcd);
+extern void _XlcDestroyState(State state);
+extern void _XlcCnvStart(State state);
+extern void _XlcCnvEnd(State state);
+extern State _XlcCreateState(XimpLCd lcd);
 
-extern char _Xlc_mbchar();
-extern int _Xlc_mbstocs(), _Xlc_wcstocs(), _Xlc_cstombs(), _Xlc_cstowcs();
+extern char _Xlc_mbchar(State state, char *str, int *lenp);
+extern int _Xlc_mbstocs(State state, char *mbstr, int mbstr_len, char *csbuf, int *csbuf_len);
+extern int _Xlc_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf,
+	int *csbuf_len);
+extern int _Xlc_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf,
+	int *mbbuf_len);
+extern int _Xlc_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf,
+	int *wcbuf_len);
 
-extern XFontSet _XDefaultCreateFontSet();
-extern XIM _Ximp_OpenIM();
+extern XFontSet _XDefaultCreateFontSet(XLCd xlcd, Display *dpy, char *base_name,
+	char **name_list, int count, char ***missing_charset_list, int *missing_charset_count);
+extern XIM _Ximp_OpenIM(XLCd lcd, Display *dpy, XrmDatabase rdb, char *res_name, char *res_class);
 
 
 /*
@@ -904,3 +916,94 @@ typedef struct {
 #define  XIMP_STATUSDRAW_CM(ic)		(ISXimp4(ic)?XIMP_STATUSDRAW_CM4:XIMP_STATUSDRAW_CM3)
 #define  XIMP_EXTENSION(ic)		(ISXimp4(ic)?XIMP_EXTENSION4:XIMP_EXTENSION3)
 
+/* _Ximp_SetICValues/_Ximp_SetICValueData stay in .c: static in XimpLocal.c */
+extern void _Ximp_A_CreateExtension(Ximp_XIC ic);
+extern Bool _Ximp_CMPredicate32(Display *d, XEvent *ev, XPointer arg0);
+extern Bool _Ximp_CMPredicate8(Display *d, XEvent *ev, XPointer arg0);
+extern Bool _Ximp_ConnectIC(Ximp_XIC ic, int mode);
+extern void _Ximp_ConvertOff(Ximp_XIC ic);
+extern void _Ximp_ConvertOn(Ximp_XIC ic);
+extern XIC _Ximp_CreateIC(XIM im, XIMArg *values);
+extern void _Ximp_GetFocusWindowSelectMask(Ximp_XIC ic, Window client_window, unsigned long *mask);
+extern Bool _Ximp_GetICExtension(Ximp_XIC ic, char *name, long value);
+extern char *_Ximp_GetICValues(Ximp_XIC ic, XIMArg *values);
+extern Bool _Ximp_GetIMExtension(Ximp_XIC ic, char *name, long value);
+extern void _Ximp_IM_SendMessage(Ximp_XIC ic, unsigned long request, unsigned long data1,
+	unsigned long data2, unsigned long data3);
+extern void _Ximp_Local_OpenIM_hook(Ximp_XIM im);
+extern Ximp_XIC _Ximp_LookupXIC(int icid);
+extern int _Ximp_MbLookupString(Ximp_XIC ic, XKeyEvent *ev, char *buffer, int bytes,
+	KeySym *keysym, Status *status);
+extern char *_Ximp_MbReset(Ximp_XIC ic);
+extern void _Ximp_OpenIMResourceExtension(Ximp_XIM im);
+extern void _Ximp_OpenIM_Resource(Ximp_XIM im);
+extern void _Ximp_ProcError(Ximp_XIC ic0, Display *d, Window w, XClientMessageEvent *ev);
+extern void _Ximp_ProcExtension(Display *d, Window w, XClientMessageEvent *ev);
+extern Atom _Ximp_Protocol_id(void);
+extern void _Ximp_SetFocusWindowFilter(Ximp_XIC ic);
+extern void _Ximp_SetFocusWindowProp(Ximp_XIC ic);
+extern Bool _Ximp_SetICExtension(Ximp_XIC ic, char *name, long value, int mode);
+extern void _Ximp_SetPreeditAtr(Ximp_XIC ic);
+extern void _Ximp_SetPreeditFont(Ximp_XIC ic);
+extern void _Ximp_SetStatusAtr(Ximp_XIC ic);
+extern void _Ximp_SetStatusFont(Ximp_XIC ic);
+extern void _Ximp_SetValue_Resource(Ximp_XIC ic, XimpChangeaMask mask);
+extern void _Ximp_SetupExtension(Ximp_XIM im);
+extern int _Ximp_SetupFree(char *proto_vl, XIMStyles *style_list, long *type_list,
+	Ximp_KeyList *keys_list, Ximp_KeyList *off_keys_list, char *server_name, char *server_vl,
+	char *vendor_name, Atom *ext_list);
+extern void _Ximp_SetupFreeExtension(Ximp_XIM im);
+extern char *_Ximp_Strstr(char *src, char *dest);
+extern int _Ximp_WcLookupString(Ximp_XIC ic, XKeyEvent *ev, wchar_t *buffer, int wlen,
+	KeySym *keysym, Status *status);
+extern wchar_t *_Ximp_WcReset(Ximp_XIC ic);
+extern Bool _Ximp_XimFilter_Client(Display *d, Window w, XEvent *ev, XPointer client_data);
+extern Bool _Ximp_XimFilter_Destroy(Display *d, Window w, XEvent *ev, XPointer client_data);
+extern Bool _Ximp_XimFilter_Keypress(Display *d, Window w, XEvent *ev, XPointer client_data);
+extern Bool _Ximp_XimFilter_Keyrelease(Display *d, Window w, XEvent *ev, XPointer client_data);
+extern int _Ximp_cttombs(XLCd lcd, unsigned char *ctext, int ctext_len, unsigned char *mbstr,
+	int *mbstr_len, int *unconv_num);
+extern int _Ximp_cttowcs(XLCd lcd, unsigned char *ctext, int ctext_len, wchar_t *wcstr,
+	int *wcstr_len, int *unconv_num);
+extern void _Ximp_mb_draw_image_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc,
+	int x, int y, char *text, int text_length);
+extern int _Ximp_mb_draw_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc, int x,
+	int y, char *text, int text_length);
+extern int _Ximp_mb_escapement(XFontSet xfont_set, char *text, int text_length);
+extern int _Ximp_mb_extents(XFontSet xfont_set, char *text, int text_length,
+	XRectangle *overall_ink, XRectangle *overall_logical);
+extern Status _Ximp_mb_extents_per_char(XFontSet xfont_set, char *text, int text_length,
+	XRectangle *ink_buf, XRectangle *logical_buf, int buf_size, int *num_chars,
+	XRectangle *overall_ink, XRectangle *overall_logical);
+extern int _Ximp_mbstoct(XLCd lcd, unsigned char *mbstr, int mbstr_len, unsigned char *ctext,
+	int *ctext_len, int *unconv_num);
+extern int _Ximp_mbstostring(XLCd lcd, unsigned char *mbstr, int mbstr_len,
+	unsigned char *string, int *string_len, int *unconv_num);
+extern void _Ximp_wc_draw_image_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc,
+	int x, int y, wchar_t *text, int text_length);
+extern int _Ximp_wc_draw_string(Display *dpy, Drawable d, XFontSet xfont_set, GC gc, int x,
+	int y, wchar_t *text, int text_length);
+extern int _Ximp_wc_escapement(XFontSet xfont_set, wchar_t *text, int text_length);
+extern int _Ximp_wc_extents(XFontSet xfont_set, wchar_t *text, int text_length,
+	XRectangle *overall_ink, XRectangle *overall_logical);
+extern Status _Ximp_wc_extents_per_char(XFontSet xfont_set, wchar_t *text, int text_length,
+	XRectangle *ink_buf, XRectangle *logical_buf, int buf_size, int *num_chars,
+	XRectangle *overall_ink, XRectangle *overall_logical);
+extern int _Ximp_wcstoct(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *ctext,
+	int *ctext_len, int *unconv_num);
+extern int _Ximp_wcstostring(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *string,
+	int *string_len, int *unconv_num);
+extern Bool _XlcAddParseList(Locale locale, EncodingType type, char *encoding, CodeSet codeset);
+extern XLCd _XlcCLoader(char *name);
+extern int _XlcCheckCSISequence(unsigned char *ctext, int ctext_len, CharSet *charset);
+extern int _XlcCheckESCSequence(unsigned char *ctext, int ctext_len, CharSet *charset);
+extern XLCd _XlcGenericLoader(char *name);
+extern FILE *_XlcOpenLocaleFile(char *dir, char *locale, char *name);
+extern int _Xlc_mbstowcs(XLCd lcd, unsigned char *mbstr, int mbstr_len, wchar_t *wcstr,
+	int *wcstr_len, int *unconv_num);
+extern int _Xlc_strcpy(XLCd lcd, unsigned char *str1, int str1_len, unsigned char *str2,
+	int *str2_len, int *unconv_num);
+extern int _Xlc_wcstombs(XLCd lcd, wchar_t *wcstr, int wcstr_len, unsigned char *mbstr,
+	int *mbstr_len, int *unconv_num);
+extern wchar_t *_Xwcscpy(wchar_t *wstr1, wchar_t *wstr2);
+extern int _Xwcslen(wchar_t *wstr);

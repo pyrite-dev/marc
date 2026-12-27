@@ -262,7 +262,6 @@ int c_set(char** wp) {
 
 	if((cp = *++wp) == NULL) {
 		static char* const args[] = {"set", "-", NULL};
-		extern int	   c_typeset(char** args);
 		return c_typeset(args);
 	}
 
@@ -407,8 +406,6 @@ int c_exec(char** wp) {
 int c_builtin(char** wp) {
 	return 0;
 }
-
-extern int c_test(); /* in test.c */
 
 const struct builtin shbuiltins[] = {
     {"=:", c_label},

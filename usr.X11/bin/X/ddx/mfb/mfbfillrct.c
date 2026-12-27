@@ -59,7 +59,7 @@ void mfbPolyFillRect(DrawablePtr pDrawable, GCPtr pGC, int nrectFill,
 	int	    xorg, yorg;
 	mfbPrivGC*  priv;
 	int	    alu;
-	void (*pfn)();
+	void (*pfn)(DrawablePtr, int, BoxPtr, int, PixmapPtr);
 	PixmapPtr ppix;
 
 	if(!(pGC->planemask & 1))

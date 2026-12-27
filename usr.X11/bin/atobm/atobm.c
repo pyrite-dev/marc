@@ -25,7 +25,7 @@
 
 char* ProgramName;
 
-static void usage() {
+static void usage(void) {
 	fprintf(stderr, "usage:  %s [-options ...] [filename]\n\n",
 		ProgramName);
 	fprintf(stderr,
@@ -42,9 +42,7 @@ static void usage() {
 	exit(1);
 }
 
-char* cify_name(name)
-char* name;
-{
+char* cify_name(char* name) {
 	int length = name ? strlen(name) : 0;
 	int i;
 
@@ -55,9 +53,7 @@ char* name;
 	return name;
 }
 
-char* StripName(name)
-char* name;
-{
+char* StripName(char* name) {
 	char* begin = rindex(name, '/');
 	char *end, *result;
 	int   length;
@@ -71,13 +67,7 @@ char* name;
 	return (result);
 }
 
-doit(fp, filename, chars, xhot, yhot, name)
-    FILE* fp;
-char* filename;
-char* chars;
-int   xhot, yhot;
-char* name;
-{
+doit(FILE* fp, char* filename, char* chars, int xhot, int yhot, char* name) {
 	int   i, j;
 	int   last_character;
 	char  buf[BUFSIZ];
@@ -204,9 +194,7 @@ char* name;
 	return;
 }
 
-main(argc, argv) int argc;
-char** argv;
-{
+main(int argc, char** argv) {
 	int   i;
 	int   xhot = -1, yhot = -1;
 	char* filename = NULL;

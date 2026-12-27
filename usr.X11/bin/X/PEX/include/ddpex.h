@@ -526,7 +526,14 @@ typedef struct {
 #define OCTABLE_LENGTH	     (PEXMaxOC + 1)
 #define SEPROC_VECTOR_LENGTH (PEXMaxOC + 1)
 
-typedef ddpex2rtn (*ocTableType)();
+struct _ddRenderer;
+struct _miGeneric;
+struct _miCSSElement;
+struct _pexElementInfo;
+typedef ddpex2rtn (*ocTableType)(struct _ddRenderer*, struct _miGeneric*);
+typedef ddpex2rtn (*parseOCTableType)(ddElementInfo*, struct _miCSSElement**);
+typedef ddpex2rtn (*copyOCTableType)(struct _miCSSElement*, struct _miCSSElement**);
+typedef ddpex2rtn (*inquireOCTableType)(struct _miCSSElement*, ddBuffer*, struct _pexElementInfo**);
 
 typedef struct {
 	ddBYTE type; /* drawable type: pixmap, window, undrawable_window? */
@@ -572,7 +579,7 @@ typedef struct {
 				       BeginStructures when picking */
 } ddRdrPickStr, *ddRdrPickPtr;	    /* need to send the event */
 
-typedef struct {
+typedef struct _ddRenderer {
 	ddULONG	       rendId;			 /* renderer id */
 	ddPCPtr	       pPC;			 /* pipeline context handle */
 	ddDrawableInfo drawExample;		 /* info from drawable example */

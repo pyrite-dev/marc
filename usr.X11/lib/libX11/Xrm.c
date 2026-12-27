@@ -282,7 +282,7 @@ static XrmBits Const xrmtypes[256] = {
     /* The rest will be automatically initialized to zero. */
 };
 
-void XrmInitialize()
+void XrmInitialize(void)
 {
     XrmQString = XrmPermStringToQuark("String");
     XrmQANY = XrmPermStringToQuark("?");
@@ -418,7 +418,7 @@ static RConst XrmMethodsRec mb_methods = {
     mbnoop
 };
 
-static XrmDatabase NewDatabase()
+static XrmDatabase NewDatabase(void)
 {
     XrmDatabase db;
 

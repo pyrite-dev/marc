@@ -59,7 +59,8 @@ SOFTWARE.
 #undef ASSURE
 #endif
 
-typedef void (*destroyTableType)();
+struct _miCSSElement;
+typedef void (*destroyTableType)(struct _miCSSElement*);
 
 #ifdef DDTEST
 #define ASSURE(test) \

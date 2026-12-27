@@ -34,8 +34,6 @@ SOFTWARE.
 #include "fontstruct.h"
 #include "scrnintstr.h"
 
-void SwapVisual(), SwapConnSetup(), SwapWinRoot();
-
 /* Thanks to Jack Palevich for testing and subsequently rewriting all this */
 void Swap32Write(ClientPtr pClient, int size, long* pbuf) {
 	int  i;

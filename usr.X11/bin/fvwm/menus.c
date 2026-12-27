@@ -656,7 +656,7 @@ Bool PopUpMenu(MenuRoot* menu, int x, int y) {
  *		take down the menus
  *
  ***********************************************************************/
-void PopDownMenu() {
+void PopDownMenu(void) {
 	if(ActiveMenu == NULL)
 		return;
 
@@ -683,7 +683,7 @@ void PopDownMenu() {
  * Discard superflous button events during this wait period.
  *
  ***************************************************************************/
-void WaitForButtonsUp() {
+void WaitForButtonsUp(void) {
 	Bool	     AllUp = False;
 	XEvent	     JunkEvent;
 	unsigned int mask;

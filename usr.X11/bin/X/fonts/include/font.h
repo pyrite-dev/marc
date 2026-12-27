@@ -83,10 +83,10 @@ typedef int DrawDirection;
 
 typedef char* closure;
 
-extern int StartListFontsWithInfo(/* client, length, pattern, maxNames */);
-extern int ListFonts(/* client, length, pattern, maxNames */);
+extern int StartListFontsWithInfo(struct _Client* client, int length, char* pattern, int max_names);
+extern int ListFonts(struct _Client* client, unsigned char* pattern, unsigned int length, unsigned int max_names);
 
-extern FontNamesPtr MakeFontNamesRecord(/* size */);
+extern FontNamesPtr MakeFontNamesRecord(unsigned size);
 void		    FreeFontNames(FontNamesPtr pFN);
 int		    AddFontNamesName(FontNamesPtr names, char* name, int length);
 

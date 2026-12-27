@@ -89,8 +89,10 @@ LOCAL_FLAG unsigned long PEXWksDrawableType;
 /* default font */
 LOCAL_FLAG diFontHandle defaultPEXFont;
 
-typedef ErrorCode (*RequestFunction)();
-typedef void (*ReplyFunction)();
+/* generic: handlers take (pexContext*, specificReq*[, specificReply*]);
+ * entries cast to these types, calls cast back */
+typedef ErrorCode (*RequestFunction)(void);
+typedef void (*ReplyFunction)(void);
 
 /* OCFunction is typedef'd in pexSwap.h */
 
@@ -130,7 +132,7 @@ LOCAL_FLAG unsigned int ColourSpecSizes[];
 		(DATA)->type	       = X_Reply; \
 		(DATA)->sequenceNumber = (CONTEXT)->client->sequence; \
 		if((CONTEXT)->pexSwapReply) \
-			(CONTEXT)->pexSwapReply[(CONTEXT)->current_req->opcode]((CONTEXT), (PEXREQUEST), (DATA)); \
+			((void (*)(pexContext*, void*, void*))(CONTEXT)->pexSwapReply[(CONTEXT)->current_req->opcode])((CONTEXT), (PEXREQUEST), (DATA)); \
 		(void)WriteToClient((CONTEXT)->client, num_bytes, (char*)(DATA)); \
 	}
 

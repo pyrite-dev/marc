@@ -68,8 +68,15 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include "Xlcint.h"
 #include "Ximplc.h"
 
-static char def_mbchar();
-static int def_mbstocs(), def_wcstocs(), def_cstombs(), def_cstowcs();
+static char def_mbchar(State state, char *str, int *lenp);
+static int def_mbstocs(State state, unsigned char *mbstr, int mbstr_len, unsigned char *csbuf,
+	int *csbuf_len);
+static int def_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf,
+	int *csbuf_len);
+static int def_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf,
+	int *mbbuf_len);
+static int def_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf,
+	int *wcbuf_len);
 
 static XLCdMethodsRec lcd_methods = {
     _XlcDefaultMapModifiers,
@@ -92,12 +99,11 @@ static LCMethodsRec c_lc_methods = {
 
 
 XLCd
-_XlcCLoader(name)
-    char *name;
+_XlcCLoader(char *name)
 {
     XimpLCd lcd;
 #ifdef XIMP_BC
-extern Bool _XimpBCSetAtr();
+extern Bool _XimpBCSetAtr(XimpLCd lcd);
 #endif
 
     lcd = _XlcCreateLC(name, &lcd_methods, &c_lc_methods);
@@ -127,8 +133,7 @@ error:
 static State state_list = NULL;
 
 State
-_XlcCreateState(lcd)
-    XimpLCd lcd;
+_XlcCreateState(XimpLCd lcd)
 {
     State state;
 
@@ -152,15 +157,13 @@ _XlcCreateState(lcd)
 }
 
 void
-_XlcDestroyState(state)
-    State state;
+_XlcDestroyState(State state)
 {
     state->is_used = False;
 }
 
 void
-_XlcCnvStart(state)
-    State state;
+_XlcCnvStart(State state)
 {
     Locale locale = &state->lcd->locale;
 
@@ -172,17 +175,13 @@ _XlcCnvStart(state)
 }
 
 void
-_XlcCnvEnd(state)
-    State state;
+_XlcCnvEnd(State state)
 {
 }
 
 
 static char
-def_mbchar(state, str, lenp)
-    State state;
-    char *str;
-    int *lenp;
+def_mbchar(State state, char *str, int *lenp)
 {
     *lenp = 1;
 
@@ -190,12 +189,7 @@ def_mbchar(state, str, lenp)
 }
 
 static int
-def_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
-    State state;
-    unsigned char *mbstr;
-    int mbstr_len;
-    unsigned char *csbuf;
-    int *csbuf_len;
+def_mbstocs(State state, unsigned char *mbstr, int mbstr_len, unsigned char *csbuf, int *csbuf_len)
 {
     unsigned char *mbptr = mbstr, msb_mask;
 
@@ -221,12 +215,7 @@ def_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
 }
 
 static int
-def_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
-    State state;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *csbuf;
-    int *csbuf_len;
+def_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf, int *csbuf_len)
 {
     wchar_t *wcptr = wcstr, msb_mask;
     unsigned long wc_encode_mask = state->lcd->locale.wc_encode_mask;
@@ -254,12 +243,7 @@ def_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
 }
 
 static int
-def_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    unsigned char *mbbuf;
-    int *mbbuf_len;
+def_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf, int *mbbuf_len)
 {
     unsigned char *csptr = csstr;
 
@@ -281,12 +265,7 @@ def_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
 }
 
 static int
-def_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    wchar_t *wcbuf;
-    int *wcbuf_len;
+def_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf, int *wcbuf_len)
 {
     unsigned char *csptr = csstr;
     unsigned long wc_encoding = state->codeset->wc_encoding;
@@ -318,8 +297,7 @@ static LCMethodsRec default_lc_methods = {
 };
 
 XLCd
-_XlcGenericLoader(name)
-    char *name;
+_XlcGenericLoader(char *name)
 {
     XimpLCd lcd;
 
@@ -339,10 +317,7 @@ error:
 }
 
 static int
-compare(src, encoding, length)
-    char *src;
-    char *encoding;
-    int length;
+compare(char *src, char *encoding, int length)
 {
     char *start = src;
 
@@ -357,9 +332,7 @@ compare(src, encoding, length)
 }
 
 static Bool
-mbtocs(state, src_data, dst_data)
-    State state;
-    CvtData src_data, dst_data;
+mbtocs(State state, CvtData src_data, CvtData dst_data)
 {
     Locale locale = &state->lcd->locale;
     ParseInfo *parse_list, parse_info;
@@ -438,10 +411,7 @@ end:
 }
 
 char
-_Xlc_mbchar(state, str, lenp)
-    State state;
-    char *str;
-    int *lenp;
+_Xlc_mbchar(State state, char *str, int *lenp)
 {
     CvtDataRec src_data_rec, dst_data_rec;
     CvtData src_data = &src_data_rec;
@@ -470,12 +440,7 @@ _Xlc_mbchar(state, str, lenp)
 }
 
 int
-_Xlc_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
-    State state;
-    char *mbstr;
-    int mbstr_len;
-    char *csbuf;
-    int *csbuf_len;
+_Xlc_mbstocs(State state, char *mbstr, int mbstr_len, char *csbuf, int *csbuf_len)
 {
     CvtDataRec src_data_rec, dst_data_rec;
     CvtData src_data = &src_data_rec;
@@ -510,9 +475,7 @@ _Xlc_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
 }
 
 static CodeSet
-wc_parse_codeset(state, wcstr)
-    State state;
-    wchar_t *wcstr;
+wc_parse_codeset(State state, wchar_t *wcstr)
 {
     Locale locale = &state->lcd->locale;
     CodeSet *codeset;
@@ -534,12 +497,7 @@ wc_parse_codeset(state, wcstr)
 }
 
 int
-_Xlc_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
-    State state;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *csbuf;
-    int *csbuf_len;
+_Xlc_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf, int *csbuf_len)
 {
     wchar_t *wcptr = wcstr;
     unsigned char *bufptr = csbuf;
@@ -586,12 +544,7 @@ _Xlc_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
 }
 
 int
-_Xlc_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    unsigned char *mbbuf;
-    int *mbbuf_len;
+_Xlc_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf, int *mbbuf_len)
 {
     unsigned char *csptr = csstr;
     unsigned char *bufptr = mbbuf;
@@ -656,12 +609,7 @@ _Xlc_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
 }
 
 int
-_Xlc_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    wchar_t *wcbuf;
-    int *wcbuf_len;
+_Xlc_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf, int *wcbuf_len)
 {
     unsigned char *csptr = csstr;
     wchar_t *bufptr = wcbuf;

@@ -45,15 +45,15 @@ SOFTWARE.
 
 /* External variables used */
 
-extern void	   mi_set_filters(ddRendererPtr pRend, miDDContext* pddc, ddBitmask namesets);
-extern ddpex3rtn   miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
-extern ocTableType ParseOCTable[];
-extern void (*DestroyOCTable[])();
-extern ocTableType   InitExecuteOCTable[];
-extern ocTableType   PickExecuteOCTable[];
-extern ocTableType   SearchExecuteOCTable[];
-extern RendTableType RenderPrimitiveTable[];
-extern RendTableType PickPrimitiveTable[];
+extern void		mi_set_filters(ddRendererPtr pRend, miDDContext* pddc, ddBitmask namesets);
+extern ddpex3rtn	miBldViewport_xform(ddRendererPtr pRend, DrawablePtr pDrawable, ddFLOAT xform[4][4], miDDContext* pddc);
+extern parseOCTableType ParseOCTable[];
+extern destroyTableType DestroyOCTable[];
+extern ocTableType	InitExecuteOCTable[];
+extern ocTableType	PickExecuteOCTable[];
+extern ocTableType	SearchExecuteOCTable[];
+extern RendTableType	RenderPrimitiveTable[];
+extern RendTableType	PickPrimitiveTable[];
 
 /* pcflag is initialized in  ddpexInit() */
 ddBOOL	 pcflag;
@@ -329,8 +329,8 @@ RenderOCs(ddRendererPtr pRend, ddULONG numOCs, ddElementInfo* pOCs) {
 
 		/* clean up structure */
 		{
-			miStructPtr	    pheader = (miStructPtr)sh->deviceData;
-			extern cssTableType DestroyCSSElementTable[];
+			miStructPtr		   pheader = (miStructPtr)sh->deviceData;
+			extern cssDestroyTableType DestroyCSSElementTable[];
 
 			MISTR_DEL_ELS(sh, pheader, 1, numOCs);
 			MISTR_CURR_EL_PTR(pheader)    = MISTR_ZERO_EL(pheader);
@@ -385,7 +385,7 @@ RenderOCs(ddRendererPtr pRend, ddULONG numOCs, ddElementInfo* pOCs) {
 					if(MI_IS_PEX_OC((int)poc->elementType)) {
 
 						pexoc = 0;
-						err   = ParseOCTable[(int)poc->elementType]((ddPointer)poc, &pexoc);
+						err   = ParseOCTable[(int)poc->elementType]((ddElementInfo*)poc, &pexoc);
 					} else
 						err = !Success;
 				}
@@ -592,8 +592,8 @@ RenderElements(ddRendererPtr pRend, diStructHandle pStr,
 
 		/* clean up structure */
 		{
-			miStructPtr	    pheader = (miStructPtr)REfakeStr->deviceData;
-			extern cssTableType DestroyCSSElementTable[];
+			miStructPtr		   pheader = (miStructPtr)REfakeStr->deviceData;
+			extern cssDestroyTableType DestroyCSSElementTable[];
 
 			MISTR_DEL_ELS(REfakeStr, pheader, offset1, offset2);
 			MISTR_CURR_EL_PTR(pheader)    = MISTR_ZERO_EL(pheader);

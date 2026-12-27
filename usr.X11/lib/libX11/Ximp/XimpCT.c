@@ -72,10 +72,7 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #define SKIP_P(str)	while (*(str) >= 0x30 && *(str) <=  0x3f) (str)++;
 
 int
-_XlcCheckESCSequence(ctext, ctext_len, charset)
-    unsigned char *ctext;
-    int ctext_len;
-    CharSet *charset;
+_XlcCheckESCSequence(unsigned char *ctext, int ctext_len, CharSet *charset)
 {
     unsigned char msb_mask, *ctptr = ctext;
     unsigned char buf[BUFSIZE];
@@ -102,10 +99,7 @@ _XlcCheckESCSequence(ctext, ctext_len, charset)
 }
 
 int
-_XlcCheckCSISequence(ctext, ctext_len, charset)
-    unsigned char *ctext;
-    int ctext_len;
-    CharSet *charset;
+_XlcCheckCSISequence(unsigned char *ctext, int ctext_len, CharSet *charset)
 {
     unsigned char ch, *ctptr = ctext;
     int length;
@@ -130,12 +124,8 @@ _XlcCheckCSISequence(ctext, ctext_len, charset)
 
 
 int
-_Xlc_cstostring(state, csstr, csstr_len, string, string_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    unsigned char *string;
-    int *string_len;
+_Xlc_cstostring(State state, unsigned char *csstr, int csstr_len, unsigned char *string,
+	int *string_len)
 {
     unsigned char *csptr = csstr;
     unsigned char *string_ptr = string;
@@ -169,12 +159,7 @@ _Xlc_cstostring(state, csstr, csstr_len, string, string_len)
 
 
 int
-_Xlc_cstoct(state, csstr, csstr_len, ctext, ctext_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    unsigned char *ctext;
-    int *ctext_len;
+_Xlc_cstoct(State state, unsigned char *csstr, int csstr_len, unsigned char *ctext, int *ctext_len)
 {
     unsigned char encoding[BUFSIZE];
     unsigned char *csptr = csstr;

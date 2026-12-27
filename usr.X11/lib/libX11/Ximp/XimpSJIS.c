@@ -35,8 +35,15 @@ PERFORMANCE OF THIS SOFTWARE.
 
 #ifdef USE_SJIS
 
-static char sjis_mbchar();
-static int sjis_mbstocs(), sjis_wcstocs(), sjis_cstombs(), sjis_cstowcs();
+static char sjis_mbchar(State state, char *str, int *lenp);
+static int sjis_mbstocs(State state, unsigned char *mbstr, int mbstr_len, unsigned char *csbuf,
+	int *csbuf_len);
+static int sjis_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf,
+	int *csbuf_len);
+static int sjis_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf,
+	int *mbbuf_len);
+static int sjis_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf,
+	int *wcbuf_len);
 
 static XLCdMethodsRec lcd_methods = {
     _XlcDefaultMapModifiers,
@@ -81,8 +88,7 @@ LCMethodsRec sjis_lc_methods =
 
 
 XLCd
-_XlcSJISLoader(name)
-    char *name;
+_XlcSJISLoader(char *name)
 {
     XimpLCd lcd;
 
@@ -105,10 +111,7 @@ error:
 }
 
 static char
-sjis_mbchar(state, str, lenp)
-    State state;
-    char *str;
-    int *lenp;
+sjis_mbchar(State state, char *str, int *lenp)
 {
     unsigned char ch = (unsigned char) *str++;
 
@@ -121,12 +124,7 @@ sjis_mbchar(state, str, lenp)
 }
 
 static int
-sjis_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
-    State state;
-    unsigned char *mbstr;
-    int mbstr_len;
-    unsigned char *csbuf;
-    int *csbuf_len;
+sjis_mbstocs(State state, unsigned char *mbstr, int mbstr_len, unsigned char *csbuf, int *csbuf_len)
 {
     unsigned char *mbptr = mbstr;
     unsigned char *bufptr = csbuf;
@@ -187,12 +185,7 @@ sjis_mbstocs(state, mbstr, mbstr_len, csbuf, csbuf_len)
 
 
 static int
-sjis_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
-    State state;
-    wchar_t *wcstr;
-    int wcstr_len;
-    unsigned char *csbuf;
-    int *csbuf_len;
+sjis_wcstocs(State state, wchar_t *wcstr, int wcstr_len, unsigned char *csbuf, int *csbuf_len)
 {
     wchar_t *wcptr = wcstr, wc_mask;
     unsigned char *bufptr = csbuf;
@@ -283,12 +276,7 @@ sjis_wcstocs(state, wcstr, wcstr_len, csbuf, csbuf_len)
 
 
 static int
-sjis_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    unsigned char *mbbuf;
-    int *mbbuf_len;
+sjis_cstombs(State state, unsigned char *csstr, int csstr_len, unsigned char *mbbuf, int *mbbuf_len)
 {
     unsigned char *csptr = csstr;
     unsigned char *bufptr = mbbuf;
@@ -336,12 +324,7 @@ sjis_cstombs(state, csstr, csstr_len, mbbuf, mbbuf_len)
 
 
 static int
-sjis_cstowcs(state, csstr, csstr_len, wcbuf, wcbuf_len)
-    State state;
-    unsigned char *csstr;
-    int csstr_len;
-    wchar_t *wcbuf;
-    int *wcbuf_len;
+sjis_cstowcs(State state, unsigned char *csstr, int csstr_len, wchar_t *wcbuf, int *wcbuf_len)
 {
     unsigned char *csptr = csstr;
     wchar_t *bufptr = wcbuf;

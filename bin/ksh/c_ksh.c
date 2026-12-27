@@ -550,9 +550,6 @@ int c_bind(char** wp) {
 }
 #endif
 
-extern c_fc();
-extern c_getopts();
-
 const struct builtin kshbuiltins[] = {
     {"cd", c_cd},
     {"print", c_print},

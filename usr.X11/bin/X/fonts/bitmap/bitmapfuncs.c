@@ -27,14 +27,14 @@
 #include "bitmap.h"
 
 typedef struct _BitmapFileFunctions {
-	int (*ReadFont)(/* pFont, file, bit, byte, glyph, scan */);
-	int (*ReadInfo)(/* pFontInfo, file */);
+	int (*ReadFont)(FontPtr, FontFilePtr, int, int, int, int);
+	int (*ReadInfo)(FontInfoPtr, FontFilePtr);
 } BitmapFileFunctionsRec, *BitmapFileFunctionsPtr;
 
 int pcfReadFont(FontPtr pFont, FontFilePtr file, int bit, int byte, int glyph, int scan);
 int pcfReadFontInfo(FontInfoPtr pFontInfo, FontFilePtr file);
-int snfReadFont(void);
-int snfReadFontInfo(void);
+int snfReadFont(FontPtr pFont, FontFilePtr file, int bit, int byte, int glyph, int scan);
+int snfReadFontInfo(FontInfoPtr pFontInfo, FontFilePtr file);
 int bdfReadFont(FontPtr pFont, FontFilePtr file, int bit, int byte, int glyph, int scan);
 int bdfReadFontInfo(FontInfoPtr pFontInfo, FontFilePtr file);
 int BitmapOpenBitmap(FontPathElementPtr fpe, FontPtr* ppFont, int flags, FontEntryPtr entry, char* fileName, fsBitmapFormat format, fsBitmapFormatMask fmask);

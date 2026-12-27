@@ -36,14 +36,15 @@ static int    *tcpfamilyp = NULL;
 static char   **tcpremoteaddrp = NULL;
 static int    *tcpremoteaddrlenp = NULL;
 
-static int SetupNetworkStream();
-static int BindAndListen();
-static int BindAndConnect();
-static int addentry();
+static int SetupNetworkStream(char *host, int dispno, int (*action)(char *, struct netbuf *),
+	int *typtr, void *handlep);
+static int BindAndListen(char *clonedev, struct netbuf *netbufp);
+static int BindAndConnect(char *clonedev, struct netbuf *netbufp);
+static int addentry(char **pktptr, int n, char *entry, int len);
 
 /* Routines for handling TLI streams */
 static int
-InitializeNetPath()
+InitializeNetPath(void)
 {
 	if(handlep == NULL && (handlep = setnetpath()) == NULL)
 	{
@@ -54,15 +55,14 @@ InitializeNetPath()
 
 }
 
-_XsSetupTliStream(display, dummy)
-    char *display;
-    void *dummy;
+int _XsSetupTliStream(char *display, void *dummy)
 {
 	int	i, n;
 	int	fd, type;
 	struct	utsname  machine;
 	struct listenCall *tmp;
-	int	nameserver();
+	int nameserver(int fd, struct netconfig *nettype,
+		int service, char **arg1, char **arg2, int *arg3);
 	static int firstime=1;
 
 	PRMSG("Calling SetupTliStream()\n",0,0);
@@ -167,12 +167,11 @@ _XsSetupTliStream(display, dummy)
 }
 
 int
-_XsCallTliServer(host, idisplay)
-    char *host;
-    int	idisplay;
+_XsCallTliServer(char *host, int idisplay)
 {
 	int	fd, type;
-	int	nameserver ();
+	int nameserver(int fd, struct netconfig *nettype,
+		int service, char **arg1, char **arg2, int *arg3);
 	static  char	firsttime = 1;
 
 	PRMSG("Calling CallTliServer()\n",0,0);
@@ -226,14 +225,8 @@ _XsCallTliServer(host, idisplay)
 }
 
 
-int _XMakeStreamsConnection (name, idisplay, retries,
-			     familyp, serveraddrlenp, serveraddrp)
-    char	*name;
-    int	idisplay;
-    int	retries;
-    int	*familyp;		/* return */
-    int	*serveraddrlenp;	/* return */
-    char **serveraddrp;		/* return */
+int _XMakeStreamsConnection(char *name, int idisplay, int retries, int *familyp,
+	int *serveraddrlenp, char **serveraddrp)
 {
 	char	netype[128], sysname[128], nodname[128];
 	char	*procname = "Xlib/_XMakeStreamsConnection";
@@ -287,12 +280,8 @@ int _XMakeStreamsConnection (name, idisplay, retries,
 
 
 static int
-SetupNetworkStream(host, dispno, action, typtr, handlep)
-    char *host;
-    int	dispno;
-    int	(*action)(char *, struct netbuf *);
-    int	*typtr;
-    void *handlep;
+SetupNetworkStream(char *host, int dispno,
+	int (*action)(char *, struct netbuf *), int *typtr, void *handlep)
 {
 	int	i;
 	char	service[MAX_AUTO_BUF_LEN];
@@ -409,9 +398,7 @@ fprintf(stderr, "Trying to get the binding address for service %s on %s\n",
 
 
 static int
-BindAndListen(clonedev, netbufp)
-    char	*clonedev;
-    struct   netbuf *netbufp;
+BindAndListen(char *clonedev, struct netbuf *netbufp)
 {
 	int	fd;
 	struct  t_bind bindbuf;
@@ -442,9 +429,7 @@ BindAndListen(clonedev, netbufp)
 }
 
 static int
-BindAndConnect(clonedev, netbufp)
-    char	*clonedev;
-    struct   netbuf *netbufp;
+BindAndConnect(char *clonedev, struct netbuf *netbufp)
 {
 	int	fd;
 	struct  t_call callbuf;
@@ -494,8 +479,8 @@ extern  char    *program;
 static int	network;
 static int	nextentry;
 
-static char *makePacket();
-static char *staticalloc();
+static char *makePacket(int *plen);
+static char *staticalloc(char *ptr, int size);
 static char    *TheEnd;
 static char    *inbuf;
 static int     inlen;
@@ -505,11 +490,7 @@ static int     flags = 0;
 static struct netconfig   *netconfigp = NULL; 
 
 static int
-CallTheNameServer(service, nettype, arg1, arg2, arg3)
-    int service;
-    struct netconfig   *nettype;
-    char    **arg1, **arg2;
-    int     *arg3;
+CallTheNameServer(int service, struct netconfig *nettype, char **arg1, char **arg2, int *arg3)
 {
 	int	n,m, len;
 	char	*ptr, *net;
@@ -551,12 +532,10 @@ fprintf(stderr, "CallTheNameserver return %d\n", len);
 
 static int	bufsize = 512;
 
-static char	*getnextentry();
+static char *getnextentry(int *plen);
 
 static struct nd_addrlist *
-GetHostServiceByName(host, dispno)
-    char *host;
-    int	dispno;
+GetHostServiceByName(char *host, int dispno)
 {
     struct nd_hostserv  nd_hostserv;
     struct nd_addrlist *nd_addrlistp = NULL;
@@ -573,9 +552,7 @@ GetHostServiceByName(host, dispno)
 }
 
 static int
-ConvertName(pktptr, n, entry, len)
-    char **pktptr, *entry;
-    int	n, len;
+ConvertName(char **pktptr, int n, char *entry, int len)
 {
     struct hostent *hp;
     unsigned long	address;
@@ -634,9 +611,7 @@ ConvertName(pktptr, n, entry, len)
 }
 
 static struct nd_hostservlist *
-GetHostServiceByAddr(addr, len)
-    char *addr;
-    int	len;
+GetHostServiceByAddr(char *addr, int len)
 {
     struct nd_hostservlist *nd_hostservlist;
     struct netbuf	   netbuf;
@@ -652,9 +627,7 @@ GetHostServiceByAddr(addr, len)
 
 
 static int
-ConvertCallToName(pktptr, n, entry, len)
-    char **pktptr, *entry;
-    int	n, len;
+ConvertCallToName(char **pktptr, int n, char *entry, int len)
 {
     int	l, rl;
     char	*ptr;
@@ -690,9 +663,7 @@ ConvertCallToName(pktptr, n, entry, len)
 }
 
 static int
-ConvertAddress(pktptr, n, entry, len)
-    char **pktptr, *entry;
-    int	n, len;
+ConvertAddress(char **pktptr, int n, char *entry, int len)
 {
     i;
     char	*ptr;
@@ -773,8 +744,7 @@ ConvertAddress(pktptr, n, entry, len)
 }
 
 static char *
-getnextentry(plen)
-    int	*plen;
+getnextentry(int *plen)
 {
     char	*ptr;
     int	n = nextentry;
@@ -801,8 +771,7 @@ getnextentry(plen)
 }
 
 static char *
-makePacket(plen)
-    int *plen;
+makePacket(int *plen)
 {
     char *pktptr = NULL, *ptr;
     int	len;
@@ -836,9 +805,7 @@ makePacket(plen)
 }
 
 static int
-addentry(pktptr, n, entry, len)
-    char **pktptr, *entry;
-    int	n, len;
+addentry(char **pktptr, int n, char *entry, int len)
 {
     
 #ifdef DEBUG
@@ -858,9 +825,7 @@ addentry(pktptr, n, entry, len)
 }
 
 static char *
-staticalloc(ptr, size)
-    char *ptr;
-    int	size;
+staticalloc(char *ptr, int size)
 {
     
 	if(ptr == NULL)
@@ -878,8 +843,7 @@ staticalloc(ptr, size)
 }
 
 static int
-OpenVirtualCircuit(lfd)
-    int     lfd;
+OpenVirtualCircuit(int lfd)
 {
 	char	*clonedev;
 	int	fd;

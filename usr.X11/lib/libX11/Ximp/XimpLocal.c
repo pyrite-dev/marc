@@ -38,29 +38,32 @@ PERFORMANCE OF THIS SOFTWARE.
 
 #include "Ximplc.h"
 
-static Status _Ximp_Local_CloseIM();
-static char * _Ximp_Local_GetIMValues();
-static XIC _Ximp_Local_CreateIC();
-static void _Ximp_Local_DestroyIC();
-static void _Ximp_Local_SetFocus();
-static void _Ximp_Local_UnSetFocus();
-static char * _Ximp_Local_SetICValues();
-static char * _Ximp_Local_GetICValues();
-static char * _Ximp_Local_MbReset();
-static wchar_t * _Ximp_Local_WcReset();
-static int _Ximp_Local_MbLookupString();
-static int _Ximp_Local_WcLookupString();
+static Status _Ximp_Local_CloseIM(Ximp_XIM im);
+static char *_Ximp_Local_GetIMValues(Ximp_XIM im, XIMArg *values);
+static XIC _Ximp_Local_CreateIC(XIM im, XIMArg *values);
+static void _Ximp_Local_DestroyIC(Ximp_XIC ic);
+static void _Ximp_Local_SetFocus(Ximp_XIC ic);
+static void _Ximp_Local_UnSetFocus(Ximp_XIC ic);
+static char *_Ximp_Local_SetICValues(Ximp_XIC ic, XIMArg *values);
+static char *_Ximp_Local_GetICValues(Ximp_XIC ic, XIMArg *values);
+static char *_Ximp_Local_MbReset(Ximp_XIC ic);
+static wchar_t *_Ximp_Local_WcReset(Ximp_XIC ic);
+static int _Ximp_Local_MbLookupString(Ximp_XIC ic, XKeyEvent *ev, char *buffer, int bytes,
+	KeySym *keysym, Status *status);
+static int _Ximp_Local_WcLookupString(Ximp_XIC ic, XKeyEvent *ev, wchar_t *buffer, int wlen,
+	KeySym *keysym, Status *status);
 
-static Bool		_Ximp_PreSetAttributes();
-static Bool		_Ximp_StatusSetAttributes();
-static char *		_Ximp_SetICValueData();
+static Bool _Ximp_PreSetAttributes(Ximp_XIC ic, Ximp_PreeditPropRec4 *attr, XIMArg *vl,
+	int mode, XimpChangeaMask change_mask, char *return_name);
+static Bool _Ximp_StatusSetAttributes(Ximp_XIC ic, Ximp_StatusPropRec4 *attr, XIMArg *vl,
+	int mode, XimpChangeaMask change_mask, char *return_name);
+static char *_Ximp_SetICValueData(Ximp_XIC ic, XIMArg *values, int mode,
+	XimpChangeaMask change_mask);
 
-static Bool 		 _Ximp_PreGetAttributes();
-static Bool 		 _Ximp_StatusGetAttributes();
+static Bool _Ximp_PreGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name);
+static Bool _Ximp_StatusGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name);
 
-extern FILE * _XlcOpenLocaleFile();
 
-extern void _Ximp_Local_OpenIM_hook();
 
 XIMMethodsRec Ximp_local_im_methods = {
     _Ximp_Local_CloseIM,
@@ -81,8 +84,7 @@ static XICMethodsRec Ximp_ic_methods = {
 };
 
 static
-CreateDefTree(im)
-    Ximp_XIM im;
+CreateDefTree(Ximp_XIM im)
 {
     FILE *fp;
     static char *buf[1024];
@@ -101,17 +103,14 @@ CreateDefTree(im)
 }
 
 void
-_Ximp_Local_OpenIM_hook(im)
-    Ximp_XIM im;
+_Ximp_Local_OpenIM_hook(Ximp_XIM im)
 {
     CreateDefTree(im);
     im->ximp_impart->current_ic = (XIC)NULL;
 }
 
 static char *
-_Ximp_Local_GetIMValues(im, values)
-    Ximp_XIM im;
-    XIMArg *values;
+_Ximp_Local_GetIMValues(Ximp_XIM im, XIMArg *values)
 {
     XIMArg *p;
     XIMStyles **value;
@@ -140,8 +139,7 @@ _Ximp_Local_GetIMValues(im, values)
 }
 
 static
-FreeDefTreeElements(top)
-DefTree *top;
+FreeDefTreeElements(DefTree *top)
 {
     if (top->succession) FreeDefTreeElements(top->succession);
     if (top->next) FreeDefTreeElements(top->next);
@@ -151,8 +149,7 @@ DefTree *top;
 }
 
 static Status
-_Ximp_Local_CloseIM(im)
-    Ximp_XIM im;
+_Ximp_Local_CloseIM(Ximp_XIM im)
 {
     XIC ic;
 
@@ -169,11 +166,7 @@ _Ximp_Local_CloseIM(im)
 }
 
 static Bool
-_Ximp_Local_Filter(d, w, ev, client_data)
-    Display *d;
-    Window w;
-    XEvent *ev;
-    XPointer client_data;
+_Ximp_Local_Filter(Display *d, Window w, XEvent *ev, XPointer client_data)
 {
     Ximp_XIC ic = (Ximp_XIC)client_data;
     KeySym keysym;
@@ -242,9 +235,7 @@ _Ximp_Local_Filter(d, w, ev, client_data)
 }
 
 static XIC
-_Ximp_Local_CreateIC(im, values)
-    XIM im;
-    XIMArg *values;
+_Ximp_Local_CreateIC(XIM im, XIMArg *values)
 {
     Ximp_XIC ic;
     XICXimpRec *ximp_icpart;
@@ -299,8 +290,7 @@ _Ximp_Local_CreateIC(im, values)
 }
 
 static void
-_Ximp_Local_DestroyIC(ic)
-    Ximp_XIC ic;
+_Ximp_Local_DestroyIC(Ximp_XIC ic)
 {
     if (((Ximp_XIM)ic->core.im)->ximp_impart->current_ic == (XIC)ic) {
 	_Ximp_Local_UnSetFocus(ic);
@@ -313,8 +303,7 @@ _Ximp_Local_DestroyIC(ic)
 }
 
 static void
-_Ximp_Local_SetFocus(ic)
-    Ximp_XIC ic;
+_Ximp_Local_SetFocus(Ximp_XIC ic)
 {
     XIC current_ic = ((Ximp_XIM)ic->core.im)->ximp_impart->current_ic;
 
@@ -327,8 +316,7 @@ _Ximp_Local_SetFocus(ic)
 }
 
 static void
-_Ximp_Local_UnSetFocus(ic)
-    Ximp_XIC ic;
+_Ximp_Local_UnSetFocus(Ximp_XIC ic)
 {
     ((Ximp_XIM)ic->core.im)->ximp_impart->current_ic = (XIC)NULL;
     _XUnregisterFilter (ic->core.im->core.display, ic->core.focus_window,
@@ -336,9 +324,7 @@ _Ximp_Local_UnSetFocus(ic)
 }
 
 static char *
-_Ximp_SetICValues(ic, values)
-Ximp_XIC	 ic;
-XIMArg		*values;
+_Ximp_SetICValues(Ximp_XIC ic, XIMArg *values)
 {
     XIM		 im;
     char		*ret;
@@ -355,11 +341,7 @@ XIMArg		*values;
 }
 
 static char *
-_Ximp_SetICValueData(ic, values, mode, change_mask)
-    Ximp_XIC	 ic;
-    XIMArg		*values;
-    int		 mode;
-    XimpChangeaMask  change_mask;
+_Ximp_SetICValueData(Ximp_XIC ic, XIMArg *values, int mode, XimpChangeaMask change_mask)
 {
     XIMArg			*p;
     char			*return_name = NULL;
@@ -428,13 +410,8 @@ _Ximp_SetICValueData(ic, values, mode, change_mask)
 }
 		
 static Bool
-_Ximp_PreSetAttributes(ic, attr, vl, mode, change_mask, return_name)
-Ximp_XIC		 ic;
-Ximp_PreeditPropRec4	*attr;
-XIMArg			*vl;
-int			 mode;
-XimpChangeaMask 	 change_mask;
-char			*return_name;
+_Ximp_PreSetAttributes(Ximp_XIC ic, Ximp_PreeditPropRec4 *attr, XIMArg *vl, int mode,
+	XimpChangeaMask change_mask, char *return_name)
 {
 	XIMArg			*p;
 	XStandardColormap	*colormap_ret;
@@ -573,13 +550,8 @@ char			*return_name;
 }
 
 static Bool
-_Ximp_StatusSetAttributes(ic, attr, vl, mode, change_mask, return_name)
-Ximp_XIC		 ic;
-Ximp_StatusPropRec4	*attr;
-XIMArg			*vl;
-int			 mode;
-XimpChangeaMask 	 change_mask;
-char			*return_name;
+_Ximp_StatusSetAttributes(Ximp_XIC ic, Ximp_StatusPropRec4 *attr, XIMArg *vl, int mode,
+	XimpChangeaMask change_mask, char *return_name)
 {
 	XIMArg			*p;
 	XStandardColormap 	*colormap_ret;
@@ -704,18 +676,14 @@ char			*return_name;
 }
 
 static char *
-_Ximp_Local_SetICValues(ic, values)
-    Ximp_XIC ic;
-    XIMArg *values;
+_Ximp_Local_SetICValues(Ximp_XIC ic, XIMArg *values)
 {
     /* Not Yet */
     return(NULL);
 }
 
 static char *
-_Ximp_Local_GetICValues(ic, values)
-	Ximp_XIC	 ic;
-	XIMArg		*values;
+_Ximp_Local_GetICValues(Ximp_XIC ic, XIMArg *values)
 {
     XIMArg		*p;
     char		*p_char;
@@ -796,10 +764,7 @@ _Ximp_Local_GetICValues(ic, values)
 }
 
 static Bool
-_Ximp_PreGetAttributes(ic, vl, return_name)
-Ximp_XIC	 ic;
-XIMArg		*vl;
-char		**return_name;
+_Ximp_PreGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name)
 {
     XIMArg		*p;
     XRectangle	*p_rect;
@@ -972,10 +937,7 @@ char		**return_name;
 }
 
 static Bool
-_Ximp_StatusGetAttributes(ic, vl, return_name)
-    Ximp_XIC	 ic;
-    XIMArg	 	*vl;
-    char		**return_name;
+_Ximp_StatusGetAttributes(Ximp_XIC ic, XIMArg *vl, char **return_name)
 {
     XIMArg		*p;
     XRectangle	*p_rect;
@@ -1118,8 +1080,7 @@ _Ximp_StatusGetAttributes(ic, vl, return_name)
 }
 
 static char *
-_Ximp_Local_MbReset(ic)
-    Ximp_XIC ic;
+_Ximp_Local_MbReset(Ximp_XIC ic)
 {
     ic->ximp_icpart->composed = (DefTree *)NULL;
     ic->ximp_icpart->context = ((Ximp_XIM)ic->core.im)->ximp_impart->top;
@@ -1127,8 +1088,7 @@ _Ximp_Local_MbReset(ic)
 }
 
 static wchar_t *
-_Ximp_Local_WcReset(ic)
-    Ximp_XIC ic;
+_Ximp_Local_WcReset(Ximp_XIC ic)
 {
     ic->ximp_icpart->composed = (DefTree *)NULL;
     ic->ximp_icpart->context = ((Ximp_XIM)ic->core.im)->ximp_impart->top;
@@ -1136,13 +1096,8 @@ _Ximp_Local_WcReset(ic)
 }
 
 static int
-_Ximp_Local_MbLookupString(ic, ev, buffer, bytes, keysym, status)
-    Ximp_XIC ic;
-    XKeyEvent *ev;
-    char * buffer;
-    int bytes;
-    KeySym *keysym;
-    Status *status;
+_Ximp_Local_MbLookupString(Ximp_XIC ic, XKeyEvent *ev, char *buffer, int bytes, KeySym *keysym,
+	Status *status)
 {
     int ret;
 
@@ -1180,13 +1135,8 @@ _Ximp_Local_MbLookupString(ic, ev, buffer, bytes, keysym, status)
 }
 
 static int
-_Ximp_Local_WcLookupString(ic, ev, buffer, wlen, keysym, status)
-    Ximp_XIC ic;
-    XKeyEvent *ev;
-    wchar_t * buffer;
-    int wlen;
-    KeySym *keysym;
-    Status *status;
+_Ximp_Local_WcLookupString(Ximp_XIC ic, XKeyEvent *ev, wchar_t *buffer, int wlen,
+	KeySym *keysym, Status *status)
 {
     int ret;
 

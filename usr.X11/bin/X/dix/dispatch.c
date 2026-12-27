@@ -547,7 +547,7 @@ int ProcQueryTree(ClientPtr client) {
 
 	WriteReplyToClient(client, sizeof(xQueryTreeReply), &reply);
 	if(numChildren) {
-		client->pSwapReplyFunc = Swap32Write;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))Swap32Write;
 		WriteSwappedDataToClient(client, numChildren * sizeof(Window), childIDs);
 		DEALLOCATE_LOCAL(childIDs);
 	}
@@ -1605,7 +1605,7 @@ int ProcPolyText(ClientPtr client) {
 	GC*	    pGC;
 	FontPtr	    pFont;
 
-	int (*polyText)();
+	int (*polyText)(DrawablePtr, GCPtr, int, int, int, char*);
 	unsigned char* pElt;
 	unsigned char* pNextElt;
 	unsigned char* endReq;
@@ -1624,7 +1624,7 @@ int ProcPolyText(ClientPtr client) {
 		polyText = pGC->ops->PolyText8;
 		itemSize = 1;
 	} else {
-		polyText = pGC->ops->PolyText16;
+		polyText = (int (*)(DrawablePtr, GCPtr, int, int, int, char*))pGC->ops->PolyText16;
 		itemSize = 2;
 	}
 
@@ -1647,7 +1647,7 @@ int ProcPolyText(ClientPtr client) {
 				if(stuff->reqType == X_PolyText8)
 					polyText = pGC->ops->PolyText8;
 				else
-					polyText = pGC->ops->PolyText16;
+					polyText = (int (*)(DrawablePtr, GCPtr, int, int, int, char*))pGC->ops->PolyText16;
 			}
 			pElt += FontShiftSize;
 		} else /* print a string */
@@ -1830,7 +1830,7 @@ int ProcListInstalledColormaps(ClientPtr client) {
 	preply->nColormaps     = nummaps;
 	preply->length	       = nummaps;
 	WriteReplyToClient(client, sizeof(xListInstalledColormapsReply), preply);
-	client->pSwapReplyFunc = Swap32Write;
+	client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))Swap32Write;
 	WriteSwappedDataToClient(client, nummaps * sizeof(Colormap), &preply[1]);
 	DEALLOCATE_LOCAL(preply);
 	return (client->noClientException);
@@ -1950,7 +1950,7 @@ int ProcAllocColorCells(ClientPtr client) {
 		accr.nPixels	    = npixels;
 		accr.nMasks	    = nmasks;
 		WriteReplyToClient(client, sizeof(xAllocColorCellsReply), &accr);
-		client->pSwapReplyFunc = Swap32Write;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))Swap32Write;
 		WriteSwappedDataToClient(client, length, ppixels);
 		DEALLOCATE_LOCAL(ppixels);
 		return (client->noClientException);
@@ -2000,7 +2000,7 @@ int ProcAllocColorPlanes(ClientPtr client) {
 		}
 		acpr.length = length >> 2;
 		WriteReplyToClient(client, sizeof(xAllocColorPlanesReply), &acpr);
-		client->pSwapReplyFunc = Swap32Write;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))Swap32Write;
 		WriteSwappedDataToClient(client, length, ppixels);
 		DEALLOCATE_LOCAL(ppixels);
 		return (client->noClientException);
@@ -2122,7 +2122,7 @@ int ProcQueryColors(ClientPtr client) {
 		qcr.nColors	   = count;
 		WriteReplyToClient(client, sizeof(xQueryColorsReply), &qcr);
 		if(count) {
-			client->pSwapReplyFunc = SQColorsExtend;
+			client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))SQColorsExtend;
 			WriteSwappedDataToClient(client, count * sizeof(xrgb), prgbs);
 		}
 		if(prgbs) DEALLOCATE_LOCAL(prgbs);
@@ -2409,7 +2409,7 @@ int ProcListHosts(ClientPtr client) {
 	reply.length	     = len >> 2;
 	WriteReplyToClient(client, sizeof(xListHostsReply), &reply);
 	if(nHosts) {
-		client->pSwapReplyFunc = SLHostsExtend;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))SLHostsExtend;
 		WriteSwappedDataToClient(client, len, pdata);
 	}
 	xfree(pdata);
@@ -2558,11 +2558,11 @@ void InitProcVectors(void) {
 	for(i = 0; i < 256; i++) {
 		if(!ProcVector[i]) {
 			ProcVector[i] = SwappedProcVector[i] = ProcBadRequest;
-			ReplySwapVector[i]		     = NotImplemented;
+			ReplySwapVector[i]		     = (void (*)(ClientPtr, int, pointer))NotImplemented;
 		}
 	}
 	for(i = LASTEvent; i < 128; i++) {
-		EventSwapVector[i] = NotImplemented;
+		EventSwapVector[i] = (void (*)(xEvent*, xEvent*))NotImplemented;
 	}
 }
 

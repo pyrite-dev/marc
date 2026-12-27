@@ -39,8 +39,7 @@ SOFTWARE.
  *
  */
 
-XFreeDeviceList (list)
-    XDeviceList *list;
+int XFreeDeviceList(XDeviceList *list)
     {
     if (list != NULL) 
 	{

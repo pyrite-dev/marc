@@ -26,26 +26,29 @@ SOFTWARE.
 #ifndef FONTTYPE_H
 #define FONTTYPE_H
 
+#include <stdio.h>
 #include "font.h"
 #include "misc.h"
+#include "os.h"
+#include "dixfont.h"
 
 /*
  * Parameterize the procedures for internalizing a font dependent upon the
  * extension of the file name. This is somewhat OS dependent, but most
  * OSs support this kind of thing.
  */
-typedef FontPtr (*ReadFontProc)(/* FID */);
-typedef Bool (*ReadPropertiesProc)(/* FID, FontInfoPtr, DIXFontPropPtr */);
-typedef void (*FreeFontProc)(/* FontPtr */);
-typedef int (*FontFileReadFunc)();
-typedef int (*FontFileSkipFunc)();
-typedef FID (*FontFileInitFunc)();
-typedef int (*FontFileDoneFunc)();
-
 typedef struct _FontFID {
 	FID fid;
 	int type;
 } FontFIDRec, *FontFIDPtr;
+
+typedef FontPtr (*ReadFontProc)(FontFIDPtr);
+typedef Bool (*ReadPropertiesProc)(FontFIDPtr, FontInfoPtr, DIXFontPropPtr*);
+typedef void (*FreeFontProc)(FontPtr);
+typedef int (*FontFileReadFunc)(char*, int, int, FID);
+typedef int (*FontFileSkipFunc)(unsigned, FID);
+typedef FID (*FontFileInitFunc)(FILE*);
+typedef FILE* (*FontFileDoneFunc)(FID);
 
 typedef struct _FontFileReader {
 	char*		   extension;

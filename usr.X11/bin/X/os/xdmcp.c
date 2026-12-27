@@ -27,6 +27,7 @@
 #include "input.h"
 #include "dixstruct.h"
 #include "opaque.h"
+#include "os.h"
 
 #ifdef XDMCP
 #undef REQUEST
@@ -58,28 +59,35 @@ static XdmcpBuffer buffer;
 
 static struct sockaddr_in ManagerAddress;
 
-static get_manager_by_name(), get_xdmcp_sock();
+static void get_manager_by_name(int argc, char** argv, int i);
+static void get_xdmcp_sock(void);
 
-static receive_packet(), send_packet();
-static timeout(), restart();
+static void receive_packet(void);
+static void send_packet(void);
+static void timeout(void);
+static void restart(void);
 
-static recv_willing_msg();
-static recv_accept_msg(), recv_decline_msg();
-static recv_refuse_msg(), recv_failed_msg();
-static recv_alive_msg();
+static void recv_willing_msg(struct sockaddr_in* from, int fromlen, unsigned length);
+static void recv_accept_msg(unsigned length);
+static void recv_decline_msg(unsigned length);
+static void recv_refuse_msg(unsigned length);
+static void recv_failed_msg(unsigned length);
+static void recv_alive_msg(unsigned length);
 
-static send_query_msg();
-static send_request_msg();
-static send_manage_msg();
-static send_keepalive_msg();
+static void send_query_msg(void);
+static void send_request_msg(void);
+static void send_manage_msg(void);
+static void send_keepalive_msg(void);
 
-static XdmcpFatal(), XdmcpWarning();
-static void XdmcpBlockHandler(), XdmcpWakeupHandler();
+static void XdmcpFatal(char* type, ARRAY8Ptr status);
+static void XdmcpWarning(char* str);
+static void XdmcpBlockHandler(pointer data, struct timeval** wt, long* LastSelectMask);
+static void XdmcpWakeupHandler(pointer data, int i, long* LastSelectMask);
 
 static short xdm_udp_port = XDM_UDP_PORT;
 static Bool  OneSession	  = FALSE;
 
-XdmcpUseMsg() {
+XdmcpUseMsg(void) {
 	ErrorF("-query host-name       contact named host for XDMCP\n");
 	ErrorF("-broadcast             broadcast for XDMCP\n");
 	ErrorF("-indirect host-name    contact named host for indirect XDMCP\n");
@@ -92,10 +100,7 @@ XdmcpUseMsg() {
 	ErrorF("-displayID display-id  manufacturer display ID for request\n");
 }
 
-int    XdmcpOptions(argc, argv, i)
-int    argc, i;
-char** argv;
-{
+int XdmcpOptions(int argc, char** argv, int i) {
 	if(strcmp(argv[i], "-query") == 0) {
 		get_manager_by_name(argc, argv, ++i);
 		XDM_INIT_STATE = XDM_QUERY;
@@ -158,8 +163,7 @@ char** argv;
 static struct sockaddr_in BroadcastAddresses[MAX_BROADCAST];
 static int		  NumBroadcastAddresses;
 
-XdmcpRegisterBroadcastAddress(addr) struct sockaddr_in* addr;
-{
+XdmcpRegisterBroadcastAddress(struct sockaddr_in* addr) {
 	struct sockaddr_in* bcast;
 	if(NumBroadcastAddresses >= MAX_BROADCAST)
 		return;
@@ -178,21 +182,14 @@ XdmcpRegisterBroadcastAddress(addr) struct sockaddr_in* addr;
 
 static ARRAYofARRAY8 AuthenticationNames, AuthenticationDatas;
 typedef struct _AuthenticationFuncs {
-	Bool (*Validator)();
-	Bool (*Generator)();
-	Bool (*AddAuth)();
+	Bool (*Validator)(ARRAY8Ptr, ARRAY8Ptr, xdmOpCode);
+	Bool (*Generator)(ARRAY8Ptr, ARRAY8Ptr, xdmOpCode);
+	Bool (*AddAuth)(unsigned short, char*, unsigned short, char*);
 } AuthenticationFuncsRec, *AuthenticationFuncsPtr;
 
 static AuthenticationFuncsPtr AuthenticationFuncsList;
 
-XdmcpRegisterAuthentication(name, namelen, data, datalen, Validator, Generator, AddAuth) char* name;
-int   namelen;
-char* data;
-int   datalen;
-Bool (*Validator)();
-Bool (*Generator)();
-Bool (*AddAuth)();
-{
+void XdmcpRegisterAuthentication(char* name, int namelen, char* data, int datalen, Bool (*Validator)(ARRAY8Ptr, ARRAY8Ptr, xdmOpCode), Bool (*Generator)(ARRAY8Ptr, ARRAY8Ptr, xdmOpCode), Bool (*AddAuth)(unsigned short, char*, unsigned short, char*)) {
 	int			      i;
 	ARRAY8			      AuthenticationName, AuthenticationData;
 	static AuthenticationFuncsPtr newFuncs;
@@ -239,9 +236,7 @@ ARRAY8Ptr	       AuthenticationName   = &noAuthenticationName;
 ARRAY8Ptr	       AuthenticationData   = &noAuthenticationData;
 AuthenticationFuncsPtr AuthenticationFuncs;
 
-XdmcpSetAuthentication(name)
-    ARRAY8Ptr name;
-{
+XdmcpSetAuthentication(ARRAY8Ptr name) {
 	int i;
 
 	for(i = 0; i < AuthenticationNames.length; i++)
@@ -261,10 +256,7 @@ static ARRAY16	     ConnectionTypes;
 static ARRAYofARRAY8 ConnectionAddresses;
 static long	     xdmcpGeneration;
 
-XdmcpRegisterConnection(type, address, addrlen) int type;
-char* address;
-int   addrlen;
-{
+XdmcpRegisterConnection(int type, char* address, int addrlen) {
 	int    i;
 	CARD8* newAddress;
 
@@ -299,14 +291,12 @@ int   addrlen;
 
 static ARRAYofARRAY8 AuthorizationNames;
 
-XdmcpRegisterAuthorizations() {
+XdmcpRegisterAuthorizations(void) {
 	XdmcpDisposeARRAYofARRAY8(&AuthorizationNames);
 	RegisterAuthorizations();
 }
 
-XdmcpRegisterAuthorization(name, namelen) char* name;
-int namelen;
-{
+XdmcpRegisterAuthorization(char* name, int namelen) {
 	ARRAY8 authName;
 	int    i;
 
@@ -329,9 +319,7 @@ int namelen;
 
 ARRAY8 DisplayClass;
 
-XdmcpRegisterDisplayClass(name, length) char* name;
-int length;
-{
+XdmcpRegisterDisplayClass(char* name, int length) {
 	int i;
 
 	XdmcpDisposeARRAY8(&DisplayClass);
@@ -347,9 +335,7 @@ int length;
 
 ARRAY8 ManufacturerDisplayID;
 
-XdmcpRegisterManufacturerDisplayID(name, length) char* name;
-int length;
-{
+XdmcpRegisterManufacturerDisplayID(char* name, int length) {
 	int i;
 
 	XdmcpDisposeARRAY8(&ManufacturerDisplayID);
@@ -364,7 +350,7 @@ int length;
  * number, set up the state machine
  */
 
-void XdmcpInit() {
+void XdmcpInit(void) {
 	state = XDM_INIT_STATE;
 #ifdef HASXDMAUTH
 	if(xdmAuthCookie)
@@ -383,7 +369,7 @@ void XdmcpInit() {
 	}
 }
 
-void XdmcpReset() {
+void XdmcpReset(void) {
 	state = XDM_INIT_STATE;
 	if(state != XDM_OFF) {
 		RegisterBlockAndWakeupHandlers(XdmcpBlockHandler, XdmcpWakeupHandler,
@@ -399,18 +385,14 @@ void XdmcpReset() {
  * when it is closed
  */
 
-void
-    XdmcpOpenDisplay(sock) int sock;
-{
+void XdmcpOpenDisplay(int sock) {
 	if(state != XDM_AWAIT_MANAGE_RESPONSE)
 		return;
 	state	      = XDM_RUN_SESSION;
 	sessionSocket = sock;
 }
 
-void
-    XdmcpCloseDisplay(sock) int sock;
-{
+void XdmcpCloseDisplay(int sock) {
 	if((state != XDM_RUN_SESSION && state != XDM_AWAIT_ALIVE_RESPONSE) || sessionSocket != sock)
 		return;
 	state = XDM_INIT_STATE;
@@ -430,11 +412,7 @@ void
 
 /*ARGSUSED*/
 static void
-    XdmcpBlockHandler(data, wt, LastSelectMask)
-	pointer data; /* unused */
-struct timeval** wt;
-long*		 LastSelectMask;
-{
+XdmcpBlockHandler(pointer data, struct timeval** wt, long* LastSelectMask) {
 	long		      millisToGo, wtMillis;
 	static struct timeval waittime;
 
@@ -467,11 +445,7 @@ long*		 LastSelectMask;
 
 /*ARGSUSED*/
 static void
-    XdmcpWakeupHandler(data, i, LastSelectMask)
-	pointer data; /* unused */
-int   i;
-long* LastSelectMask;
-{
+XdmcpWakeupHandler(pointer data, int i, long* LastSelectMask) {
 	long devicesReadable[mskcnt];
 
 	if(state == XDM_OFF)
@@ -504,10 +478,7 @@ long* LastSelectMask;
  * user's host menu when the user selects a host
  */
 
-XdmcpSelectHost(host_sockaddr, host_len, AuthenticationName) struct sockaddr_in* host_sockaddr;
-int	  host_len;
-ARRAY8Ptr AuthenticationName;
-{
+XdmcpSelectHost(struct sockaddr_in* host_sockaddr, int host_len, ARRAY8Ptr AuthenticationName) {
 	state = XDM_START_CONNECTION;
 	bcopy(host_sockaddr, &req_sockaddr, host_len);
 	req_socklen = host_len;
@@ -522,9 +493,7 @@ ARRAY8Ptr AuthenticationName;
  */
 
 /*ARGSUSED*/
-XdmcpAddHost(from, fromlen, AuthenticationName, hostname, status) struct sockaddr_in* from;
-ARRAY8Ptr AuthenticationName, hostname, status;
-{
+XdmcpAddHost(struct sockaddr_in* from, int fromlen, ARRAY8Ptr AuthenticationName, ARRAY8Ptr hostname, ARRAY8Ptr status) {
 	XdmcpSelectHost(from, fromlen, AuthenticationName);
 }
 
@@ -535,7 +504,7 @@ ARRAY8Ptr AuthenticationName, hostname, status;
 
 ARRAY8 UnwillingMessage = {(CARD8)14, (CARD8*)"Host unwilling"};
 
-static receive_packet() {
+static void receive_packet(void) {
 	struct sockaddr_in from;
 	int		   fromlen = sizeof(struct sockaddr_in);
 	XdmcpHeader	   header;
@@ -582,7 +551,7 @@ static receive_packet() {
  * send the appropriate message given the current state
  */
 
-static send_packet() {
+static void send_packet(void) {
 	int rtx;
 	switch(state) {
 	case XDM_QUERY:
@@ -611,8 +580,7 @@ static send_packet() {
  * timeouts, or Keepalive failure.
  */
 
-XdmcpDeadSession(reason) char* reason;
-{
+XdmcpDeadSession(char* reason) {
 	ErrorF("XDM: %s, declaring session dead\n", reason);
 	state		= XDM_INIT_STATE;
 	isItTimeToYield = TRUE;
@@ -626,7 +594,7 @@ XdmcpDeadSession(reason) char* reason;
  * Timeout waiting for an XDMCP response.
  */
 
-static timeout() {
+static void timeout(void) {
 	timeOutRtx++;
 	if(state == XDM_AWAIT_ALIVE_RESPONSE && timeOutRtx >= XDM_KA_RTX_LIMIT) {
 		XdmcpDeadSession("too many keepalive retransmissions");
@@ -662,32 +630,25 @@ static timeout() {
 	send_packet();
 }
 
-static restart() {
+static void restart(void) {
 	state	   = XDM_INIT_STATE;
 	timeOutRtx = 0;
 	send_packet();
 }
 
-XdmcpCheckAuthentication(Name, Data, packet_type)
-    ARRAY8Ptr Name,
-    Data;
-int packet_type;
-{
+Bool XdmcpCheckAuthentication(ARRAY8Ptr Name, ARRAY8Ptr Data, int packet_type) {
 	return (XdmcpARRAY8Equal(Name, AuthenticationName) &&
 		(AuthenticationName->length == 0 ||
 		 (*AuthenticationFuncs->Validator)(AuthenticationData, Data, packet_type)));
 }
 
-XdmcpAddAuthorization(name, data)
-    ARRAY8Ptr name,
-    data;
-{
-	Bool (*AddAuth)(), AddAuthorization();
+Bool XdmcpAddAuthorization(ARRAY8Ptr name, ARRAY8Ptr data) {
+	Bool (*AddAuth)(unsigned short, char*, unsigned short, char*);
 
 	if(AuthenticationFuncs && AuthenticationFuncs->AddAuth)
 		AddAuth = AuthenticationFuncs->AddAuth;
 	else
-		AddAuth = AddAuthorization;
+		AddAuth = (Bool(*)(unsigned short, char*, unsigned short, char*))AddAuthorization;
 	return (*AddAuth)((unsigned short)name->length,
 			  (char*)name->data,
 			  (unsigned short)data->length,
@@ -699,7 +660,7 @@ XdmcpAddAuthorization(name, data)
  * to the state machine.
  */
 
-static get_xdmcp_sock() {
+static void get_xdmcp_sock(void) {
 	int soopts = 1;
 
 	if((xdmcpSocket = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
@@ -711,7 +672,7 @@ static get_xdmcp_sock() {
 #endif /* SO_BROADCAST */
 }
 
-static send_query_msg() {
+static void send_query_msg(void) {
 	XdmcpHeader header;
 	Bool	    broadcast = FALSE;
 	int	    i;
@@ -750,10 +711,7 @@ static send_query_msg() {
 	}
 }
 
-static recv_willing_msg(from, fromlen, length) struct sockaddr_in* from;
-int	 fromlen;
-unsigned length;
-{
+static void recv_willing_msg(struct sockaddr_in* from, int fromlen, unsigned length) {
 	ARRAY8 authenticationName;
 	ARRAY8 hostname;
 	ARRAY8 status;
@@ -782,7 +740,7 @@ unsigned length;
 	XdmcpDisposeARRAY8(&status);
 }
 
-static send_request_msg() {
+static void send_request_msg(void) {
 	XdmcpHeader header;
 	int	    length;
 	int	    i;
@@ -828,8 +786,7 @@ static send_request_msg() {
 		state = XDM_AWAIT_REQUEST_RESPONSE;
 }
 
-static recv_accept_msg(length) unsigned length;
-{
+static void recv_accept_msg(unsigned length) {
 	CARD32 AcceptSessionID;
 	ARRAY8 AcceptAuthenticationName, AcceptAuthenticationData;
 	ARRAY8 AcceptAuthorizationName, AcceptAuthorizationData;
@@ -873,8 +830,7 @@ static recv_accept_msg(length) unsigned length;
 	XdmcpDisposeARRAY8(&AcceptAuthorizationData);
 }
 
-static recv_decline_msg(length) unsigned length;
-{
+static void recv_decline_msg(unsigned length) {
 	ARRAY8 Status, DeclineAuthenticationName, DeclineAuthenticationData;
 
 	Status.data		       = 0;
@@ -896,7 +852,7 @@ static recv_decline_msg(length) unsigned length;
 	XdmcpDisposeARRAY8(&DeclineAuthenticationData);
 }
 
-static send_manage_msg() {
+static void send_manage_msg(void) {
 	XdmcpHeader header;
 
 	header.version = XDM_PROTOCOL_VERSION;
@@ -912,8 +868,7 @@ static send_manage_msg() {
 	XdmcpFlush(xdmcpSocket, &buffer, &req_sockaddr, req_socklen);
 }
 
-static recv_refuse_msg(length) unsigned length;
-{
+static void recv_refuse_msg(unsigned length) {
 	CARD32 RefusedSessionID;
 
 	if(state != XDM_AWAIT_MANAGE_RESPONSE)
@@ -928,8 +883,7 @@ static recv_refuse_msg(length) unsigned length;
 	}
 }
 
-static recv_failed_msg(length) unsigned length;
-{
+static void recv_failed_msg(unsigned length) {
 	CARD32 FailedSessionID;
 	ARRAY8 Status;
 
@@ -946,7 +900,7 @@ static recv_failed_msg(length) unsigned length;
 	XdmcpDisposeARRAY8(&Status);
 }
 
-static send_keepalive_msg() {
+static void send_keepalive_msg(void) {
 	XdmcpHeader header;
 
 	header.version = XDM_PROTOCOL_VERSION;
@@ -961,8 +915,7 @@ static send_keepalive_msg() {
 	XdmcpFlush(xdmcpSocket, &buffer, &req_sockaddr, req_socklen);
 }
 
-static recv_alive_msg(length) unsigned length;
-{
+static void recv_alive_msg(unsigned length) {
 	CARD8  SessionRunning;
 	CARD32 AliveSessionID;
 	int    dormancy;
@@ -989,10 +942,7 @@ static recv_alive_msg(length) unsigned length;
 	}
 }
 
-static XdmcpFatal(type, status) char* type;
-ARRAY8Ptr status;
-{
-	extern void AbortDDX();
+static void XdmcpFatal(char* type, ARRAY8Ptr status) {
 
 	ErrorF("XDMCP fatal error: %s %*.*s\n", type,
 	       status->length, status->length, status->data);
@@ -1000,14 +950,11 @@ ARRAY8Ptr status;
 	exit(1);
 }
 
-static XdmcpWarning(str) char* str;
-{
+static void XdmcpWarning(char* str) {
 	ErrorF("XDMCP warning: %s\n", str);
 }
 
-static get_manager_by_name(argc, argv, i) int argc, i;
-char** argv;
-{
+static void get_manager_by_name(int argc, char** argv, int i) {
 	struct hostent* hep;
 
 	if(i == argc) {

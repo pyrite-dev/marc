@@ -188,7 +188,6 @@ void commands(void) {
 	int  eofloop = 0;
 	int  n;
 	char linebuf[LINESIZE];
-	void intr(), stop(), hangup();
 
 	if(!sourcing) {
 		if(signal(SIGINT, SIG_IGN) != SIG_IGN)

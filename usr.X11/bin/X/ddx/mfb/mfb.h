@@ -60,7 +60,7 @@ extern void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable);
 extern void mfbChangeGC(GCPtr pGC, BITS32 mask);
 extern void mfbCopyGC(GCPtr pGCSrc, Mask changes, GCPtr pGCDst);
 extern void mfbDestroyGC(GCPtr pGC);
-extern void mfbChangeClip(GCPtr pGC, unsigned int type, pointer pvalue, int nrects);
+extern void mfbChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects);
 extern void mfbDestroyClip(GCPtr pGC);
 extern void mfbCopyClip(GCPtr pgcDst, GCPtr pgcSrc);
 
@@ -90,7 +90,7 @@ extern void	 mfbPolyPoint(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, x
 extern RegionPtr mfbCopyPlane(DrawablePtr pSrcDrawable, DrawablePtr pDstDrawable, GCPtr pGC, int srcx, int srcy, int width, int height, int dstx, int dsty, unsigned long plane);
 extern void	 mfbPolyFillArcSolid(DrawablePtr pDraw, GCPtr pGC, int narcs, xArc* parcs);
 
-extern void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
+extern void mfbSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
 extern void mfbGetSpans(DrawablePtr pDrawable, int wMax, DDXPointPtr ppt, int* pwidth, int nspans, unsigned int* pdstStart);
 extern void mfbWhiteSolidFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
 extern void mfbBlackSolidFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
@@ -103,7 +103,7 @@ extern void mfbUnnaturalTileFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXP
 extern void mfbUnnaturalStippleFS(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
 
 extern void mfbGetImage(DrawablePtr pDrawable, int sx, int sy, int w, int h, unsigned int format, unsigned long planeMask, pointer pdstLine);
-extern void mfbPutImage(DrawablePtr dst, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, unsigned int format, int* pImage);
+extern void mfbPutImage(DrawablePtr dst, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, unsigned int format, char* pImage);
 
 extern void mfbLineSS(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, DDXPointPtr pptInit); /* solid single-pixel wide line */
 												 /* calls mfb{Bres|Horz|Vert}S() */
@@ -124,8 +124,8 @@ extern void mfbPolyGlyphBltBlack(DrawablePtr pDrawable, GCPtr pGC, int x, int y,
 extern void mfbPolyGlyphBltInvert(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase);
 
 /* text for terminal emulator fonts */
-extern void mfbTEGlyphBltWhite(); /* fg = 1, bg = 0 */
-extern void mfbTEGlyphBltBlack(); /* fg = 0, bg = 1 */
+extern void mfbTEGlyphBltWhite(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase); /* fg = 1, bg = 0 */
+extern void mfbTEGlyphBltBlack(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase); /* fg = 0, bg = 1 */
 
 extern int  mfbListInstalledColormaps(ScreenPtr pScreen, Colormap* pmaps);
 extern void mfbInstallColormap(ColormapPtr pmap);
@@ -163,10 +163,10 @@ typedef struct {
 	unsigned char ropFillArea; /*  == alu, rop, or ropOpStip */
 	unsigned      fExpose : 1; /* callexposure handling ? */
 	unsigned      freeCompClip : 1;
-	PixmapPtr     pRotatedPixmap; /* tile/stipple rotated to align */
-	RegionPtr     pCompositeClip; /* free this based on freeCompClip
-					 flag rather than NULLness */
-	void (*FillArea)();	      /* fills regions; look at the code */
+	PixmapPtr     pRotatedPixmap;				    /* tile/stipple rotated to align */
+	RegionPtr     pCompositeClip;				    /* free this based on freeCompClip
+								       flag rather than NULLness */
+	void (*FillArea)(DrawablePtr, int, BoxPtr, int, PixmapPtr); /* fills regions; look at the code */
 } mfbPrivGC;
 typedef mfbPrivGC* mfbPrivGCPtr;
 

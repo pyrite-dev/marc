@@ -23,10 +23,10 @@ without express or implied warranty.
 #ifndef X_NOT_STDC_ENV
 #include <stdlib.h>
 #else
-char *malloc();
+void *malloc(unsigned long);
 #endif
 #if defined(macII) && !defined(__STDC__)  /* stdlib.h fails to define these */
-char *malloc();
+void *malloc(unsigned long);
 #endif /* macII */
 
 typedef unsigned long Signature;
@@ -47,7 +47,7 @@ unsigned short indexes[KTNUM];
 KeySym values[KTNUM];
 char buf[1024];
 
-main()
+int main(void)
 {
     int ksnum;
     int max_rehash;

@@ -325,8 +325,6 @@ int vfptreef(FILE* f, char* fmt, va_list va) {
  * copy tree (for function definition)
  */
 
-static struct ioword** iocopy();
-
 struct op*
 tcopy(struct op* t, Area* ap) {
 	struct op* r;
@@ -435,8 +433,6 @@ iocopy(struct ioword** iow, Area* ap) {
 /*
  * free tree (for function definition)
  */
-
-static void iofree();
 
 void tfree(struct op* t, Area* ap) {
 	char** w;

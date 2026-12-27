@@ -68,8 +68,7 @@ static char *GetHomeDir(char *dest)
 }
 
 
-static XrmDatabase InitDefaults (dpy)
-    Display *dpy;			/* display for defaults.... */
+static XrmDatabase InitDefaults(Display *dpy)
 {
     XrmDatabase userdb;
     XrmDatabase xdb;

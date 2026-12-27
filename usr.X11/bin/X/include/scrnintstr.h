@@ -31,6 +31,10 @@ SOFTWARE.
 #include "pixmap.h"
 #include "gc.h"
 #include "colormap.h"
+#include "window.h"
+#include "validate.h"
+#include "cursor.h"
+#include "dixfont.h"
 
 typedef struct _PixmapFormat {
 	unsigned char depth;
@@ -91,104 +95,104 @@ typedef struct _Screen {
 
 	/* Random screen procedures */
 
-	Bool (*CloseScreen)();		 /* index, pScreen */
-	void (*QueryBestSize)();	 /* class, pwidth, pheight, pScreen */
-	Bool (*SaveScreen)();		 /* pScreen, on */
-	void (*GetImage)();		 /* pDrawable, sx, sy, w, h, format,
-					  * planemask, pdestbits */
-	void (*GetSpans)();		 /* pDrawable, wMax, ppt, pwidth,
-					  * nspans, pdstbits */
-	void (*PointerNonInterestBox)(); /* pScr, BoxPtr */
+	Bool (*CloseScreen)(int, ScreenPtr);							 /* index, pScreen */
+	void (*QueryBestSize)(int, short*, short*, ScreenPtr);					 /* class, pwidth, pheight, pScreen */
+	Bool (*SaveScreen)(ScreenPtr, int);							 /* pScreen, on */
+	void (*GetImage)(DrawablePtr, int, int, int, int, unsigned int, unsigned long, pointer); /* pDrawable, sx, sy, w, h, format,
+												  * planemask, pdestbits */
+	void (*GetSpans)(DrawablePtr, int, DDXPointPtr, int*, int, unsigned int*);		 /* pDrawable, wMax, ppt, pwidth,
+												  * nspans, pdstbits */
+	void (*PointerNonInterestBox)(ScreenPtr, BoxPtr);					 /* pScr, BoxPtr */
 
-	void (*SourceValidate)(); /* pDrawable, x, y, w, h */
+	void (*SourceValidate)(DrawablePtr, int, int, int, int); /* pDrawable, x, y, w, h */
 
 	/* Window Procedures */
 
-	Bool (*CreateWindow)();		  /* pWin */
-	Bool (*DestroyWindow)();	  /* pWin */
-	Bool (*PositionWindow)();	  /* pWin, x, y */
-	Bool (*ChangeWindowAttributes)(); /* pWin, mask */
-	Bool (*RealizeWindow)();	  /* pWin */
-	Bool (*UnrealizeWindow)();	  /* pWin */
-	int (*ValidateTree)();		  /* pParent, pChild, kind */
-	void (*PostValidateTree)();	  /* pParent, pChild, kind */
-	void (*WindowExposures)();	  /* pWin: WindowPtr, pRegion: RegionPtr */
-	void (*PaintWindowBackground)();  /* pWin, pRgn, which */
-	void (*PaintWindowBorder)();	  /* pWin, pRgn, which */
-	void (*CopyWindow)();		  /* pWin, oldPt, pOldRegion */
-	void (*ClearToBackground)();	  /* pWin, x,y,w,h, sendExpose */
-	void (*ClipNotify)();		  /* pWin, dx, dy */
+	Bool (*CreateWindow)(WindowPtr);							  /* pWin */
+	Bool (*DestroyWindow)(WindowPtr);							  /* pWin */
+	Bool (*PositionWindow)(WindowPtr, int, int);						  /* pWin, x, y */
+	Bool (*ChangeWindowAttributes)(WindowPtr, unsigned long);				  /* pWin, mask */
+	Bool (*RealizeWindow)(WindowPtr);							  /* pWin */
+	Bool (*UnrealizeWindow)(WindowPtr);							  /* pWin */
+	int (*ValidateTree)(WindowPtr, WindowPtr, VTKind);					  /* pParent, pChild, kind */
+	void (*PostValidateTree)(WindowPtr, WindowPtr, VTKind);					  /* pParent, pChild, kind */
+	void (*WindowExposures)(WindowPtr, RegionPtr, RegionPtr);				  /* pWin: WindowPtr, pRegion: RegionPtr */
+	void (*PaintWindowBackground)(WindowPtr, RegionPtr, int);				  /* pWin, pRgn, which */
+	void (*PaintWindowBorder)(WindowPtr, RegionPtr, int);					  /* pWin, pRgn, which */
+	void (*CopyWindow)(WindowPtr, DDXPointRec, RegionPtr);					  /* pWin, oldPt, pOldRegion */
+	void (*ClearToBackground)(WindowPtr, short, short, unsigned short, unsigned short, Bool); /* pWin, x,y,w,h, sendExpose */
+	void (*ClipNotify)(WindowPtr, int, int);						  /* pWin, dx, dy */
 
 	/* Pixmap procedures */
 
-	PixmapPtr (*CreatePixmap)(); /* pScreen, width, height, depth */
-	Bool (*DestroyPixmap)();     /* pPixmap */
+	PixmapPtr (*CreatePixmap)(ScreenPtr, int, int, int); /* pScreen, width, height, depth */
+	Bool (*DestroyPixmap)(PixmapPtr);		     /* pPixmap */
 
 	/* Backing store procedures */
 
-	void (*SaveDoomedAreas)();	      /* pWin, pRegion, dx, dy */
-	RegionPtr (*RestoreAreas)();	      /* pWin, pRegion */
-	void (*ExposeCopy)();		      /* pSrc, pDst, pGC, pRegion, */
-					      /* srcx, srcy, dstx, dsty, plane */
-	RegionPtr (*TranslateBackingStore)(); /* pWin, dx, dy, pOldClip */
-	RegionPtr (*ClearBackingStore)();     /* pWin, x, y, w, h, sendExpose */
-	void (*DrawGuarantee)();	      /* pWin, pGC, guarantee */
+	void (*SaveDoomedAreas)(WindowPtr, RegionPtr, int, int);					 /* pWin, pRegion, dx, dy */
+	RegionPtr (*RestoreAreas)(WindowPtr, RegionPtr);						 /* pWin, pRegion */
+	void (*ExposeCopy)(WindowPtr, DrawablePtr, GCPtr, RegionPtr, int, int, int, int, unsigned long); /* pSrc, pDst, pGC, pRegion, */
+													 /* srcx, srcy, dstx, dsty, plane */
+	RegionPtr (*TranslateBackingStore)(WindowPtr, int, int, RegionPtr, int, int);			 /* pWin, dx, dy, pOldClip */
+	RegionPtr (*ClearBackingStore)(WindowPtr, int, int, int, int, Bool);				 /* pWin, x, y, w, h, sendExpose */
+	void (*DrawGuarantee)(WindowPtr, GCPtr, int);							 /* pWin, pGC, guarantee */
 
 	/* Font procedures */
 
-	Bool (*RealizeFont)();	 /* pScr, pFont */
-	Bool (*UnrealizeFont)(); /* pScr, pFont */
+	Bool (*RealizeFont)(ScreenPtr, FontPtr);   /* pScr, pFont */
+	Bool (*UnrealizeFont)(ScreenPtr, FontPtr); /* pScr, pFont */
 
 	/* Cursor Procedures */
-	void (*ConstrainCursor)();   /* pScr, BoxPtr */
-	void (*CursorLimits)();	     /* pScr, pCurs, BoxPtr, BoxPtr */
-	Bool (*DisplayCursor)();     /* pScr, pCurs */
-	Bool (*RealizeCursor)();     /* pScr, pCurs */
-	Bool (*UnrealizeCursor)();   /* pScr, pCurs */
-	void (*RecolorCursor)();     /* pScr, pCurs, displayed */
-	Bool (*SetCursorPosition)(); /* pScr, x, y */
+	void (*ConstrainCursor)(ScreenPtr, BoxPtr);		    /* pScr, BoxPtr */
+	void (*CursorLimits)(ScreenPtr, CursorPtr, BoxPtr, BoxPtr); /* pScr, pCurs, BoxPtr, BoxPtr */
+	Bool (*DisplayCursor)(ScreenPtr, CursorPtr);		    /* pScr, pCurs */
+	Bool (*RealizeCursor)(ScreenPtr, CursorPtr);		    /* pScr, pCurs */
+	Bool (*UnrealizeCursor)(ScreenPtr, CursorPtr);		    /* pScr, pCurs */
+	void (*RecolorCursor)(ScreenPtr, CursorPtr, Bool);	    /* pScr, pCurs, displayed */
+	Bool (*SetCursorPosition)(ScreenPtr, int, int, Bool);	    /* pScr, x, y */
 
 	/* GC procedures */
 
-	Bool (*CreateGC)(); /* pGC */
+	Bool (*CreateGC)(GCPtr); /* pGC */
 
 	/* Colormap procedures */
 
-	Bool (*CreateColormap)();	 /* pcmap */
-	void (*DestroyColormap)();	 /* pcmap */
-	void (*InstallColormap)();	 /* pcmap */
-	void (*UninstallColormap)();	 /* pcmap */
-	int (*ListInstalledColormaps)(); /* pScreen, pmaps */
-	void (*StoreColors)();		 /* pmap, ndef, pdef */
-	void (*ResolveColor)();		 /* preg, pgreen, pblue */
+	Bool (*CreateColormap)(ColormapPtr);						    /* pcmap */
+	void (*DestroyColormap)(ColormapPtr);						    /* pcmap */
+	void (*InstallColormap)(ColormapPtr);						    /* pcmap */
+	void (*UninstallColormap)(ColormapPtr);						    /* pcmap */
+	int (*ListInstalledColormaps)(ScreenPtr, Colormap*);				    /* pScreen, pmaps */
+	void (*StoreColors)(ColormapPtr, int, xColorItem*);				    /* pmap, ndef, pdef */
+	void (*ResolveColor)(unsigned short*, unsigned short*, unsigned short*, VisualPtr); /* preg, pgreen, pblue */
 
 	/* Region procedures */
 
-	RegionPtr (*RegionCreate)();   /* rect, size */
-	void (*RegionInit)();	       /* pRegion, rect, size */
-	Bool (*RegionCopy)();	       /* dstrgn, srcrgn */
-	void (*RegionDestroy)();       /* pRegion */
-	void (*RegionUninit)();	       /* pRegion */
-	Bool (*Intersect)();	       /* newReg, reg1, reg2 */
-	Bool (*Union)();	       /* newReg, reg1, reg2 */
-	Bool (*Subtract)();	       /* regD, regM, regS */
-	Bool (*Inverse)();	       /* newReg, reg1, invRect */
-	void (*RegionReset)();	       /* pRegion, pBox */
-	void (*TranslateRegion)();     /* pRegion, x, y */
-	int (*RectIn)();	       /* pRegion, pRect */
-	Bool (*PointInRegion)();       /* pRegion, x, y, pBox */
-	Bool (*RegionNotEmpty)();      /* pRegion: RegionPtr */
-	void (*RegionEmpty)();	       /* pRegion: RegionPtr */
-	BoxPtr (*RegionExtents)();     /* pRegion: RegionPtr */
-	Bool (*RegionAppend)();	       /* pRegion, pRegion */
-	Bool (*RegionValidate)();      /* pRegion, pOverlap */
-	RegionPtr (*BitmapToRegion)(); /* PixmapPtr */
-	RegionPtr (*RectsToRegion)();  /* nrects, pRects, ordering */
-	void (*SendGraphicsExpose)();  /* client, rgn, draw, major, minor */
+	RegionPtr (*RegionCreate)(BoxPtr, int);				 /* rect, size */
+	void (*RegionInit)(RegionPtr, BoxPtr, int);			 /* pRegion, rect, size */
+	Bool (*RegionCopy)(RegionPtr, RegionPtr);			 /* dstrgn, srcrgn */
+	void (*RegionDestroy)(RegionPtr);				 /* pRegion */
+	void (*RegionUninit)(RegionPtr);				 /* pRegion */
+	Bool (*Intersect)(RegionPtr, RegionPtr, RegionPtr);		 /* newReg, reg1, reg2 */
+	Bool (*Union)(RegionPtr, RegionPtr, RegionPtr);			 /* newReg, reg1, reg2 */
+	Bool (*Subtract)(RegionPtr, RegionPtr, RegionPtr);		 /* regD, regM, regS */
+	Bool (*Inverse)(RegionPtr, RegionPtr, BoxPtr);			 /* newReg, reg1, invRect */
+	void (*RegionReset)(RegionPtr, BoxPtr);				 /* pRegion, pBox */
+	void (*TranslateRegion)(RegionPtr, int, int);			 /* pRegion, x, y */
+	int (*RectIn)(RegionPtr, BoxPtr);				 /* pRegion, pRect */
+	Bool (*PointInRegion)(RegionPtr, int, int, BoxPtr);		 /* pRegion, x, y, pBox */
+	Bool (*RegionNotEmpty)(RegionPtr);				 /* pRegion: RegionPtr */
+	void (*RegionEmpty)(RegionPtr);					 /* pRegion: RegionPtr */
+	BoxPtr (*RegionExtents)(RegionPtr);				 /* pRegion: RegionPtr */
+	Bool (*RegionAppend)(RegionPtr, RegionPtr);			 /* pRegion, pRegion */
+	Bool (*RegionValidate)(RegionPtr, Bool*);			 /* pRegion, pOverlap */
+	RegionPtr (*BitmapToRegion)(PixmapPtr);				 /* PixmapPtr */
+	RegionPtr (*RectsToRegion)(int, xRectangle*, int);		 /* nrects, pRects, ordering */
+	void (*SendGraphicsExpose)(ClientPtr, RegionPtr, XID, int, int); /* client, rgn, draw, major, minor */
 
 	/* os layer procedures */
-	void (*BlockHandler)();	 /* data: pointer */
-	void (*WakeupHandler)(); /* data: pointer */
+	void (*BlockHandler)(int, pointer, pointer, pointer); /* data: pointer */
+	void (*WakeupHandler)(int, pointer, int, pointer);    /* data: pointer */
 	pointer blockData;
 	pointer wakeupData;
 

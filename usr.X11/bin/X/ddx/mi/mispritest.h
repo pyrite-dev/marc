@@ -39,13 +39,13 @@ typedef struct {
 	void (*InstallColormap)(ColormapPtr);
 	void (*StoreColors)(ColormapPtr, int, xColorItem*);
 
-	void (*PaintWindowBackground)();
-	void (*PaintWindowBorder)();
-	void (*CopyWindow)();
-	void (*ClearToBackground)();
+	void (*PaintWindowBackground)(WindowPtr, RegionPtr, int);
+	void (*PaintWindowBorder)(WindowPtr, RegionPtr, int);
+	void (*CopyWindow)(WindowPtr, DDXPointRec, RegionPtr);
+	void (*ClearToBackground)(WindowPtr, short, short, unsigned short, unsigned short, Bool);
 
-	void (*SaveDoomedAreas)();
-	RegionPtr (*RestoreAreas)();
+	void (*SaveDoomedAreas)(WindowPtr, RegionPtr, int, int);
+	RegionPtr (*RestoreAreas)(WindowPtr, RegionPtr);
 
 	CursorPtr	      pCursor;
 	int		      x;

@@ -1234,8 +1234,8 @@ void unreadc(int c) {
 }
 
 int readc(bool wanteof) {
-	int c;
-	static sincereal;
+	int	   c;
+	static int sincereal;
 
 	aret = F_SEEK;
 	if((c = peekread) != '\0') {

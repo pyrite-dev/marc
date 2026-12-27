@@ -121,8 +121,8 @@ Bool miScreenInit(ScreenPtr pScreen, pointer pbits, int xsize, int ysize,
 	/* BitmapToRegion */
 	pScreen->RectsToRegion	    = miRectsToRegion;
 	pScreen->SendGraphicsExpose = miSendGraphicsExpose;
-	pScreen->BlockHandler	    = NoopDDA;
-	pScreen->WakeupHandler	    = NoopDDA;
+	pScreen->BlockHandler	    = (void (*)(int, pointer, pointer, pointer))NoopDDA;
+	pScreen->WakeupHandler	    = (void (*)(int, pointer, int, pointer))NoopDDA;
 	pScreen->blockData	    = (pointer)0;
 	pScreen->wakeupData	    = (pointer)0;
 	if(bsfuncs)

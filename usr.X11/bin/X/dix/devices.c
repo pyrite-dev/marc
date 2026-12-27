@@ -356,7 +356,7 @@ Bool InitButtonClassDeviceStruct(DeviceIntPtr dev, int numButtons, CARD8* map) {
 	return TRUE;
 }
 
-Bool InitValuatorClassDeviceStruct(DeviceIntPtr dev, int numAxes, int (*motionProc)(), int numMotionEvents, int mode) {
+Bool InitValuatorClassDeviceStruct(DeviceIntPtr dev, int numAxes, int (*motionProc)(DeviceIntPtr, xTimecoord*, unsigned long, unsigned long, ScreenPtr), int numMotionEvents, int mode) {
 	int		 i;
 	ValuatorClassPtr valc;
 
@@ -394,7 +394,7 @@ Bool InitFocusClassDeviceStruct(DeviceIntPtr dev) {
 	return TRUE;
 }
 
-Bool InitKbdFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(), void (*controlProc)()) {
+Bool InitKbdFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(int, DeviceIntPtr), void (*controlProc)(DeviceIntPtr, KeybdCtrl*)) {
 	KbdFeedbackPtr feedc;
 
 	feedc = (KbdFeedbackPtr)xalloc(sizeof(KbdFeedbackClassRec));
@@ -411,7 +411,7 @@ Bool InitKbdFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(), void
 	return TRUE;
 }
 
-Bool InitPtrFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)()) {
+Bool InitPtrFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(DeviceIntPtr, PtrCtrl*)) {
 	PtrFeedbackPtr feedc;
 
 	feedc = (PtrFeedbackPtr)xalloc(sizeof(PtrFeedbackClassRec));
@@ -443,7 +443,7 @@ IntegerCtrl defaultIntegerControl = {
     DEFAULT_INT_DISPLAYED,
     0};
 
-Bool InitStringFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(), int max_symbols, int num_symbols_supported, KeySym* symbols) {
+Bool InitStringFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(DeviceIntPtr, StringCtrl*), int max_symbols, int num_symbols_supported, KeySym* symbols) {
 	int		  i;
 	StringFeedbackPtr feedc;
 
@@ -476,7 +476,7 @@ Bool InitStringFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)()
 	return TRUE;
 }
 
-Bool InitBellFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(), void (*controlProc)()) {
+Bool InitBellFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(int, DeviceIntPtr), void (*controlProc)(DeviceIntPtr, BellCtrl*)) {
 	BellFeedbackPtr feedc;
 
 	feedc = (BellFeedbackPtr)xalloc(sizeof(BellFeedbackClassRec));
@@ -493,7 +493,7 @@ Bool InitBellFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*bellProc)(), voi
 	return TRUE;
 }
 
-Bool InitLedFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)()) {
+Bool InitLedFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(DeviceIntPtr, LedCtrl*)) {
 	LedFeedbackPtr feedc;
 
 	feedc = (LedFeedbackPtr)xalloc(sizeof(LedFeedbackClassRec));
@@ -509,7 +509,7 @@ Bool InitLedFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)()) {
 	return TRUE;
 }
 
-Bool InitIntegerFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)()) {
+Bool InitIntegerFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(DeviceIntPtr, IntegerCtrl*)) {
 	IntegerFeedbackPtr feedc;
 
 	feedc = (IntegerFeedbackPtr)xalloc(sizeof(IntegerFeedbackClassRec));
@@ -525,7 +525,7 @@ Bool InitIntegerFeedbackClassDeviceStruct(DeviceIntPtr dev, void (*controlProc)(
 	return TRUE;
 }
 
-Bool InitPointerDeviceStruct(DevicePtr device, CARD8* map, int numButtons, int (*motionProc)(), void (*controlProc)(), int numMotionEvents) {
+Bool InitPointerDeviceStruct(DevicePtr device, CARD8* map, int numButtons, int (*motionProc)(DeviceIntPtr, xTimecoord*, unsigned long, unsigned long, ScreenPtr), void (*controlProc)(DeviceIntPtr, PtrCtrl*), int numMotionEvents) {
 	DeviceIntPtr dev = (DeviceIntPtr)device;
 
 	return (InitButtonClassDeviceStruct(dev, numButtons, map) &&
@@ -534,7 +534,7 @@ Bool InitPointerDeviceStruct(DevicePtr device, CARD8* map, int numButtons, int (
 		InitPtrFeedbackClassDeviceStruct(dev, controlProc));
 }
 
-Bool InitKeyboardDeviceStruct(DevicePtr device, KeySymsPtr pKeySyms, CARD8 pModifiers[], void (*bellProc)(), void (*controlProc)()) {
+Bool InitKeyboardDeviceStruct(DevicePtr device, KeySymsPtr pKeySyms, CARD8 pModifiers[], void (*bellProc)(int, DeviceIntPtr), void (*controlProc)(DeviceIntPtr, KeybdCtrl*)) {
 	DeviceIntPtr dev = (DeviceIntPtr)device;
 
 	return (InitKeyClassDeviceStruct(dev, pKeySyms, pModifiers) &&
@@ -796,7 +796,7 @@ int ProcGetKeyboardMapping(ClientPtr client) {
 	/* length is a count of 4 byte quantities and KeySyms are 4 bytes */
 	rep.length = (curKeySyms->mapWidth * stuff->count);
 	WriteReplyToClient(client, sizeof(xGetKeyboardMappingReply), &rep);
-	client->pSwapReplyFunc = CopySwap32Write;
+	client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))CopySwap32Write;
 	WriteSwappedDataToClient(
 	    client,
 	    curKeySyms->mapWidth * stuff->count * sizeof(KeySym),
@@ -1149,7 +1149,7 @@ int ProcGetMotionEvents(ClientPtr client) {
 	rep.nEvents = nEvents;
 	WriteReplyToClient(client, sizeof(xGetMotionEventsReply), &rep);
 	if(nEvents) {
-		client->pSwapReplyFunc = SwapTimeCoordWrite;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))SwapTimeCoordWrite;
 		WriteSwappedDataToClient(client, nEvents * sizeof(xTimecoord),
 					 (char*)coords);
 	}

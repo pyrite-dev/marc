@@ -857,7 +857,7 @@ void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 				else if(rrop == RROP_INVERT)
 					pGC->ops->PolyGlyphBlt = mfbPolyGlyphBltInvert;
 				else
-					pGC->ops->PolyGlyphBlt = NoopDDA;
+					pGC->ops->PolyGlyphBlt = (void (*)(DrawablePtr, GCPtr, int, int, unsigned int, CharInfoPtr*, unsigned char*))NoopDDA;
 			} else {
 				pGC->ops->PolyGlyphBlt = miPolyGlyphBlt;
 			}
@@ -882,7 +882,7 @@ void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 				pGC->ops->FillSpans = mfbInvertSolidFS;
 				break;
 			case RROP_NOP:
-				pGC->ops->FillSpans = NoopDDA;
+				pGC->ops->FillSpans = (void (*)(DrawablePtr, GCPtr, int, DDXPointPtr, int*, int))NoopDDA;
 				break;
 			}
 		}
@@ -905,7 +905,7 @@ void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 				pGC->ops->FillSpans = mfbInvertStippleFS;
 				break;
 			case RROP_NOP:
-				pGC->ops->FillSpans = NoopDDA;
+				pGC->ops->FillSpans = (void (*)(DrawablePtr, GCPtr, int, DDXPointPtr, int*, int))NoopDDA;
 				break;
 			}
 		} else /* overload tiles to do parti-colored opaque stipples */
@@ -943,7 +943,7 @@ void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 					devPriv->FillArea = mfbSolidInvertArea;
 					break;
 				case RROP_NOP:
-					devPriv->FillArea = NoopDDA;
+					devPriv->FillArea = (void (*)(DrawablePtr, int, BoxPtr, int, PixmapPtr))NoopDDA;
 					break;
 				}
 			} else if(pGC->fillStyle == FillStippled) {
@@ -958,7 +958,7 @@ void mfbValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
 					devPriv->FillArea = mfbStippleInvertArea;
 					break;
 				case RROP_NOP:
-					devPriv->FillArea = NoopDDA;
+					devPriv->FillArea = (void (*)(DrawablePtr, int, BoxPtr, int, PixmapPtr))NoopDDA;
 					break;
 				}
 			} else /* deal with tiles */
@@ -1123,7 +1123,7 @@ void mfbDestroyClip(GCPtr pGC) {
 	pGC->clientClipType = CT_NONE;
 }
 
-void mfbChangeClip(GCPtr pGC, unsigned int type, pointer pvalue, int nrects) {
+void mfbChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects) {
 	mfbDestroyClip(pGC);
 	if(type == CT_PIXMAP) {
 		/* convert the pixmap to a region */

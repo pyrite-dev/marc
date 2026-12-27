@@ -55,7 +55,6 @@ static int MakeUNIXSocketConnection(char *phostname, int idisplay, int retries, 
 static int MakeTCPConnection(char *phostname, int idisplay, int retries, int *familyp, int *saddrlenp, char **saddrp);
 #endif
 #ifdef STREAMSCONN
-extern int _XMakeStreamsConnection();
 #endif
 
 static void GetAuthorization(int fd, int family, char *saddr, int saddrlen, int idisplay, char **auth_namep, int *auth_namelenp, char **auth_datap, int *auth_datalenp);
@@ -364,7 +363,7 @@ static int MakeDECnetConnection(char *phostname, int idisplay, int retries, int 
 {
     int fd;
     char objname[20];
-    extern int dnet_conn();
+    extern int dnet_conn(char *phostname, char *objname, int type, int a, int b, int c, int d);
     struct dn_naddr *dnaddrp, dnaddr;
     struct nodeent *np;
 
@@ -849,9 +848,7 @@ static int  *xauth_lengths = default_xauth_lengths;
 
 static int  xauth_names_length = NUM_DEFAULT_AUTH;
 
-void XSetAuthorization (name, namelen, data, datalen)
-    int namelen, datalen;		/* lengths of name and data */
-    char *name, *data;			/* NULL or arbitrary array of bytes */
+void XSetAuthorization(char *name, int namelen, char *data, int datalen)
 {
     char *tmpname, *tmpdata;
 

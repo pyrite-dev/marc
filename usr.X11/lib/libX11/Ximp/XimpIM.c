@@ -45,19 +45,10 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #define	isdigit(c)	(0x30<=(c) && (c)<=0x39)
 #endif	/* !isdigit */
 
-static Status		 _Ximp_CloseIM();
-static char		*_Ximp_GetIMValues();
-extern XIC		 _Ximp_CreateIC();
+static Status _Ximp_CloseIM(Ximp_XIM im);
+static char *_Ximp_GetIMValues(Ximp_XIM im, XIMArg *values);
 
-extern void		 _Ximp_OpenIM_Resource();
-extern Ximp_XIC		 _Ximp_LookupXIC();
-extern int		 _Ximp_SetupFree();
-extern void		 _Ximp_Local_OpenIM_hook();
 
-extern void		 _Ximp_SetupExtension();
-extern Bool		 _Ximp_GetIMExtension();
-extern Bool		 _Ximp_XimFilter_Destroy();
-extern FILE		*_XlcOpenLocaleFile();
 
 
 Ximp_XIM 		*Ximp_Xim_List = (Ximp_XIM *)NULL;
@@ -73,8 +64,7 @@ static XIMMethodsRec	 Ximp_im_methods = {
 extern XIMMethodsRec	  Ximp_local_im_methods;
 
 char	*
-_Ximp_Strstr(src, dest)
-char	*src, *dest;
+_Ximp_Strstr(char *src, char *dest)
 {
     register	len;
     
@@ -90,8 +80,7 @@ char	*src, *dest;
 }
 
 Ximp_XIC
-_Ximp_LookupXIC(icid)
-int	icid;
+_Ximp_LookupXIC(int icid)
 {
     int		i;
     Ximp_XIM	pim;
@@ -108,14 +97,13 @@ int	icid;
 }
 
 Atom
-_Ximp_Protocol_id()
+_Ximp_Protocol_id(void)
 {
     return(Protocol_ID);
 }
 
 static int
-_Ximp_vl2vnum (version)
-char *version;
+_Ximp_vl2vnum(char *version)
 {
     char p[1024];
     char *q;
@@ -147,8 +135,7 @@ char *version;
 }
 
 static Bool
-_Ximp_IMList(im)
-Ximp_XIM	im;
+_Ximp_IMList(Ximp_XIM im)
 {
     int		n, i = 0;
     Ximp_XIM	*ximp_xim;
@@ -183,11 +170,7 @@ Ximp_XIM	im;
 }
 
 XIM
-_Ximp_OpenIM(lcd, dpy, rdb, res_name, res_class)
-XLCd		 lcd;
-Display		*dpy;
-XrmDatabase	 rdb;
-char		*res_name, *res_class;
+_Ximp_OpenIM(XLCd lcd, Display *dpy, XrmDatabase rdb, char *res_name, char *res_class)
 {
     Ximp_XIM		 im;
     XIMXimpRec		*ximp_impart;
@@ -281,8 +264,7 @@ Set_Error :
 }
 
 static Status
-_Ximp_CloseIM(im)
-Ximp_XIM	im;
+_Ximp_CloseIM(Ximp_XIM im)
 {
     XIC		ic;
     int		i;
@@ -322,8 +304,7 @@ Ximp_XIM	im;
 }
 
 Bool
-_Ximp_ConnectServer( im )
-Ximp_XIM	im;
+_Ximp_ConnectServer(Ximp_XIM im)
 {
     char	 	IMname[XIMP_NAME];
     char	 	LCname[XIMP_NAME];
@@ -655,8 +636,7 @@ Ximp_XIM	im;
 }
 
 Bool
-_Ximp_LocalConnect( im )
-Ximp_XIM	im;
+_Ximp_LocalConnect(Ximp_XIM im)
 {
     im->ximp_impart->type_list      = NULL; /* dummy */
     im->ximp_impart->im_server_name = NULL; /* dummy */
@@ -687,16 +667,9 @@ Ximp_XIM	im;
 }
 
 int
-_Ximp_SetupFree(proto_vl, style_list, type_list, keys_list, off_keys_list, server_name, server_vl, vendor_name, ext_list)
-char		*proto_vl;
-XIMStyles	*style_list;
-long		*type_list;
-Ximp_KeyList	*keys_list;
-Ximp_KeyList	*off_keys_list;
-char		*server_name;
-char		*server_vl;
-char		*vendor_name;
-Atom		*ext_list;
+_Ximp_SetupFree(char *proto_vl, XIMStyles *style_list, long *type_list, Ximp_KeyList *keys_list,
+	Ximp_KeyList *off_keys_list, char *server_name, char *server_vl, char *vendor_name,
+	Atom *ext_list)
 {
     if(proto_vl)
 	Xfree(proto_vl);
@@ -725,9 +698,7 @@ Atom		*ext_list;
 }
 
 static Bool
-_Ximp_GetStyle(im, p_style)
-Ximp_XIM	im;
-XIMStyles	**p_style;
+_Ximp_GetStyle(Ximp_XIM im, XIMStyles **p_style)
 {
     XIMStyles	*p;
     int		i;
@@ -754,9 +725,7 @@ XIMStyles	**p_style;
 }
 
 static char *
-_Ximp_GetIMValues(im, values)
-Ximp_XIM	 im;
-XIMArg		*values;
+_Ximp_GetIMValues(Ximp_XIM im, XIMArg *values)
 {
     XIMArg		*p;
     

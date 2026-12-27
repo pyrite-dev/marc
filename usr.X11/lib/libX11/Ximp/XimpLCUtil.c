@@ -72,10 +72,10 @@ OR PERFORMANCE OF THIS SOFTWARE.
 #include <ctype.h>
 
 #ifdef X_NOT_STDC_ENV
-extern char *getenv();
+extern char *getenv(const char *name);
 #endif
 
-static void free_charset();
+static void free_charset(XimpLCd lcd);
 
 static enum {
     T_NONE = E_LAST,
@@ -131,10 +131,7 @@ static KeywordRec keyword_tbl[] = {
     while (*(str) && *(str) != ' ' && *(str) != '\t' && *(str) != '\n') str++;
 
 static char *
-get_token(src, dst, token)
-    char *src;
-    char *dst;
-    int *token;
+get_token(char *src, char *dst, int *token)
 {
     KeywordRec *keyword = keyword_tbl;
     char *str;
@@ -168,9 +165,7 @@ get_token(src, dst, token)
 }
 
 static char *
-get_word(str, len)
-    char *str;
-    int *len;
+get_word(char *str, int *len)
 {
     char ch, *strptr;
 
@@ -195,10 +190,7 @@ get_word(str, len)
 #endif
 
 FILE *
-_XlcOpenLocaleFile(dir, locale, name)
-    char *dir;
-    char *locale;
-    char *name;
+_XlcOpenLocaleFile(char *dir, char *locale, char *name)
 {
     FILE *fd;
     char buf[BUFSIZE], locale_file[BUFSIZE];
@@ -236,9 +228,7 @@ _XlcOpenLocaleFile(dir, locale, name)
 #endif
 
 static Bool
-get_locale_name(locale, name_ret)
-    char *locale;
-    char *name_ret;
+get_locale_name(char *locale, char *name_ret)
 {
     char *bufptr, buf[BUFSIZE];
     int length;
@@ -273,10 +263,7 @@ get_locale_name(locale, name_ret)
 }
 
 static Bool
-set_locale_name(lcd, core_name, name)
-    XimpLCd lcd;
-    char *core_name;
-    char *name;
+set_locale_name(XimpLCd lcd, char *core_name, char *name)
 {
     char *language, *territory, *codeset, *str, buf[BUFSIZE];
     int length;
@@ -333,10 +320,7 @@ set_locale_name(lcd, core_name, name)
 }
 
 XimpLCd
-_XlcCreateLC(core_name, methods, lc_methods)
-    char *core_name;
-    XLCdMethods methods;
-    LCMethods lc_methods;
+_XlcCreateLC(char *core_name, XLCdMethods methods, LCMethods lc_methods)
 {
     char name[BUFSIZE];
     XimpLCd lcd;
@@ -361,8 +345,7 @@ _XlcCreateLC(core_name, methods, lc_methods)
 }
 
 void
-_XlcDestroyLC(lcd)
-    XimpLCd lcd;
+_XlcDestroyLC(XimpLCd lcd)
 {
     if (lcd->core.name)
 	XFree(lcd->core.name);
@@ -371,9 +354,7 @@ _XlcDestroyLC(lcd)
 }
 
 static Bool
-add_charset_list(codeset, charset)
-    CodeSet codeset;
-    CharSet charset;
+add_charset_list(CodeSet codeset, CharSet charset)
 {
     CharSet *new;
     int num;
@@ -395,8 +376,7 @@ add_charset_list(codeset, charset)
 }
 
 static CodeSet
-add_codeset(locale)
-    Locale locale;
+add_codeset(Locale locale)
 {
     CodeSet new, *new_list;
     int num;
@@ -428,11 +408,7 @@ error:
 }
 
 Bool
-_XlcAddParseList(locale, type, encoding, codeset)
-    Locale locale;
-    EncodingType type;
-    char *encoding;
-    CodeSet codeset;
+_XlcAddParseList(Locale locale, EncodingType type, char *encoding, CodeSet codeset)
 {
     ParseInfo new, *new_list;
     char *str;
@@ -493,8 +469,7 @@ error:
 }
 
 static FontSetData
-add_fontset(locale)
-    Locale locale;
+add_fontset(Locale locale)
 {
     FontSetData new;
     int num;
@@ -518,8 +493,7 @@ add_fontset(locale)
 }
 
 Bool
-_XlcLoadCodeSet(lcd)
-    XimpLCd lcd;
+_XlcLoadCodeSet(XimpLCd lcd)
 {
     Locale locale = &lcd->locale;
     CodeSetRec *codeset;
@@ -681,8 +655,7 @@ error:
 }
 
 static void
-free_charset(lcd)
-    XimpLCd lcd;
+free_charset(XimpLCd lcd)
 {
     Locale locale = &lcd->locale;
     CodeSet *codeset;
@@ -725,8 +698,7 @@ free_charset(lcd)
 #endif
 
 int 
-_Ximp_CompareISOLatin1(str1, str2)
-    char *str1, *str2;
+_Ximp_CompareISOLatin1(char *str1, char *str2)
 {
     char ch1, ch2;
 
@@ -743,9 +715,7 @@ _Ximp_CompareISOLatin1(str1, str2)
     return *str1 - *str2;
 }
 int 
-_Ximp_NCompareISOLatin1(str1, str2, len)
-    char *str1, *str2;
-    int len;
+_Ximp_NCompareISOLatin1(char *str1, char *str2, int len)
 {
     char ch1, ch2;
 

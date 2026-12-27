@@ -419,13 +419,13 @@ int ProcGetProperty(ClientPtr client) {
 				if(len) {
 					switch(reply.format) {
 					case 32:
-						client->pSwapReplyFunc = CopySwap32Write;
+						client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))CopySwap32Write;
 						break;
 					case 16:
-						client->pSwapReplyFunc = CopySwap16Write;
+						client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))CopySwap16Write;
 						break;
 					default:
-						client->pSwapReplyFunc = (void (*)())WriteToClient;
+						client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))WriteToClient;
 						break;
 					}
 					WriteSwappedDataToClient(client, len, pProp->data + ind);
@@ -493,7 +493,7 @@ int ProcListProperties(ClientPtr client) {
 	}
 	WriteReplyToClient(client, sizeof(xGenericReply), &xlpr);
 	if(numProps) {
-		client->pSwapReplyFunc = Swap32Write;
+		client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))Swap32Write;
 		WriteSwappedDataToClient(client, numProps * sizeof(Atom), pAtoms);
 		DEALLOCATE_LOCAL(pAtoms);
 	}

@@ -248,7 +248,8 @@ typedef struct _miColourApproxEntry {
 	ddColourApproxEntry entry; /* set entry = realized entry */
 } miColourApproxEntry;
 
-typedef ddpex43rtn (*miOpsTableType)();
+/* generic: ops[] holds differently-typed LUT procs; cast at assignment/call */
+typedef ddpex43rtn (*miOpsTableType)(void);
 
 struct _miLUTHeader;
 

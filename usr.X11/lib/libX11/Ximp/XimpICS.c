@@ -39,33 +39,18 @@ Author: Takashi Fujiwara     FUJITSU LIMITED
 
 #include "Ximplc.h"
 
-extern char 		*_Ximp_SetICValues();
-extern char 		*_Ximp_SetICValueData();
-extern void		_Ximp_SetValue_Resource();
-extern Bool		_Ximp_SetICExtension();
+extern char *_Ximp_SetICValues(Ximp_XIC ic, XIMArg *values);
+extern char *_Ximp_SetICValueData(Ximp_XIC ic, XIMArg *values, int mode,
+	XimpChangeaMask change_mask);
 
-extern void		_Ximp_SetFocusWindowProp();
-extern void		_Ximp_SetFocusWindowFilter();
-extern void		_Ximp_SetPreeditAtr();
-extern void		_Ximp_SetPreeditFont();
-extern void		_Ximp_SetStatusAtr();
-extern void		_Ximp_SetStatusFont();
-extern void		_Ximp_IM_SendMessage();
-extern void		_Ximp_ProcError();
-extern Bool		_Ximp_CMPredicate32();
-extern Bool		_Ximp_XimFilter_Keypress();
-extern Bool		_Ximp_XimFilter_Keyrelease();
-extern Bool		_Ximp_XimFilter_Client();
-extern void		_Ximp_GetFocusWindowSelectMask();
 
-static Bool		_Ximp_PreSetAttributes();
-static Bool		_Ximp_StatusSetAttributes();
+static Bool _Ximp_PreSetAttributes(Ximp_XIC ic, Ximp_PreeditPropRec4 *attr, XIMArg *vl,
+	int mode, XimpChangeaMask change_mask, char *return_name);
+static Bool _Ximp_StatusSetAttributes(Ximp_XIC ic, Ximp_StatusPropRec4 *attr, XIMArg *vl,
+	int mode, XimpChangeaMask change_mask, char *return_name);
 
 static Bool
-_Ximp_PNPredicate( d, ev, arg0 )
-Display		*d;
-XEvent		*ev;
-XPointer	arg0;
+_Ximp_PNPredicate(Display *d, XEvent *ev, XPointer arg0)
 {
     XimpPNPredicateArg arg = (XimpPNPredicateArg)arg0;
 
@@ -90,9 +75,7 @@ XPointer	arg0;
 }
 
 Bool
-_XimpPNIfEvent( ic, atom )
-Ximp_XIC	ic;
-Atom		atom;
+_XimpPNIfEvent(Ximp_XIC ic, Atom atom)
 {
     XEvent			event;
     XimpPNPredicateArgRec	Arg;	
@@ -130,9 +113,7 @@ Atom		atom;
 }
 
 char *
-_Ximp_SetICValues(ic, values)
-Ximp_XIC	 ic;
-XIMArg		*values;
+_Ximp_SetICValues(Ximp_XIC ic, XIMArg *values)
 {
     XIM			 im;
     char		*ret;
@@ -252,11 +233,7 @@ XIMArg		*values;
 }
 
 char *
-_Ximp_SetICValueData(ic, values, mode, change_mask)
-Ximp_XIC	 ic;
-XIMArg		*values;
-int		 mode;
-XimpChangeaMask	 change_mask;
+_Ximp_SetICValueData(Ximp_XIC ic, XIMArg *values, int mode, XimpChangeaMask change_mask)
 {
     XIMArg			*p;
     char			*return_name = NULL;
@@ -417,13 +394,8 @@ XimpChangeaMask	 change_mask;
 }
 
 static Bool
-_Ximp_PreSetAttributes(ic, attr, vl, mode, change_mask, return_name)
-Ximp_XIC		 ic;
-Ximp_PreeditPropRec4	*attr;
-XIMArg			*vl;
-int			 mode;
-XimpChangeaMask		 change_mask;
-char			*return_name;
+_Ximp_PreSetAttributes(Ximp_XIC ic, Ximp_PreeditPropRec4 *attr, XIMArg *vl, int mode,
+	XimpChangeaMask change_mask, char *return_name)
 {
     XIMArg			*p;
     XStandardColormap	*colormap_ret;
@@ -562,13 +534,8 @@ char			*return_name;
 }
 
 static Bool
-_Ximp_StatusSetAttributes(ic, attr, vl, mode, change_mask, return_name)
-Ximp_XIC		 ic;
-Ximp_StatusPropRec4	*attr;
-XIMArg			*vl;
-int			 mode;
-XimpChangeaMask		 change_mask;
-char			*return_name;
+_Ximp_StatusSetAttributes(Ximp_XIC ic, Ximp_StatusPropRec4 *attr, XIMArg *vl, int mode,
+	XimpChangeaMask change_mask, char *return_name)
 {
 	XIMArg			*p;
 	XStandardColormap 	*colormap_ret;

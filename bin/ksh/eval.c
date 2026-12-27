@@ -482,8 +482,6 @@ trimsub(char* str, char* pat, int how) {
  * Name derived from V6's /etc/glob, the program that expanded filenames.
  */
 
-static char* debunk();
-
 static void
 glob(char* cp, XPtrV* wp) {
 	char  path[PATH];
@@ -575,8 +573,6 @@ debunk(char* cp) {
  *
  * based on a version by Arnold Robbins
  */
-
-static char* homedir();
 
 static char*
 tilde(char* acp) {

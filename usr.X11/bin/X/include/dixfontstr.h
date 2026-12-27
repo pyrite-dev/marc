@@ -37,10 +37,9 @@ SOFTWARE.
 #include "closure.h"
 
 #ifdef NOTDEF
-extern FontPtr FontFileLoad(/* name, length */); /* implemented in OS
-						  * layer */
-extern Bool FontFilePropLoad(/* name, length, *font, fi, *props */);
-extern void FontUnload(/* font */);
+extern FontPtr FontFileLoad(char* name, unsigned length); /* OS layer */
+extern Bool    FontFilePropLoad(char* name, unsigned int length, FontPtr* font, FontInfoPtr fi, DIXFontPropPtr* props);
+extern void    FontUnload(FontPtr font);
 #endif
 
 #ifndef R4_FONT_STRUCTURES
@@ -168,7 +167,7 @@ extern void FontFileRegisterFpeFunctions(void);
 extern void fs_register_fpe_functions(void);
 
 /* dixfonts.c */
-extern int	      RegisterFPEFunctions(Bool (*name_func)(), int (*init_func)(), int (*free_func)(), int (*reset_func)(), int (*open_func)(), int (*close_func)(), int (*list_func)(), int (*start_lfwi_func)(), int (*next_lfwi_func)(), int (*wakeup_func)(), int (*client_died)());
+extern int	      RegisterFPEFunctions(int (*name_check)(char*), int (*init_fpe)(FontPathElementPtr), int (*free_fpe)(FontPathElementPtr), int (*reset_fpe)(FontPathElementPtr), int (*open_font)(pointer, FontPathElementPtr, int, char*, int, fsBitmapFormat, fsBitmapFormatMask, XID, FontPtr*, char**), void (*close_font)(FontPathElementPtr, FontPtr), int (*list_fonts)(pointer, FontPathElementPtr, char*, int, int, FontNamesPtr), int (*start_list_fonts_with_info)(pointer, FontPathElementPtr, char*, int, int, pointer*), int (*list_next_font_with_info)(pointer, FontPathElementPtr, char**, int*, FontInfoPtr*, int*, pointer), int (*wakeup_fpe)(FontPathElementPtr, long*), int (*client_died)(pointer, FontPathElementPtr));
 extern int	      FontToXError(int err);
 extern Bool	      SetDefaultFont(char* defaultfontname);
 extern int	      OpenFont(ClientPtr client, XID fid, Mask flags, unsigned lenfname, char* pfontname);

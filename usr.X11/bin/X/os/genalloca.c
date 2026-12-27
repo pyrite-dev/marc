@@ -49,8 +49,8 @@ typedef char* pointer; /* generic pointer type */
 
 #define NULL 0 /* null pointer constant */
 
-extern void    Xfree();
-extern pointer Xalloc();
+extern void    Xfree(pointer ptr);
+extern pointer Xalloc(unsigned long amount);
 
 /*
 	Define STACK_DIRECTION if you know the direction of stack
@@ -76,7 +76,7 @@ static int stack_dir; /* 1 or -1 once known */
 #define STACK_DIR stack_dir
 
 static void
-find_stack_direction(/* void */) {
+find_stack_direction(void) {
 	static char* addr = NULL; /* address of first
 				     `dummy', once known */
 	auto char dummy;	  /* to get stack address */
@@ -128,8 +128,7 @@ typedef union hdr {
 static header* last_alloca_header = NULL; /* -> last alloca header */
 
 pointer
-	 alloca(size) /* returns pointer to storage */
-unsigned size;	      /* # bytes to allocate */
+alloca(unsigned size) /* returns pointer to storage */
 {
 	auto char probe; /* probes stack depth: */
 	char*	  depth = &probe;

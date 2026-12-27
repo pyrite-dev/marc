@@ -32,11 +32,11 @@ SOFTWARE.
 #include "ddpex.h"
 #include "miStrMacro.h"
 
-extern ocTableType	ParseOCTable[];
-extern destroyTableType DestroyOCTable[];
-extern ocTableType	CopyOCTable[];
-extern ocTableType	InquireOCTable[];
-extern ocTableType	ReplaceOCTable[];
+extern parseOCTableType	  ParseOCTable[];
+extern destroyTableType	  DestroyOCTable[];
+extern copyOCTableType	  CopyOCTable[];
+extern inquireOCTableType InquireOCTable[];
+extern parseOCTableType	  ReplaceOCTable[];
 
 #define SET_STR_HEADER(pStruct, pheader) \
 	miStructPtr pheader = (miStructPtr)pStruct->deviceData

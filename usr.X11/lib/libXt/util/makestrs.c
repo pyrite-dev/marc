@@ -20,10 +20,10 @@ without express or implied warranty.
 #ifndef X_NOT_STDC_ENV
 #include <stdlib.h>
 #else
-char *malloc();
+void *malloc(unsigned long);
 #endif
 #if defined(macII) && !defined(__STDC__)  /* stdlib.h fails to define these */
-char *malloc();
+void *malloc(unsigned long);
 #endif /* macII */
 
 typedef struct _Rec {
@@ -40,9 +40,7 @@ Rec *recs;
 Rec **tail = &recs;
 int offset;
 
-AddRec(left, right)
-    char *left;
-    char *right;
+int AddRec(char *left, char *right)
 {
     Rec *rec;
     int llen;
@@ -70,8 +68,7 @@ AddRec(left, right)
     tail = &rec->next;
 }
 
-FlushRecs(header)
-    FILE *header;
+int FlushRecs(FILE *header)
 {
     Rec *rec;
 
@@ -113,7 +110,7 @@ FlushRecs(header)
     offset = 0;
 }
 
-main()
+int main(void)
 {
     FILE *header = NULL;
     char *right;

@@ -32,19 +32,13 @@
 static int current_position;
 
 static int
-	    pcfWrite(file, b, c)
-FontFilePtr file;
-char*	    b;
-int	    c;
-{
+pcfWrite(FontFilePtr file, char* b, int c) {
 	current_position += c;
 	FontFileWrite(file, b, c);
 }
 
 static int
-	    pcfPutLSB32(file, c)
-FontFilePtr file;
-{
+pcfPutLSB32(FontFilePtr file, int c) {
 	current_position += 4;
 	(void)FontFilePutc(c, file);
 	(void)FontFilePutc(c >> 8, file);
@@ -53,10 +47,7 @@ FontFilePtr file;
 }
 
 static int
-	    pcfPutINT32(file, format, c)
-FontFilePtr file;
-CARD32	    format;
-{
+pcfPutINT32(FontFilePtr file, CARD32 format, int c) {
 	current_position += 4;
 	if(PCF_BYTE_ORDER(format) == MSBFirst) {
 		(void)FontFilePutc(c >> 24, file);
@@ -72,10 +63,7 @@ CARD32	    format;
 }
 
 static int
-	    pcfPutINT16(file, format, c)
-FontFilePtr file;
-CARD32	    format;
-{
+pcfPutINT16(FontFilePtr file, CARD32 format, int c) {
 	current_position += 2;
 	if(PCF_BYTE_ORDER(format) == MSBFirst) {
 		(void)FontFilePutc(c >> 8, file);
@@ -88,19 +76,12 @@ CARD32	    format;
 
 /*ARGSUSED*/
 static int
-	    pcfPutINT8(file, format, c)
-FontFilePtr file;
-CARD32	    format;
-{
+pcfPutINT8(FontFilePtr file, CARD32 format, int c) {
 	current_position += 1;
 	return FontFilePutc(c, file);
 }
 
-static pcfWriteTOC(file, table, count)
-    FontFilePtr file;
-PCFTablePtr table;
-int	    count;
-{
+static pcfWriteTOC(FontFilePtr file, PCFTablePtr table, int count) {
 	CARD32 version;
 	int    i;
 
@@ -116,11 +97,7 @@ int	    count;
 	}
 }
 
-static pcfPutCompressedMetric(file, format, metric)
-    FontFilePtr file;
-CARD32	   format;
-xCharInfo* metric;
-{
+static pcfPutCompressedMetric(FontFilePtr file, CARD32 format, xCharInfo* metric) {
 	pcfPutINT8(file, format, metric->leftSideBearing + 0x80);
 	pcfPutINT8(file, format, metric->rightSideBearing + 0x80);
 	pcfPutINT8(file, format, metric->characterWidth + 0x80);
@@ -128,11 +105,7 @@ xCharInfo* metric;
 	pcfPutINT8(file, format, metric->descent + 0x80);
 }
 
-static pcfPutMetric(file, format, metric)
-    FontFilePtr file;
-CARD32	   format;
-xCharInfo* metric;
-{
+static pcfPutMetric(FontFilePtr file, CARD32 format, xCharInfo* metric) {
 	pcfPutINT16(file, format, metric->leftSideBearing);
 	pcfPutINT16(file, format, metric->rightSideBearing);
 	pcfPutINT16(file, format, metric->characterWidth);
@@ -141,11 +114,7 @@ xCharInfo* metric;
 	pcfPutINT16(file, format, metric->attributes);
 }
 
-static pcfPutBitmap(file, format, pCI)
-    FontFilePtr file;
-CARD32	    format;
-CharInfoPtr pCI;
-{
+static pcfPutBitmap(FontFilePtr file, CARD32 format, CharInfoPtr pCI) {
 	int	       count;
 	unsigned char* bits;
 
@@ -156,11 +125,7 @@ CharInfoPtr pCI;
 		FontFilePutc(*bits++, file);
 }
 
-static pcfPutAccel(file, format, pFontInfo)
-    FontFilePtr file;
-CARD32	    format;
-FontInfoPtr pFontInfo;
-{
+static pcfPutAccel(FontFilePtr file, CARD32 format, FontInfoPtr pFontInfo) {
 	pcfPutINT8(file, format, pFontInfo->noOverlap);
 	pcfPutINT8(file, format, pFontInfo->constantMetrics);
 	pcfPutINT8(file, format, pFontInfo->terminalFont);
@@ -199,16 +164,11 @@ FontInfoPtr pFontInfo;
 #define CanCompressMetrics(min, max) (CanCompressMetric(min) && CanCompressMetric(max))
 
 static char*
-     pcfNameForAtom(a)
-Atom a;
-{
+pcfNameForAtom(Atom a) {
 	return NameForAtom(a);
 }
 
-pcfWriteFont(pFont, file)
-    FontPtr pFont;
-FontFilePtr file;
-{
+pcfWriteFont(FontPtr pFont, FontFilePtr file) {
 	PCFTableRec tables[32],
 	    *table;
 	CARD32 mask,

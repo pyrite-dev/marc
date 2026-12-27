@@ -141,7 +141,7 @@ void main(int argc, char** argv) {
 /******************************************************************************
   EndLessLoop -  Read until we get killed, blocking when can't read
 ******************************************************************************/
-void EndLessLoop() {
+void EndLessLoop(void) {
 	fd_set	       readset;
 	struct timeval tv;
 
@@ -174,7 +174,7 @@ void EndLessLoop() {
     Originally Loop() from FvwmIdent:
       Copyright 1994, Robert Nation and Nobutaka Suzuki.
 ******************************************************************************/
-void ReadFvwmPipe() {
+void ReadFvwmPipe(void) {
 	int	      count, total, count2 = 0, body_length;
 	unsigned long header[3], *body;
 	char*	      cbody;

@@ -322,27 +322,12 @@ void usage(void) {
 	exit(EX_USAGE);
 }
 
-#ifdef __STDC__
 #include <stdarg.h>
-#else
-#include <varargs.h>
-#endif
 
-void
-#ifdef __STDC__
-err(int eval, const char* fmt, ...)
-#else
-	    err(eval, fmt, va_alist) int eval;
-const char* fmt;
-va_dcl
-#endif
-{
+void err(int eval, const char* fmt, ...) {
 	va_list ap;
-#if __STDC__
+
 	va_start(ap, fmt);
-#else
-	va_start(ap);
-#endif
 	(void)fprintf(stderr, "rmail: ");
 	(void)vfprintf(stderr, fmt, ap);
 	va_end(ap);

@@ -190,8 +190,8 @@ struct name*
 outof(struct name* names, FILE* fo, struct header* hp) {
 	int	     c;
 	struct name *np, *top;
-	time_t	     now, time();
-	char *	     date, *fname, *ctime();
+	time_t	     now;
+	char *	     date, *fname;
 	FILE *	     fout, *fin;
 	int	     ispipe;
 	extern char  tempEdit[];

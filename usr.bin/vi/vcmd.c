@@ -587,8 +587,8 @@ MARK v_keyword(char* keyword, MARK m, long cnt) {
 }
 
 MARK v_increment(char* keyword, MARK m, long cnt) {
-	static sign;
-	char newval[12];
+	static int sign;
+	char	   newval[12];
 
 	DEFAULT(1);
 

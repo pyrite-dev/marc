@@ -186,7 +186,7 @@ static int miBSGCIndex;
 static void miBSValidateGC(GCPtr pGC, unsigned long stateChanges, DrawablePtr pDrawable);
 static void miBSCopyGC(GCPtr pGCSrc, unsigned long mask, GCPtr pGCDst);
 static void miBSDestroyGC(GCPtr pGC);
-static void miBSChangeGC(GCPtr pGC, unsigned long mask);
+static void miBSChangeGC(GCPtr pGC, BITS32 mask);
 static void miBSChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects);
 static void miBSDestroyClip(GCPtr pGC);
 static void miBSCopyClip(GCPtr pgcDst, GCPtr pgcSrc);
@@ -265,7 +265,7 @@ static GCOps miBSGCOps = {
 static void miBSCheapValidateGC(GCPtr pGC, unsigned long stateChanges, DrawablePtr pDrawable);
 static void miBSCheapCopyGC(GCPtr pGCSrc, unsigned long mask, GCPtr pGCDst);
 static void miBSCheapDestroyGC(GCPtr pGC);
-static void miBSCheapChangeGC(GCPtr pGC, unsigned long mask);
+static void miBSCheapChangeGC(GCPtr pGC, BITS32 mask);
 static void miBSCheapChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects);
 static void miBSCheapDestroyClip(GCPtr pGC);
 static void miBSCheapCopyClip(GCPtr pgcDst, GCPtr pgcSrc);
@@ -690,7 +690,7 @@ miBSCheapValidateGC(GCPtr pGC, unsigned long stateChanges,
 }
 
 static void
-miBSCheapChangeGC(GCPtr pGC, unsigned long mask) {
+miBSCheapChangeGC(GCPtr pGC, BITS32 mask) {
 	CHEAP_FUNC_PROLOGUE(pGC);
 
 	(*pGC->funcs->ChangeGC)(pGC, mask);
@@ -3061,7 +3061,7 @@ miBSValidateGC(GCPtr pGC, unsigned long stateChanges, DrawablePtr pDrawable) {
 }
 
 static void
-miBSChangeGC(GCPtr pGC, unsigned long mask) {
+miBSChangeGC(GCPtr pGC, BITS32 mask) {
 	miBSGCPtr pPriv = (miBSGCPtr)(pGC)->devPrivates[miBSGCIndex].ptr;
 
 	FUNC_PROLOGUE(pGC, pPriv);
