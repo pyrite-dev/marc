@@ -231,6 +231,7 @@ int	      proc_ctty_held(dev_t dev, proc_t* self);
 int	      sys_sigreturn(struct iregs* iregs);
 void	      signal_deliver(struct iregs* iregs);
 int	      signal_pending_eintr(proc_t* proc);
+int	      signal_pending_eintr_except(proc_t* proc, int except);
 void	      proc_post_signal(proc_t* proc, int sig);
 void	      proc_post_signal_group(pid_t pgid, int sig);
 int	      _signal_deliver(struct iregs* iregs, int sig, sig_t handler);

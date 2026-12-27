@@ -626,6 +626,10 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 
 		/* SIGCHLD is sent before last thread is gone, WNOHANG must not miss it */
 		if(exiting) {
+			if(signal_pending_eintr_except(proc, SIGCHLD)) {
+				spinlock_unlock_irqrestore(&proc_lock, flags);
+				return -EINTR;
+			}
 			waiter_sleep(&proc->childwait, &proc_lock, flags);
 			continue;
 		}
@@ -3004,12 +3008,13 @@ static int signal_actionable(proc_t* proc, int sig) {
 	return 1;
 }
 
-int signal_pending_eintr(proc_t* proc) {
+int signal_pending_eintr_except(proc_t* proc, int except) {
 	int sig;
 
 	if(proc == NULL || proc->sig_active != 0) return 0;
 
 	for(sig = 1; sig < NSIG; sig++) {
+		if(sig == except) continue;
 		if(!(proc->sig_pending & (1U << sig))) continue;
 
 		if(sig != SIGKILL && sig != SIGSTOP && (proc->sig_mask & (1U << sig))) continue;
@@ -3018,6 +3023,10 @@ int signal_pending_eintr(proc_t* proc) {
 	}
 
 	return 0;
+}
+
+int signal_pending_eintr(proc_t* proc) {
+	return signal_pending_eintr_except(proc, 0);
 }
 
 void signal_deliver(struct iregs* iregs) {
