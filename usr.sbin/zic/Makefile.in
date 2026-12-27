@@ -1,0 +1,24 @@
+HOSTCC = gcc
+
+ZICDATFILES = africa antarctica asia australasia europe northamerica \
+	southamerica etcetera factory systemv pacificnew
+ZONEINFO = $(ROOT)/usr/share/zoneinfo
+ZICSTAMP = $(OBJPROJ)/zoneinfo.stamp
+
+$(ROOT)/usr/sbin/zic: $(ZICSTAMP)
+
+$(OBJPROJ)/host-zic: $(SRCPROJ)/zic.c $(SRCPROJ)/ialloc.c $(SRCPROJ)/scheck.c $(TOP)/include/tzfile.h
+	mkdir -p $(OBJPROJ)/hostinc
+	cp $(TOP)/include/tzfile.h $(OBJPROJ)/hostinc/
+	$(HOSTCC) -O2 -std=gnu90 -I$(OBJPROJ)/hostinc -o $@ $(SRCPROJ)/zic.c $(SRCPROJ)/ialloc.c $(SRCPROJ)/scheck.c
+
+$(ZICSTAMP): $(OBJPROJ)/host-zic $(addprefix $(SRCPROJ)/datfiles/,$(ZICDATFILES))
+	rm -rf $(ZONEINFO)
+	mkdir -p $(ZONEINFO) $(OBJPROJ)
+	$(OBJPROJ)/host-zic -d $(ZONEINFO) $(addprefix $(SRCPROJ)/datfiles/,$(ZICDATFILES))
+	touch $@
+
+clean: clean-zoneinfo
+.PHONY: clean-zoneinfo
+clean-zoneinfo:
+	rm -rf $(ZONEINFO) $(OBJPROJ)/host-zic $(OBJPROJ)/hostinc $(ZICSTAMP)

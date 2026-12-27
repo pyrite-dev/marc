@@ -578,6 +578,11 @@ setboundaries (void)
 		if (sflag)
 			min_time = 0;
 	}
+	/* 2038 issue */
+	if (min_time < (time_t) -2147483647 - 1)
+		min_time = (time_t) -2147483647 - 1;
+	if (max_time > (time_t) 2147483647)
+		max_time = (time_t) 2147483647;
 	min_year = TM_YEAR_BASE + gmtime(&min_time)->tm_year;
 	max_year = TM_YEAR_BASE + gmtime(&max_time)->tm_year;
 }

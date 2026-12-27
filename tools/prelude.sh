@@ -12,6 +12,7 @@ if [ -f "$3/Makefile.prelude" ]; then
 	cat $3/Makefile.prelude
 fi
 echo "OBJPROJ = \$(OBJ)/$1"
+echo "SRCPROJ = \$(TOP)/$1"
 echo 'CPPFLAGS += -I$(ROOT)/usr/include -I$(ROOT)/usr/X11/include'
 if [ "$ARCH" = "i960" -o "$PCCSTAGE" = "1" ]; then
 	echo 'CFLAGS += -O2 -std=gnu9x'
