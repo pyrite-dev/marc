@@ -566,6 +566,7 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 	intr_flags_t flags;
 	pid_t	     pid;
 	int	     children;
+	int	     exiting;
 	int	     stopst;
 
 	if(proc == NULL) return -ECHILD;
@@ -576,6 +577,7 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 
 	for(;;) {
 		children = 0;
+		exiting	 = 0;
 		zombie	 = NULL;
 		stopped	 = NULL;
 
@@ -593,6 +595,7 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 				zombie = child;
 				break;
 			}
+			if(child->state == PROC_ZOMBIE) exiting = 1;
 
 			if(stopped == NULL && child->state == PROC_STOPPED && (options & WUNTRACED) && !child->stop_reported) stopped = child;
 		}
@@ -619,6 +622,12 @@ static int wait_common(pid_t target, int* status, int options, unsigned long* rt
 			if(status != NULL) copyout(status, &stopst, sizeof(stopst));
 
 			return pid;
+		}
+
+		/* SIGCHLD is sent before last thread is gone, WNOHANG must not miss it */
+		if(exiting) {
+			waiter_sleep(&proc->childwait, &proc_lock, flags);
+			continue;
 		}
 
 		if(signal_pending_eintr(proc)) {
