@@ -41,6 +41,7 @@ struct tmpfs_node {
 	struct tmpfs_chunk* chunks;
 	char*		    link;
 	off_t		    size;
+	dev_t		    rdev;
 };
 
 struct tmpfs_data {
@@ -67,6 +68,7 @@ static void tmpfs_release(struct vnode* vnode);
 static int  tmpfs_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
 static int  tmpfs_symlink(struct vnode* dir, const char* name, const char* target);
 static int  tmpfs_link(struct vnode* dir, const char* name, struct vnode* target);
+static int  tmpfs_mknod(struct vnode* dir, const char* name, mode_t mode, dev_t dev, struct vnode** result);
 
 static const struct vnode_ops tmpfs_ops = {
     tmpfs_lookup,
@@ -85,7 +87,8 @@ static const struct vnode_ops tmpfs_ops = {
     tmpfs_release,
     tmpfs_readlink,
     tmpfs_symlink,
-    tmpfs_link};
+    tmpfs_link,
+    tmpfs_mknod};
 
 static char tmpfs_zero[TMPFS_CHUNK_SIZE];
 
@@ -194,6 +197,7 @@ static struct vnode* tmpfs_mint(struct tmpfs_node* node, struct mount* mount) {
 	if(vnode == NULL) return NULL;
 
 	vnode->vfs.ptr = node;
+	vnode->rdev    = node->rdev;
 	node->refs++;
 
 	return vnode;
@@ -751,8 +755,29 @@ static int tmpfs_getattr(struct vnode* vnode, struct stat* stat) {
 
 	memset(stat, 0, sizeof(*stat));
 
-	stat->st_ino   = node->ino;
-	stat->st_mode  = (node->type == VNODE_DIR ? S_IFDIR : (node->type == VNODE_LNK ? S_IFLNK : S_IFREG)) | (node->mode & 07777);
+	stat->st_ino = node->ino;
+	switch(node->type) {
+	case VNODE_DIR:
+		stat->st_mode = S_IFDIR;
+		break;
+	case VNODE_LNK:
+		stat->st_mode = S_IFLNK;
+		break;
+	case VNODE_CHR:
+		stat->st_mode = S_IFCHR;
+		break;
+	case VNODE_BLK:
+		stat->st_mode = S_IFBLK;
+		break;
+	case VNODE_FIFO:
+		stat->st_mode = S_IFIFO;
+		break;
+	default:
+		stat->st_mode = S_IFREG;
+		break;
+	}
+	stat->st_mode |= node->mode & 07777;
+	stat->st_rdev  = node->rdev;
 	stat->st_nlink = node->nlink;
 	stat->st_size  = node->size;
 	stat->st_uid   = node->uid;
@@ -810,6 +835,72 @@ static int tmpfs_readlink(struct vnode* vnode, char* buf, size_t size, size_t* l
 	mutex_unlock(&data->lock);
 
 	return 0;
+}
+
+static int tmpfs_mknod(struct vnode* dir, const char* name, mode_t mode, dev_t dev, struct vnode** result) {
+	struct tmpfs_data*  data     = dir->mount->data;
+	struct tmpfs_node*  dir_node = dir->vfs.ptr;
+	struct tmpfs_node*  node;
+	struct tmpfs_entry* entry;
+	struct vnode*	    vnode;
+	int		    type;
+	int		    error = 0;
+
+	switch(mode & S_IFMT) {
+	case S_IFREG:
+		type = VNODE_REG;
+		break;
+	case S_IFIFO:
+		type = VNODE_FIFO;
+		break;
+	case S_IFCHR:
+		type = VNODE_CHR;
+		break;
+	case S_IFBLK:
+		type = VNODE_BLK;
+		break;
+	default:
+		return EINVAL;
+	}
+
+	mutex_lock(&data->lock);
+
+	if(dir_node->type != VNODE_DIR) {
+		mutex_unlock(&data->lock);
+		return ENOTDIR;
+	}
+
+	if(tmpfs_find_entry(dir_node, name) != NULL) {
+		mutex_unlock(&data->lock);
+		return EEXIST;
+	}
+
+	node = tmpfs_node_alloc(data, type, mode);
+	if(node == NULL) {
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+
+	node->parent = dir_node;
+	node->rdev   = (type == VNODE_CHR || type == VNODE_BLK) ? dev : 0;
+
+	entry = tmpfs_entry_alloc(name, node);
+	if(entry == NULL) {
+		free(node);
+		mutex_unlock(&data->lock);
+		return ENOMEM;
+	}
+
+	tmpfs_entry_link(dir_node, entry);
+
+	vnode = tmpfs_mint(node, dir->mount);
+	if(vnode == NULL) error = ENOMEM;
+	else
+		*result = vnode;
+
+	mutex_unlock(&data->lock);
+
+	return error;
 }
 
 static int tmpfs_symlink(struct vnode* dir, const char* name, const char* target) {

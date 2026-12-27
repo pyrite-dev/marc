@@ -1702,11 +1702,11 @@ int sys_mmap(int fd, size_t span, const struct mmap_seg* segs, int nsegs) {
 	vnode = file_vnode_hold(fd);
 	if(vnode == NULL) return -EBADF;
 	if(vnode->type == VNODE_CHR) {
-		struct cdevsw* sw = cdev_lookup(DEVICE_MAJOR(vnode->data.dev));
+		struct cdevsw* sw = cdev_lookup(DEVICE_MAJOR(vnode->rdev));
 		if(sw != NULL && sw->mmap != NULL) {
 			unsigned int phys;
 			unsigned int size;
-			int	     error = sw->mmap(vnode->data.dev, &phys, &size);
+			int	     error = sw->mmap(vnode->rdev, &phys, &size);
 			if(error != 0) {
 				vnode_put(vnode);
 				return -error;

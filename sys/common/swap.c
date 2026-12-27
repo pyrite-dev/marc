@@ -296,7 +296,7 @@ int sys_swapon(const char* path) {
 	if(error != 0) return -error;
 
 	if(vnode->type == VNODE_BLK) {
-		dev_t dev = vnode->data.dev;
+		dev_t dev = vnode->rdev;
 
 		vnode_put(vnode);
 		return swap_add_slice(dev, pathbuf);

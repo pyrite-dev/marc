@@ -121,6 +121,7 @@
 #define SYS_getloadavg	    114
 #define SYS_getentropy	    115
 #define SYS_getprocents	    116
+#define SYS_mknod	    117
 
 #define HALLOC_UNIT 4096
 

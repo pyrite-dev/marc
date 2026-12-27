@@ -191,6 +191,7 @@ static int  ext2_setattr(struct vnode* vnode, mode_t mode, uid_t uid, gid_t gid,
 static int  ext2_readlink(struct vnode* vnode, char* buf, size_t size, size_t* len);
 static int  ext2_symlink(struct vnode* dir, const char* name, const char* target);
 static int  ext2_link(struct vnode* dir, const char* name, struct vnode* target);
+static int  ext2_mknod(struct vnode* dir, const char* name, mode_t mode, dev_t dev, struct vnode** result);
 static void ext2_release(struct vnode* vnode);
 
 static const struct vnode_ops ext2_ops = {
@@ -210,7 +211,8 @@ static const struct vnode_ops ext2_ops = {
     ext2_release,
     ext2_readlink,
     ext2_symlink,
-    ext2_link};
+    ext2_link,
+    ext2_mknod};
 
 static int ext2_read_block(struct ext2_data* data, unsigned int block, void* buffer) {
 	struct buf b;
@@ -1733,6 +1735,103 @@ out:
 	return error;
 }
 
+static int ext2_mknod(struct vnode* dir, const char* name, mode_t mode, dev_t dev, struct vnode** result) {
+	struct ext2_data* data = dir->mount->data;
+	struct ext2_inode dir_inode;
+	struct ext2_inode inode;
+	struct vnode*	  node;
+	unsigned int	  ino;
+	unsigned int	  existing;
+	struct timeval	  now;
+	int		  error;
+	int		  type;
+	unsigned int	  imode;
+	unsigned int	  ftype;
+
+	switch(mode & S_IFMT) {
+	case S_IFREG:
+		type  = VNODE_REG;
+		imode = EXT2_S_IFREG;
+		ftype = EXT2_FT_REG_FILE;
+		break;
+	case S_IFIFO:
+		type  = VNODE_FIFO;
+		imode = EXT2_S_IFIFO;
+		ftype = EXT2_FT_FIFO;
+		break;
+	case S_IFCHR:
+		type  = VNODE_CHR;
+		imode = EXT2_S_IFCHR;
+		ftype = EXT2_FT_CHRDEV;
+		break;
+	case S_IFBLK:
+		type  = VNODE_BLK;
+		imode = EXT2_S_IFBLK;
+		ftype = EXT2_FT_BLKDEV;
+		break;
+	default:
+		return EINVAL;
+	}
+
+	mutex_lock(&data->lock);
+
+	error = ext2_read_inode(data, dir->data.dev, &dir_inode);
+	if(error != 0) goto out;
+
+	if((ltohs(dir_inode.i_mode) & 0xF000) != EXT2_S_IFDIR) {
+		error = ENOTDIR;
+		goto out;
+	}
+
+	error = ext2_find_entry(data, &dir_inode, name, &existing, NULL);
+	if(error == 0) {
+		error = EEXIST;
+		goto out;
+	}
+	if(error != ENOENT) goto out;
+
+	error = ext2_alloc_inode(data, 0, &ino);
+	if(error != 0) goto out;
+
+	memset(&inode, 0, sizeof(inode));
+	inode.i_mode	    = htols(imode | (mode & 07777));
+	inode.i_links_count = htols(1);
+	inode.i_block[0]    = (type == VNODE_CHR || type == VNODE_BLK) ? htoll((unsigned int)dev) : 0;
+	ext2_fill_owner(&inode);
+
+	microtime(&now);
+	inode.i_atime = htoll((unsigned int)now.tv_sec);
+	inode.i_mtime = htoll((unsigned int)now.tv_sec);
+	inode.i_ctime = htoll((unsigned int)now.tv_sec);
+
+	error = ext2_write_inode(data, ino, &inode);
+	if(error != 0) {
+		ext2_free_inode(data, ino, 0);
+		goto out;
+	}
+
+	error = ext2_dir_add(data, dir->data.dev, &dir_inode, name, ino, ftype);
+	if(error != 0) {
+		ext2_delete_inode(data, ino, &inode);
+		ext2_free_inode(data, ino, 0);
+		goto out;
+	}
+
+	node = ext2_vnode_new(data, type, dir->mount, ino);
+	if(node == NULL) {
+		error = ENOMEM;
+		goto out;
+	}
+	node->rdev = (type == VNODE_CHR || type == VNODE_BLK) ? dev : 0;
+
+	*result = node;
+	error	= 0;
+
+out:
+	mutex_unlock(&data->lock);
+	return error;
+}
+
 static int ext2_remove(struct vnode* dir, const char* name) {
 	struct ext2_data* data = dir->mount->data;
 	struct ext2_inode dir_inode;
@@ -2353,6 +2452,9 @@ static int ext2_lookup(struct vnode* vnode, const char* name, struct vnode** res
 				case EXT2_S_IFLNK:
 					type = VNODE_LNK;
 					break;
+				case EXT2_S_IFIFO:
+					type = VNODE_FIFO;
+					break;
 				case EXT2_S_IFREG:
 				default:
 					type = VNODE_REG;
@@ -2363,6 +2465,7 @@ static int ext2_lookup(struct vnode* vnode, const char* name, struct vnode** res
 					free(buffer);
 					return ENOMEM;
 				}
+				node->rdev = (dev_t)ltohl(new_inode.i_block[0]);
 
 				*result = node;
 				free(buffer);
@@ -2410,6 +2513,7 @@ static int ext2_getattr(struct vnode* vnode, struct stat* stat) {
 	stat->st_mtime	= ltohl(inode.i_mtime);
 	stat->st_ctime	= ltohl(inode.i_ctime);
 	stat->st_blocks = ltohl(inode.i_blocks);
+	stat->st_rdev	= (dev_t)ltohl(inode.i_block[0]);
 	stat->st_flags	= ltohl(inode.i_flags);
 
 	return 0;

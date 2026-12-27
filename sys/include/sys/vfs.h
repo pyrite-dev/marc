@@ -14,7 +14,8 @@ enum vtype {
 	VNODE_CHR,
 	VNODE_BLK,
 	VNODE_REG,
-	VNODE_LNK
+	VNODE_LNK,
+	VNODE_FIFO
 };
 
 union vnode_data {
@@ -32,7 +33,8 @@ struct vnode {
 	const struct vnode_ops* ops;
 	struct mount*		mount;
 	union vnode_data	data;
-	union vnode_vfs		vfs; /* VFS data */
+	dev_t			rdev; /* CHR/BLK device */
+	union vnode_vfs		vfs;  /* VFS data */
 	unsigned int		ref;
 };
 
@@ -63,6 +65,7 @@ struct vnode_ops {
 	int (*readlink)(struct vnode* vnode, char* buf, size_t size, size_t* len);
 	int (*symlink)(struct vnode* dir, const char* name, const char* target);
 	int (*link)(struct vnode* dir, const char* name, struct vnode* target);
+	int (*mknod)(struct vnode* dir, const char* name, mode_t mode, dev_t dev, struct vnode** result);
 };
 
 struct mount {

@@ -84,6 +84,7 @@ static int ptyfs_lookup(struct vnode* dir, const char* name, struct vnode** resu
 	if(vnode == NULL) return ENOMEM;
 
 	vnode->data.dev = dev;
+	vnode->rdev	= dev;
 
 	*result = vnode;
 

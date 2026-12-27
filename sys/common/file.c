@@ -44,7 +44,8 @@ struct file {
 
 	char* path;
 
-	pipe_t* pipe;
+	pipe_t*		   pipe;
+	struct fifo_entry* fifo;
 
 	struct socket* socket;
 
@@ -60,6 +61,165 @@ static int	    file_device_readonly(struct file* file);
 static int	    path_canonicalize(const char* path, char* out, size_t out_size);
 static int	    path_within(const char* path, const char* root);
 static int	    canon_global(const char* name, char* out, size_t out_size);
+
+struct fifo_entry {
+	struct mount*	   mount;
+	ino_t		   ino;
+	pipe_t*		   pipe;
+	unsigned int	   refs; /* opens + waiters */
+	unsigned int	   readers;
+	unsigned int	   writers;
+	unsigned int	   rwaiters;
+	unsigned int	   wwaiters;
+	waiter_t	   wait;
+	struct fifo_entry* next;
+};
+
+static struct fifo_entry* fifo_list;
+static spinlock_t	  fifo_lock;
+
+static void fifo_entry_drop(struct fifo_entry* entry) {
+	struct fifo_entry** link;
+	intr_flags_t	    flags;
+	int		    dead;
+
+	flags = spinlock_lock_irqsave(&fifo_lock);
+	dead  = --entry->refs == 0;
+	if(dead) {
+		for(link = &fifo_list; *link != NULL; link = &(*link)->next) {
+			if(*link == entry) {
+				*link = entry->next;
+				break;
+			}
+		}
+	}
+	spinlock_unlock_irqrestore(&fifo_lock, flags);
+
+	if(dead) {
+		free(entry->pipe);
+		free(entry);
+	}
+}
+
+static struct fifo_entry* fifo_entry_get(struct vnode* vnode, ino_t ino, int* error) {
+	struct fifo_entry* entry;
+	intr_flags_t	   flags;
+
+	flags = spinlock_lock_irqsave(&fifo_lock);
+	for(entry = fifo_list; entry != NULL; entry = entry->next) {
+		if(entry->mount == vnode->mount && entry->ino == ino) {
+			entry->refs++;
+			spinlock_unlock_irqrestore(&fifo_lock, flags);
+			return entry;
+		}
+	}
+	spinlock_unlock_irqrestore(&fifo_lock, flags);
+
+	entry = malloc(sizeof(*entry));
+	if(entry == NULL) {
+		*error = ENOMEM;
+		return NULL;
+	}
+	memset(entry, 0, sizeof(*entry));
+	entry->mount = vnode->mount;
+	entry->ino   = ino;
+	entry->refs  = 1;
+	waiter_init(&entry->wait);
+
+	*error = pipe_create(&entry->pipe);
+	if(*error != 0) {
+		free(entry);
+		return NULL;
+	}
+
+	flags = spinlock_lock_irqsave(&fifo_lock);
+	{
+		struct fifo_entry* other;
+
+		for(other = fifo_list; other != NULL; other = other->next) {
+			if(other->mount == vnode->mount && other->ino == ino) {
+				other->refs++;
+				spinlock_unlock_irqrestore(&fifo_lock, flags);
+				free(entry->pipe);
+				free(entry);
+				return other;
+			}
+		}
+	}
+	entry->next = fifo_list;
+	fifo_list   = entry;
+	spinlock_unlock_irqrestore(&fifo_lock, flags);
+
+	return entry;
+}
+
+static int fifo_open_wait(struct fifo_entry* entry, int flags) {
+	intr_flags_t intr;
+	int	     acc = flags & 3;
+
+	intr = spinlock_lock_irqsave(&fifo_lock);
+
+	if(acc == O_RDWR) {
+		entry->readers++;
+		entry->writers++;
+		spinlock_unlock_irqrestore(&fifo_lock, intr);
+		waiter_wakeup(&entry->wait);
+		return 0;
+	}
+
+	if(acc == O_RDONLY) {
+		if(entry->writers == 0 && entry->wwaiters == 0 && (flags & O_NONBLOCK) == 0) {
+			entry->rwaiters++;
+			while(entry->writers == 0 && entry->wwaiters == 0) {
+				if(signal_pending_eintr(proc_current())) {
+					entry->rwaiters--;
+					spinlock_unlock_irqrestore(&fifo_lock, intr);
+					waiter_wakeup(&entry->wait);
+					return EINTR;
+				}
+				waiter_sleep(&entry->wait, &fifo_lock, intr);
+			}
+			entry->rwaiters--;
+		}
+		entry->readers++;
+	} else {
+		if(entry->readers == 0 && entry->rwaiters == 0) {
+			if(flags & O_NONBLOCK) {
+				spinlock_unlock_irqrestore(&fifo_lock, intr);
+				return ENXIO;
+			}
+			entry->wwaiters++;
+			while(entry->readers == 0 && entry->rwaiters == 0) {
+				if(signal_pending_eintr(proc_current())) {
+					entry->wwaiters--;
+					spinlock_unlock_irqrestore(&fifo_lock, intr);
+					waiter_wakeup(&entry->wait);
+					return EINTR;
+				}
+				waiter_sleep(&entry->wait, &fifo_lock, intr);
+			}
+			entry->wwaiters--;
+		}
+		entry->writers++;
+	}
+
+	spinlock_unlock_irqrestore(&fifo_lock, intr);
+	waiter_wakeup(&entry->wait);
+	return 0;
+}
+
+static void fifo_close_side(struct fifo_entry* entry, int flags) {
+	intr_flags_t intr;
+	int	     acc = flags & 3;
+
+	intr = spinlock_lock_irqsave(&fifo_lock);
+	if(acc != O_WRONLY) entry->readers--;
+	if(acc != O_RDONLY) entry->writers--;
+	spinlock_unlock_irqrestore(&fifo_lock, intr);
+
+	waiter_wakeup(&entry->wait);
+	fifo_entry_drop(entry);
+}
 
 static dev_t file_std_dev;
 static int   file_std_valid;
@@ -515,7 +675,11 @@ static void file_release(struct file* file) {
 	flock_release_owner(file);
 
 	if(file->pipe != NULL) {
-		pipe_detach(file->pipe, (file->flags & 3) == O_RDONLY);
+		if((file->flags & 3) != O_WRONLY) pipe_detach(file->pipe, 1, file->fifo == NULL);
+		if((file->flags & 3) != O_RDONLY) pipe_detach(file->pipe, 0, file->fifo == NULL);
+		if(file->fifo != NULL) fifo_close_side(file->fifo, file->flags);
+		if(file->vnode != NULL) vnode_put(file->vnode);
+		free(file->path);
 		free(file);
 		return;
 	}
@@ -567,6 +731,22 @@ static int file_fdalloc(struct file* file) {
 	return -EMFILE;
 }
 
+static int file_fd_available(void) {
+	proc_t* proc = file_current();
+	int	fd;
+	int	limit = NFILE;
+
+	if(proc == NULL) return 0;
+
+	if(proc->rlimit[RLIMIT_NOFILE].rlim_cur < limit) limit = (int)proc->rlimit[RLIMIT_NOFILE].rlim_cur;
+
+	for(fd = 0; fd < limit; fd++) {
+		if(proc->files[fd] == NULL) return 1;
+	}
+
+	return 0;
+}
+
 static struct file* file_open_device(dev_t dev, int is_block, int flags, int* error) {
 	struct file* file;
 	int	     err;
@@ -607,6 +787,7 @@ static struct file* file_open_device(dev_t dev, int is_block, int flags, int* er
 void file_init(void) {
 	file_std_valid = cdev_first_device(CDEV_MAJOR_TTY, &file_std_dev) == 0;
 
+	spinlock_init(&fifo_lock);
 	spinlock_init(&flock_lock);
 	waiter_init(&flock_wait);
 	spinlock_init(&rlock_lock);
@@ -657,12 +838,86 @@ static struct file* file_open_vnode(struct vnode* vnode, int flags, int* error) 
 		return file;
 	}
 
+	if(vnode->type == VNODE_FIFO) {
+		struct stat	   stat;
+		struct fifo_entry* entry;
+		int		   err;
+
+		err = vnode_stat(vnode, &stat);
+		if(err != 0) {
+			*error = err;
+			return NULL;
+		}
+		if((flags & 3) != O_WRONLY && !perm_allowed(proc_current(), &stat, PERM_READ, 0)) {
+			*error = EACCES;
+			return NULL;
+		}
+		if((flags & 3) != O_RDONLY && !perm_allowed(proc_current(), &stat, PERM_WRITE, 0)) {
+			*error = EACCES;
+			return NULL;
+		}
+
+		if(!file_fd_available()) {
+			*error = EMFILE;
+			return NULL;
+		}
+
+		file = malloc(sizeof(*file));
+		if(file == NULL) {
+			*error = ENOMEM;
+			return NULL;
+		}
+
+		entry = fifo_entry_get(vnode, stat.st_ino, error);
+		if(entry == NULL) {
+			free(file);
+			return NULL;
+		}
+
+		err = fifo_open_wait(entry, flags);
+		if(err != 0) {
+			fifo_entry_drop(entry);
+			free(file);
+			*error = err;
+			return NULL;
+		}
+
+		memset(file, 0, sizeof(*file));
+		file->flags = flags;
+		file->ref   = 1;
+		file->vnode = vnode;
+		file->pipe  = entry->pipe;
+		file->fifo  = entry;
+		if((flags & 3) != O_WRONLY) pipe_attach(entry->pipe, 1);
+		if((flags & 3) != O_RDONLY) pipe_attach(entry->pipe, 0);
+		return file;
+	}
+
 	if(vnode->type != VNODE_CHR && vnode->type != VNODE_BLK) {
 		*error = ENXIO;
 		return NULL;
 	}
 
-	file = file_open_device(vnode->data.dev, vnode->type == VNODE_BLK, flags, error);
+	{
+		struct stat stat;
+		int	    err;
+
+		err = vnode_stat(vnode, &stat);
+		if(err != 0) {
+			*error = err;
+			return NULL;
+		}
+		if((flags & 3) != O_WRONLY && !perm_allowed(proc_current(), &stat, PERM_READ, 0)) {
+			*error = EACCES;
+			return NULL;
+		}
+		if((flags & 3) != O_RDONLY && !perm_allowed(proc_current(), &stat, PERM_WRITE, 0)) {
+			*error = EACCES;
+			return NULL;
+		}
+	}
+
+	file = file_open_device(vnode->rdev, vnode->type == VNODE_BLK, flags, error);
 	if(file == NULL) return NULL;
 
 	file->vnode = vnode;
@@ -1161,7 +1416,11 @@ int file_poll(int fd, int events, int* ready) {
 	if(file->socket != NULL) {
 		*ready = file->socket->ops->poll(file->socket, events);
 	} else if(file->pipe != NULL) {
-		*ready = pipe_poll(file->pipe, (file->flags & 3) == O_RDONLY, events);
+		if((file->flags & 3) == O_RDWR) {
+			*ready = pipe_poll(file->pipe, 1, events) | pipe_poll(file->pipe, 0, events);
+		} else {
+			*ready = pipe_poll(file->pipe, (file->flags & 3) == O_RDONLY, events);
+		}
 	} else if(file->vnode != NULL && (file->vnode->type == VNODE_REG || file->vnode->type == VNODE_DIR)) {
 		*ready = events;
 	} else if(file->is_block) {
@@ -2534,7 +2793,7 @@ int sys_mount(const char* path, const char* type, const char* source) {
 			return -ENOTBLK;
 		}
 
-		dev = vnode->data.dev;
+		dev = vnode->rdev;
 
 		vnode_put(vnode);
 	}
@@ -2581,13 +2840,16 @@ int vnode_stat(struct vnode* vnode, struct stat* stat) {
 		break;
 	case VNODE_CHR:
 		stat->st_mode = S_IFCHR | 0666;
-		stat->st_rdev = vnode->data.dev;
+		stat->st_rdev = vnode->rdev;
 		stat->st_ino  = vnode->data.dev;
 		break;
 	case VNODE_BLK:
 		stat->st_mode = S_IFBLK | 0666;
-		stat->st_rdev = vnode->data.dev;
+		stat->st_rdev = vnode->rdev;
 		stat->st_ino  = vnode->data.dev;
+		break;
+	case VNODE_FIFO:
+		stat->st_mode = S_IFIFO | 0666;
 		break;
 	default:
 		stat->st_mode = 0;
@@ -2914,6 +3176,61 @@ int sys_mkdir(const char* path, mode_t mode) {
 	if(proc != NULL) mode &= ~proc->umask;
 
 	error = dir->ops->mkdir(dir, base, mode, &vnode);
+
+	vnode_put(dir);
+
+	if(error != 0) return -error;
+
+	vnode_put(vnode);
+
+	return 0;
+}
+
+int sys_mknod(const char* path, mode_t mode, dev_t dev) {
+	char	      name[128];
+	char	      base[DIRENT_NAME_MAX];
+	struct vnode* dir;
+	struct vnode* vnode;
+	proc_t*	      proc;
+	int	      error;
+	mode_t	      type;
+
+	type = mode & S_IFMT;
+	if(type == 0) type = S_IFREG;
+	if(type != S_IFREG && type != S_IFIFO && type != S_IFCHR && type != S_IFBLK) return -EINVAL;
+
+	if(type != S_IFCHR && type != S_IFBLK) dev = 0;
+
+	proc = proc_current();
+	if((type == S_IFCHR || type == S_IFBLK) && (proc == NULL || proc->euid != 0)) return -EPERM;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup_parent(name, &dir, base, sizeof(base));
+	if(error != 0) return -error;
+
+	if(strcmp(base, ".") == 0 || strcmp(base, "..") == 0) {
+		vnode_put(dir);
+		return -EINVAL;
+	}
+
+	if(dir->ops == NULL || dir->ops->mknod == NULL) {
+		vnode_put(dir);
+		return -EROFS;
+	}
+
+	error = file_check_dir_write(dir);
+	if(error != 0) {
+		vnode_put(dir);
+		return -error;
+	}
+
+	if(proc != NULL) mode = type | ((mode & 07777) & ~proc->umask);
+	else
+		mode = type | (mode & 07777);
+
+	error = dir->ops->mknod(dir, base, mode, dev, &vnode);
 
 	vnode_put(dir);
 

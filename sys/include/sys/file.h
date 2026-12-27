@@ -55,6 +55,7 @@ int sys_lstat(const char* path, struct stat* buf);
 int sys_readlink(const char* path, char* buf, size_t bufsiz);
 int sys_symlink(const char* target, const char* path);
 int sys_link(const char* oldpath, const char* newpath);
+int sys_mknod(const char* path, mode_t mode, dev_t dev);
 int sys_fstat(int fd, struct stat* buf);
 int sys_pipe(int* fds);
 int file_canon_path(const char* path, char* out, size_t out_size);
