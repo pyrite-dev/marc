@@ -235,6 +235,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_alarm((unsigned int)args->arg1);
 	case SYS_gettimeofday:
 		return sys_gettimeofday((struct timeval*)args->arg1, (void*)args->arg2);
+	case SYS_settimeofday:
+		return sys_settimeofday((const struct timeval*)args->arg1, (const void*)args->arg2);
 	case SYS_sethostname:
 		return sys_sethostname((const char*)args->arg1, (size_t)args->arg2);
 	case SYS_select:

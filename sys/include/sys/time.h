@@ -36,9 +36,11 @@ void	      microtime(struct timeval* tv);
 unsigned long ticktime(unsigned int ms);
 
 int sys_gettimeofday(struct timeval* tv, void* tzp);
+int sys_settimeofday(const struct timeval* tv, const void* tzp);
 #endif
 
 int gettimeofday(struct timeval* tv, void* tzp);
+int settimeofday(const struct timeval* tv, const void* tzp);
 int utimes(const char* path, const struct timeval* times);
 
 __END_EXTERN_C__

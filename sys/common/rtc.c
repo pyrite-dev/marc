@@ -8,7 +8,8 @@
 static struct device*	     rtc_device;
 static const struct rtc_ops* rtc_ops;
 
-time_t boottime = 0;
+time_t boottime	     = 0;
+long   boottime_usec = 0;
 
 void rtc_init(void) {
 	time_t now;

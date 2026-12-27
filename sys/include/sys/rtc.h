@@ -13,6 +13,7 @@ struct rtc_ops {
 #ifdef __KERNEL__
 
 extern time_t boottime;
+extern long   boottime_usec;
 
 void rtc_init(void);
 int  rtc_register(struct device* dev, const struct rtc_ops* ops);
