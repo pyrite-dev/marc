@@ -5,6 +5,11 @@
 
 typedef struct iregs thread_context_t;
 
+struct m68k_fpu_state {
+	unsigned int control[3]; /* fpcr, fpsr, fpiar */
+	unsigned int regs[8][3]; /* fp0-fp7, 96-bit extended each */
+};
+
 struct thread;
 
 int  _thread_fpu_alloc(struct thread* thread);

@@ -1,6 +1,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 
+#include <machine/cpu.h>
 #include <machine/regs.h>
 #include <machine/pmap.h>
 
@@ -67,6 +68,13 @@ int _thread_init(thread_t* thread) {
 	thread->kstack_base = (void*)kstack;
 	thread->kstack_size = KERNEL_STACK_SIZE;
 
+	if(_thread_fpu_alloc(thread) != 0) {
+		free((void*)kstack);
+		thread->kstack_base = NULL;
+		thread->kstack_size = 0;
+		return -1;
+	}
+
 	return 0;
 }
 
@@ -90,31 +98,78 @@ void _vfork_restore(vfork_context_t* ctx, thread_context_t* thread_ctx) {
 	thread_ctx->pc = ctx->sp[VFORK_STACK_WORDS - 1];
 }
 
+static int m68k_fpu_enabled(void) {
+	return m68k_cpu >= M68K_CPU_68020;
+}
+
 int _thread_fpu_alloc(thread_t* thread) {
-	(void)thread;
+	struct m68k_fpu_state* st;
+
+	if(thread == NULL) return -1;
+	thread->fpu_state = NULL;
+	thread->fpu_state_raw = NULL;
+	if(!m68k_fpu_enabled()) return 0;
+
+	st = (struct m68k_fpu_state*)malloc(sizeof(*st));
+	if(st == NULL) return -1;
+	memset(st, 0, sizeof(*st));
+	thread->fpu_state = st;
+	thread->fpu_state_raw = st;
 	return 0;
 }
 
 int _thread_fpu_inherit(thread_t* dst, thread_t* src) {
-	(void)dst;
-	(void)src;
+	if(dst == NULL) return -1;
+	if(dst->fpu_state == NULL) {
+		if(_thread_fpu_alloc(dst) != 0) return -1;
+	}
+	if(src != NULL && src->fpu_state != NULL) {
+		memcpy(dst->fpu_state, src->fpu_state, sizeof(struct m68k_fpu_state));
+	} else {
+		memset(dst->fpu_state, 0, sizeof(struct m68k_fpu_state));
+	}
 	return 0;
 }
 
 void _thread_fpu_reset(thread_t* thread) {
-	(void)thread;
+	if(thread == NULL || thread->fpu_state == NULL) return;
+	memset(thread->fpu_state, 0, sizeof(struct m68k_fpu_state));
 }
 
 void _thread_fpu_free(thread_t* thread) {
-	(void)thread;
+	if(thread == NULL) return;
+	if(thread->fpu_state_raw != NULL) {
+		free(thread->fpu_state_raw);
+	}
+	thread->fpu_state = NULL;
+	thread->fpu_state_raw = NULL;
 }
 
 void _thread_fpu_save(thread_t* thread) {
-	(void)thread;
+	struct m68k_fpu_state* st;
+
+	if(thread == NULL || !m68k_fpu_enabled()) return;
+	st = (struct m68k_fpu_state*)thread->fpu_state;
+	if(st == NULL) return;
+	__asm__ __volatile__(
+		"fmovem.l %%fpcr/%%fpsr/%%fpiar,%0\n\t"
+		"fmovem.x %%fp0-%%fp7,%1\n\t"
+		: "=m"(st->control), "=m"(st->regs)
+	);
 }
 
 void _thread_fpu_restore(thread_t* thread) {
-	(void)thread;
+	struct m68k_fpu_state* st;
+
+	if(thread == NULL || !m68k_fpu_enabled()) return;
+	st = (struct m68k_fpu_state*)thread->fpu_state;
+	if(st == NULL) return;
+	__asm__ __volatile__(
+		"fmovem.l %0,%%fpcr/%%fpsr/%%fpiar\n\t"
+		"fmovem.x %1,%%fp0-%%fp7\n\t"
+		:
+		: "m"(st->control), "m"(st->regs)
+	);
 }
 
 int _clone_context(thread_t* thread, struct iregs* iregs, void* stack) {
