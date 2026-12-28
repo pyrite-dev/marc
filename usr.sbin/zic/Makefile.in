@@ -16,7 +16,7 @@ $(ZICSTAMP): $(OBJPROJ)/host-zic $(addprefix $(SRCPROJ)/datfiles/,$(ZICDATFILES)
 	rm -rf $(ZONEINFO)
 	mkdir -p $(ZONEINFO) $(OBJPROJ)
 	$(OBJPROJ)/host-zic -d $(ZONEINFO) $(addprefix $(SRCPROJ)/datfiles/,$(ZICDATFILES))
-	cp $(ZONEINFO)/UTC $(ROOT)/etc/localtime
+	test -e $(ROOT)/etc/localtime || cp $(ZONEINFO)/UTC $(ROOT)/etc/localtime
 	touch $@
 
 clean: clean-zoneinfo

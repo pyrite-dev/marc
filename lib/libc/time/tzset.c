@@ -4,6 +4,8 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <errno.h>
+#include <unistd.h>
 #include "_tz.h"
 #define TZ_MAXT	 1024
 #define TZ_MAXTY 64
@@ -56,6 +58,7 @@ static int loadfile(const char* path) {
 	unsigned char  hdr[44];
 	unsigned char* buf;
 	long	       leap, timecnt, typecnt, charcnt, need, i;
+	int	       idx;
 	size_t	       got;
 	fp = fopen(path, "rb");
 	if(fp == NULL) return -1;
@@ -93,6 +96,7 @@ static int loadfile(const char* path) {
 	for(i = 0; i < typecnt; i++) {
 		unsigned char* p = buf + timecnt * 5 + i * 6;
 		types[i].gmtoff	 = rd32(p);
+		if(types[i].gmtoff < -86400L || types[i].gmtoff > 86400L) return -1;
 		types[i].isdst	 = p[4] != 0;
 		types[i].abbrind = p[5];
 		if(types[i].abbrind >= charcnt) types[i].abbrind = 0;
@@ -105,13 +109,14 @@ static int loadfile(const char* path) {
 	tzname[0] = chars + types[0].abbrind;
 	tzname[1] = tzname[0];
 	timezone  = -types[0].gmtoff;
-	for(i = 0; i < ntypes; i++) {
-		if(types[i].isdst) {
+	for(i = 0; i < (ntrans > 0 ? ntrans : ntypes); i++) {
+		idx = ntrans > 0 ? transidx[i] : (int)i;
+		if(types[idx].isdst) {
 			daylight  = 1;
-			tzname[1] = chars + types[i].abbrind;
+			tzname[1] = chars + types[idx].abbrind;
 		} else {
-			tzname[0] = chars + types[i].abbrind;
-			timezone  = -types[i].gmtoff;
+			tzname[0] = chars + types[idx].abbrind;
+			timezone  = -types[idx].gmtoff;
 		}
 	}
 	return 0;
@@ -128,7 +133,8 @@ static const char* parsename(const char* s, char* out) {
 	return n >= 3 ? s : NULL;
 }
 static const char* parseoff(const char* s, long* gmtoff) {
-	int   sign = 1, h, m, sec;
+	int   sign = 1;
+	long  h, m, sec;
 	char* end;
 	if(*s == '-') {
 		sign = -1;
@@ -136,17 +142,21 @@ static const char* parseoff(const char* s, long* gmtoff) {
 	} else if(*s == '+')
 		s++;
 	if(!isdigit((unsigned char)*s)) return NULL;
-	h = (int)strtol(s, &end, 10);
-	s = end;
+	errno = 0;
+	h     = strtol(s, &end, 10);
+	s     = end;
 	m = sec = 0;
 	if(*s == ':') {
-		m = (int)strtol(s + 1, &end, 10);
+		if(!isdigit((unsigned char)s[1])) return NULL;
+		m = strtol(s + 1, &end, 10);
 		s = end;
 		if(*s == ':') {
-			sec = (int)strtol(s + 1, &end, 10);
+			if(!isdigit((unsigned char)s[1])) return NULL;
+			sec = strtol(s + 1, &end, 10);
 			s   = end;
 		}
 	}
+	if(errno != 0 || h > 24 || m > 59 || sec > 59) return NULL;
 	*gmtoff = -(long)sign * (h * 3600L + m * 60L + sec);
 	return s;
 }
@@ -229,6 +239,10 @@ static void loadtz(void) {
 	}
 	if(*tz == ':') tz++;
 	if(tz[0] == '/') {
+		if(getuid() != geteuid() && (strncmp(tz, TZDIR "/", sizeof(TZDIR)) != 0 || strstr(tz, "..") != NULL)) {
+			if(loadfile(TZDEFAULT) != 0) setutc();
+			return;
+		}
 		if(loadfile(tz) == 0) return;
 	} else if(strstr(tz, "..") == NULL) {
 		snprintf(path, sizeof path, "%s/%s", TZDIR, tz);
