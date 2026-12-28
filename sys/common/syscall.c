@@ -3,6 +3,7 @@
 #include <sys/file.h>
 #include <sys/socket.h>
 #include <sys/select.h>
+#include <sys/poll.h>
 #include <sys/interrupt.h>
 #include <sys/proc.h>
 #include <sys/thread.h>
@@ -241,6 +242,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_sethostname((const char*)args->arg1, (size_t)args->arg2);
 	case SYS_select:
 		return sys_select((int)args->arg1, (fd_set*)args->arg2, (fd_set*)args->arg3, (fd_set*)args->arg4, (struct timeval*)args->arg5);
+	case SYS_ppoll:
+		return sys_ppoll((struct pollfd*)args->arg1, (nfds_t)args->arg2, (const struct timespec*)args->arg3, (const sigset_t*)args->arg4);
 	case SYS_getrusage:
 		return sys_getrusage((int)args->arg1, (struct rusage*)args->arg2);
 	case SYS_readv:

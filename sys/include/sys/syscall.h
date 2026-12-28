@@ -123,6 +123,7 @@
 #define SYS_getprocents	    116
 #define SYS_mknod	    117
 #define SYS_settimeofday    118
+#define SYS_ppoll	    119
 
 #define HALLOC_UNIT 4096
 
