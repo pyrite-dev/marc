@@ -322,6 +322,7 @@ char* rfc822date(void) {
 	static char	   str[50];
 	struct tm*	   tm;
 	time_t		   now;
+	long		   off;
 
 	now = time(NULL);
 	tm  = localtime(&now);
@@ -329,9 +330,12 @@ char* rfc822date(void) {
 		strcpy(str, "(date fail)");
 		return (str);
 	}
-	snprintf(str, sizeof(str), "%s, %02d %s %04d %02d:%02d:%02d +0000",
+	off = tm->tm_gmtoff;
+	snprintf(str, sizeof(str), "%s, %02d %s %04d %02d:%02d:%02d %c%02ld%02ld",
 		 wday[tm->tm_wday % 7], tm->tm_mday, mon[tm->tm_mon % 12],
-		 tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
+		 tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec,
+		 off < 0 ? '-' : '+', (off < 0 ? -off : off) / 3600,
+		 ((off < 0 ? -off : off) % 3600) / 60);
 	return (str);
 }
 

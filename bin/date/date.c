@@ -32,6 +32,7 @@
 
 #include <ctype.h>
 #include <err.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,7 +49,8 @@ static void usage(void);
 
 int main(int argc, char** argv) {
 	int	   ch, rflag;
-	char *	   format, buf[1024];
+	char *	   format, buf[1024], *end, *setop;
+	long	   sec;
 	struct tm* lt;
 
 	rflag = 0;
@@ -58,7 +60,12 @@ int main(int argc, char** argv) {
 			break;
 		case 'r': /* user specified seconds */
 			rflag = 1;
-			tval  = atol(optarg);
+			errno = 0;
+			sec   = strtol(optarg, &end, 10);
+			if(errno != 0 || end == optarg || *end != '\0' ||
+			   (long)(time_t)sec != sec)
+				errx(1, "invalid seconds: %s", optarg);
+			tval = (time_t)sec;
 			break;
 		case 'u': /* do everything in GMT */
 			(void)setenv("TZ", "GMT0", 1);
@@ -75,22 +82,29 @@ int main(int argc, char** argv) {
 	format = "%a %b %e %H:%M:%S %Z %Y";
 
 	/* allow the operands in any order */
+	setop = NULL;
 	if(*argv && **argv == '+') {
 		format = *argv + 1;
 		++argv;
 	}
 
 	if(*argv) {
-		setthetime(*argv);
+		setop = *argv;
 		++argv;
 	}
 
-	if(*argv && **argv == '+')
+	if(*argv && **argv == '+') {
 		format = *argv + 1;
+		++argv;
+	}
+
+	if(*argv) usage();
+	if(setop != NULL) setthetime(setop);
 
 	lt = localtime(&tval);
 	if(lt == NULL) errx(1, "localtime failed");
-	(void)strftime(buf, sizeof(buf), format, lt);
+	if(strftime(buf, sizeof(buf), format, lt) == 0 && *format != '\0')
+		errx(1, "format too long");
 	(void)printf("%s\n", buf);
 	exit(0);
 }
@@ -134,13 +148,13 @@ static void setthetime(char* p) {
 		/* FALLTHROUGH */
 	case 8: /* mm */
 		lt->tm_mon = ATOI2(p);
-		if(lt->tm_mon > 12)
+		if(lt->tm_mon < 1 || lt->tm_mon > 12)
 			badformat();
 		--lt->tm_mon; /* time struct is 0 - 11 */
-			      /* FALLTHROUGH */
-	case 6:		      /* dd */
+		/* FALLTHROUGH */
+	case 6: /* dd */
 		lt->tm_mday = ATOI2(p);
-		if(lt->tm_mday > 31)
+		if(lt->tm_mday < 1 || lt->tm_mday > 31)
 			badformat();
 		/* FALLTHROUGH */
 	case 4: /* hh */
@@ -160,6 +174,11 @@ static void setthetime(char* p) {
 	/* convert broken-down time to GMT clock time */
 	if((tval = mktime(lt)) == -1)
 		badformat();
+
+	if(geteuid() != 0) {
+		errno = EPERM;
+		err(1, "settimeofday");
+	}
 
 	logwtmp("|", "date", "");
 	tv.tv_sec  = tval;
