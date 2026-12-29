@@ -178,7 +178,7 @@ static int vdp_attach(struct device* parent, struct device* self, struct device_
 			int	      k;
 			unsigned char g = 0;
 
-			for(k = 0; k < 8; k++) g |= ((font[i][j] >> k) & 1) << (7 - k);
+			for(k = 0; k < 8; k++) g |= ((font8x8[i][j] >> k) & 1) << (7 - k);
 
 			bus_space_write8(&softc->space, VDP_DATA, g);
 		}
