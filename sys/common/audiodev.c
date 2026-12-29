@@ -44,34 +44,58 @@ static int vchan_count(struct audio* audio) {
 	return n;
 }
 
+static unsigned int vchan_frame_size(struct audio_vchan* vchan) {
+	return vchan->params.channels * (vchan->params.format == AUDIO_FORMAT_S16 ? 2 : 1);
+}
+
 static int vchan_sample(struct audio_vchan* vchan, unsigned int frame, unsigned int ch) {
 	unsigned int pos;
 
 	if(vchan->params.channels == 1) ch = 0;
+	if(vchan->params.format == AUDIO_FORMAT_S16) {
+		int value;
+
+		pos = (frame * vchan->params.channels + ch) * 2;
+		if(pos + 1 >= vchan->count) return 0;
+		value = vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE] |
+			(vchan->ring[(vchan->head + pos + 1) % AUDIO_RING_SIZE] << 8);
+		if(value >= 32768) value -= 65536;
+		return value;
+	}
 	pos = frame * vchan->params.channels + ch;
 	if(pos >= vchan->count) return 0;
-	return (int)vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE] - 128;
+	return ((int)vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE] - 128) << 8;
 }
 
-static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int force) {
+static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int force, unsigned int cushion) {
 	unsigned int frames;
 	unsigned int f;
+	unsigned int steps[AUDIO_MAX_VCHAN];
 	int	     i;
 	int	     ready;
+	int	     s16;
 
 	if(audio->playing) return 0;
 
-	frames = AUDIO_CHUNK_SIZE / 2;
+	s16    = (audio->formats & AUDIO_FORMAT_S16) != 0;
+	frames = AUDIO_CHUNK_SIZE / (s16 ? 4 : 2);
 	ready  = 0;
 	for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
 		struct audio_vchan* vchan = &audio->vchans[i];
 		unsigned int	    need;
 
 		if(!vchan->used || vchan->count == 0) continue;
-		need = frames * vchan->params.rate / AUDIO_MIX_RATE * vchan->params.channels;
-		if(vchan->count >= need || vchan->count >= AUDIO_RING_SIZE / 2) ready = 1;
+		need = frames * vchan->params.rate / AUDIO_MIX_RATE * vchan_frame_size(vchan);
+		if(vchan->count >= need * cushion || vchan->count >= AUDIO_RING_SIZE / 2) ready = 1;
 	}
 	if(!ready && !force) return 0;
+
+	for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
+		struct audio_vchan* vchan = &audio->vchans[i];
+
+		steps[i] = ((vchan->params.rate / AUDIO_MIX_RATE) << 16) +
+		    (((vchan->params.rate % AUDIO_MIX_RATE) << 16) / AUDIO_MIX_RATE);
+	}
 
 	audio->chunk_mask = 0;
 	for(f = 0; f < frames; f++) {
@@ -91,29 +115,36 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 			if(!vchan->used || vchan->count == 0) continue;
 			frame = vchan->phase >> 16;
 			frac  = vchan->phase & 0xffff;
-			if(frame * vchan->params.channels >= vchan->count) continue;
+			if(frame * vchan_frame_size(vchan) >= vchan->count) continue;
 			audio->chunk_mask |= 1u << i;
 			l0 = vchan_sample(vchan, frame, 0);
 			l1 = vchan_sample(vchan, frame + 1, 0);
 			r0 = vchan_sample(vchan, frame, 1);
 			r1 = vchan_sample(vchan, frame + 1, 1);
-			left += l0 + (l1 - l0) * (int)frac / 65536;
-			right += r0 + (r1 - r0) * (int)frac / 65536;
+			left += l0 + ((l1 - l0) * (int)(frac >> 8) >> 8);
+			right += r0 + ((r1 - r0) * (int)(frac >> 8) >> 8);
 		}
 		left  = left * audio->volume_l / 100;
 		right = right * audio->volume_r / 100;
-		if(left > 127) left = 127;
-		if(left < -128) left = -128;
-		if(right > 127) right = 127;
-		if(right < -128) right = -128;
-		audio->chunk[f * 2]	= (unsigned char)(left + 128);
-		audio->chunk[f * 2 + 1] = (unsigned char)(right + 128);
+		if(left > 32767) left = 32767;
+		if(left < -32768) left = -32768;
+		if(right > 32767) right = 32767;
+		if(right < -32768) right = -32768;
+		if(s16) {
+			audio->chunk[f * 4]	= (unsigned char)(left & 0xff);
+			audio->chunk[f * 4 + 1] = (unsigned char)((left >> 8) & 0xff);
+			audio->chunk[f * 4 + 2] = (unsigned char)(right & 0xff);
+			audio->chunk[f * 4 + 3] = (unsigned char)((right >> 8) & 0xff);
+		} else {
+			audio->chunk[f * 2]	= (unsigned char)((left >> 8) + 128);
+			audio->chunk[f * 2 + 1] = (unsigned char)((right >> 8) + 128);
+		}
 
 		for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
 			struct audio_vchan* vchan = &audio->vchans[i];
 
 			if(!vchan->used || vchan->count == 0) continue;
-			vchan->phase += (vchan->params.rate << 16) / AUDIO_MIX_RATE;
+			vchan->phase += steps[i];
 		}
 	}
 
@@ -122,9 +153,9 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		unsigned int	    bytes;
 
 		if(!vchan->used) continue;
-		bytes = (vchan->phase >> 16) * vchan->params.channels;
+		bytes = (vchan->phase >> 16) * vchan_frame_size(vchan);
 		vchan->phase &= 0xffff;
-		if(bytes > vchan->count) bytes = vchan->count - vchan->count % vchan->params.channels;
+		if(bytes > vchan->count) bytes = vchan->count - vchan->count % vchan_frame_size(vchan);
 		vchan->head = (vchan->head + bytes) % AUDIO_RING_SIZE;
 		vchan->count -= bytes;
 		vchan->played += bytes;
@@ -146,7 +177,7 @@ static void audio_start_prepared(struct audio* audio, unsigned int gen) {
 	int		    i;
 
 	params.rate	= AUDIO_MIX_RATE;
-	params.format	= AUDIO_FORMAT_U8;
+	params.format	= (audio->formats & AUDIO_FORMAT_S16) ? AUDIO_FORMAT_S16 : AUDIO_FORMAT_U8;
 	params.channels = 2;
 
 	irq = spinlock_lock_irqsave(&audio->start_lock);
@@ -180,7 +211,7 @@ static void audio_kick(struct audio* audio) {
 	unsigned int gen;
 
 	irq = spinlock_lock_irqsave(&audio->lock);
-	n   = audio_prepare(audio, &gen, 0);
+	n   = audio_prepare(audio, &gen, 0, 2);
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 
 	if(n > 0) audio_start_prepared(audio, gen);
@@ -198,7 +229,7 @@ void audio_done(struct audio* audio) {
 	}
 	audio->playing	  = 0;
 	audio->chunk_mask = 0;
-	n		  = audio_prepare(audio, &gen, 0);
+	n		  = audio_prepare(audio, &gen, 0, 1);
 	waiter_wakeup(&audio->wait);
 	selwakeup(&audio->sel_write);
 	spinlock_unlock_irqrestore(&audio->lock, irq);
@@ -223,7 +254,7 @@ static int vchan_drain(struct audio* audio, struct audio_vchan* vchan) {
 			break;
 		}
 		if(!audio->playing && vchan->count > 0) {
-			n = audio_prepare(audio, &gen, 1);
+			n = audio_prepare(audio, &gen, 1, 1);
 			if(n > 0) {
 				spinlock_unlock_irqrestore(&audio->lock, irq);
 				audio_start_prepared(audio, gen);
@@ -453,11 +484,13 @@ out:
 
 static int audio_format_to_afmt(unsigned int format) {
 	if(format == AUDIO_FORMAT_U8) return AFMT_U8;
+	if(format == AUDIO_FORMAT_S16) return AFMT_S16_LE;
 	return 0;
 }
 
 static unsigned int audio_afmt_to_format(int afmt) {
 	if(afmt == AFMT_U8) return AUDIO_FORMAT_U8;
+	if(afmt == AFMT_S16_LE) return AUDIO_FORMAT_S16;
 	return 0;
 }
 
@@ -536,7 +569,8 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 
 	switch(cmd) {
 	case SNDCTL_DSP_GETFMTS:
-		*(int*)data = audio->ops->formats & AUDIO_FORMAT_U8 ? AFMT_U8 : 0;
+		*(int*)data = (audio->formats & AUDIO_FORMAT_U8 ? AFMT_U8 : 0) |
+			      (audio->formats & AUDIO_FORMAT_S16 ? AFMT_S16_LE : 0);
 		return 0;
 	case SNDCTL_DSP_GETCAPS:
 		value = DSP_CAP_MULTI;
@@ -612,6 +646,8 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	if(cmd == SNDCTL_DSP_SPEED) {
 		if(value < 0) return EINVAL;
 		if(value != 0) params.rate = (unsigned int)value;
+		if(params.rate < AUDIO_MIN_RATE) params.rate = AUDIO_MIN_RATE;
+		if(params.rate > AUDIO_MAX_RATE) params.rate = AUDIO_MAX_RATE;
 	} else if(cmd == SNDCTL_DSP_STEREO) {
 		params.channels = value != 0 ? 2 : 1;
 	} else if(cmd == SNDCTL_DSP_CHANNELS) {
@@ -622,8 +658,11 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	}
 
 	if(audio->ops->set_params != NULL) {
+		unsigned int rate = params.rate;
+
 		error = audio->ops->set_params(audio, &params);
 		if(error != 0) return error;
+		params.rate = rate;
 	} else {
 		irq    = spinlock_lock_irqsave(&audio->lock);
 		params = vchan->params;
@@ -691,6 +730,7 @@ dev_t audiodev_init(struct device* device, const struct audio_ops* ops) {
 
 	audio->device	      = device;
 	audio->ops	      = ops;
+	audio->formats	      = ops->formats;
 	audio->playing	      = 0;
 	audio->volume_l	      = 100;
 	audio->volume_r	      = 100;

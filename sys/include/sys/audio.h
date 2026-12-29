@@ -9,7 +9,8 @@
 #include <sys/spinlock.h>
 #include <sys/waiter.h>
 
-#define AUDIO_FORMAT_U8 1
+#define AUDIO_FORMAT_U8  1
+#define AUDIO_FORMAT_S16 2
 
 #define AUDIO_CAP_DUPLEX  1
 #define AUDIO_CAP_TRIGGER 2
@@ -34,10 +35,12 @@ struct audio_ops {
 	unsigned int caps;    /* AUDIO_CAP_* bits */
 };
 
-#define AUDIO_RING_SIZE	 16384
-#define AUDIO_CHUNK_SIZE 1024
+#define AUDIO_RING_SIZE	 32768
+#define AUDIO_CHUNK_SIZE 8192
 #define AUDIO_MAX_VCHAN	 4
 #define AUDIO_MIX_RATE	 44100
+#define AUDIO_MIN_RATE	 1000
+#define AUDIO_MAX_RATE	 192000
 
 struct audio_vchan {
 	int		   used;
@@ -59,6 +62,7 @@ struct audio {
 	dev_t	       mixer_dev;
 
 	const struct audio_ops* ops;
+	unsigned int		formats; /* ops formats minus unsupported */
 
 	spinlock_t     lock;
 	spinlock_t     start_lock;
