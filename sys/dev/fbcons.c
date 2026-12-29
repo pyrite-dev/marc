@@ -38,8 +38,8 @@ struct fbcons_softc {
 	const unsigned char* font;
 	unsigned int	     packed[16];
 	union {
-		unsigned char glyph1[128][10][4];
-		unsigned int  glyph8[128][10][2];
+		unsigned char glyph1[128][16][4];
+		unsigned int  glyph8[128][16][2];
 	} glyph;
 
 	struct vt100	vt;
@@ -257,14 +257,15 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 static void fbcons_flush_locked(struct fbcons_softc* softc) {
 	int x, y;
-
-	if(softc->suspended) return;
 	int old_cursor_shown, old_cursor_x, old_cursor_y;
 	int cursor_moved, old_cursor_erased, new_cursor_drawn = 0;
 	int scroll_delta   = 0;
 	int scroll_top	   = 0;
 	int scroll_bottom  = 0;
-	int scroll_pending = vt100_scroll_take(&softc->vt, &scroll_top, &scroll_bottom, &scroll_delta);
+	int scroll_pending;
+
+	if(softc->suspended) return;
+	scroll_pending = vt100_scroll_take(&softc->vt, &scroll_top, &scroll_bottom, &scroll_delta);
 
 	if(scroll_pending && softc->transport->copy != NULL) {
 		int	     amount    = scroll_delta < 0 ? -scroll_delta : scroll_delta;
@@ -518,6 +519,7 @@ static void fbcons_clear(struct fbcons_softc* softc) {
 static int fbcons_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct fbcons_softc* softc;
 	int		     i;
+	int h;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
@@ -528,24 +530,27 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 	softc->transport = parent->softc;
 	fb_cons_register(parent, fbcons_suspend, softc);
 	softc->bytes_per_pixel = softc->transport->bpp / 8;
-	softc->cell_h	       = softc->transport->cell_h == 0 ? 8 : softc->transport->cell_h;
-#if 0
-	if(softc->transport->width / 8 < 80 || softc->transport->height / softc->cell_h < 24) {
+
+	/* this is intentionally using screen height */
+	h = softc->transport->cell_h == 0 ? softc->transport->height : softc->transport->cell_h;
+
+	/* FIXME: scale based on cell_h */
+	if(h % 10 == 0) {
 		softc->cell_w = 6;
 		softc->cell_h = 10;
 		softc->font_h = 10;
 		softc->font   = (const unsigned char*)font6x10;
+	}else if(h % 16 == 0) {
+		softc->cell_w = 8;
+		softc->cell_h = 16;
+		softc->font_h = 16;
+		softc->font   = (const unsigned char*)font8x16;
 	} else {
 		softc->cell_w = 8;
+		softc->cell_h = softc->transport->cell_h == 0 ? 8 : softc->transport->cell_h;
 		softc->font_h = 8;
 		softc->font   = (const unsigned char*)font8x8;
 	}
-#else
-	softc->cell_w = 6;
-	softc->cell_h = 10;
-	softc->font_h = 10;
-	softc->font   = (const unsigned char*)font6x10;
-#endif
 	softc->cell_bytes = softc->transport->bpp < 8 ? softc->transport->bpp : softc->cell_w * softc->bytes_per_pixel;
 
 	if(softc->transport->bpp < 16 && softc->transport->palette != NULL && softc->transport->palette_size != 0) {
