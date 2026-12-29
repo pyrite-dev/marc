@@ -16,6 +16,7 @@ enum DEVICE_LOCATOR {
 	DEVICE_LOCATOR_TARGET,
 	DEVICE_LOCATOR_LUN,
 	DEVICE_LOCATOR_DRIVE,
+	DEVICE_LOCATOR_DMA,
 	DEVICE_LOCATOR_COUNT
 };
 
@@ -30,7 +31,8 @@ enum DEVICE_LOCATOR {
     "baud", "%lld", \
     "target", "%lld", \
     "lun", "%lld", \
-    "drive", "%lld"}
+    "drive", "%lld", \
+    "dma", "%lld"}
 
 #define DEVICE_LOCATOR_UNSET		 ((paddr_t) - 1)
 #define DEVICE_LOCATOR_ANY		 ((paddr_t) - 2)

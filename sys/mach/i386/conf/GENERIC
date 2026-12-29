@@ -36,6 +36,7 @@ ns1		at mainbus0 port 0x2f8 irq 3
 wdc0		at mainbus0 port 0x1f0
 wdc1		at mainbus0 port 0x170
 ne0		at mainbus0 port 0x300 irq 9
+sb0		at mainbus0 port 0x220 irq 5 dma 1
 
 include "mach/i386/conf/files.i386"
 include "dev/files.dev"

@@ -16,6 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define font font8x8
+
 #define FBCONS_CELL_W 8
 
 struct fbcons_softc {

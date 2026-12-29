@@ -326,8 +326,8 @@ void PrintDoc(void) {
 	char *tmpfile, *p, buf[256];
 #if defined __QNX__
 	char* tempnam(const char* dir, const char* pfx); /* this machine doesn't have tempnam... */
-	/* yes it has a tempnam() */
-	/*  That's why it wants to declare the prototype, or return value at least */
+							 /* yes it has a tempnam() */
+							 /*  That's why it wants to declare the prototype, or return value at least */
 #endif
 
 	/*    XDefineCursor(display, win, hourglass);*/

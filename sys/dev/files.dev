@@ -39,10 +39,8 @@ file dev/cmos.c		cmos
 file dev/fbcons.c	fbcons
 file dev/ne.c		ne
 
-# TODO: add or condition
-!ifdrv vga
-file dev/vt100.c
-!endif
-!ifdrv !vga
-file dev/vt100.c	fbcons
-!endif
+file dev/sb.c		sb
+file dev/dma.c		sb
+file dev/isadma.c	sb
+
+file dev/vt100.c	vga fbcons

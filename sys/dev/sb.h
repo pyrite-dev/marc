@@ -1,0 +1,22 @@
+#ifndef __SB_H__
+#define __SB_H__
+
+#define SB_RESET      0x06
+#define SB_READ	      0x0a
+#define SB_WRITE      0x0c
+#define SB_RSTATUS    0x0e
+#define SB_ACK16      0x0f
+#define SB_MIXER_ADDR 0x04
+#define SB_MIXER_DATA 0x05
+
+#define SB_CMD_TIME_CONST  0x40
+#define SB_CMD_OUT_RATE	   0x41 /* DSP 4.x: 16-bit output sample rate */
+#define SB_CMD_VERSION	   0xe1
+#define SB_CMD_SPEAKER_ON  0xd1
+#define SB_CMD_SPEAKER_OFF 0xd3
+#define SB_CMD_DMA8_OUT	   0x14
+#define SB_CMD_HALT_DMA8   0xd0
+
+#define SB_DMA_BUFSIZE 4096
+
+#endif

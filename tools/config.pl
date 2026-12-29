@@ -114,7 +114,21 @@ sub parse_config {
 				parse_config("sys/" . $tokens[1]);
 			}
 		}elsif($tokens[0] eq "file"){
-			if(!$tokens[2] or (grep /^$tokens[2]$/, @devices)){
+			my $mapped = 0;
+			my $i = 0;
+
+			foreach my $token (@tokens){
+				$i++;
+
+				if($i >= 2){
+					$mapped = grep /^$token$/, @devices;
+					if($mapped){
+						last;
+					}
+				}
+			}
+
+			if(!$tokens[2] or $mapped){
 				push(@files, "sys/" . $tokens[1]);
 			}
 		}elsif($tokens[0] eq "ident"){
