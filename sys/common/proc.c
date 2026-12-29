@@ -3036,7 +3036,15 @@ void signal_deliver(struct iregs* iregs) {
 
 	proc = proc_current();
 
-	if(proc == NULL || proc->sig_active != 0) return;
+	if(proc == NULL) return;
+
+	if(proc->sig_active != 0) {
+		if(proc->sigsusp) {
+			proc->sig_mask = proc->sigsusp_mask;
+			proc->sigsusp  = 0;
+		}
+		return;
+	}
 
 	for(sig = 1; sig < NSIG; sig++) {
 		if(!(proc->sig_pending & (1U << sig))) continue;
