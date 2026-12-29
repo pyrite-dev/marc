@@ -135,6 +135,7 @@ elif [ "$1" = "kernel" ]; then
 			sys/common \
 			sys/net \
 			sys/netinet \
+			sys/fs \
 			-maxdepth 1 $MATCH
 		ls -d lib/csu/arch/$ARCH/crt0.*
 		ls -d compile/usr/obj/sys/*.c
