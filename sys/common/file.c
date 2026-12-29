@@ -2866,11 +2866,11 @@ int sys_getfsstat(struct statfs* buf, long bufsize, int flags) {
 
 	if(buf == NULL || bufsize == 0) return vfs_getfsstat(NULL, 0);
 
-	max = (int)(bufsize / (long)sizeof(struct statfs));
-	if(max == 0) return 0;
-
 	count = vfs_getfsstat(NULL, 0);
-	if(max > count) max = count;
+	if(bufsize >= (long)count * (long)sizeof(struct statfs))
+		max = count;
+	else
+		max = (int)(bufsize / (long)sizeof(struct statfs));
 	if(max == 0) return 0;
 
 	tmp = malloc(sizeof(*tmp) * max);

@@ -44,12 +44,12 @@
 #include <string.h>
 #include <unistd.h>
 
-int    checkvfsname(const char*, char**);
-char** makevfslist(char*);
-long   regetmntinfo(struct statfs**, long, char**);
-char*  getmntpt(char*);
-void   prtstat(struct statfs*, int);
-void   usage(void);
+int	     checkvfsname(const char*, const char**);
+const char** makevfslist(char*);
+long	     regetmntinfo(struct statfs**, long, const char**);
+char*	     getmntpt(char*);
+void	     prtstat(struct statfs*, int);
+void	     usage(void);
 
 int iflag, nflag;
 
@@ -58,7 +58,8 @@ int main(int argc, char* argv[]) {
 	struct statfs statfsbuf, *mntbuf;
 	long	      mntsize;
 	int	      ch, err, i, maxwidth, width;
-	char *	      mntpt, **vfslist;
+	char*	      mntpt;
+	const char**  vfslist;
 
 	vfslist = NULL;
 	while((ch = getopt(argc, argv, "int:")) != EOF)
@@ -108,11 +109,15 @@ int main(int argc, char* argv[]) {
 		if(stat(*argv, &stbuf) < 0) {
 			err = errno;
 			if((mntpt = getmntpt(*argv)) == 0) {
+				errno = err;
 				warn("%s", *argv);
 				continue;
 			}
 		} else if((stbuf.st_mode & S_IFMT) == S_IFBLK) {
-			/* TODO... */
+			if((mntpt = getmntpt(*argv)) == 0) {
+				warnx("%s: not mounted", *argv);
+				continue;
+			}
 		} else
 			mntpt = *argv;
 		/*
@@ -147,7 +152,7 @@ char* getmntpt(char* name) {
  * filesystem types not in vfslist and possibly re-stating to get
  * current (not cached) info.  Returns the new count of valid statfs bufs.
  */
-long regetmntinfo(struct statfs** mntbufp, long mntsize, char** vfslist) {
+long regetmntinfo(struct statfs** mntbufp, long mntsize, const char** vfslist) {
 	int	       i, j;
 	struct statfs* mntbuf;
 
