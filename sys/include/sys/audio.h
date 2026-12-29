@@ -36,34 +36,45 @@ struct audio_ops {
 
 #define AUDIO_RING_SIZE	 16384
 #define AUDIO_CHUNK_SIZE 1024
+#define AUDIO_MAX_VCHAN	 4
+#define AUDIO_MIX_RATE	 44100
+
+struct audio_vchan {
+	int		   used;
+	pid_t		   pid;
+	int		   refs;
+	struct audio_params params;
+	unsigned char	   ring[AUDIO_RING_SIZE];
+	unsigned int	   head;
+	unsigned int	   tail;
+	unsigned int	   count;
+	unsigned int	   played;
+	unsigned int	   phase; /* resample position, 16.16 input frames */
+	int		   error;
+};
 
 struct audio {
 	struct device* device;
 	dev_t	       dev;
+	dev_t	       mixer_dev;
 
 	const struct audio_ops* ops;
-	struct audio_params	params;
 
 	spinlock_t     lock;
-	spinlock_t     start_lock; /* serializes ops->start against ops->halt */
+	spinlock_t     start_lock;
 	waiter_t       wait;
 	struct selinfo sel_write;
-	mutex_t	       wlock; /* serializes writers */
 
-	int writer;
 	int playing;
-	int error;
+	int volume_l;
+	int volume_r;
 
-	unsigned char	    ring[AUDIO_RING_SIZE];
-	unsigned int	    head;
-	unsigned int	    tail;
-	unsigned int	    count;
 	unsigned char	    chunk[AUDIO_CHUNK_SIZE];
 	unsigned int	    chunk_len;
-	struct audio_params chunk_params;
-	unsigned int	    generation; /* bumped by reset/detach */
+	unsigned int	    generation; /* bumped by detach */
 	unsigned int	    chunk_gen;
-	unsigned int	    played; /* bytes completed since open/reset */
+	unsigned int	    chunk_mask; /* vchans contributing to chunk */
+	struct audio_vchan vchans[AUDIO_MAX_VCHAN];
 };
 
 __BEGIN_EXTERN_C__

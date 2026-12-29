@@ -84,10 +84,12 @@ static int sb_audio_close(struct audio* audio) {
 }
 
 static int sb_audio_set_params(struct audio* audio, struct audio_params* params) {
-	(void)audio;
+	struct sb_softc* softc = audio->device->softc;
 
-	params->format	 = AUDIO_FORMAT_U8;
-	params->channels = 1;
+	params->format = AUDIO_FORMAT_U8;
+	if(params->channels < 1) params->channels = 1;
+	if(params->channels > 2) params->channels = 2;
+	if(softc->version_major < 4) params->channels = 1;
 	if(params->rate < 4000) params->rate = 4000;
 	if(params->rate > 44100) params->rate = 44100;
 
@@ -97,13 +99,14 @@ static int sb_audio_set_params(struct audio* audio, struct audio_params* params)
 static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int len, const struct audio_params* params) {
 	struct sb_softc* softc = audio->device->softc;
 
-	if(params->format != AUDIO_FORMAT_U8 || params->channels != 1) return EINVAL;
+	if(params->format != AUDIO_FORMAT_U8 || params->channels < 1 || params->channels > 2) return EINVAL;
 	if(params->rate < 4000 || params->rate > 44100) return EINVAL;
 	if(len == 0 || len > SB_DMA_BUFSIZE) return EINVAL;
 
 	memcpy(softc->dma_buf, data, len);
 
 	if(softc->version_major >= 4) {
+
 		if(sb_dsp_write(softc, SB_CMD_OUT_RATE) != 0) return EIO;
 		if(sb_dsp_write(softc, (unsigned char)(params->rate >> 8)) != 0) return EIO;
 		if(sb_dsp_write(softc, (unsigned char)params->rate) != 0) return EIO;
@@ -116,9 +119,19 @@ static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int
 
 	if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf, (int)len, DMA_TO_DEVICE) != 0) return EIO;
 
-	if(sb_dsp_write(softc, SB_CMD_DMA8_OUT) != 0) return EIO;
-	if(sb_dsp_write(softc, (len - 1) & 0xff) != 0) return EIO;
-	if(sb_dsp_write(softc, ((len - 1) >> 8) & 0xff) != 0) return EIO;
+	if(softc->version_major >= 4) {
+		if(sb_dsp_write(softc, SB_CMD_DMA8_OUT16) != 0) return EIO;
+		if(sb_dsp_write(softc, params->channels == 2 ? 0x20 : 0x00) != 0) return EIO;
+	} else {
+		if(params->channels != 1) return EINVAL;
+		if(sb_dsp_write(softc, SB_CMD_DMA8_OUT) != 0) return EIO;
+	}
+	{
+		unsigned int dsp_len = softc->version_major >= 4 ? len / params->channels : len;
+
+		if(sb_dsp_write(softc, (dsp_len - 1) & 0xff) != 0) return EIO;
+		if(sb_dsp_write(softc, ((dsp_len - 1) >> 8) & 0xff) != 0) return EIO;
+	}
 
 	return 0;
 }
@@ -130,7 +143,7 @@ static const struct audio_ops sb_audio_ops = {
     sb_audio_halt,
     sb_audio_set_params,
     AUDIO_FORMAT_U8,
-    0};
+    AUDIO_CAP_MULTI};
 
 static void sb_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 	struct device*	 self  = arg;

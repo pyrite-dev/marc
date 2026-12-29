@@ -15,6 +15,7 @@
 #define SB_CMD_SPEAKER_ON  0xd1
 #define SB_CMD_SPEAKER_OFF 0xd3
 #define SB_CMD_DMA8_OUT	   0x14
+#define SB_CMD_DMA8_OUT16  0xc0 /* DSP 4.x: mode byte follows, bit5 stereo */
 #define SB_CMD_HALT_DMA8   0xd0
 
 #define SB_DMA_BUFSIZE 4096
