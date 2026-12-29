@@ -124,6 +124,9 @@
 #define SYS_mknod	    117
 #define SYS_settimeofday    118
 #define SYS_ppoll	    119
+#define SYS_statfs	    120
+#define SYS_fstatfs	    121
+#define SYS_getfsstat	    122
 
 #define HALLOC_UNIT 4096
 

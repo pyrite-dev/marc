@@ -53,6 +53,8 @@ struct cdfs_data {
 	struct bdevsw* sw;
 
 	struct cdfs_dir root;
+	unsigned int	vol_blocks;
+	unsigned int	block_size;
 
 	/* Since sectors are immutable, cache can be used... */
 	int	      cache_sector[CDFS_CACHE_SECTORS];
@@ -168,6 +170,10 @@ static int cdfs_mount(struct mount* mount, dev_t dev) {
 		}
 
 		if(block[0] == 1) {
+			data->vol_blocks = block[80] | (block[81] << 8) | (block[82] << 16) | ((unsigned int)block[83] << 24);
+			data->block_size = block[128] | (block[129] << 8);
+			if(data->block_size == 0) data->block_size = 2048;
+
 			memcpy(&data->root, block + 156, block[156]);
 
 			vnode->vfs.off = -1;
@@ -212,9 +218,25 @@ static int cdfs_unmount(struct mount* mount) {
 	return 0;
 }
 
+static int cdfs_statfs(struct mount* mount, struct statfs* buf) {
+	struct cdfs_data* data = mount->data;
+
+	buf->f_flags  = MNT_RDONLY;
+	buf->f_bsize  = data->block_size;
+	buf->f_iosize = data->block_size;
+	buf->f_blocks = data->vol_blocks;
+	buf->f_bfree  = 0;
+	buf->f_bavail = 0;
+	buf->f_files  = 0;
+	buf->f_ffree  = 0;
+
+	return 0;
+}
+
 struct vfs_ops cdfs = {
     cdfs_mount,
-    cdfs_unmount};
+    cdfs_unmount,
+    cdfs_statfs};
 
 #define CDFS_NM_CONTINUE 1
 #define CDFS_NM_CURRENT	 2

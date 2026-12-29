@@ -5,6 +5,7 @@
 #include <sys/time.h>
 #include <sys/uio.h>
 #include <sys/vfs.h>
+#include <sys/kmem.h>
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -24,7 +25,10 @@ struct tmpfs_entry {
 	struct tmpfs_entry* next;
 };
 
+struct tmpfs_data;
+
 struct tmpfs_node {
+	struct tmpfs_data*  data;
 	int		    type;
 	mode_t		    mode;
 	uid_t		    uid;
@@ -47,6 +51,8 @@ struct tmpfs_node {
 struct tmpfs_data {
 	struct tmpfs_node* root;
 	unsigned int	   next_ino;
+	unsigned int	   nodes;
+	unsigned int	   chunks;
 	mutex_t		   lock;
 	int		   unmounted;
 };
@@ -173,6 +179,7 @@ static void tmpfs_node_destroy(struct tmpfs_node* node) {
 
 	while((chunk = node->chunks) != NULL) {
 		node->chunks = chunk->next;
+		node->data->chunks--;
 		free(chunk);
 	}
 
@@ -183,6 +190,7 @@ static void tmpfs_node_destroy(struct tmpfs_node* node) {
 	}
 
 	free(node->link);
+	node->data->nodes--;
 	free(node);
 }
 
@@ -212,6 +220,7 @@ static struct tmpfs_node* tmpfs_node_alloc(struct tmpfs_data* data, int type, mo
 
 	memset(node, 0, sizeof(*node));
 
+	node->data  = data;
 	node->type  = type;
 	node->mode  = mode & 07777;
 	node->atime = now;
@@ -220,6 +229,7 @@ static struct tmpfs_node* tmpfs_node_alloc(struct tmpfs_data* data, int type, mo
 	node->refs  = 1;
 	node->nlink = (type == VNODE_DIR) ? 2 : 1;
 	node->ino   = data->next_ino++;
+	data->nodes++;
 
 	tmpfs_fill_owner(node);
 
@@ -244,6 +254,7 @@ static struct tmpfs_chunk* tmpfs_chunk_get(struct tmpfs_node* node, off_t index,
 	chunk->index = index;
 	chunk->next  = *link;
 	*link	     = chunk;
+	node->data->chunks++;
 
 	return chunk;
 }
@@ -457,6 +468,7 @@ static int tmpfs_create(struct vnode* dir, const char* name, mode_t mode, struct
 
 	entry = tmpfs_entry_alloc(name, node);
 	if(entry == NULL) {
+		data->nodes--;
 		free(node);
 		mutex_unlock(&data->lock);
 		return ENOMEM;
@@ -504,6 +516,7 @@ static int tmpfs_mkdir(struct vnode* dir, const char* name, mode_t mode, struct 
 
 	entry = tmpfs_entry_alloc(name, node);
 	if(entry == NULL) {
+		data->nodes--;
 		free(node);
 		mutex_unlock(&data->lock);
 		return ENOMEM;
@@ -721,6 +734,7 @@ static int tmpfs_truncate(struct vnode* vnode, off_t size) {
 		if((*link)->index >= keep) {
 			chunk = *link;
 			*link = chunk->next;
+			data->chunks--;
 			free(chunk);
 		} else {
 			link = &(*link)->next;
@@ -886,6 +900,7 @@ static int tmpfs_mknod(struct vnode* dir, const char* name, mode_t mode, dev_t d
 
 	entry = tmpfs_entry_alloc(name, node);
 	if(entry == NULL) {
+		data->nodes--;
 		free(node);
 		mutex_unlock(&data->lock);
 		return ENOMEM;
@@ -932,6 +947,7 @@ static int tmpfs_symlink(struct vnode* dir, const char* name, const char* target
 	node->size   = strlen(target);
 	node->link   = malloc(strlen(target) + 1);
 	if(node->link == NULL) {
+		data->nodes--;
 		free(node);
 		mutex_unlock(&data->lock);
 		return ENOMEM;
@@ -941,6 +957,7 @@ static int tmpfs_symlink(struct vnode* dir, const char* name, const char* target
 	entry = tmpfs_entry_alloc(name, node);
 	if(entry == NULL) {
 		free(node->link);
+		data->nodes--;
 		free(node);
 		mutex_unlock(&data->lock);
 		return ENOMEM;
@@ -1083,6 +1100,28 @@ static int tmpfs_unmount(struct mount* mount) {
 	return 0;
 }
 
+static int tmpfs_statfs(struct mount* mount, struct statfs* buf) {
+	struct tmpfs_data* data = mount->data;
+	quad_t		   bfree;
+
+	bfree = (quad_t)(kmem_avail / TMPFS_CHUNK_SIZE);
+
+	mutex_lock(&data->lock);
+
+	buf->f_bsize  = TMPFS_CHUNK_SIZE;
+	buf->f_iosize = TMPFS_CHUNK_SIZE;
+	buf->f_blocks = (quad_t)data->chunks + bfree;
+	buf->f_bfree  = bfree;
+	buf->f_bavail = bfree;
+	buf->f_ffree  = (quad_t)(kmem_avail / 128);
+	buf->f_files  = (quad_t)data->nodes + buf->f_ffree;
+
+	mutex_unlock(&data->lock);
+
+	return 0;
+}
+
 struct vfs_ops tmpfs = {
     tmpfs_mount,
-    tmpfs_unmount};
+    tmpfs_unmount,
+    tmpfs_statfs};

@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/mount.h>
 #include <sys/time.h>
 
 #include <stddef.h>
@@ -105,6 +106,9 @@ int sys_ioctl(int fd, unsigned long cmd, void* data);
 int sys_getdents(int fd, void* buffer, size_t count);
 int sys_mount(const char* path, const char* type, const char* source);
 int sys_umount(const char* path);
+int sys_statfs(const char* path, struct statfs* buf);
+int sys_fstatfs(int fd, struct statfs* buf);
+int sys_getfsstat(struct statfs* buf, long bufsize, int flags);
 #endif
 
 __END_EXTERN_C__

@@ -4,6 +4,7 @@
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/mount.h>
 #include <sys/time.h>
 
 #include <stddef.h>
@@ -77,11 +78,17 @@ struct mount {
 
 	void*	     data;
 	unsigned int ref;
+	dev_t	     dev;
+	int	     id;
+	char*	     mnton;
+	char*	     mntfrom;
 };
 
 struct vfs_ops {
 	int (*mount)(struct mount* mount, dev_t dev);
 	int (*unmount)(struct mount* mount);
+	/* fill f_bsize/f_iosize/f_blocks/f_bfree/f_bavail/f_files/f_ffree/f_flags, the rest is filled in by vfs_statfs() */
+	int (*statfs)(struct mount* mount, struct statfs* buf);
 };
 
 struct vfs {
@@ -105,7 +112,9 @@ struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* m
 void	      vnode_get(struct vnode* vnode);
 void	      vnode_put(struct vnode* vnode);
 
-int vfs_mount(const char* path, const char* type, dev_t dev);
+int vfs_mount(const char* path, const char* type, dev_t dev, const char* from, const char* mnton);
+int vfs_statfs(struct mount* mount, struct statfs* buf);
+int vfs_getfsstat(struct statfs* buf, int max);
 int vfs_umount(const char* path);
 #endif
 

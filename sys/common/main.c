@@ -72,10 +72,10 @@ void kmain(void) {
 	file_init();
 	proc_init();
 
-	if(initrd_start == NULL || vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_MD, 0)) != 0) {
-		if(vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0)) != 0) {
-			if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0)) != 0) {
-				if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1)) != 0) {
+	if(initrd_start == NULL || vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_MD, 0), NULL, "/") != 0) {
+		if(vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0), NULL, "/") != 0) {
+			if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0), NULL, "/") != 0) {
+				if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1), NULL, "/") != 0) {
 					panic("rootfs mount failed");
 				}
 			}

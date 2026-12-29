@@ -45,6 +45,7 @@ static int ptyfs_mount(struct mount* mount, dev_t dev) {
 
 struct vfs_ops ptyfs = {
     ptyfs_mount,
+    NULL,
     NULL};
 
 static int ptyfs_parse_minor(const char* name, int* minor) {

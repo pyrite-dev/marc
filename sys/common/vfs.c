@@ -1,4 +1,6 @@
 #include <sys/vfs.h>
+#include <sys/bdev.h>
+#include <stdio.h>
 #include <sys/devfs.h>
 #include <sys/cdfs.h>
 #include <sys/ext2.h>
@@ -38,7 +40,8 @@ static struct vnode* rootfs_root;
 static struct vnode* rootfs_dev;
 static struct vnode* rootfs_mnt;
 
-static struct mount* mounts = NULL;
+static struct mount* mounts	   = NULL;
+static int	     next_mount_id = 1;
 
 struct vnode* vnode_alloc(int type, const struct vnode_ops* ops, struct mount* mount) {
 	struct vnode* vnode = malloc(sizeof(*vnode));
@@ -489,7 +492,7 @@ static struct vfs vfs_list[] = {
     {"cdfs", &cdfs},
     {"ext2", &ext2}};
 
-int vfs_mount(const char* path, const char* type, dev_t dev) {
+int vfs_mount(const char* path, const char* type, dev_t dev, const char* from, const char* mnton) {
 	struct vnode* vnode;
 	int	      err;
 	int	      i;
@@ -534,8 +537,22 @@ int vfs_mount(const char* path, const char* type, dev_t dev) {
 	mount->next	 = NULL;
 	mount->vfs	 = vfs;
 	mount->ref	 = 0;
+	mount->dev	 = dev;
+	mount->id	 = next_mount_id++;
+	mount->mnton	 = strdup(mnton != NULL ? mnton : path);
+	mount->mntfrom	 = from != NULL ? strdup(from) : NULL;
+
+	if(mount->mnton == NULL || (from != NULL && mount->mntfrom == NULL)) {
+		free(mount->mnton);
+		free(mount->mntfrom);
+		free(mount);
+		vnode_put(vnode);
+		return ENOMEM;
+	}
 
 	if((err = vfs->ops->mount(mount, dev)) != 0) {
+		free(mount->mnton);
+		free(mount->mntfrom);
 		free(mount);
 		vnode_put(vnode);
 		return err;
@@ -589,7 +606,60 @@ int vfs_umount(const char* path) {
 	vnode_put(mount->root);
 	vnode_put(mount->point);
 
+	free(mount->mnton);
+	free(mount->mntfrom);
 	free(mount);
 
 	return 0;
+}
+
+int vfs_statfs(struct mount* mount, struct statfs* buf) {
+	int error = 0;
+
+	memset(buf, 0, sizeof(*buf));
+
+	if(mount == NULL) {
+		buf->f_bsize  = 512;
+		buf->f_iosize = 512;
+		snprintf(buf->f_fstypename, sizeof(buf->f_fstypename), "rootfs");
+		snprintf(buf->f_mntonname, sizeof(buf->f_mntonname), "/");
+		snprintf(buf->f_mntfromname, sizeof(buf->f_mntfromname), "rootfs");
+		return 0;
+	}
+
+	buf->f_bsize  = 512;
+	buf->f_iosize = 512;
+
+	if(mount->vfs->ops->statfs != NULL) error = mount->vfs->ops->statfs(mount, buf);
+
+	buf->f_fsid.val[0] = mount->id;
+	buf->f_fsid.val[1] = (int)(mount->vfs - vfs_list) + 1;
+	buf->f_owner	   = 0;
+	buf->f_type	   = buf->f_fsid.val[1];
+
+	snprintf(buf->f_fstypename, sizeof(buf->f_fstypename), "%s", mount->vfs->name);
+	snprintf(buf->f_mntonname, sizeof(buf->f_mntonname), "%s", mount->mnton);
+
+	if(mount->mntfrom != NULL) {
+		snprintf(buf->f_mntfromname, sizeof(buf->f_mntfromname), "%s", mount->mntfrom);
+	} else if(mount->dev != 0 && bdev_device_name(mount->dev) != NULL) {
+		snprintf(buf->f_mntfromname, sizeof(buf->f_mntfromname), "/dev/%s", bdev_device_name(mount->dev));
+	} else {
+		snprintf(buf->f_mntfromname, sizeof(buf->f_mntfromname), "%s", mount->vfs->name);
+	}
+
+	return error;
+}
+
+int vfs_getfsstat(struct statfs* buf, int max) {
+	struct mount* mount;
+	int	      count = 0;
+
+	for(mount = mounts; mount != NULL; mount = mount->next) {
+		if(buf != NULL && count < max) vfs_statfs(mount, &buf[count]);
+		count++;
+	}
+
+	if(buf == NULL) return count;
+	return count < max ? count : max;
 }

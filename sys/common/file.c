@@ -2765,6 +2765,7 @@ int sys_mount(const char* path, const char* type, const char* source) {
 	char	      pathbuf[128];
 	char	      typebuf[32];
 	char	      srcbuf[128];
+	char	      mnton[128];
 	struct vnode* vnode;
 	proc_t*	      proc;
 	dev_t	      dev = 0;
@@ -2798,9 +2799,92 @@ int sys_mount(const char* path, const char* type, const char* source) {
 		vnode_put(vnode);
 	}
 
-	error = vfs_mount(pathbuf, typebuf, dev);
+	if(file_canon_path(pathbuf, mnton, sizeof(mnton)) != 0) strcpy(mnton, pathbuf);
+
+	error = vfs_mount(pathbuf, typebuf, dev, source != NULL ? srcbuf : NULL, mnton);
 
 	return -error;
+}
+
+int sys_statfs(const char* path, struct statfs* buf) {
+	char	      name[128];
+	struct vnode* vnode;
+	struct statfs statfs;
+	int	      error;
+
+	error = copyinstr(name, path, sizeof(name), NULL);
+	if(error != 0) return -error;
+
+	error = vfs_lookup(name, &vnode);
+	if(error != 0) return -error;
+
+	error = vfs_statfs(vnode->mount, &statfs);
+
+	vnode_put(vnode);
+
+	if(error != 0) return -error;
+
+	error = copyout(buf, &statfs, sizeof(statfs));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_fstatfs(int fd, struct statfs* buf) {
+	struct file*  file = file_get(fd);
+	struct statfs statfs;
+	int	      error;
+
+	if(file == NULL) return -EBADF;
+
+	if(file->vnode == NULL) {
+		file_put(file);
+		return -EINVAL;
+	}
+
+	error = vfs_statfs(file->vnode->mount, &statfs);
+
+	file_put(file);
+
+	if(error != 0) return -error;
+
+	error = copyout(buf, &statfs, sizeof(statfs));
+	if(error != 0) return -error;
+
+	return 0;
+}
+
+int sys_getfsstat(struct statfs* buf, long bufsize, int flags) {
+	struct statfs* tmp;
+	int	       count;
+	int	       max;
+	int	       error;
+
+	(void)flags; /* ignored */
+
+	if(bufsize < 0) return -EINVAL;
+
+	if(buf == NULL || bufsize == 0) return vfs_getfsstat(NULL, 0);
+
+	max = (int)(bufsize / (long)sizeof(struct statfs));
+	if(max == 0) return 0;
+
+	count = vfs_getfsstat(NULL, 0);
+	if(max > count) max = count;
+	if(max == 0) return 0;
+
+	tmp = malloc(sizeof(*tmp) * max);
+	if(tmp == NULL) return -ENOMEM;
+
+	count = vfs_getfsstat(tmp, max);
+
+	error = copyout(buf, tmp, sizeof(*tmp) * count);
+
+	free(tmp);
+
+	if(error != 0) return -error;
+
+	return count;
 }
 
 int sys_umount(const char* path) {

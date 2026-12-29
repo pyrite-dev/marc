@@ -2927,6 +2927,30 @@ static int ext2_unmount(struct mount* mount) {
 	return error;
 }
 
+static int ext2_statfs(struct mount* mount, struct statfs* buf) {
+	struct ext2_data* data = mount->data;
+	unsigned int	  bfree;
+	unsigned int	  reserved;
+
+	mutex_lock(&data->lock);
+
+	bfree	 = ltohl(data->sb.s_free_blocks_count);
+	reserved = ltohl(data->sb.s_r_blocks_count);
+
+	buf->f_bsize  = data->block_size;
+	buf->f_iosize = data->block_size;
+	buf->f_blocks = ltohl(data->sb.s_blocks_count);
+	buf->f_bfree  = bfree;
+	buf->f_bavail = bfree > reserved ? bfree - reserved : 0;
+	buf->f_files  = ltohl(data->sb.s_inodes_count);
+	buf->f_ffree  = ltohl(data->sb.s_free_inodes_count);
+
+	mutex_unlock(&data->lock);
+
+	return 0;
+}
+
 struct vfs_ops ext2 = {
     ext2_mount,
-    ext2_unmount};
+    ext2_unmount,
+    ext2_statfs};
