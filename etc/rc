@@ -5,6 +5,8 @@ mount -t devfs devfs /dev
 mount -t ptyfs ptyfs /dev/pts
 mount -t tmpfs tmpfs /tmp
 
+tracker /music.mod
+
 /sbin/mount -a
 
 echo test | tee /test >/dev/null 2>&1

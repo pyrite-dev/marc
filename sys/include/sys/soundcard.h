@@ -49,6 +49,7 @@ typedef struct count_info {
 #define SNDCTL_DSP_STEREO     _IOWR('P', 3, int)
 #define SNDCTL_DSP_GETBLKSIZE _IOWR('P', 4, int)
 #define SNDCTL_DSP_SETFMT     _IOWR('P', 5, int)
+#define SNDCTL_DSP_SAMPLESIZE SNDCTL_DSP_SETFMT
 #define SNDCTL_DSP_CHANNELS   _IOWR('P', 6, int)
 #define SNDCTL_DSP_POST	      _IO('P', 8)
 #define SNDCTL_DSP_GETFMTS    _IOR('P', 11, int)

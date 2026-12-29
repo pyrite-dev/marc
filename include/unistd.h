@@ -75,6 +75,8 @@ int	     gethostname(char* name, size_t len);
 int	     sethostname(const char* name, size_t len);
 int	     getdtablesize(void);
 
+int nice(int incr);
+
 int getentropy(void* buf, size_t len);
 
 long pathconf(const char* path, int name);
