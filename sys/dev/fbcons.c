@@ -16,7 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 struct fbcons_softc {
 	struct tty tty;
 
@@ -34,6 +33,7 @@ struct fbcons_softc {
 	int		     cell_bytes;      /* bytes per cell row, bpp >= 8 */
 	int		     cell_w;
 	int		     cell_h;
+	int		     font_w;
 	int		     font_h;
 	const unsigned char* font;
 	unsigned int	     packed[16];
@@ -63,7 +63,6 @@ static unsigned int fbcons_pack(struct fb_transport* transport, int r, int g, in
 	       ((unsigned int)(b >> (8 - transport->blue_mask_size)) << transport->blue_mask_pos);
 }
 
-/* byte i of a pixel value in native order */
 static unsigned char fbcons_pixel_byte(unsigned int pixel, int bytes, int i) {
 #ifdef __LITTLE_ENDIAN__
 	return (unsigned char)(pixel >> (8 * i));
@@ -75,12 +74,10 @@ static unsigned char fbcons_pixel_byte(unsigned int pixel, int bytes, int i) {
 static const unsigned char fbcons_rgb[16][3] = {
     {0, 0, 0}, {0, 0, 170}, {0, 170, 0}, {0, 170, 170}, {170, 0, 0}, {170, 0, 170}, {170, 85, 0}, {170, 170, 170}, {85, 85, 85}, {85, 85, 255}, {85, 255, 85}, {85, 255, 255}, {255, 85, 85}, {255, 85, 255}, {255, 255, 85}, {255, 255, 255}};
 
-static unsigned char fbcons_reverse_bits(unsigned char value) {
-	value = (unsigned char)((value >> 4) | (value << 4));
-	value = (unsigned char)(((value & 0xcc) >> 2) | ((value & 0x33) << 2));
-	value = (unsigned char)(((value & 0xaa) >> 1) | ((value & 0x55) << 1));
-
-	return value;
+/* glyph bit for cell column x, scaled from font_w to cell_w */
+static int fbcons_glyph_bit(struct fbcons_softc* softc, unsigned char bits, int x) {
+	if(softc->font_w == softc->cell_w) return (bits >> x) & 1;
+	return (bits >> (x * softc->font_w / softc->cell_w)) & 1;
 }
 
 static unsigned int fbcons_palette_index(const struct fb_transport* transport, int r, int g, int b) {
@@ -151,7 +148,7 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 				for(fy = 0; fy < softc->font_h; fy++) {
 					unsigned char  bits  = softc->font[pc * softc->font_h + fy];
-					unsigned int   pixel = ((bits >> (px % softc->cell_w)) & 1) ? pfg : pbg;
+					unsigned int   pixel = fbcons_glyph_bit(softc, bits, px % softc->cell_w) ? pfg : pbg;
 					unsigned char* out;
 
 					if(pcur && fy * scale >= softc->cell_h - 2) pixel = pfg;
@@ -189,7 +186,7 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 
 				memset(pixels, 0, sizeof(pixels));
 				for(x = 0; x < softc->cell_w; x++) {
-					unsigned int pixel = ((bits >> x) & 1) ? fg : bg;
+					unsigned int pixel = fbcons_glyph_bit(softc, bits, x) ? fg : bg;
 					int	     shift = 8 - transport->bpp * ((x % ppb) + 1);
 
 					pixels[x / ppb] |= (unsigned char)((pixel & mask) << shift);
@@ -226,13 +223,13 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 		} else {
 			for(fy = 0; fy < softc->font_h; fy++) {
 				unsigned char  bits = softc->font[c * softc->font_h + fy];
-				unsigned char  pixels[32];
+				unsigned char  pixels[64];
 				unsigned char* out = cellout + (unsigned int)(fy * scale) * line_len;
 
 				if(is_cur && fy * scale >= softc->cell_h - 2) bits = 0xff;
 
 				for(x = 0; x < softc->cell_w; x++) {
-					unsigned int pixel = bg ^ ((fg ^ bg) & (0U - (unsigned int)((bits >> x) & 1)));
+					unsigned int pixel = bg ^ ((fg ^ bg) & (0U - (unsigned int)fbcons_glyph_bit(softc, bits, x)));
 
 					for(i = 0; i < softc->bytes_per_pixel; i++)
 						pixels[x * softc->bytes_per_pixel + i] = fbcons_pixel_byte(pixel, softc->bytes_per_pixel, i);
@@ -259,9 +256,9 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 	int x, y;
 	int old_cursor_shown, old_cursor_x, old_cursor_y;
 	int cursor_moved, old_cursor_erased, new_cursor_drawn = 0;
-	int scroll_delta   = 0;
-	int scroll_top	   = 0;
-	int scroll_bottom  = 0;
+	int scroll_delta  = 0;
+	int scroll_top	  = 0;
+	int scroll_bottom = 0;
 	int scroll_pending;
 
 	if(softc->suspended) return;
@@ -519,7 +516,7 @@ static void fbcons_clear(struct fbcons_softc* softc) {
 static int fbcons_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	struct fbcons_softc* softc;
 	int		     i;
-	int h;
+	int		     h;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
@@ -534,20 +531,28 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 	/* this is intentionally using screen height */
 	h = softc->transport->cell_h == 0 ? softc->transport->height : softc->transport->cell_h;
 
-	/* FIXME: scale based on cell_h */
 	if(h % 10 == 0) {
-		softc->cell_w = 6;
-		softc->cell_h = 10;
+		int cell_h    = softc->transport->cell_h == 0 ? 10 : softc->transport->cell_h;
+		int scale     = cell_h / 10;
+		softc->cell_w = 6 * scale;
+		softc->cell_h = 10 * scale;
+		softc->font_w = 6;
 		softc->font_h = 10;
 		softc->font   = (const unsigned char*)font6x10;
-	}else if(h % 16 == 0) {
-		softc->cell_w = 8;
-		softc->cell_h = 16;
+	} else if(h % 16 == 0) {
+		int cell_h    = softc->transport->cell_h == 0 ? 16 : softc->transport->cell_h;
+		int scale     = cell_h / 16;
+		softc->cell_w = 8 * scale;
+		softc->cell_h = 16 * scale;
+		softc->font_w = 8;
 		softc->font_h = 16;
 		softc->font   = (const unsigned char*)font8x16;
 	} else {
-		softc->cell_w = 8;
-		softc->cell_h = softc->transport->cell_h == 0 ? 8 : softc->transport->cell_h;
+		int cell_h    = softc->transport->cell_h == 0 ? 8 : softc->transport->cell_h;
+		int scale     = cell_h / 8;
+		softc->cell_w = 8 * scale;
+		softc->cell_h = 8 * scale;
+		softc->font_w = 8;
 		softc->font_h = 8;
 		softc->font   = (const unsigned char*)font8x8;
 	}
@@ -576,7 +581,12 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 
 		for(c = 0; c < 128; c++) {
 			for(fy = 0; fy < softc->font_h; fy++) {
-				unsigned char rev = fbcons_reverse_bits(softc->font[c * softc->font_h + fy]);
+				unsigned char bits = softc->font[c * softc->font_h + fy];
+				unsigned char rev  = 0;
+				int	      x;
+
+				for(x = 0; x < 8; x++)
+					if(fbcons_glyph_bit(softc, bits, x)) rev |= (unsigned char)(1U << (7 - x));
 
 				for(combo = 0; combo < 4; combo++) {
 					int	      fg = (combo >> 1) & 1;
@@ -602,7 +612,7 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 				unsigned char* p    = (unsigned char*)&softc->glyph.glyph8[c][fy][0];
 				unsigned char  bits = softc->font[c * softc->font_h + fy];
 
-				for(x = 0; x < softc->cell_w; x++) p[x] = (bits & (1U << x)) ? 0xff : 0x00;
+				for(x = 0; x < softc->cell_w; x++) p[x] = fbcons_glyph_bit(softc, bits, x) ? 0xff : 0x00;
 			}
 		}
 	}
