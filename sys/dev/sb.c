@@ -95,8 +95,6 @@ static int sb_audio_close(struct audio* audio) {
 static int sb_audio_set_params(struct audio* audio, struct audio_params* params) {
 	struct sb_softc* softc = audio->device->softc;
 
-	if(params->format != AUDIO_FORMAT_S16 || softc->version_major < 4 || !softc->have_dma16)
-		params->format = AUDIO_FORMAT_U8;
 	if(params->channels < 1) params->channels = 1;
 	if(params->channels > 2) params->channels = 2;
 	if(softc->version_major < 4) params->channels = 1;
@@ -107,9 +105,9 @@ static int sb_audio_set_params(struct audio* audio, struct audio_params* params)
 static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int len, const struct audio_params* params) {
 	struct sb_softc* softc = audio->device->softc;
 
-	if((params->format != AUDIO_FORMAT_U8 && params->format != AUDIO_FORMAT_S16) ||
+	if((params->format != AUDIO_FORMAT_U8 && params->format != AUDIO_FORMAT_S16LE) ||
 	   params->channels < 1 || params->channels > 2) return EINVAL;
-	if(params->format == AUDIO_FORMAT_S16 &&
+	if(params->format == AUDIO_FORMAT_S16LE &&
 	   (softc->version_major < 4 || !softc->have_dma16)) return EINVAL;
 	if(params->rate < 4000 || params->rate > 44100) return EINVAL;
 	if(len == 0 || len > SB_DMA_BUFSIZE) return EINVAL;
@@ -128,7 +126,7 @@ static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int
 		if(sb_dsp_write(softc, (unsigned char)(256 - divisor)) != 0) return EIO;
 	}
 
-	if(params->format == AUDIO_FORMAT_S16) {
+	if(params->format == AUDIO_FORMAT_S16LE) {
 		if(dma_setup(&softc->dma16_chan, (unsigned int)softc->dma_buf, (int)len, DMA_TO_DEVICE) != 0)
 			return EIO;
 		softc->playing16 = 1;
@@ -149,7 +147,7 @@ static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int
 	}
 	{
 		/* DSP 4.x length is in frames */
-		unsigned int frame = params->channels * (params->format == AUDIO_FORMAT_S16 ? 2 : 1);
+		unsigned int frame   = params->channels * (params->format == AUDIO_FORMAT_S16LE ? 2 : 1);
 		unsigned int dsp_len = softc->version_major >= 4 ? len / frame : len;
 
 		if(sb_dsp_write(softc, (dsp_len - 1) & 0xff) != 0) return EIO;
@@ -165,7 +163,7 @@ static const struct audio_ops sb_audio_ops = {
     sb_audio_start,
     sb_audio_halt,
     sb_audio_set_params,
-    AUDIO_FORMAT_U8 | AUDIO_FORMAT_S16,
+    AUDIO_FORMAT_U8 | AUDIO_FORMAT_S16LE,
     AUDIO_CAP_MULTI};
 
 static void sb_intr(unsigned int vector, struct iregs* iregs, void* arg) {
@@ -228,7 +226,7 @@ static int sb_attach(struct device* parent, struct device* self, struct device_a
 	if(phys + SB_DMA_BUFSIZE > 0x1000000) goto fail; /* max address ISA DMA can do */
 
 	if(audiodev_init(self, &sb_audio_ops) == DEVICE_ERROR) goto fail;
-	if(!softc->have_dma16) softc->audio.formats &= ~AUDIO_FORMAT_S16;
+	if(!softc->have_dma16) softc->audio.formats &= ~AUDIO_FORMAT_S16LE;
 
 	snprintf(self->desc, sizeof(self->desc), "Sound Blaster DSP %d.%d",
 		 softc->version_major, softc->version_minor);

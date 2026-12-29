@@ -151,8 +151,9 @@ static void setthetime(char* p) {
 		if(lt->tm_mon < 1 || lt->tm_mon > 12)
 			badformat();
 		--lt->tm_mon; /* time struct is 0 - 11 */
-			      /* FALLTHROUGH */
-	case 6:		      /* dd */
+
+		/* FALLTHROUGH */
+	case 6: /* dd */
 		lt->tm_mday = ATOI2(p);
 		if(lt->tm_mday < 1 || lt->tm_mday > 31)
 			badformat();

@@ -76,7 +76,7 @@ static int isadma_setup(struct dma_channel* chan, unsigned int phys, int len, en
 	/* single mode, no auto-init; 0x48 read, 0x44 write */
 	outb(channel >= 4 ? 0xd6 : 0x0b, (dir == DMA_TO_DEVICE ? 0x48 : 0x44) | (channel & 3));
 	if(channel >= 4) {
-		unsigned int word = phys >> 1;
+		unsigned int word  = phys >> 1;
 		int	     count = len / 2;
 
 		outb(isadma_addr[channel], word & 0xff);

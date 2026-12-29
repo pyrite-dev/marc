@@ -9,8 +9,9 @@
 #include <sys/spinlock.h>
 #include <sys/waiter.h>
 
-#define AUDIO_FORMAT_U8  1
-#define AUDIO_FORMAT_S16 2
+#define AUDIO_FORMAT_U8	   1
+#define AUDIO_FORMAT_S16LE 2
+#define AUDIO_FORMAT_S16BE 4
 
 #define AUDIO_CAP_DUPLEX  1
 #define AUDIO_CAP_TRIGGER 2
@@ -43,17 +44,17 @@ struct audio_ops {
 #define AUDIO_MAX_RATE	 192000
 
 struct audio_vchan {
-	int		   used;
-	pid_t		   pid;
-	int		   refs;
+	int		    used;
+	pid_t		    pid;
+	int		    refs;
 	struct audio_params params;
-	unsigned char	   ring[AUDIO_RING_SIZE];
-	unsigned int	   head;
-	unsigned int	   tail;
-	unsigned int	   count;
-	unsigned int	   played;
-	unsigned int	   phase; /* resample position, 16.16 input frames */
-	int		   error;
+	unsigned char	    ring[AUDIO_RING_SIZE];
+	unsigned int	    head;
+	unsigned int	    tail;
+	unsigned int	    count;
+	unsigned int	    played;
+	unsigned int	    phase; /* resample position, 16.16 input frames */
+	int		    error;
 };
 
 struct audio {
@@ -73,11 +74,11 @@ struct audio {
 	int volume_l;
 	int volume_r;
 
-	unsigned char	    chunk[AUDIO_CHUNK_SIZE];
-	unsigned int	    chunk_len;
-	unsigned int	    generation; /* bumped by detach */
-	unsigned int	    chunk_gen;
-	unsigned int	    chunk_mask; /* vchans contributing to chunk */
+	unsigned char	   chunk[AUDIO_CHUNK_SIZE];
+	unsigned int	   chunk_len;
+	unsigned int	   generation; /* bumped by detach */
+	unsigned int	   chunk_gen;
+	unsigned int	   chunk_mask; /* vchans contributing to chunk */
 	struct audio_vchan vchans[AUDIO_MAX_VCHAN];
 };
 

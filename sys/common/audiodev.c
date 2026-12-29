@@ -45,20 +45,29 @@ static int vchan_count(struct audio* audio) {
 }
 
 static unsigned int vchan_frame_size(struct audio_vchan* vchan) {
-	return vchan->params.channels * (vchan->params.format == AUDIO_FORMAT_S16 ? 2 : 1);
+	return vchan->params.channels * (vchan->params.format == AUDIO_FORMAT_U8 ? 1 : 2);
+}
+
+static unsigned int audio_output_format(struct audio* audio) {
+	if(audio->formats & AUDIO_FORMAT_S16LE) return AUDIO_FORMAT_S16LE;
+	if(audio->formats & AUDIO_FORMAT_S16BE) return AUDIO_FORMAT_S16BE;
+	return AUDIO_FORMAT_U8;
 }
 
 static int vchan_sample(struct audio_vchan* vchan, unsigned int frame, unsigned int ch) {
 	unsigned int pos;
 
 	if(vchan->params.channels == 1) ch = 0;
-	if(vchan->params.format == AUDIO_FORMAT_S16) {
+	if(vchan->params.format != AUDIO_FORMAT_U8) {
 		int value;
+		int lo;
+		int hi;
 
 		pos = (frame * vchan->params.channels + ch) * 2;
 		if(pos + 1 >= vchan->count) return 0;
-		value = vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE] |
-			(vchan->ring[(vchan->head + pos + 1) % AUDIO_RING_SIZE] << 8);
+		lo    = vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE];
+		hi    = vchan->ring[(vchan->head + pos + 1) % AUDIO_RING_SIZE];
+		value = vchan->params.format == AUDIO_FORMAT_S16BE ? (lo << 8) | hi : lo | (hi << 8);
 		if(value >= 32768) value -= 65536;
 		return value;
 	}
@@ -73,13 +82,15 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 	unsigned int steps[AUDIO_MAX_VCHAN];
 	int	     i;
 	int	     ready;
+	unsigned int out_format;
 	int	     s16;
 
 	if(audio->playing) return 0;
 
-	s16    = (audio->formats & AUDIO_FORMAT_S16) != 0;
-	frames = AUDIO_CHUNK_SIZE / (s16 ? 4 : 2);
-	ready  = 0;
+	out_format = audio_output_format(audio);
+	s16	   = out_format != AUDIO_FORMAT_U8;
+	frames	   = AUDIO_CHUNK_SIZE / (s16 ? 4 : 2);
+	ready	   = 0;
 	for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
 		struct audio_vchan* vchan = &audio->vchans[i];
 		unsigned int	    need;
@@ -94,7 +105,7 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		struct audio_vchan* vchan = &audio->vchans[i];
 
 		steps[i] = ((vchan->params.rate / AUDIO_MIX_RATE) << 16) +
-		    (((vchan->params.rate % AUDIO_MIX_RATE) << 16) / AUDIO_MIX_RATE);
+			   (((vchan->params.rate % AUDIO_MIX_RATE) << 16) / AUDIO_MIX_RATE);
 	}
 
 	audio->chunk_mask = 0;
@@ -130,7 +141,12 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		if(left < -32768) left = -32768;
 		if(right > 32767) right = 32767;
 		if(right < -32768) right = -32768;
-		if(s16) {
+		if(out_format == AUDIO_FORMAT_S16BE) {
+			audio->chunk[f * 4]	= (unsigned char)((left >> 8) & 0xff);
+			audio->chunk[f * 4 + 1] = (unsigned char)(left & 0xff);
+			audio->chunk[f * 4 + 2] = (unsigned char)((right >> 8) & 0xff);
+			audio->chunk[f * 4 + 3] = (unsigned char)(right & 0xff);
+		} else if(s16) {
 			audio->chunk[f * 4]	= (unsigned char)(left & 0xff);
 			audio->chunk[f * 4 + 1] = (unsigned char)((left >> 8) & 0xff);
 			audio->chunk[f * 4 + 2] = (unsigned char)(right & 0xff);
@@ -177,7 +193,7 @@ static void audio_start_prepared(struct audio* audio, unsigned int gen) {
 	int		    i;
 
 	params.rate	= AUDIO_MIX_RATE;
-	params.format	= (audio->formats & AUDIO_FORMAT_S16) ? AUDIO_FORMAT_S16 : AUDIO_FORMAT_U8;
+	params.format	= audio_output_format(audio);
 	params.channels = 2;
 
 	irq = spinlock_lock_irqsave(&audio->start_lock);
@@ -303,7 +319,7 @@ static struct audio_vchan* vchan_attach(struct audio* audio, int* created) {
 		spinlock_unlock_irqrestore(&audio->lock, irq);
 		return NULL;
 	}
-	vchan		       = &audio->vchans[i];
+	vchan = &audio->vchans[i];
 	memset(vchan, 0, sizeof(*vchan));
 	vchan->used	       = 1;
 	vchan->pid	       = pid;
@@ -483,15 +499,15 @@ out:
 }
 
 static int audio_format_to_afmt(unsigned int format) {
-	if(format == AUDIO_FORMAT_U8) return AFMT_U8;
-	if(format == AUDIO_FORMAT_S16) return AFMT_S16_LE;
-	return 0;
+	if(format == AUDIO_FORMAT_S16LE) return AFMT_S16_LE;
+	if(format == AUDIO_FORMAT_S16BE) return AFMT_S16_BE;
+	return AFMT_U8;
 }
 
 static unsigned int audio_afmt_to_format(int afmt) {
-	if(afmt == AFMT_U8) return AUDIO_FORMAT_U8;
-	if(afmt == AFMT_S16_LE) return AUDIO_FORMAT_S16;
-	return 0;
+	if(afmt == AFMT_S16_LE) return AUDIO_FORMAT_S16LE;
+	if(afmt == AFMT_S16_BE) return AUDIO_FORMAT_S16BE;
+	return AUDIO_FORMAT_U8;
 }
 
 static int mixer_ioctl(struct audio* audio, unsigned long cmd, void* data) {
@@ -508,8 +524,8 @@ static int mixer_ioctl(struct audio* audio, unsigned long cmd, void* data) {
 		return 0;
 	case SOUND_MIXER_WRITE_VOLUME:
 	case SOUND_MIXER_WRITE_PCM:
-		value = *(int*)data;
-		irq   = spinlock_lock_irqsave(&audio->lock);
+		value		= *(int*)data;
+		irq		= spinlock_lock_irqsave(&audio->lock);
 		audio->volume_l = value & 0xff;
 		audio->volume_r = (value >> 8) & 0xff;
 		if(audio->volume_l > 100) audio->volume_l = 100;
@@ -560,7 +576,7 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 		vchan = vchan_attach(audio, &created);
 		if(vchan == NULL) return EBUSY;
 		if(created) {
-			irq	      = spinlock_lock_irqsave(&audio->lock);
+			irq	    = spinlock_lock_irqsave(&audio->lock);
 			vchan->refs = 1;
 			spinlock_unlock_irqrestore(&audio->lock, irq);
 			if(audio->ops->open != NULL) audio->ops->open(audio);
@@ -569,8 +585,7 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 
 	switch(cmd) {
 	case SNDCTL_DSP_GETFMTS:
-		*(int*)data = (audio->formats & AUDIO_FORMAT_U8 ? AFMT_U8 : 0) |
-			      (audio->formats & AUDIO_FORMAT_S16 ? AFMT_S16_LE : 0);
+		*(int*)data = AFMT_U8 | AFMT_S16_LE | AFMT_S16_BE;
 		return 0;
 	case SNDCTL_DSP_GETCAPS:
 		value = DSP_CAP_MULTI;
@@ -658,11 +673,13 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	}
 
 	if(audio->ops->set_params != NULL) {
-		unsigned int rate = params.rate;
+		unsigned int rate   = params.rate;
+		unsigned int format = params.format;
 
 		error = audio->ops->set_params(audio, &params);
 		if(error != 0) return error;
-		params.rate = rate;
+		params.rate   = rate;
+		params.format = format;
 	} else {
 		irq    = spinlock_lock_irqsave(&audio->lock);
 		params = vchan->params;
