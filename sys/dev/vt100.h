@@ -1,7 +1,7 @@
 #ifndef __VT100_H__
 #define __VT100_H__
 
-#define VT100_MAX_ROWS 64
+#define VT100_MAX_ROWS 96
 
 struct vt100 {
 	int		cols;
