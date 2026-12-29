@@ -363,7 +363,7 @@ static int ne_attach(struct device* parent, struct device* self, struct device_a
 	ne_write(softc, NE_IMR, NE_ISR_PRX | NE_ISR_PTX | NE_ISR_RXE | NE_ISR_TXE | NE_ISR_OVW);
 	ne_write(softc, NE_CR, NE_CR_STA | NE_CR_RD_ABORT);
 
-	snprintf(self->desc, sizeof(self->desc), "NE2000 %02x:%02x:%02x:%02x:%02x:%02x irq %lld",
+	snprintf(self->desc, sizeof(self->desc), "MAC %02x:%02x:%02x:%02x:%02x:%02x irq %lld",
 		 ifp->if_enaddr[0], ifp->if_enaddr[1], ifp->if_enaddr[2],
 		 ifp->if_enaddr[3], ifp->if_enaddr[4], ifp->if_enaddr[5], (long long)irq);
 	if_attach(ifp);
