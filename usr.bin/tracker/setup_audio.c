@@ -1,4 +1,4 @@
-/* setup_audio.c 
+/* setup_audio.c
 	vi:se ts=3 sw=3:
  */
 /* higher level interface to the raw metal */
@@ -49,7 +49,6 @@
  *
  */
 
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,68 +62,53 @@ ID("$Id: setup_audio.c,v 4.0 1994/01/11 17:55:28 espie Exp espie $")
 
 LOCAL void init_audio P((void));
 
-LOCAL void (*INIT)P((void)) = init_audio;
+LOCAL void(*INIT) P((void)) = init_audio;
 
 LOCAL boolean opened = FALSE;
-LOCAL int ask_freq, real_freq, oversample;
+LOCAL int     ask_freq, real_freq, oversample;
 LOCAL boolean stereo;
 
-
-LOCAL void init_audio()
-   {
-   at_end(do_close_audio);
-   }
+LOCAL void init_audio(void) {
+	at_end(do_close_audio);
+}
 
 /* setup_audio(frequency, stereo, oversample):
  * try to avoid calling open_audio and other things
  * all the time
  */
-void setup_audio(f, s, o)
-int f;
-boolean s;
-int o;
-   {
-   INIT_ONCE;
+void setup_audio(int f, boolean s, int o) {
+	INIT_ONCE;
 
-   if (!opened)
-      {
-      ask_freq = f;
-      stereo = s;
-      oversample = o;
-      real_freq = open_audio(f, s);
-      init_player(o, real_freq);
-      opened = TRUE;
-      }
-   else
-      {
-      int new_freq;
+	if(!opened) {
+		ask_freq   = f;
+		stereo	   = s;
+		oversample = o;
+		real_freq  = open_audio(f, s);
+		init_player(o, real_freq);
+		opened = TRUE;
+	} else {
+		int new_freq;
 
-      if (s != stereo || f != ask_freq)
-         {
-         ask_freq = f;
-         stereo = s;
-         close_audio();
-         new_freq = open_audio(f, s);
-         }
-      else
-         new_freq = real_freq;
+		if(s != stereo || f != ask_freq) {
+			ask_freq = f;
+			stereo	 = s;
+			close_audio();
+			new_freq = open_audio(f, s);
+		} else
+			new_freq = real_freq;
 
-      if (new_freq != real_freq || oversample != o)
-         {
-         real_freq = new_freq;
-         oversample = o;
-         init_player(o, real_freq);
-         }
-      }
-   set_synchro(get_pref_scalar(PREF_SYNC));
-   }
+		if(new_freq != real_freq || oversample != o) {
+			real_freq  = new_freq;
+			oversample = o;
+			init_player(o, real_freq);
+		}
+	}
+	set_synchro(get_pref_scalar(PREF_SYNC));
+}
 
-void do_close_audio()
-   {
-   if (opened)
-      {
-      close_audio();
-      }
-   opened = FALSE;
-   }
-
+void do_close_audio(void) {
+	if(opened) {
+		close_audio();
+	}
+	opened = FALSE;
+}

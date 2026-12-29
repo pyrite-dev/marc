@@ -1,4 +1,4 @@
-/* prefs.c 
+/* prefs.c
 	vi:se ts=3 sw=3:
  */
 /* $Id: prefs.c,v 4.0 1994/01/11 17:53:41 espie Exp espie $
@@ -26,51 +26,40 @@
 ID("$Id: prefs.c,v 4.0 1994/01/11 17:53:41 espie Exp espie $")
 LOCAL void init_prefs P((void));
 
-LOCAL void (*INIT)P((void)) = init_prefs;
+LOCAL void(*INIT) P((void)) = init_prefs;
 
 LOCAL struct tag preferences[NUMBER_PREFS];
 
-LOCAL void init_prefs()
-   {
-   int i;
-   
-   for (i = 0; i < NUMBER_PREFS; i++)
-      preferences[i].type = BASE_PREFS + i;
-   }
+LOCAL void init_prefs(void) {
+	int i;
 
-VALUE get_pref(index)
-int index;
-   {
-   INIT_ONCE;
+	for(i = 0; i < NUMBER_PREFS; i++)
+		preferences[i].type = BASE_PREFS + i;
+}
 
-   return preferences[index-BASE_PREFS].data;
-   }
+VALUE get_pref(int index) {
+	INIT_ONCE;
 
-void set_pref(index, value)
-int index;
-VALUE value;
-   {
-   preferences[index-BASE_PREFS].data = value;
-   }
+	return preferences[index - BASE_PREFS].data;
+}
 
-void set_pref_scalar(index, value)
-int index;
-int value;
-   {
-   VALUE temp;
-   
-   temp.scalar = value;
-   set_pref(index, temp);
-   }
+void set_pref(int index, VALUE value) {
+	preferences[index - BASE_PREFS].data = value;
+}
 
-int get_pref_scalar(index)
-   {
-   return get_pref(index).scalar;
-   }
+void set_pref_scalar(int index, int value) {
+	VALUE temp;
 
-struct tag *get_prefs()
-   {
-   INIT_ONCE;
+	temp.scalar = value;
+	set_pref(index, temp);
+}
 
-   return preferences;
-   }
+int get_pref_scalar(int index) {
+	return get_pref(index).scalar;
+}
+
+struct tag* get_prefs(void) {
+	INIT_ONCE;
+
+	return preferences;
+}

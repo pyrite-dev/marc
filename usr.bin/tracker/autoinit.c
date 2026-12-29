@@ -1,8 +1,8 @@
-/* autoinit.c 
+/* autoinit.c
 	vi:se ts=3 sw=3:
  */
 
-/* $Id: autoinit.c,v 4.1 1994/01/12 16:10:20 espie Exp espie $ 
+/* $Id: autoinit.c,v 4.1 1994/01/12 16:10:20 espie Exp espie $
  * $Log: autoinit.c,v $
  * Revision 4.1  1994/01/12  16:10:20  espie
  * Fixed up last minute problems.
@@ -26,43 +26,38 @@
 
 ID("$Id: autoinit.c,v 4.1 1994/01/12 16:10:20 espie Exp espie $")
 
-LOCAL struct clist
-	{
-	struct clist *next;
-	void (*func) P((void));
-	} *list = 0;
-	
+#ifndef USE_AT_EXIT
+LOCAL struct clist {
+	struct clist* next;
+	void(*func) P((void));
+}* list = 0;
+#endif
 
-void at_end(cleanup)
-void (*cleanup) P((void));
-	{
+void at_end(void (*cleanup)(void)) {
 #ifdef USE_AT_EXIT
 	atexit(cleanup);
 #else
-	struct clist *new;
-	new = (struct clist *)malloc(sizeof(struct clist));
-	if (!new)
-		{
+	struct clist* new;
+	new = (struct clist*)malloc(sizeof(struct clist));
+	if(!new) {
 		(*cleanup)();
 		end_all("Allocation problem");
-		}
+	}
 	new->next = list;
 	new->func = cleanup;
-	list = new;
+	list	  = new;
 #endif
-	}
-	
-void end_all(s)
-char *s;
-	{
+}
+
+void end_all(char* s) {
 #ifndef USE_AT_EXIT
-	struct clist *p;
+	struct clist* p;
 #endif
-	if (s)
+	if(s)
 		notice(s);
 #ifndef USE_AT_EXIT
-	for (p = list; p; p = p->next)
-		(p->func)();			/* don't bother freeing (malloc) */
+	for(p = list; p; p = p->next)
+		(p->func)(); /* don't bother freeing (malloc) */
 #endif
 	exit(s ? 10 : 0);
-	}
+}

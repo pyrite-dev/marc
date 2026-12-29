@@ -1,4 +1,4 @@
-/* getopt.h 
+/* getopt.h
 	vi:se ts=3 sw=3:
  */
 /* $Id: getopt.h,v 4.0 1994/01/11 17:48:38 espie Exp espie $
@@ -17,21 +17,19 @@
  *
  */
 
-struct long_option
-	{
-	char *fulltext;
-	int argn;
-	char abbrev;
-	int code;
-	};
+struct long_option {
+	char* fulltext;
+	int   argn;
+	char  abbrev;
+	int   code;
+};
 
 /* n = getlongopt(argc, argv, options):
  * try to parse options out of argv, using
  * ways similar to standard getopt
  */
-XT int getlongopt P((int argc, char *argv[], struct long_option *options));
+XT int getlongopt P((int argc, char* argv[], struct long_option* options));
 
 XT int optind;
 
-XT char *optarg;
-
+XT char* optarg;

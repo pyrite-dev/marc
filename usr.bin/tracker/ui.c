@@ -1,4 +1,4 @@
-/* unix/ui.c 
+/* unix/ui.c
 	vi:se ts=3 sw=3:
  */
 
@@ -77,17 +77,17 @@
 #include <sys/ioctl.h>
 #include <stdio.h>
 #include <signal.h>
+#include <string.h>
+#include <unistd.h>
 #include "defs.h"
 #include "extern.h"
 #include "tags.h"
 #include "prefs.h"
 
-
 LOCAL void nonblocking_io P((void));
-LOCAL void sane_tty P((void));
+LOCAL void sane_tty	  P((void));
 
-LOCAL void (*INIT)P((void)) = nonblocking_io;
-
+LOCAL void(*INIT) P((void)) = nonblocking_io;
 
 LOCAL boolean show;
 /* poor man's timer */
@@ -99,303 +99,258 @@ LOCAL int count_pattern, count_song;
 
 #ifdef stub_only
 
-boolean run_in_fg()
-   {
-   return TRUE;
-   }
+boolean run_in_fg(void) {
+	return TRUE;
+}
 
-LOCAL void sane_tty()
-   {
-   }
+LOCAL void sane_tty(void) {
+}
 
 LOCAL struct tag end_marker;
 
-struct tag *get_ui()
-   {
-   end_marker.type = TAG_END;
-   return &end_marker;
-   }
+struct tag* get_ui(void) {
+	end_marker.type = TAG_END;
+	return &end_marker;
+}
 
 #else
 
-LOCAL struct termios sanity;
-LOCAL struct termios *psanity = 0;
+LOCAL struct termios  sanity;
+LOCAL struct termios* psanity = 0;
 
 LOCAL boolean is_fg;
 
 /* signal handler */
 
-LOCAL void goodbye(sig)
-int sig;
-    {
-    static char buffer[25];
+LOCAL void goodbye(int sig) {
+	static char buffer[25];
 
-    sprintf(buffer, "Signal %d", sig);
-    end_all(buffer);
-    }
+	sprintf(buffer, "Signal %d", sig);
+	end_all(buffer);
+}
 
-LOCAL void abort_this(sig)
-int sig;
-   {
-   end_all("Abort");
-   }
+LOCAL void abort_this(int sig) {
+	(void)sig;
+	end_all("Abort");
+}
 
 #ifdef SIGTSTP
-LOCAL void suspend(sig)
-int sig;
-   {
-   fflush(stdout);
-   sane_tty();
-   signal(SIGTSTP, SIG_DFL);
-   kill(0, SIGTSTP);
-   }
+LOCAL void suspend(int sig) {
+	(void)sig;
+	fflush(stdout);
+	sane_tty();
+	signal(SIGTSTP, SIG_DFL);
+	kill(0, SIGTSTP);
+}
 #endif
 
-boolean run_in_fg()
-   {
-   int val;
+boolean run_in_fg(void) {
+	int val;
 
 #ifdef __hpux
-	if (!isatty(fileno(stdin)) || !isatty(fileno(stdout)))
+	if(!isatty(fileno(stdin)) || !isatty(fileno(stdout)))
 		return FALSE;
 #endif
 
-   /* real check for running in foreground */
-   if (ioctl(fileno(stdin), TIOCGPGRP, &val))
-      return FALSE; 
-   if (val == getpgrp())
-      return TRUE;
-   else
-      return FALSE;
-   }
+	/* real check for running in foreground */
+	if(ioctl(fileno(stdin), TIOCGPGRP, &val))
+		return FALSE;
+	if(val == getpgrp())
+		return TRUE;
+	else
+		return FALSE;
+}
 
-LOCAL void switch_mode()
-   {
-   struct termios zap;
+LOCAL void switch_mode(int sig) {
+	struct termios zap;
+
+	(void)sig;
 
 #ifdef SIGTSTP
-   signal(SIGTSTP, suspend);
+	signal(SIGTSTP, suspend);
 #endif
-   signal(SIGCONT, switch_mode);
-   signal(SIGINT, goodbye);
-   signal(SIGQUIT, goodbye);
-   signal(SIGUSR1, abort_this);
+	signal(SIGCONT, switch_mode);
+	signal(SIGINT, goodbye);
+	signal(SIGQUIT, goodbye);
+	signal(SIGUSR1, abort_this);
 
-   if (run_in_fg())
-      {
-      tcgetattr(fileno(stdin), &zap);
-      zap.c_cc[VMIN] = 0;     /* can't work with old */
-      zap.c_cc[VTIME] = 0; /* FreeBSD versions    */
-      zap.c_lflag &= ~(ICANON|ECHO|ECHONL);
-      tcsetattr(fileno(stdin), TCSANOW, &zap);
-      is_fg = TRUE;
-      }
-   else
-      is_fg = FALSE;
-   }
+	if(run_in_fg()) {
+		tcgetattr(fileno(stdin), &zap);
+		zap.c_cc[VMIN]	= 0; /* can't work with old */
+		zap.c_cc[VTIME] = 0; /* FreeBSD versions    */
+		zap.c_lflag &= ~(ICANON | ECHO | ECHONL);
+		tcsetattr(fileno(stdin), TCSANOW, &zap);
+		is_fg = TRUE;
+	} else
+		is_fg = FALSE;
+}
 
 /* nonblocking_io():
  * try to setup the keyboard to non blocking io
  */
-LOCAL void nonblocking_io()
-   {
-   show = get_pref_scalar(PREF_SHOW);
-   /* try to renice our own process to get more cpu time */
-   if (nice(-15) == -1)
-      nice(0);
-   if (!psanity)
-      {
-      psanity = &sanity;
-      tcgetattr(fileno(stdin), &sanity);
-      }
-   switch_mode();
-   at_end(sane_tty);
-   }
-
+LOCAL void nonblocking_io(void) {
+	show = get_pref_scalar(PREF_SHOW);
+	/* try to renice our own process to get more cpu time */
+	if(nice(-15) == -1)
+		nice(0);
+	if(!psanity) {
+		psanity = &sanity;
+		tcgetattr(fileno(stdin), &sanity);
+	}
+	switch_mode(0);
+	at_end(sane_tty);
+}
 
 /* sane_tty():
  * restores everything to a sane state before returning to shell */
-LOCAL void sane_tty()
-   {
-      tcsetattr(fileno(stdin), &sanity);
-   }
+LOCAL void sane_tty(void) {
+	tcsetattr(fileno(stdin), TCSANOW, &sanity);
+}
 
-LOCAL int may_getchar()
-   {
-   char buffer;
+LOCAL int may_getchar(void) {
+	char buffer;
 
-   INIT_ONCE;
+	INIT_ONCE;
 
-   if (run_in_fg() && !is_fg)
-      switch_mode();
-   if (run_in_fg() && read(fileno(stdin), &buffer, 1))
-      return buffer;
-   return EOF;
-   }
+	if(run_in_fg() && !is_fg)
+		switch_mode(0);
+	if(run_in_fg() && read(fileno(stdin), &buffer, 1))
+		return buffer;
+	return EOF;
+}
 
 LOCAL struct tag result[2];
 
-struct tag *get_ui()
-   {
-   result[0].type = TAG_END;
-   result[1].type = TAG_END;
-   count_pattern++;
-   count_song++;
-   switch(may_getchar())
-      {
-   case 'n':
-      result[0].type = UI_NEXT_SONG;
-      break;
-   case 'p':
-      if (count_song > SMALL_DELAY)
-         result[0].type = UI_RESTART;
-      else
-         result[0].type = UI_PREVIOUS_SONG;
-      count_song = 0;
-      break;
-   case 'x':
-   case 'e':
-   case 'q':
-      result[0].type = UI_QUIT;
-      break;
-   case 's':
-      result[0].type = UI_SET_BPM;
-      result[0].data.scalar = 50;
-      break;
-   case 'S':
-      result[0].type = UI_SET_BPM;
-      result[0].data.scalar = 60;
-      break;
-   case '>':
-      result[0].type = UI_JUMP_TO_PATTERN;
-      result[0].data.scalar = current_pattern + 1;
-      break;
-   case '<':
-      result[0].type = UI_JUMP_TO_PATTERN;
-      result[0].data.scalar = current_pattern;
-      if (count_pattern < SMALL_DELAY)
-         result[0].data.scalar--;
-      break;
-   case '?':
-      show = !show;
+struct tag* get_ui(void) {
+	result[0].type = TAG_END;
+	result[1].type = TAG_END;
+	count_pattern++;
+	count_song++;
+	switch(may_getchar()) {
+	case 'n':
+		result[0].type = UI_NEXT_SONG;
+		break;
+	case 'p':
+		if(count_song > SMALL_DELAY)
+			result[0].type = UI_RESTART;
+		else
+			result[0].type = UI_PREVIOUS_SONG;
+		count_song = 0;
+		break;
+	case 'x':
+	case 'e':
+	case 'q':
+		result[0].type = UI_QUIT;
+		break;
+	case 's':
+		result[0].type	      = UI_SET_BPM;
+		result[0].data.scalar = 50;
+		break;
+	case 'S':
+		result[0].type	      = UI_SET_BPM;
+		result[0].data.scalar = 60;
+		break;
+	case '>':
+		result[0].type	      = UI_JUMP_TO_PATTERN;
+		result[0].data.scalar = current_pattern + 1;
+		break;
+	case '<':
+		result[0].type	      = UI_JUMP_TO_PATTERN;
+		result[0].data.scalar = current_pattern;
+		if(count_pattern < SMALL_DELAY)
+			result[0].data.scalar--;
+		break;
+	case '?':
+		show = !show;
 		set_pref_scalar(PREF_SHOW, show);
-		if (show)
+		if(show)
 			putchar('\n');
-      break;
-   default:
-      break;
-      }
-   return result;
-   }
-      
-         
+		break;
+	default:
+		break;
+	}
+	return result;
+}
+
 #endif
 
+void notice(char* s) {
+	fprintf(stderr, "%s\n", s);
+}
 
-void notice(s)
-char *s;
-   {
-   fprintf(stderr, "%s\n", s);
-   }
-
-void status(s)
-char *s;
-   {
-   if (run_in_fg())
-      {
-		if (s)
-         {
-         puts(s);
-         }
-      else
-         putchar('\n');
-      }
-   }
+void status(char* s) {
+	if(run_in_fg()) {
+		if(s) {
+			puts(s);
+		} else
+			putchar('\n');
+	}
+}
 
 LOCAL char title[25];
-void song_title(s)
-char *s;
-   {
-	strncpy(title, s, 25);
-	if (run_in_fg() && !show)
-		puts(title);
-   count_song = 0;
-   }
-
+void	   song_title(char* s) {
+	      strncpy(title, s, sizeof(title) - 1);
+	      title[sizeof(title) - 1] = '\0';
+	      if(run_in_fg() && !show)
+		      puts(title);
+	      count_song = 0;
+}
 
 LOCAL char scroll_buffer[80];
 
-GENERIC begin_info(title)
-char *title;
-   {
-   if (run_in_fg())
-      return scroll_buffer;
-   else
-      return 0;
-   }
+GENERIC begin_info(char* title) {
+	(void)title;
+	if(run_in_fg())
+		return scroll_buffer;
+	else
+		return 0;
+}
 
-void infos(handle, s)
-GENERIC handle;
-char *s;
-   {
-   if (handle)
-      printf(s);
-   }
+void infos(GENERIC handle, char* s) {
+	if(handle)
+		printf("%s", s);
+}
 
-void info(handle, line)
-GENERIC handle;
-char *line;
-   {
-   if (handle)
-      puts(line);
-   }
+void info(GENERIC handle, char* line) {
+	if(handle)
+		puts(line);
+}
 
-void end_info(handle)
-GENERIC handle;
-   {
-   if (handle)
-      fflush(stdout);
-   }
-
-LOCAL char *last_result = 0;
-
-char *new_scroll(void)
-   {
-   if (run_in_fg())
-      {
-      last_result = scroll_buffer;
-      strcpy(scroll_buffer, "             |             |             |             ");
-      }
-   else
-      last_result = 0;
-   return last_result;
-   }
-   
-void scroll()
-   {
-   if (run_in_fg() && last_result)
-		{
-      puts(scroll_buffer);
+void end_info(GENERIC handle) {
+	if(handle)
 		fflush(stdout);
-		}
-   }
+}
 
-void display_pattern(current, total)
-int current, total;
-   {
-   if (run_in_fg())
-      {
-      if (show)
-         printf("\n%3d/%3d %s\n", current, total, title);
-      else
-         printf("%3d/%3d\b\b\b\b\b\b\b", current, total);
-      fflush(stdout); 
-      }
-   current_pattern = current;
-   count_pattern = 0;
-   }
+LOCAL char* last_result = 0;
 
-boolean checkbrk()
-   {
-   return FALSE;
-   }
+char* new_scroll(void) {
+	if(run_in_fg()) {
+		last_result = scroll_buffer;
+		strcpy(scroll_buffer, "             |             |             |             ");
+	} else
+		last_result = 0;
+	return last_result;
+}
+
+void scroll(void) {
+	if(run_in_fg() && last_result) {
+		puts(scroll_buffer);
+		fflush(stdout);
+	}
+}
+
+void display_pattern(int current, int total) {
+	if(run_in_fg()) {
+		if(show)
+			printf("\n%3d/%3d %s\n", current, total, title);
+		else
+			printf("%3d/%3d\b\b\b\b\b\b\b", current, total);
+		fflush(stdout);
+	}
+	current_pattern = current;
+	count_pattern	= 0;
+}
+
+boolean checkbrk(void) {
+	return FALSE;
+}

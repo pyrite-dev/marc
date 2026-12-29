@@ -1,4 +1,4 @@
-/* channel.h 
+/* channel.h
 	vi:se ts=3 sw=3:
  */
 
@@ -59,13 +59,12 @@
  * Added fields for arpeggio.
  */
 
-     
 #ifndef NUMBER_PATTERNS
 #define NUMBER_PATTERNS 128
 #endif
 
 #define MAX_ARP 3
-     
+
 /* there is no note in each channel initially.
  * This is defensive programming, because some
  * commands rely on the previous note. Checking
@@ -74,68 +73,66 @@
  */
 #define NO_NOTE 255
 
-struct channel
-   {
-   struct sample_info *samp;
-   struct audio_channel *audio;
-   int finetune;
-   int volume;             /* current volume of the sample (0-64) */
-   int pitch;              /* current pitch of the sample */
-   int note;               /* we have to save the note cause */
-                           /* we can do an arpeggio without a new note */
-    
-   int arp[MAX_ARP];       /* the three pitch values for an arpeggio */
-   int arpindex;           /* an index to know which note the arpeggio is doing */
+struct channel {
+	struct sample_info*   samp;
+	struct audio_channel* audio;
+	int		      finetune;
+	int		      volume; /* current volume of the sample (0-64) */
+	int		      pitch;  /* current pitch of the sample */
+	int		      note;   /* we have to save the note cause */
+				      /* we can do an arpeggio without a new note */
 
-   int viboffset;          /* current offset for vibrato (if any) */
-   int vibdepth;           /* depth of vibrato (if any) */
+	int arp[MAX_ARP]; /* the three pitch values for an arpeggio */
+	int arpindex;	  /* an index to know which note the arpeggio is doing */
 
-   int slide;              /* step size of pitch slide */
+	int viboffset; /* current offset for vibrato (if any) */
+	int vibdepth;  /* depth of vibrato (if any) */
 
-   int pitchgoal;          /* pitch to slide to */
-   int pitchrate;          /* step rate for portamento */
+	int slide; /* step size of pitch slide */
 
-   int volumerate;         /* step rate for volume slide */
+	int pitchgoal; /* pitch to slide to */
+	int pitchrate; /* step rate for portamento */
 
-   int vibrate;            /* step rate for vibrato */
+	int volumerate; /* step rate for volume slide */
 
-   int retrig;             /* delay for extended retrig command */
-   int current;
-                           /* current command to adjust parameters */
-   void (*adjust) P((struct channel *ch));
-   };
+	int vibrate; /* step rate for vibrato */
 
-#define DO_NOTHING 0 
-#define SET_SPEED 1
-#define SET_SKIP 2
-#define SET_FASTSKIP 4
+	int retrig; /* delay for extended retrig command */
+	int current;
+	/* current command to adjust parameters */
+	void(*adjust) P((struct channel * ch));
+};
+
+#define DO_NOTHING    0
+#define SET_SPEED     1
+#define SET_SKIP      2
+#define SET_FASTSKIP  4
 #define SET_FINESPEED 32
 
-#define JUMP_PATTERN 8
+#define JUMP_PATTERN  8
 #define DELAY_PATTERN 16
 
-#define NORMAL_SPEED 6
+#define NORMAL_SPEED	 6
 #define NORMAL_FINESPEED 125
 
-struct automaton
-   {
-   int pattern_num;           /* the pattern in the song */
-   int note_num;              /* the note in the pattern */
-   struct block *pattern;     /* the physical pattern */
-   struct song_info *info;    /* we need the song_info */
+struct automaton {
+	int		  pattern_num; /* the pattern in the song */
+	int		  note_num;    /* the note in the pattern */
+	struct block*	  pattern;     /* the physical pattern */
+	struct song_info* info;	       /* we need the song_info */
 
-   char gonethrough[NUMBER_PATTERNS + 1];  /* to check for repeats */
+	char gonethrough[NUMBER_PATTERNS + 1]; /* to check for repeats */
 
-   int counter;               /* the fine position inside the effect */
-   int speed;                 /* the `speed', number of effect repeats */
-   int finespeed;             /* the finespeed, base is 100 */
+	int counter;   /* the fine position inside the effect */
+	int speed;     /* the `speed', number of effect repeats */
+	int finespeed; /* the finespeed, base is 100 */
 
-   int do_stuff;              /* keeping some stuff to do */
-                              /* ... and parameters for it: */
-   int new_speed, new_note, new_pattern, new_finespeed;
+	int do_stuff; /* keeping some stuff to do */
+		      /* ... and parameters for it: */
+	int new_speed, new_note, new_pattern, new_finespeed;
 
-   int pitch, note, para;     /* some extra parameters effects need */
+	int pitch, note, para; /* some extra parameters effects need */
 
-   int loop_note_num, loop_counter;
-                              /* for command E6 */
-   };
+	int loop_note_num, loop_counter;
+	/* for command E6 */
+};

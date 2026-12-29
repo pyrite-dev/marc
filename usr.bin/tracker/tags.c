@@ -1,4 +1,4 @@
-/* tags.c 
+/* tags.c
 	vi:se ts=3 sw=3:
  */
 
@@ -28,8 +28,7 @@
 ID("$Id: tags.c,v 4.0 1994/01/11 17:57:16 espie Exp espie $")
 
 #if 0
-unsigned long tags_length(t)
-struct tag *t;
+unsigned long tags_length(struct tag *t)
    {
    unsigned long i;
 
@@ -59,9 +58,7 @@ struct tag *t;
       }
    }
 
-LOCAL struct tag *copy_scan(dest, orig)
-struct tag *dest;
-struct tag *orig;
+LOCAL struct tag *copy_scan(struct tag *dest, struct tag *orig)
    {
    switch (orig->type)
       {
@@ -85,8 +82,7 @@ struct tag *orig;
    return copy_scan(dest, orig);
    }
 
-struct tag *tags_copy(t)
-struct tag *t;
+struct tag *tags_copy(struct tag *t)
    {
    unsigned long i;
    struct tag *c, *e;
@@ -98,8 +94,7 @@ struct tag *t;
    return c;
    }
 
-struct tag *alloc_tags(l)
-unsigned long l;
+struct tag *alloc_tags(unsigned long l)
    {
    struct tag *c;
    unsigned long i;
@@ -115,27 +110,22 @@ unsigned long l;
 
 #endif
 /* WARNING: TAG_SUB is not supported */
-struct tag *get_tag(t)
-struct tag *t;
-   {
-   forever
-      {
-      switch (t->type)
-         {
-      case TAG_END:
-         return 0;
-      case TAG_IGNORE:
-         t++;
-         return get_tag(t);
-      case TAG_SKIP:
-         t += t->data.scalar;
-         break;
-      case TAG_JUMP:
-         t = t->data.pointer;
-         break;
-      default:
-         return t;
-         }
-      }
-   }
-      
+struct tag* get_tag(struct tag* t) {
+	forever {
+		switch(t->type) {
+		case TAG_END:
+			return 0;
+		case TAG_IGNORE:
+			t++;
+			return get_tag(t);
+		case TAG_SKIP:
+			t += t->data.scalar;
+			break;
+		case TAG_JUMP:
+			t = t->data.pointer;
+			break;
+		default:
+			return t;
+		}
+	}
+}

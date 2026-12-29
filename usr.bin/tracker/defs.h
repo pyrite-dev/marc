@@ -1,8 +1,8 @@
-/* defs.h 
+/* defs.h
 	vi:se ts=3 sw=3:
  */
 
-/* $Id: defs.h,v 4.1 1994/02/04 14:54:08 espie Exp espie $ 
+/* $Id: defs.h,v 4.1 1994/02/04 14:54:08 espie Exp espie $
  * $Log: defs.h,v $
  * Revision 4.1  1994/02/04  14:54:08  espie
  * Fixed up ansi C stupid bug.
@@ -44,22 +44,21 @@
 #define XT extern
 
 #ifndef TRUE
-#define TRUE 1
+#define TRUE  1
 #define FALSE 0
 #endif
 
-#define boolean int
-#define MIN(A,B) ((A)<(B) ? (A) : (B))
-#define MAX(A,B) ((A)>(B) ? (A) : (B))
-     
+#define boolean	  int
+#define MIN(A, B) ((A) < (B) ? (A) : (B))
+#define MAX(A, B) ((A) > (B) ? (A) : (B))
+
 #define D fprintf(stderr, "%d\n", __LINE__);
 
-typedef union
-   {
-   unsigned long scalar;
-   float real;
-   GENERIC pointer;
-   } VALUE;
+typedef union {
+	unsigned long scalar;
+	float	      real;
+	GENERIC	      pointer;
+} VALUE;
 
 /* predefinitions for relevant structures */
 struct tag;
@@ -68,6 +67,3 @@ struct song;
 struct automaton;
 struct sample_info;
 struct event;
-
-
-

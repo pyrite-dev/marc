@@ -1,4 +1,4 @@
-/* getopt.c 
+/* getopt.c
 	vi:se ts=3 sw=3:
  */
 
@@ -35,82 +35,63 @@
 #include "getopt.h"
 
 ID("$Id: getopt.c,v 4.0 1994/01/11 17:48:21 espie Exp espie $")
-int optind = 1;
-char *optarg = 0;
-LOCAL not_an_option = 0;
+int	  optind	= 1;
+char*	  optarg	= 0;
+LOCAL int not_an_option = 0;
 
-LOCAL int parse_option(argv, option)
-char *argv[];
-struct long_option *option;
-	{
+LOCAL int parse_option(char* argv[], struct long_option* option) {
 	optind++;
-	if (option->argn)
+	if(option->argn)
 		optarg = argv[optind++];
 	return option->code;
-	}
+}
 
-int getlongopt(argc, argv, options)
-int argc;
-char *argv[];
-struct long_option *options;
-	{
-	if (not_an_option == optind)
+int getlongopt(int argc, char* argv[], struct long_option* options) {
+	if(not_an_option == optind)
 		return -1;
-	if (optind >= argc)
+	if(optind >= argc)
 		return -1;
-	if (argv[optind][0] == '-')
-		{
-		char *match = argv[optind]+1;
-		if (strlen(match) == 1)
-			{
-			if (match[0] == '-')
-				{
+	if(argv[optind][0] == '-') {
+		char* match = argv[optind] + 1;
+		if(strlen(match) == 1) {
+			if(match[0] == '-') {
 				not_an_option = ++optind;
 				return -1;
-				}
-			while(options->fulltext)
-				{
-				if (options->abbrev == match[0])
+			}
+			while(options->fulltext) {
+				if(options->abbrev == match[0])
 					return parse_option(argv, options);
 				else
 					options++;
-				}
-			return -1;
 			}
-		else
-			{
-			int max_match = 0;
-			struct long_option *best = 0;
+			return -1;
+		} else {
+			int		    max_match = 0;
+			struct long_option* best      = 0;
 
-			while (options->fulltext)
-				{
+			while(options->fulltext) {
 				int i;
-				for (i = 0; ; i++)
-					{
-					if (options->fulltext[i] == 0 && match[i] == 0)
+				for(i = 0;; i++) {
+					if(options->fulltext[i] == 0 && match[i] == 0)
 						return parse_option(argv, options);
-					if (match[i] == 0)
-						{
-						if (i > max_match)
-							{
+					if(match[i] == 0) {
+						if(i > max_match) {
 							max_match = i;
-							best = options;
-							}
-						break;
+							best	  = options;
 						}
-					if (tolower(options->fulltext[i]) != tolower(match[i]))
 						break;
 					}
-				options++;
+					if(tolower(options->fulltext[i]) != tolower(match[i]))
+						break;
 				}
-			if (max_match < 3)
-				{
+				options++;
+			}
+			if(max_match < 3) {
 				fprintf(stderr, "Unrecognized option: %s\n", match);
 				return -1;
-				}
-			return parse_option(argv, best);
 			}
+			return parse_option(argv, best);
 		}
-	else
+	} else
 		return -1;
-	}
+}

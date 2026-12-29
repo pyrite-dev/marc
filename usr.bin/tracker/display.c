@@ -1,4 +1,4 @@
-/* display.c 
+/* display.c
 	vi:se ts=3 sw=3:
  */
 
@@ -53,10 +53,10 @@
  * Added other commands (numerous).
  *
  */
-     
+
 #include <stdio.h>
 #include <string.h>
-     
+
 #include "defs.h"
 #include "song.h"
 #include "channel.h"
@@ -66,441 +66,356 @@
 
 ID("$Id: display.c,v 4.0 1994/01/11 17:45:22 espie Exp espie $")
 LOCAL void init_display P((void));
-LOCAL void (*INIT)P((void)) = init_display;
-     
+LOCAL void(*INIT) P((void)) = init_display;
+
 #define ENTRY_SIZE 14
-LOCAL char buffer[80];
-LOCAL char *base;
+LOCAL char* base;
 
-LOCAL char *num[] = {
-" 0", " 1", " 2", " 3", " 4", " 5", " 6", " 7", " 8", " 9",
-"10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
-"20", "21", "22", "23", "24", "25", "26", "27", "28", "29",
-"30", "31", "32", "33", "34", "35", "36", "37", "38", "39",
-"40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
-"50", "51", "52", "53", "54", "55", "56", "57", "58", "59",
-"60", "61", "62", "63", "64", "65", "66", "67", "68", "69",
-"70", "71", "72", "73", "74", "75", "76", "77", "78", "79",
-"80", "81", "82", "83", "84", "85", "86", "87", "88", "89",
-"90", "91", "92", "93", "94", "95", "96", "97", "98", "99",
-"00", "01", "02", "03", "04", "05", "06", "07", "08", "09"};
+LOCAL char* num[] = {
+    " 0", " 1", " 2", " 3", " 4", " 5", " 6", " 7", " 8", " 9",
+    "10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
+    "20", "21", "22", "23", "24", "25", "26", "27", "28", "29",
+    "30", "31", "32", "33", "34", "35", "36", "37", "38", "39",
+    "40", "41", "42", "43", "44", "45", "46", "47", "48", "49",
+    "50", "51", "52", "53", "54", "55", "56", "57", "58", "59",
+    "60", "61", "62", "63", "64", "65", "66", "67", "68", "69",
+    "70", "71", "72", "73", "74", "75", "76", "77", "78", "79",
+    "80", "81", "82", "83", "84", "85", "86", "87", "88", "89",
+    "90", "91", "92", "93", "94", "95", "96", "97", "98", "99",
+    "00", "01", "02", "03", "04", "05", "06", "07", "08", "09"};
 
-char instname[] = { ' ', '1', '2', '3', '4', '5', '6', '7', '9',
-'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O',
-'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'};
+char instname[] = {' ', '1', '2', '3', '4', '5', '6', '7', '9',
+		   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O',
+		   'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'};
 
-LOCAL void reset_buffer()
-   {
-   base = new_scroll();
-   }
+LOCAL void reset_buffer(void) {
+	base = new_scroll();
+}
 
-LOCAL void next_entry()
-   {
-   base += ENTRY_SIZE;
-   }
+LOCAL void next_entry(void) {
+	base += ENTRY_SIZE;
+}
 
-LOCAL void copy1(to, from)
-char *to, *from;
-   {
-   *to = *from;
-   }
-   
-LOCAL void copy2(to, from)
-char *to, *from;
-   {
-   *to++ = *from++;
-   *to = *from;
-   }
+LOCAL void copy2(char* to, char* from) {
+	*to++ = *from++;
+	*to   = *from;
+}
 
-LOCAL void copy3(to, from)
-char *to, *from;
-   {
-   *to++ = *from++;
-   *to++ = *from++;
-   *to = *from;
-   }
+LOCAL void copy3(char* to, char* from) {
+	*to++ = *from++;
+	*to++ = *from++;
+	*to   = *from;
+}
 
-LOCAL void stringcopy(to, from)
-char *to, *from;
-   {
-   while (*from)
-      *to++ = *from++;
-   }
+LOCAL void stringcopy(char* to, char* from) {
+	while(*from)
+		*to++ = *from++;
+}
 
-LOCAL void num2(to, n)
-char *to;
-int n;
-   {
-   char *v = num[n];
-   *to++ = *v++;
-   *to = *v;
-   }
+LOCAL void num2(char* to, int n) {
+	char* v = num[n];
+	*to++	= *v++;
+	*to	= *v;
+}
 
-LOCAL void num3(to, n)
-char *to;
-int n;
-   {
-   char *v;
+LOCAL void num3(char* to, int n) {
+	char* v;
 
-   if (n >= 100)
-      *to = "0123456789"[n/100];
-   while (n > 109)
-      n -= 100;
-   v = num[n];
-   to++;
-   *to++ = *v++;
-   *to = *v;
-   }
-     
-LOCAL void (*table[NUMBER_EFFECTS]) P((int samp, int para, int note, struct channel *ch));
+	if(n >= 100)
+		*to = "0123456789"[n / 100];
+	while(n > 109)
+		n -= 100;
+	v = num[n];
+	to++;
+	*to++ = *v++;
+	*to   = *v;
+}
 
-LOCAL void disp_default(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   }
+LOCAL void(*table[NUMBER_EFFECTS]) P((int samp, int para, int note, struct channel* ch));
 
-LOCAL void disp_speed(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   if (para < 32)
-      {
-      stringcopy(base+6, "SPD");
-      num2(base+10, para);
-      }
-   else
-      {
-      stringcopy(base+6, "spd%");
-      num3(base+10, para * 100/NORMAL_FINESPEED);
-      }
-   }
+LOCAL void disp_default(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)para;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+}
 
-LOCAL void disp_nothing(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   }
+LOCAL void disp_speed(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	if(para < 32) {
+		stringcopy(base + 6, "SPD");
+		num2(base + 10, para);
+	} else {
+		stringcopy(base + 6, "spd%");
+		num3(base + 10, para * 100 / NORMAL_FINESPEED);
+	}
+}
 
-LOCAL void disp_portamento(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   stringcopy(base+2, "-->");
-   copy3(base+5, name_of_note(note));
-   if (para)
-      {
-      base[8] = '(';
-      num3(base+9, para);
-      base[12] = ')';
-      }
-   }
+LOCAL void disp_portamento(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	stringcopy(base + 2, "-->");
+	copy3(base + 5, name_of_note(note));
+	if(para) {
+		base[8] = '(';
+		num3(base + 9, para);
+		base[12] = ')';
+	}
+}
 
-LOCAL void disp_portaslide(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   stringcopy(base+2, "-->");
-   copy3(base+5, name_of_note(note));
-   if (LOW(para))
-      {
-      base[9] = '-';
-      num2(base+10, LOW(para));
-      }
-   else
-      {
-      base[9] = '+';
-      num2(base+10, HI(para));
-      }
-   }
+LOCAL void disp_portaslide(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	stringcopy(base + 2, "-->");
+	copy3(base + 5, name_of_note(note));
+	if(LOW(para)) {
+		base[9] = '-';
+		num2(base + 10, LOW(para));
+	} else {
+		base[9] = '+';
+		num2(base + 10, HI(para));
+	}
+}
 
-LOCAL void disp_upslide(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   base[8] = '-';
-   if (para)
-      num3(base+9, para);
-   }
+LOCAL void disp_upslide(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	base[8] = '-';
+	if(para)
+		num3(base + 9, para);
+}
 
-LOCAL void disp_downslide(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   base[8] = '+';
-   if (para)
-      num3(base+9, para);
-   }
+LOCAL void disp_downslide(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	base[8] = '+';
+	if(para)
+		num3(base + 9, para);
+}
 
-LOCAL void disp_vibrato(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   copy2(base+6, "vb");
-   if (para)
-      {
-      num2(base+8, LOW(para));
-      base[10] = '/';
-      num2(base+11, HI(para));
-      }
-   }
+LOCAL void disp_vibrato(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	copy2(base + 6, "vb");
+	if(para) {
+		num2(base + 8, LOW(para));
+		base[10] = '/';
+		num2(base + 11, HI(para));
+	}
+}
 
-LOCAL void disp_vibratoslide(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "vibs");
-   if (LOW(para))
-      {
-      base[10] = '-';
-      num2(base+11, LOW(para));
-      }
-   else
-      {
-      base[10] = '+';
-      num2(base+11, HI(para));
-      }
-   }
+LOCAL void disp_vibratoslide(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "vibs");
+	if(LOW(para)) {
+		base[10] = '-';
+		num2(base + 11, LOW(para));
+	} else {
+		base[10] = '+';
+		num2(base + 11, HI(para));
+	}
+}
 
-LOCAL void disp_slidevol(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "vol");
-   if (LOW(para))
-      {
-      base[10] = '-';
-      num2(base+11, LOW(para));
-      }
-   else
-      if (HI(para))
-         {
-         base[10] = '+';
-         num2(base+11, HI(para));
-         }
-   }
+LOCAL void disp_slidevol(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "vol");
+	if(LOW(para)) {
+		base[10] = '-';
+		num2(base + 11, LOW(para));
+	} else if(HI(para)) {
+		base[10] = '+';
+		num2(base + 11, HI(para));
+	}
+}
 
-LOCAL void disp_volume(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   if (para)
-      {
-      stringcopy(base+6, "vol");
-      num3(base+10, para);
-      }
-   else
-      stringcopy(base+6, "silent");
-   }
+LOCAL void disp_volume(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	if(para) {
+		stringcopy(base + 6, "vol");
+		num3(base + 10, para);
+	} else
+		stringcopy(base + 6, "silent");
+}
 
-LOCAL void disp_arpeggio(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   if (note != NO_NOTE)
-      {
-      copy3(base+2, name_of_note(note));
-      copy3(base+6, name_of_note(note + LOW(para)));
-      copy3(base+10, name_of_note(note + HI(para)));
-      }
-   else
-      if (ch->note == NO_NOTE)
-         stringcopy(base, "Arp error");
-      else
-         {
-         copy3(base+6, name_of_note(ch->note + LOW(para)));
-         copy3(base+10, name_of_note(ch->note + HI(para)));
-         }  
-   }
+LOCAL void disp_arpeggio(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	if(note != NO_NOTE) {
+		copy3(base + 2, name_of_note(note));
+		copy3(base + 6, name_of_note(note + LOW(para)));
+		copy3(base + 10, name_of_note(note + HI(para)));
+	} else if(ch->note == NO_NOTE)
+		stringcopy(base, "Arp error");
+	else {
+		copy3(base + 6, name_of_note(ch->note + LOW(para)));
+		copy3(base + 10, name_of_note(ch->note + HI(para)));
+	}
+}
 
-LOCAL void disp_retrig(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base + 6, "rtg");
-   num3(base+9, para);
-   }
+LOCAL void disp_retrig(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "rtg");
+	num3(base + 9, para);
+}
 
-LOCAL void disp_note_cut(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "cut");
-   num3(base+9, para);
-   }
+LOCAL void disp_note_cut(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "cut");
+	num3(base + 9, para);
+}
 
-LOCAL void disp_late_start(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "lte");
-   num3(base+9, para);
-   }
+LOCAL void disp_late_start(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "lte");
+	num3(base + 9, para);
+}
 
-LOCAL void disp_offset(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "off   %");
-   num3(base+9, para * 25600/ch->samp->length);
-   }
+LOCAL void disp_offset(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "off   %");
+	num3(base + 9, para * 25600 / ch->samp->length);
+}
 
-LOCAL void disp_smooth_up(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "sth-");
-   num3(base+10, para);
-   }
+LOCAL void disp_smooth_up(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "sth-");
+	num3(base + 10, para);
+}
 
-LOCAL void disp_smooth_down(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "sth+");
-   num3(base+10, para);
-   }
+LOCAL void disp_smooth_down(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "sth+");
+	num3(base + 10, para);
+}
 
-LOCAL void disp_smooth_upvolume(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+8, "++");
-   num3(base+10, para);
-   }
+LOCAL void disp_smooth_upvolume(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 8, "++");
+	num3(base + 10, para);
+}
 
-LOCAL void disp_smooth_downvolume(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+8, "--");
-   num3(base+10, para);
-   }
+LOCAL void disp_smooth_downvolume(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 8, "--");
+	num3(base + 10, para);
+}
 
-LOCAL void disp_change_finetune(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "fine");
-   num2(base+11, para);
-   }
+LOCAL void disp_change_finetune(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "fine");
+	num2(base + 11, para);
+}
 
-LOCAL void disp_skip(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   if (para)
-      {
-      stringcopy(base+6, "skp");
-      num3(base+10, para);
-      }
-   else
-      stringcopy(base+6, "next");
-   }
+LOCAL void disp_skip(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	if(para) {
+		stringcopy(base + 6, "skp");
+		num3(base + 10, para);
+	} else
+		stringcopy(base + 6, "next");
+}
 
-LOCAL void disp_fastskip(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "ff");
-   num3(base+10, para);
-   }
+LOCAL void disp_fastskip(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "ff");
+	num3(base + 10, para);
+}
 
-LOCAL void disp_loop(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   if (para == 0)
-      stringcopy(base+6, "SETLOOP");
-   else
-      {
-      stringcopy(base+6, "LOOP");
-      num3(base+10, para);
-      }
-   }
+LOCAL void disp_loop(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	if(para == 0)
+		stringcopy(base + 6, "SETLOOP");
+	else {
+		stringcopy(base + 6, "LOOP");
+		num3(base + 10, para);
+	}
+}
 
-LOCAL void disp_delay_pattern(samp, para, note, ch)
-int samp, para, note;
-struct channel *ch;
-   {
-   copy3(base+2, name_of_note(note));
-   stringcopy(base+6, "DLAY");
-   num3(base+10, para);
-   }
+LOCAL void disp_delay_pattern(int samp, int para, int note, struct channel* ch) {
+	(void)samp;
+	(void)ch;
+	copy3(base + 2, name_of_note(note));
+	stringcopy(base + 6, "DLAY");
+	num3(base + 10, para);
+}
 
 #define disp_nothing disp_default
 
-LOCAL void init_display()
-   {
-   int i;
+LOCAL void init_display(void) {
+	int i;
 
-   for (i = 0; i < NUMBER_EFFECTS; i++)
-      table[i] = disp_nothing;
-   table[EFF_ARPEGGIO] = disp_arpeggio;
-   table[EFF_SPEED] = disp_speed;
-   table[EFF_SKIP] = disp_skip;
-   table[EFF_FF] = disp_fastskip;
-   table[EFF_VOLUME] = disp_volume;
-   table[EFF_VOLSLIDE] = disp_slidevol;
-   table[EFF_OFFSET] = disp_offset;
-   table[EFF_PORTA] = disp_portamento;
-   table[EFF_PORTASLIDE] = disp_portaslide;
-   table[EFF_UP] = disp_upslide;
-   table[EFF_DOWN] = disp_downslide;
-   table[EFF_VIBRATO] = disp_vibrato;
-   table[EFF_VIBSLIDE] = disp_vibratoslide;
-   table[EFF_SMOOTH_UP] = disp_smooth_up;
-   table[EFF_SMOOTH_DOWN] = disp_smooth_down;
-   table[EFF_CHG_FTUNE] = disp_change_finetune;
-   table[EFF_LOOP] = disp_loop;
-   table[EFF_RETRIG] = disp_retrig;
-   table[EFF_S_UPVOL] = disp_smooth_upvolume;
-   table[EFF_S_DOWNVOL] = disp_smooth_downvolume;
-   table[EFF_NOTECUT] = disp_note_cut;
-   table[EFF_LATESTART] = disp_late_start;
-   table[EFF_DELAY] = disp_delay_pattern;
-   reset_buffer();
-   }
+	for(i = 0; i < NUMBER_EFFECTS; i++)
+		table[i] = disp_nothing;
+	table[EFF_ARPEGGIO]    = disp_arpeggio;
+	table[EFF_SPEED]       = disp_speed;
+	table[EFF_SKIP]	       = disp_skip;
+	table[EFF_FF]	       = disp_fastskip;
+	table[EFF_VOLUME]      = disp_volume;
+	table[EFF_VOLSLIDE]    = disp_slidevol;
+	table[EFF_OFFSET]      = disp_offset;
+	table[EFF_PORTA]       = disp_portamento;
+	table[EFF_PORTASLIDE]  = disp_portaslide;
+	table[EFF_UP]	       = disp_upslide;
+	table[EFF_DOWN]	       = disp_downslide;
+	table[EFF_VIBRATO]     = disp_vibrato;
+	table[EFF_VIBSLIDE]    = disp_vibratoslide;
+	table[EFF_SMOOTH_UP]   = disp_smooth_up;
+	table[EFF_SMOOTH_DOWN] = disp_smooth_down;
+	table[EFF_CHG_FTUNE]   = disp_change_finetune;
+	table[EFF_LOOP]	       = disp_loop;
+	table[EFF_RETRIG]      = disp_retrig;
+	table[EFF_S_UPVOL]     = disp_smooth_upvolume;
+	table[EFF_S_DOWNVOL]   = disp_smooth_downvolume;
+	table[EFF_NOTECUT]     = disp_note_cut;
+	table[EFF_LATESTART]   = disp_late_start;
+	table[EFF_DELAY]       = disp_delay_pattern;
+	reset_buffer();
+}
 
-void dump_event(ch, e)
-struct channel *ch;
-struct event *e;
-   {
-   INIT_ONCE;
-   
-   if (get_pref_scalar(PREF_SHOW))
-      {
-      if (ch && base)
-         {
-         *base = instname[e->sample_number];
-         (*table[e->effect])(e->sample_number, e->parameters, e->note, ch);
-         next_entry();
-         }
-      else
-         {
-         scroll();
-         reset_buffer();
-         }
-      }
-   }
+void dump_event(struct channel* ch, struct event* e) {
+	INIT_ONCE;
 
+	if(get_pref_scalar(PREF_SHOW)) {
+		if(ch && base) {
+			*base = instname[e->sample_number];
+			(*table[e->effect])(e->sample_number, e->parameters, e->note, ch);
+			next_entry();
+		} else {
+			scroll();
+			reset_buffer();
+		}
+	}
+}
