@@ -1,7 +1,8 @@
 #ifndef __SYS_OSINFO_H__
 #define __SYS_OSINFO_H__
 
-#define OS_VERSION "1.0"
+/* do not use this value to get the kernel version, use uname instead... */
+#define OS_VERSION "0.1"
 
 #include <sys/cdefs.h>
 
