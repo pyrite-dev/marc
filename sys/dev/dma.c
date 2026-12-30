@@ -23,10 +23,11 @@ void dma_release(struct dma_channel* chan) {
 	chan->channel	= -1;
 }
 
-int dma_setup(struct dma_channel* chan, unsigned int phys, int len, enum dma_direction dir) {
+int dma_setup(struct dma_channel* chan, unsigned int phys, int len, enum dma_direction dir, int flags) {
 	if(chan == NULL || chan->transport == NULL) return -EINVAL;
 	if(dir != DMA_TO_DEVICE && dir != DMA_FROM_DEVICE) return -EINVAL;
-	return chan->transport->setup(chan, phys, len, dir);
+	if(flags & ~DMA_AUTOINIT) return -EINVAL;
+	return chan->transport->setup(chan, phys, len, dir, flags);
 }
 
 void dma_mask(struct dma_channel* chan) {

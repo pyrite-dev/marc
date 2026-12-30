@@ -69,18 +69,19 @@ struct audio {
 
 	spinlock_t     lock;
 	spinlock_t     start_lock;
+	spinlock_t     pump_lock;
 	waiter_t       wait;
 	struct selinfo sel_write;
 
-	int playing;
+	int inflight; /* chunks queued to the provider, 0..2 */
 	int volume_l;
 	int volume_r;
 
-	unsigned char	   chunk[AUDIO_CHUNK_SIZE];
-	unsigned int	   chunk_len;
+	unsigned char	   chunk[2][AUDIO_CHUNK_SIZE];
+	unsigned int	   chunk_next;
 	unsigned int	   generation; /* bumped by detach */
-	unsigned int	   chunk_gen;
-	unsigned int	   chunk_mask; /* vchans contributing to chunk */
+	unsigned int	   chunk_gen[2];
+	unsigned int	   chunk_mask[2];
 	struct audio_vchan vchans[AUDIO_MAX_VCHAN];
 };
 

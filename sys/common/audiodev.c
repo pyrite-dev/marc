@@ -76,7 +76,7 @@ static int vchan_sample(struct audio_vchan* vchan, unsigned int frame, unsigned 
 	return ((int)vchan->ring[(vchan->head + pos) % AUDIO_RING_SIZE] - 128) << 8;
 }
 
-static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int force, unsigned int cushion) {
+static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, unsigned int* slot, int force, unsigned int cushion) {
 	unsigned int frames;
 	unsigned int f;
 	unsigned int steps[AUDIO_MAX_VCHAN];
@@ -85,7 +85,7 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 	unsigned int out_format;
 	int	     s16;
 
-	if(audio->playing) return 0;
+	if(audio->inflight >= 2) return 0;
 
 	out_format = audio_output_format(audio);
 	s16	   = out_format != AUDIO_FORMAT_U8;
@@ -108,7 +108,8 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 			   (((vchan->params.rate % AUDIO_MIX_RATE) << 16) / AUDIO_MIX_RATE);
 	}
 
-	audio->chunk_mask = 0;
+	*slot			 = audio->chunk_next;
+	audio->chunk_mask[*slot] = 0;
 	for(f = 0; f < frames; f++) {
 		int left;
 		int right;
@@ -127,7 +128,7 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 			frame = vchan->phase >> 16;
 			frac  = vchan->phase & 0xffff;
 			if(frame * vchan_frame_size(vchan) >= vchan->count) continue;
-			audio->chunk_mask |= 1u << i;
+			audio->chunk_mask[*slot] |= 1u << i;
 			l0 = vchan_sample(vchan, frame, 0);
 			l1 = vchan_sample(vchan, frame + 1, 0);
 			r0 = vchan_sample(vchan, frame, 1);
@@ -142,18 +143,18 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		if(right > 32767) right = 32767;
 		if(right < -32768) right = -32768;
 		if(out_format == AUDIO_FORMAT_S16BE) {
-			audio->chunk[f * 4]	= (unsigned char)((left >> 8) & 0xff);
-			audio->chunk[f * 4 + 1] = (unsigned char)(left & 0xff);
-			audio->chunk[f * 4 + 2] = (unsigned char)((right >> 8) & 0xff);
-			audio->chunk[f * 4 + 3] = (unsigned char)(right & 0xff);
+			audio->chunk[*slot][f * 4]     = (unsigned char)((left >> 8) & 0xff);
+			audio->chunk[*slot][f * 4 + 1] = (unsigned char)(left & 0xff);
+			audio->chunk[*slot][f * 4 + 2] = (unsigned char)((right >> 8) & 0xff);
+			audio->chunk[*slot][f * 4 + 3] = (unsigned char)(right & 0xff);
 		} else if(s16) {
-			audio->chunk[f * 4]	= (unsigned char)(left & 0xff);
-			audio->chunk[f * 4 + 1] = (unsigned char)((left >> 8) & 0xff);
-			audio->chunk[f * 4 + 2] = (unsigned char)(right & 0xff);
-			audio->chunk[f * 4 + 3] = (unsigned char)((right >> 8) & 0xff);
+			audio->chunk[*slot][f * 4]     = (unsigned char)(left & 0xff);
+			audio->chunk[*slot][f * 4 + 1] = (unsigned char)((left >> 8) & 0xff);
+			audio->chunk[*slot][f * 4 + 2] = (unsigned char)(right & 0xff);
+			audio->chunk[*slot][f * 4 + 3] = (unsigned char)((right >> 8) & 0xff);
 		} else {
-			audio->chunk[f * 2]	= (unsigned char)((left >> 8) + 128);
-			audio->chunk[f * 2 + 1] = (unsigned char)((right >> 8) + 128);
+			audio->chunk[*slot][f * 2]     = (unsigned char)((left >> 8) + 128);
+			audio->chunk[*slot][f * 2 + 1] = (unsigned char)((right >> 8) + 128);
 		}
 
 		for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
@@ -178,15 +179,15 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		if(vchan->count == 0) vchan->phase = 0;
 	}
 
-	audio->chunk_len = AUDIO_CHUNK_SIZE;
-	audio->chunk_gen = audio->generation;
-	audio->playing	 = 1;
-	*gen		 = audio->generation;
+	audio->chunk_gen[*slot] = audio->generation;
+	audio->chunk_next ^= 1;
+	audio->inflight++;
+	*gen = audio->generation;
 
 	return AUDIO_CHUNK_SIZE;
 }
 
-static void audio_start_prepared(struct audio* audio, unsigned int gen) {
+static int audio_start_prepared(struct audio* audio, unsigned int gen, unsigned int slot) {
 	struct audio_params params;
 	intr_flags_t	    irq;
 	int		    error;
@@ -198,59 +199,117 @@ static void audio_start_prepared(struct audio* audio, unsigned int gen) {
 
 	irq = spinlock_lock_irqsave(&audio->start_lock);
 	spinlock_lock(&audio->lock);
-	if(!audio->playing || audio->chunk_gen != gen || audio->generation != gen) {
+	if(audio->inflight == 0 || audio->chunk_gen[slot] != gen || audio->generation != gen) {
 		spinlock_unlock(&audio->lock);
 		spinlock_unlock_irqrestore(&audio->start_lock, irq);
-		return;
+		return 0;
 	}
 	spinlock_unlock(&audio->lock);
 
-	error = audio->ops->start(audio, audio->chunk, audio->chunk_len, &params);
+	error = audio->ops->start(audio, audio->chunk[slot], AUDIO_CHUNK_SIZE, &params);
 	if(error != 0) {
 		spinlock_lock(&audio->lock);
 		if(audio->generation == gen) {
-			audio->playing = 0;
 			for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
-				if(audio->chunk_mask & (1u << i)) audio->vchans[i].error = error;
+				if((audio->chunk_mask[0] | audio->chunk_mask[1]) & (1u << i))
+					audio->vchans[i].error = error;
 			}
+			audio->inflight	     = 0;
+			audio->chunk_mask[0] = 0;
+			audio->chunk_mask[1] = 0;
 			waiter_wakeup(&audio->wait);
 			selwakeup(&audio->sel_write);
 		}
 		spinlock_unlock(&audio->lock);
+		if(audio->ops->halt != NULL) audio->ops->halt(audio);
 	}
 	spinlock_unlock_irqrestore(&audio->start_lock, irq);
+	return error;
+}
+
+static void audio_pump_locked(struct audio* audio, int force, unsigned int cushion) {
+	intr_flags_t irq;
+	int	     idle;
+
+	irq  = spinlock_lock_irqsave(&audio->lock);
+	idle = audio->inflight == 0;
+	spinlock_unlock_irqrestore(&audio->lock, irq);
+
+	while(1) {
+		intr_flags_t irq;
+		unsigned int n;
+		unsigned int gen;
+		unsigned int slot;
+
+		irq = spinlock_lock_irqsave(&audio->lock);
+		n   = audio_prepare(audio, &gen, &slot, force, cushion);
+		spinlock_unlock_irqrestore(&audio->lock, irq);
+		if(n == 0) break;
+		cushion = 1;
+		if(audio_start_prepared(audio, gen, slot) != 0) return;
+	}
+
+	if(idle && !force) {
+		intr_flags_t irq;
+		unsigned int n;
+		unsigned int gen;
+		unsigned int slot;
+		int	     lone;
+
+		irq  = spinlock_lock_irqsave(&audio->lock);
+		lone = audio->inflight == 1;
+		n    = lone ? audio_prepare(audio, &gen, &slot, 1, 1) : 0;
+		spinlock_unlock_irqrestore(&audio->lock, irq);
+		if(n > 0) audio_start_prepared(audio, gen, slot);
+	}
+}
+
+static void audio_pump(struct audio* audio, int force, unsigned int cushion) {
+	intr_flags_t irq;
+
+	irq = spinlock_lock_irqsave(&audio->pump_lock);
+	audio_pump_locked(audio, force, cushion);
+	spinlock_unlock_irqrestore(&audio->pump_lock, irq);
 }
 
 static void audio_kick(struct audio* audio) {
 	intr_flags_t irq;
-	unsigned int n;
-	unsigned int gen;
+	unsigned int cushion;
 
-	irq = spinlock_lock_irqsave(&audio->lock);
-	n   = audio_prepare(audio, &gen, 0, 2);
+	irq	= spinlock_lock_irqsave(&audio->lock);
+	cushion = audio->inflight == 0 ? 2 : 1;
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 
-	if(n > 0) audio_start_prepared(audio, gen);
+	audio_pump(audio, 0, cushion);
 }
 
 void audio_done(struct audio* audio) {
 	intr_flags_t irq;
-	unsigned int n;
-	unsigned int gen;
+	unsigned int slot;
 
 	irq = spinlock_lock_irqsave(&audio->lock);
-	if(!audio->playing) {
+	if(audio->inflight == 0) {
 		spinlock_unlock_irqrestore(&audio->lock, irq);
 		return;
 	}
-	audio->playing	  = 0;
-	audio->chunk_mask = 0;
-	n		  = audio_prepare(audio, &gen, 0, 1);
+	slot			= (audio->chunk_next + 2 - audio->inflight) % 2;
+	audio->chunk_mask[slot] = 0;
+	audio->inflight--;
 	waiter_wakeup(&audio->wait);
 	selwakeup(&audio->sel_write);
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 
-	if(n > 0) audio_start_prepared(audio, gen);
+	audio_pump(audio, 0, 1);
+
+	irq = spinlock_lock_irqsave(&audio->start_lock);
+	spinlock_lock(&audio->lock);
+	if(audio->inflight == 0 && audio->ops->halt != NULL) {
+		spinlock_unlock(&audio->lock);
+		audio->ops->halt(audio);
+	} else {
+		spinlock_unlock(&audio->lock);
+	}
+	spinlock_unlock_irqrestore(&audio->start_lock, irq);
 }
 
 static int vchan_drain(struct audio* audio, struct audio_vchan* vchan) {
@@ -261,22 +320,17 @@ static int vchan_drain(struct audio* audio, struct audio_vchan* vchan) {
 	index = (int)(vchan - audio->vchans);
 	error = 0;
 	irq   = spinlock_lock_irqsave(&audio->lock);
-	while(vchan->count > 0 || (audio->playing && (audio->chunk_mask & (1u << index)))) {
-		unsigned int n;
-		unsigned int gen;
-
+	while(vchan->count > 0 ||
+	      ((audio->chunk_mask[0] | audio->chunk_mask[1]) & (1u << index))) {
 		if(vchan->error != 0) {
 			error = vchan->error;
 			break;
 		}
-		if(!audio->playing && vchan->count > 0) {
-			n = audio_prepare(audio, &gen, 1, 1);
-			if(n > 0) {
-				spinlock_unlock_irqrestore(&audio->lock, irq);
-				audio_start_prepared(audio, gen);
-				irq = spinlock_lock_irqsave(&audio->lock);
-				continue;
-			}
+		if(audio->inflight < 2 && (vchan->count > 0 || audio->inflight == 1)) {
+			spinlock_unlock_irqrestore(&audio->lock, irq);
+			audio_pump(audio, 1, 1);
+			irq = spinlock_lock_irqsave(&audio->lock);
+			continue;
 		}
 		waiter_sleep(&audio->wait, &audio->lock, irq);
 		if(signal_pending_eintr(proc_current())) {
@@ -314,7 +368,16 @@ static void vchan_release(struct audio* audio, struct audio_vchan* vchan) {
 	}
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 
-	if(last && audio->ops->close != NULL) audio->ops->close(audio);
+	if(last) {
+		irq = spinlock_lock_irqsave(&audio->pump_lock);
+		spinlock_lock(&audio->lock);
+		audio->inflight	     = 0;
+		audio->chunk_mask[0] = 0;
+		audio->chunk_mask[1] = 0;
+		spinlock_unlock(&audio->lock);
+		if(audio->ops->close != NULL) audio->ops->close(audio);
+		spinlock_unlock_irqrestore(&audio->pump_lock, irq);
+	}
 }
 
 static void vchan_reap_dead(struct audio* audio) {
@@ -441,7 +504,16 @@ static int audiodev_close(dev_t dev, int flags, int mode) {
 	if(vchan != NULL) vchan->busy++;
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 	if(vchan == NULL) {
-		if(reaped && audio->ops->close != NULL) audio->ops->close(audio);
+		if(reaped) {
+			irq = spinlock_lock_irqsave(&audio->pump_lock);
+			spinlock_lock(&audio->lock);
+			audio->inflight	     = 0;
+			audio->chunk_mask[0] = 0;
+			audio->chunk_mask[1] = 0;
+			spinlock_unlock(&audio->lock);
+			if(audio->ops->close != NULL) audio->ops->close(audio);
+			spinlock_unlock_irqrestore(&audio->pump_lock, irq);
+		}
 		return 0;
 	}
 
@@ -808,17 +880,20 @@ dev_t audiodev_init(struct device* device, const struct audio_ops* ops) {
 	audio->device	      = device;
 	audio->ops	      = ops;
 	audio->formats	      = ops->formats;
-	audio->playing	      = 0;
+	audio->inflight	      = 0;
 	audio->volume_l	      = 100;
 	audio->volume_r	      = 100;
-	audio->chunk_len      = 0;
+	audio->chunk_next     = 0;
 	audio->generation     = 0;
-	audio->chunk_gen      = 0;
-	audio->chunk_mask     = 0;
+	audio->chunk_gen[0]   = 0;
+	audio->chunk_gen[1]   = 0;
+	audio->chunk_mask[0]  = 0;
+	audio->chunk_mask[1]  = 0;
 	audio->sel_write.proc = NULL;
 	for(i = 0; i < AUDIO_MAX_VCHAN; i++) memset(&audio->vchans[i], 0, sizeof(audio->vchans[i]));
 	spinlock_init(&audio->lock);
 	spinlock_init(&audio->start_lock);
+	spinlock_init(&audio->pump_lock);
 	waiter_init(&audio->wait);
 
 	name		 = cdev_find_device("dsp", &existing) != 0 ? "dsp" : "dsp%u";
@@ -835,8 +910,9 @@ void audiodev_detach(struct audio* audio) {
 
 	irq = spinlock_lock_irqsave(&audio->lock);
 	audio->generation++;
-	audio->playing	  = 0;
-	audio->chunk_mask = 0;
+	audio->inflight	     = 0;
+	audio->chunk_mask[0] = 0;
+	audio->chunk_mask[1] = 0;
 	for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
 		audio->vchans[i].used = 0;
 		vchan_reset(&audio->vchans[i]);

@@ -23,6 +23,14 @@ struct sb_softc {
 	struct dma_channel dma16_chan;
 	int		   have_dma16;
 	int		   playing16;
+	int		   running;
+	int		   queued;
+	int		   fill_idx;
+	int		   play_idx;
+	unsigned int	   block_len;
+	unsigned int	   rate;
+	unsigned int	   format;
+	unsigned int	   channels;
 	int		   vector;
 	int		   version_major;
 	int		   version_minor;
@@ -75,12 +83,18 @@ static int sb_audio_halt(struct audio* audio) {
 
 	if(softc->playing16) {
 		sb_dsp_write(softc, SB_CMD_HALT_DMA16);
+		sb_dsp_write(softc, SB_CMD_EXIT_AUTO16);
 		dma_mask(&softc->dma16_chan);
 		softc->playing16 = 0;
 	} else {
 		sb_dsp_write(softc, SB_CMD_HALT_DMA8);
+		if(softc->version_major >= 2) sb_dsp_write(softc, SB_CMD_EXIT_AUTO8);
 		dma_mask(&softc->dma_chan);
 	}
+	softc->running	= 0;
+	softc->queued	= 0;
+	softc->fill_idx = 0;
+	softc->play_idx = 0;
 	return 0;
 }
 
@@ -102,40 +116,18 @@ static int sb_audio_set_params(struct audio* audio, struct audio_params* params)
 	return 0;
 }
 
-static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int len, const struct audio_params* params) {
-	struct sb_softc* softc = audio->device->softc;
-	unsigned int	 rate  = params->rate;
-	unsigned int	 out_len;
+static unsigned char sb_silence(struct sb_softc* softc) {
+	return softc->format == AUDIO_FORMAT_S16LE ? 0 : 0x80;
+}
 
-	if((params->format != AUDIO_FORMAT_U8 && params->format != AUDIO_FORMAT_S16LE) ||
-	   params->channels < 1 || params->channels > 2) return EINVAL;
-	if(params->format == AUDIO_FORMAT_S16LE &&
-	   (softc->version_major < 4 || !softc->have_dma16)) return EINVAL;
-	if(params->rate < 4000 || params->rate > 44100) return EINVAL;
-	if(len == 0 || len > SB_DMA_BUFSIZE) return EINVAL;
+static int sb_start_stream(struct sb_softc* softc) {
+	unsigned int samples;
+	unsigned int rate;
 
-	out_len = len;
-
-	/* older than SB16 */
-	if(softc->version_major < 4 && params->channels == 2) {
-		unsigned int step = rate > 22050 ? 2 : 1;
-		unsigned int i;
-
-		out_len = len / 2 / step;
-		for(i = 0; i < out_len; i++) {
-			unsigned int sum = 0;
-			unsigned int j;
-
-			for(j = 0; j < step; j++) sum += data[(i * step + j) * 2] + data[(i * step + j) * 2 + 1];
-			softc->dma_buf[i] = (unsigned char)(sum / (step * 2));
-		}
-		rate /= step;
-	} else {
-		memcpy(softc->dma_buf, data, len);
-	}
+	rate = softc->rate;
+	if(softc->version_major < 4 && softc->channels == 2 && rate > 22050) rate /= 2;
 
 	if(softc->version_major >= 4) {
-
 		if(sb_dsp_write(softc, SB_CMD_OUT_RATE) != 0) return EIO;
 		if(sb_dsp_write(softc, (unsigned char)(rate >> 8)) != 0) return EIO;
 		if(sb_dsp_write(softc, (unsigned char)rate) != 0) return EIO;
@@ -146,33 +138,103 @@ static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int
 		if(sb_dsp_write(softc, (unsigned char)(256 - divisor)) != 0) return EIO;
 	}
 
-	if(params->format == AUDIO_FORMAT_S16LE) {
-		if(dma_setup(&softc->dma16_chan, (unsigned int)softc->dma_buf, (int)out_len, DMA_TO_DEVICE) != 0)
+	samples = softc->block_len / (softc->format == AUDIO_FORMAT_S16LE ? 2 : 1);
+
+	if(softc->format == AUDIO_FORMAT_S16LE) {
+		if(dma_setup(&softc->dma16_chan, (unsigned int)softc->dma_buf,
+			     (int)softc->block_len * 2, DMA_TO_DEVICE, DMA_AUTOINIT) != 0)
 			return EIO;
 		softc->playing16 = 1;
-		if(sb_dsp_write(softc, SB_CMD_DMA16_OUT) != 0) return EIO;
+		if(sb_dsp_write(softc, SB_CMD_DMA16_AUTO) != 0) return EIO;
 		/* mode: bit5 stereo, bit4 signed */
-		if(sb_dsp_write(softc, params->channels == 2 ? 0x30 : 0x10) != 0) return EIO;
-	} else {
-		if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf, (int)out_len, DMA_TO_DEVICE) != 0)
+		if(sb_dsp_write(softc, softc->channels == 2 ? 0x30 : 0x10) != 0) return EIO;
+	} else if(softc->version_major >= 4) {
+		if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf,
+			     (int)softc->block_len * 2, DMA_TO_DEVICE, DMA_AUTOINIT) != 0)
 			return EIO;
 		softc->playing16 = 0;
-		if(softc->version_major >= 4) {
-			if(sb_dsp_write(softc, SB_CMD_DMA8_OUT16) != 0) return EIO;
-			if(sb_dsp_write(softc, params->channels == 2 ? 0x20 : 0x00) != 0) return EIO;
-		} else {
-			if(sb_dsp_write(softc, SB_CMD_DMA8_OUT) != 0) return EIO;
+		if(sb_dsp_write(softc, SB_CMD_DMA8_AUTO) != 0) return EIO;
+		if(sb_dsp_write(softc, softc->channels == 2 ? 0x20 : 0x00) != 0) return EIO;
+	} else if(softc->version_major >= 2) {
+		if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf,
+			     (int)softc->block_len * 2, DMA_TO_DEVICE, DMA_AUTOINIT) != 0)
+			return EIO;
+		softc->playing16 = 0;
+		if(sb_dsp_write(softc, SB_CMD_BLOCK_SIZE) != 0) return EIO;
+		if(sb_dsp_write(softc, (samples - 1) & 0xff) != 0) return EIO;
+		if(sb_dsp_write(softc, ((samples - 1) >> 8) & 0xff) != 0) return EIO;
+		if(sb_dsp_write(softc, SB_CMD_DMA8_LOOP) != 0) return EIO;
+		return 0;
+	} else {
+		/* DSP 1.x has no auto-init, halves play back to back */
+		softc->playing16 = 0;
+		if(dma_setup(&softc->dma_chan,
+			     (unsigned int)softc->dma_buf + softc->play_idx * softc->block_len,
+			     (int)softc->block_len, DMA_TO_DEVICE, 0) != 0)
+			return EIO;
+		if(sb_dsp_write(softc, SB_CMD_DMA8_OUT) != 0) return EIO;
+	}
+	if(sb_dsp_write(softc, (samples - 1) & 0xff) != 0) return EIO;
+	if(sb_dsp_write(softc, ((samples - 1) >> 8) & 0xff) != 0) return EIO;
+	return 0;
+}
+
+static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int len, const struct audio_params* params) {
+	struct sb_softc* softc = audio->device->softc;
+	unsigned int	 out_len;
+	unsigned char*	 half;
+	int		 error;
+
+	if((params->format != AUDIO_FORMAT_U8 && params->format != AUDIO_FORMAT_S16LE) ||
+	   params->channels < 1 || params->channels > 2) return EINVAL;
+	if(params->format == AUDIO_FORMAT_S16LE &&
+	   (softc->version_major < 4 || !softc->have_dma16)) return EINVAL;
+	if(params->rate < 4000 || params->rate > 44100) return EINVAL;
+	if(len == 0 || len > SB_DMA_BUFSIZE) return EINVAL;
+	if(softc->queued >= 2) return EIO;
+
+	out_len = len;
+	if(softc->version_major < 4 && params->channels == 2)
+		out_len = len / 2 / (params->rate > 22050 ? 2 : 1);
+
+	if(softc->queued > 0 && (softc->rate != params->rate || softc->format != params->format ||
+				 softc->channels != params->channels || softc->block_len != out_len))
+		return EINVAL;
+	softc->rate	 = params->rate;
+	softc->format	 = params->format;
+	softc->channels	 = params->channels;
+	softc->block_len = out_len;
+
+	half = softc->dma_buf + softc->fill_idx * out_len;
+
+	/* older than SB16: downmix stereo U8 to mono, decimate above 22050 */
+	if(softc->version_major < 4 && params->channels == 2) {
+		unsigned int step = params->rate > 22050 ? 2 : 1;
+		unsigned int i;
+
+		for(i = 0; i < out_len; i++) {
+			unsigned int sum = 0;
+			unsigned int j;
+
+			for(j = 0; j < step; j++) sum += data[(i * step + j) * 2] + data[(i * step + j) * 2 + 1];
+			half[i] = (unsigned char)(sum / (step * 2));
 		}
-	}
-	{
-		/* DSP 4.x length is in frames */
-		unsigned int frame   = params->channels * (params->format == AUDIO_FORMAT_S16LE ? 2 : 1);
-		unsigned int dsp_len = softc->version_major >= 4 ? out_len / frame : out_len;
-
-		if(sb_dsp_write(softc, (dsp_len - 1) & 0xff) != 0) return EIO;
-		if(sb_dsp_write(softc, ((dsp_len - 1) >> 8) & 0xff) != 0) return EIO;
+	} else {
+		memcpy(half, data, len);
 	}
 
+	softc->fill_idx ^= 1;
+	softc->queued++;
+
+	if(!softc->running && (softc->queued == 2 || softc->version_major < 2)) {
+		softc->play_idx = (softc->fill_idx + 2 - softc->queued) % 2;
+		error		= sb_start_stream(softc);
+		if(error != 0) {
+			sb_audio_halt(audio);
+			return error;
+		}
+		softc->running = 1;
+	}
 	return 0;
 }
 
@@ -196,6 +258,26 @@ static void sb_intr(unsigned int vector, struct iregs* iregs, void* arg) {
 		bus_space_read8(&softc->space, SB_ACK16);
 	else
 		bus_space_read8(&softc->space, SB_RSTATUS);
+	if(!softc->running) return;
+
+	memset(softc->dma_buf + softc->play_idx * softc->block_len, sb_silence(softc), softc->block_len);
+	softc->play_idx ^= 1;
+	if(softc->queued > 0) softc->queued--;
+
+	if(softc->version_major < 2) {
+		if(softc->queued > 0) {
+			if(dma_setup(&softc->dma_chan,
+				     (unsigned int)softc->dma_buf + softc->play_idx * softc->block_len,
+				     (int)softc->block_len, DMA_TO_DEVICE, 0) == 0 &&
+			   sb_dsp_write(softc, SB_CMD_DMA8_OUT) == 0 &&
+			   sb_dsp_write(softc, (softc->block_len - 1) & 0xff) == 0 &&
+			   sb_dsp_write(softc, ((softc->block_len - 1) >> 8) & 0xff) == 0) {
+				audio_done(&softc->audio);
+				return;
+			}
+		}
+		softc->running = 0;
+	}
 	audio_done(&softc->audio);
 }
 
@@ -238,11 +320,11 @@ static int sb_attach(struct device* parent, struct device* self, struct device_a
 	softc->vector = _intr_vector(softc->irq);
 	if(softc->vector < 0) goto fail;
 
-	softc->dma_raw = malloc(SB_DMA_BUFSIZE * 2);
+	softc->dma_raw = malloc(SB_DMA_BUFSIZE * 4);
 	if(softc->dma_raw == NULL) goto fail;
-	phys	       = ((unsigned int)softc->dma_raw + SB_DMA_BUFSIZE - 1) & ~(SB_DMA_BUFSIZE - 1);
+	phys	       = ((unsigned int)softc->dma_raw + SB_DMA_BUFSIZE * 2 - 1) & ~(SB_DMA_BUFSIZE * 2 - 1);
 	softc->dma_buf = (unsigned char*)phys;
-	if(phys + SB_DMA_BUFSIZE > 0x1000000) goto fail; /* max address ISA DMA can do */
+	if(phys + SB_DMA_BUFSIZE * 2 > 0x1000000) goto fail; /* max address ISA DMA can do */
 
 	if(audiodev_init(self, &sb_audio_ops) == DEVICE_ERROR) goto fail;
 	if(!softc->have_dma16) softc->audio.formats &= ~AUDIO_FORMAT_S16LE;
