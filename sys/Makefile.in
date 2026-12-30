@@ -1,3 +1,8 @@
 $(ROOT)/kernel: $(OBJS) $(REQS)
 	$(LD) $(LDFLAGS) -T $(TOP)/sys/mach/$(MACH)/kernel.ld -o $@ $(OBJS) $(REQS)
 	$(STRIP) $@
+
+$(OBJ)/sys/logo_marcus.h: $(TOP)/logo/marcus.ppm $(TOP)/tools/pnmtologo.pl
+	perl $(TOP)/tools/pnmtologo.pl $(TOP)/logo/marcus.ppm > $@.tmp && mv $@.tmp $@
+
+$(OBJ)/sys/sys_dev_fbcons_c.o: $(OBJ)/sys/logo_marcus.h

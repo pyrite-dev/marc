@@ -12,6 +12,7 @@
 
 #include "fb.h"
 #include "vt100.h"
+#include "logo_marcus.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -49,6 +50,8 @@ struct fbcons_softc {
 	int		cursor_x;
 	int		cursor_y;
 	int		cursor_shown;
+	int		logo_rows;
+	unsigned int	logo_pix[LOGO_MARCUS_COLORS];
 	int		defer_flush;
 	int		suspended; /* fb grabbed by userland (X) */
 };
@@ -99,6 +102,101 @@ static unsigned int fbcons_palette_index(const struct fb_transport* transport, i
 	}
 
 	return best;
+}
+
+static unsigned int fbcons_logo_pixel(struct fbcons_softc* softc, int idx, int x, int y) {
+	static const unsigned char bayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+	struct fb_transport*	   transport   = softc->transport;
+	int			   r	       = logo_marcus_palette[idx][0];
+	int			   g	       = logo_marcus_palette[idx][1];
+	int			   b	       = logo_marcus_palette[idx][2];
+
+	if(transport->bpp >= 16) return fbcons_pack(transport, r, g, b);
+
+	if(transport->bpp < 8) {
+		int levels = (1 << transport->bpp) - 1;
+		int lum	   = (r * 77 + g * 150 + b * 29) >> 8;
+
+		if(transport->palette != NULL && transport->palette_size != 0) {
+			int t = lum + ((int)bayer[y % 4][x % 4] * 2 - 15) * 255 / (30 * levels);
+
+			if(t < 0) t = 0;
+			if(t > 255) t = 255;
+			return fbcons_palette_index(transport, t, t, t);
+		}
+
+		{
+			int v = (lum * levels * 16 + bayer[y % 4][x % 4] * 255) / (255 * 16);
+
+			return (unsigned int)(v > levels ? levels : v);
+		}
+	}
+
+	if(transport->palette != NULL && transport->palette_size != 0) return fbcons_palette_index(transport, r, g, b);
+	if(transport->set_palette != NULL) return (unsigned int)(16 + idx);
+
+	{
+		unsigned int best     = 0;
+		unsigned int bestdist = 0xffffffffU;
+		int	     i;
+
+		for(i = 0; i < 16; i++) {
+			int	     dr	  = (int)fbcons_rgb[i][0] - r;
+			int	     dg	  = (int)fbcons_rgb[i][1] - g;
+			int	     db	  = (int)fbcons_rgb[i][2] - b;
+			unsigned int dist = (unsigned int)(dr * dr + dg * dg + db * db);
+
+			if(dist < bestdist) {
+				bestdist = dist;
+				best	 = (unsigned int)i;
+			}
+		}
+		return best;
+	}
+}
+
+static void fbcons_draw_logo(struct fbcons_softc* softc) {
+	struct fb_transport* transport = softc->transport;
+	int		     x, y, i;
+
+	if(softc->logo_rows == 0) return;
+
+	if(transport->bpp == 8 && transport->palette == NULL && transport->set_palette != NULL) {
+		for(i = 0; i < LOGO_MARCUS_COLORS; i++)
+			transport->set_palette(softc->fb, 16 + i, logo_marcus_palette[i][0],
+					       logo_marcus_palette[i][1], logo_marcus_palette[i][2]);
+	}
+
+	if(transport->bpp >= 8)
+		for(i = 0; i < LOGO_MARCUS_COLORS; i++) softc->logo_pix[i] = fbcons_logo_pixel(softc, i, 0, 0);
+
+	for(y = 0; y < LOGO_MARCUS_HEIGHT; y++) {
+		unsigned int len;
+
+		if(transport->bpp < 8) {
+			int ppb = 8 / transport->bpp;
+
+			len = (unsigned int)((LOGO_MARCUS_WIDTH * transport->bpp + 7) / 8);
+			memset(softc->line, 0, len);
+			for(x = 0; x < LOGO_MARCUS_WIDTH; x++) {
+				unsigned int pixel = fbcons_logo_pixel(softc, logo_marcus_data[y * LOGO_MARCUS_WIDTH + x], x, y);
+				int	     shift = 8 - transport->bpp * ((x % ppb) + 1);
+
+				softc->line[x / ppb] |= (unsigned char)((pixel & ((1U << transport->bpp) - 1U)) << shift);
+			}
+		} else {
+			len = (unsigned int)LOGO_MARCUS_WIDTH * (unsigned int)softc->bytes_per_pixel;
+			for(x = 0; x < LOGO_MARCUS_WIDTH; x++) {
+				unsigned int pixel = softc->logo_pix[logo_marcus_data[y * LOGO_MARCUS_WIDTH + x]];
+
+				for(i = 0; i < softc->bytes_per_pixel; i++)
+					softc->line[x * softc->bytes_per_pixel + i] =
+					    fbcons_pixel_byte(pixel, softc->bytes_per_pixel, i);
+			}
+		}
+
+		if(transport->write(softc->fb, (unsigned int)y * (unsigned int)transport->pitch, softc->line, len) != 0) return;
+	}
 }
 
 static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1, int cursor_x) {
@@ -244,7 +342,7 @@ static int fbcons_render_span(struct fbcons_softc* softc, int cy, int x0, int x1
 	}
 
 	for(dup = 0; dup < softc->cell_h; dup++) {
-		unsigned int off = (unsigned int)(cy * softc->cell_h + dup) * pitch + xoff;
+		unsigned int off = (unsigned int)((cy + softc->logo_rows) * softc->cell_h + dup) * pitch + xoff;
 
 		if(transport->write(softc->fb, off, softc->line + (unsigned int)dup * line_len, line_len) != 0) return -1;
 	}
@@ -279,11 +377,11 @@ static void fbcons_flush_locked(struct fbcons_softc* softc) {
 			}
 
 			if(scroll_delta > 0) {
-				dst_off = (unsigned int)scroll_top * row_bytes;
-				src_off = (unsigned int)(scroll_top + amount) * row_bytes;
+				dst_off = (unsigned int)(scroll_top + softc->logo_rows) * row_bytes;
+				src_off = (unsigned int)(scroll_top + amount + softc->logo_rows) * row_bytes;
 			} else {
-				dst_off = (unsigned int)(scroll_top + amount) * row_bytes;
-				src_off = (unsigned int)scroll_top * row_bytes;
+				dst_off = (unsigned int)(scroll_top + amount + softc->logo_rows) * row_bytes;
+				src_off = (unsigned int)(scroll_top + softc->logo_rows) * row_bytes;
 			}
 
 			len = (unsigned int)(rows - amount) * row_bytes;
@@ -393,6 +491,7 @@ static void fbcons_suspend(void* arg, int suspend) {
 		for(i = 0; i < 16; i++) softc->transport->set_palette(softc->fb, i, fbcons_rgb[i][0], fbcons_rgb[i][1], fbcons_rgb[i][2]);
 	}
 	fbcons_clear(softc);
+	fbcons_draw_logo(softc);
 	memset(softc->prev, 0xff, sizeof(unsigned short) * (size_t)softc->vt.cols * (size_t)softc->vt.rows);
 	for(i = 0; i < (int)(sizeof(softc->vt.dirty) / sizeof(softc->vt.dirty[0])); i++) softc->vt.dirty[i] = ~0U;
 	softc->cursor_shown = 0;
@@ -636,14 +735,20 @@ static int fbcons_attach(struct device* parent, struct device* self, struct devi
 		return -1;
 	}
 
+	softc->logo_rows = (LOGO_MARCUS_HEIGHT + softc->cell_h - 1) / softc->cell_h;
+	if(softc->transport->width < LOGO_MARCUS_WIDTH ||
+	   softc->transport->height / softc->cell_h - softc->logo_rows < 8)
+		softc->logo_rows = 0;
+
 	fbcons_clear(softc);
+	fbcons_draw_logo(softc);
 
 	memset(softc->prev, 0xff,
 	       sizeof(unsigned short) * (size_t)(softc->transport->width / softc->cell_w) *
 		   (size_t)(softc->transport->height / softc->cell_h));
 
 	vt100_init(&softc->vt, softc->cells, softc->transport->width / softc->cell_w,
-		   softc->transport->height / softc->cell_h);
+		   softc->transport->height / softc->cell_h - softc->logo_rows);
 
 	spinlock_init(&softc->lock);
 	waiter_init(&softc->waiter);
