@@ -1311,7 +1311,7 @@ int ProcPolyLine(ClientPtr client) {
 	npoint = ((stuff->length << 2) - sizeof(xPolyLineReq)) >> 2;
 	if(npoint)
 		(*pGC->ops->Polylines)(pDraw, pGC, stuff->coordMode, npoint,
-				       (xPoint*)&stuff[1]);
+				       (DDXPointPtr)(xPoint*)&stuff[1]);
 	return (client->noClientException);
 }
 
@@ -1679,7 +1679,7 @@ int ProcImageText8(ClientPtr client) {
 
 	(void)LoadGlyphs(client, pGC->font, stuff->nChars, 1, (unsigned char*)&stuff[1]);
 	(*pGC->ops->ImageText8)(pDraw, pGC, stuff->x, stuff->y,
-				stuff->nChars, &stuff[1]);
+				stuff->nChars, (char*)&stuff[1]);
 	return (client->noClientException);
 }
 
@@ -1694,7 +1694,7 @@ int ProcImageText16(ClientPtr client) {
 
 	(void)LoadGlyphs(client, pGC->font, stuff->nChars, 2, (unsigned char*)&stuff[1]);
 	(*pGC->ops->ImageText16)(pDraw, pGC, stuff->x, stuff->y,
-				 stuff->nChars, &stuff[1]);
+				 stuff->nChars, (short*)&stuff[1]);
 	return (client->noClientException);
 }
 
@@ -2213,7 +2213,7 @@ int ProcCreateCursor(ClientPtr client) {
 
 	/* zeroing the (pad) bits helps some ddx cursor handling */
 	bzero((char*)srcbits, n);
-	(*src->drawable.pScreen->GetImage)(src, 0, 0, width, height,
+	(*src->drawable.pScreen->GetImage)((DrawablePtr)src, 0, 0, width, height,
 					   XYPixmap, 1, srcbits);
 	if(msk == (PixmapPtr)NULL) {
 		unsigned char* bits = mskbits;
@@ -2222,7 +2222,7 @@ int ProcCreateCursor(ClientPtr client) {
 	} else {
 		/* zeroing the (pad) bits helps some ddx cursor handling */
 		bzero((char*)mskbits, n);
-		(*msk->drawable.pScreen->GetImage)(msk, 0, 0, width, height,
+		(*msk->drawable.pScreen->GetImage)((DrawablePtr)msk, 0, 0, width, height,
 						   XYPixmap, 1, mskbits);
 	}
 	cm.width  = width;

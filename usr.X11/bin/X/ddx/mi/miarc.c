@@ -921,7 +921,7 @@ void miPolyArc(DrawablePtr pDraw, GCPtr pGC, int narcs, xArc* parcs) {
 					if(fTricky) {
 						if(pGC->serialNumber != pDraw->serialNumber)
 							ValidateGC(pDraw, pGC);
-						(*pGC->ops->PushPixels)(pGC, pDrawTo, pDraw, dx,
+						(*pGC->ops->PushPixels)(pGC, (PixmapPtr)pDrawTo, pDraw, dx,
 									dy, xOrg, yOrg);
 						miClearDrawable((DrawablePtr)pDrawTo, pGCTo);
 					}

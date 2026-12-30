@@ -515,7 +515,7 @@ static void MakeRootTile(WindowPtr pWin) {
 		for(j = len; j > 0; j--)
 			*to++ = *from;
 
-	(*pGC->ops->PutImage)(pWin->background.pixmap, pGC, 1,
+	(*pGC->ops->PutImage)((DrawablePtr)pWin->background.pixmap, pGC, 1,
 			      0, 0, 4, 4, 0, XYBitmap, back);
 
 	FreeScratchGC(pGC);
@@ -3799,7 +3799,7 @@ static void DrawLogo(WindowPtr pWin) {
 	poly[3].y = y + size;
 	(void)DoChangeGC(pGC, fmask, fore, 1);
 	ValidateGC(pDraw, pGC);
-	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, poly);
+	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, (DDXPointPtr)poly);
 
 	/*
 	 *           ------
@@ -3820,7 +3820,7 @@ static void DrawLogo(WindowPtr pWin) {
 	poly[3].y = y + size;
 	(void)DoChangeGC(pGC, bmask, back, 1);
 	ValidateGC(pDraw, pGC);
-	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, poly);
+	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, (DDXPointPtr)poly);
 
 	/*
 	 *           ------
@@ -3840,7 +3840,7 @@ static void DrawLogo(WindowPtr pWin) {
 	poly[3].x = x + size - d31;
 	poly[3].y = y;
 	ValidateGC(pDraw, pGC);
-	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, poly);
+	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, (DDXPointPtr)poly);
 
 	/*
 	 * -----
@@ -3861,7 +3861,7 @@ static void DrawLogo(WindowPtr pWin) {
 	poly[3].y = y + size;
 	(void)DoChangeGC(pGC, fmask, fore, 1);
 	ValidateGC(pDraw, pGC);
-	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, poly);
+	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, (DDXPointPtr)poly);
 
 	/*
 	 *          /
@@ -3881,7 +3881,7 @@ static void DrawLogo(WindowPtr pWin) {
 	poly[3].y = y + size;
 	(void)DoChangeGC(pGC, bmask, back, 1);
 	ValidateGC(pDraw, pGC);
-	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, poly);
+	(*pGC->ops->FillPolygon)(pDraw, pGC, Convex, CoordModeOrigin, 4, (DDXPointPtr)poly);
 
 	FreeScratchGC(pGC);
 }

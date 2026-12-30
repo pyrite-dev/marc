@@ -410,7 +410,7 @@ void QueryFont(FontPtr pFont, xQueryFontReply* pReply, int nProtoCCIStructs) {
 	int	   nrows,
 	    ncols;
 	int ninfos;
-	int count;
+	long count;
 
 	/* pr->length set in dispatch */
 	pReply->minCharOrByte2 = pFont->info.firstCol;

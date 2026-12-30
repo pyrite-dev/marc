@@ -289,7 +289,7 @@ int DoChangeGC(GC* pGC, BITS32 mask, XID* pval, int fPointer) {
 			}
 			pval++;
 			if(error == Success) {
-				(*pGC->funcs->ChangeClip)(pGC, clipType, pPixmap, 0);
+				(*pGC->funcs->ChangeClip)(pGC, clipType, (pointer)pPixmap, 0);
 			}
 			break;
 		}
@@ -499,7 +499,7 @@ static Bool CreateDefaultTile(GCPtr pGC) {
 	rect.y	    = 0;
 	rect.width  = w;
 	rect.height = h;
-	(*pgcScratch->ops->PolyFillRect)(pTile, pgcScratch, 1, &rect);
+	(*pgcScratch->ops->PolyFillRect)((DrawablePtr)pTile, pgcScratch, 1, &rect);
 	/* Always remember to free the scratch graphics context after use. */
 	FreeScratchGC(pgcScratch);
 
@@ -815,7 +815,7 @@ Bool CreateDefaultStipple(int screenNum) {
 	rect.y	    = 0;
 	rect.width  = w;
 	rect.height = h;
-	(*pgcScratch->ops->PolyFillRect)(pScreen->PixmapPerDepth[0],
+	(*pgcScratch->ops->PolyFillRect)((DrawablePtr)pScreen->PixmapPerDepth[0],
 					 pgcScratch, 1, &rect);
 	FreeScratchGC(pgcScratch);
 	return TRUE;
@@ -941,7 +941,7 @@ int SetClipRects(GCPtr pGC, int xOrigin, int yOrigin, int nrects, xRectangle* pr
 
 	if(size)
 		bcopy((char*)prects, (char*)prectsNew, size);
-	(*pGC->funcs->ChangeClip)(pGC, newct, prectsNew, nrects);
+	(*pGC->funcs->ChangeClip)(pGC, newct, (pointer)prectsNew, nrects);
 	if(pGC->funcs->ChangeGC)
 		(*pGC->funcs->ChangeGC)(pGC, GCClipXOrigin | GCClipYOrigin | GCClipMask);
 	return Success;

@@ -96,14 +96,14 @@ int ServerBitsFromGlyph(FontPtr pfont, unsigned short ch, CursorMetricPtr cm, un
 	gcval[2] = (XID)pfont;
 	DoChangeGC(pGC, GCFunction | GCForeground | GCFont, gcval, 1);
 	ValidateGC((DrawablePtr)ppix, pGC);
-	(*pGC->ops->PolyFillRect)(ppix, pGC, 1, &rect);
+	(*pGC->ops->PolyFillRect)((DrawablePtr)ppix, pGC, 1, &rect);
 
 	/* draw the glyph */
 	gcval[0] = 1;
 	DoChangeGC(pGC, GCForeground, gcval, 0);
 	ValidateGC((DrawablePtr)ppix, pGC);
-	(*pGC->ops->PolyText16)(ppix, pGC, cm->xhot, cm->yhot, 1, char2b);
-	(*pScreen->GetImage)(ppix, 0, 0, cm->width, cm->height,
+	(*pGC->ops->PolyText16)((DrawablePtr)ppix, pGC, cm->xhot, cm->yhot, 1, (short*)char2b);
+	(*pScreen->GetImage)((DrawablePtr)ppix, 0, 0, cm->width, cm->height,
 			     ZPixmap, 1, pbits);
 	*ppbits = pbits;
 	FreeScratchGC(pGC);
@@ -113,7 +113,7 @@ int ServerBitsFromGlyph(FontPtr pfont, unsigned short ch, CursorMetricPtr cm, un
 
 Bool CursorMetricsFromGlyph(FontPtr pfont, unsigned ch, CursorMetricPtr cm) {
 	CharInfoPtr  pci;
-	int	     nglyphs;
+	long	     nglyphs;
 	CARD8	     chs[2];
 	FontEncoding encoding;
 
