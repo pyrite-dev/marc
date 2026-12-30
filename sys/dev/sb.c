@@ -314,8 +314,13 @@ static int sb_attach(struct device* parent, struct device* self, struct device_a
 	if(softc->version_major < 0 || softc->version_minor < 0) goto fail;
 
 	/* convension... */
-	softc->have_dma16 = softc->version_major >= 4 &&
-			    dma_acquire(&isadma_transport, 5, &softc->dma16_chan) == 0;
+	softc->have_dma16 = 0;
+	if(softc->version_major >= 4) {
+		int ch;
+
+		for(ch = 5; ch <= 7 && !softc->have_dma16; ch++)
+			softc->have_dma16 = dma_acquire(&isadma_transport, ch, &softc->dma16_chan) == 0;
+	}
 
 	softc->vector = _intr_vector(softc->irq);
 	if(softc->vector < 0) goto fail;

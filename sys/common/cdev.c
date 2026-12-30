@@ -105,12 +105,14 @@ dev_t cdev_register_device(dev_t dev, struct device* device, const char* name) {
 	if(name == NULL) {
 		snprintf(entry->name, sizeof(entry->name), "%s%u", device->name, device->unit);
 	} else {
+		int div = DEVICE_MAJOR(dev) == CDEV_MAJOR_AUDIO ? 2 : 1;
+
 		if(strlen(name) == 0 || strlen(name) >= sizeof(entry->name)) {
 			free(entry);
 			return DEVICE_ERROR;
 		}
 
-		snprintf(entry->name, sizeof(entry->name), name, DEVICE_MINOR(dev));
+		snprintf(entry->name, sizeof(entry->name), name, DEVICE_MINOR(dev) / div);
 	}
 
 	hmput(device_map, dev, entry);
