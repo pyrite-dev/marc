@@ -1,5 +1,4 @@
 #!/bin/sh
-/bin/hostname -s marc
 
 mount -t devfs devfs /dev
 mount -t ptyfs ptyfs /dev/pts
@@ -22,12 +21,12 @@ echo -n starting system logger
 /usr/sbin/syslogd
 echo .
 
-echo -n starting local MTA
-/usr/libexec/dma -q
-echo .
-
 echo -n configuring network:
 . /etc/netstart
+echo .
+
+echo -n starting local MTA
+/usr/libexec/dma -q
 echo .
 
 echo -n starting network daemons:
