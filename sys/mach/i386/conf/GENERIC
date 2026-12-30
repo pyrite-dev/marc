@@ -1,4 +1,4 @@
-# GENERIC kernel for i386
+# GCC kernel for i386
 
 machine	i386
 ident	GENERIC
