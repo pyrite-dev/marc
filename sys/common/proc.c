@@ -92,6 +92,21 @@ proc_t* proc_current(void) {
 	return thread->proc;
 }
 
+int proc_alive(pid_t pid) {
+	proc_t*	     proc;
+	intr_flags_t flags;
+	int	     alive;
+
+	alive = 0;
+	flags = spinlock_lock_irqsave(&proc_lock);
+	for(proc = proc_list; proc != NULL; proc = proc->next) {
+		if(proc->pid == pid && proc->state != PROC_ZOMBIE) alive = 1;
+	}
+	spinlock_unlock_irqrestore(&proc_lock, flags);
+
+	return alive;
+}
+
 static proc_t* proc_alloc(void) {
 	proc_t* proc;
 	int	i;

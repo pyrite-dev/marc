@@ -121,21 +121,14 @@ int DeleteChar(EditorBuffer* buffer, int pos) {
 	int   i, j;
 	char* position;
 
+	if(!buffer || pos < 0 || pos >= buffer->size)
+		return (0);
+
 	buffer_cell = buffer->cell;
 
 	if(buffer_cell) {
-		for(i = pos; (i >= buffer_cell->size) && buffer_cell;) {
+		for(i = pos; buffer_cell && i >= buffer_cell->size; buffer_cell = buffer_cell->next)
 			i -= buffer_cell->size;
-			if(i)
-				buffer_cell = buffer_cell->next;
-			else {
-				if(buffer->size)
-					--buffer->size;
-				if(buffer->pos > buffer->size)
-					buffer->pos = buffer->size;
-				return (1);
-			};
-		};
 		if(!buffer_cell)
 			return (0); /* error, ran out of editor */
 

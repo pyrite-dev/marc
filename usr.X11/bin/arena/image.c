@@ -351,7 +351,7 @@ Image* MakeIcon(unsigned int depth, char* name, int width, int height, char* bit
 
 	ximage->byte_order = MSBFirst;
 
-	ximage->bitmap_bit_order = BitmapBitOrder(display);
+	ximage->bitmap_bit_order = MSBFirst;
 
 	if((pixmap = XCreatePixmap(display, win, width, height, depth)) == 0) {
 		Warn("Failed to create Pixmap: %s", image->url);
@@ -1618,7 +1618,7 @@ Image* ProcessLoadedImage(Doc* doc) {
 	/* howcome 22/2/95: do we need to set these?? */
 
 	ximage->byte_order	 = MSBFirst;
-	ximage->bitmap_bit_order = BitmapBitOrder(display);
+	ximage->bitmap_bit_order = MSBFirst;
 
 	if((pixmap = XCreatePixmap(display, win, width, height, depth)) == 0) {
 		Warn("Failed to create Pixmap: %s", doc->url);
@@ -1764,7 +1764,7 @@ Image* ProcessProgressiveImage(Doc* doc) {
 	/* howcome 22/2/95: do we need to set these?? */
 
 	ximage->byte_order	 = MSBFirst;
-	ximage->bitmap_bit_order = BitmapBitOrder(display);
+	ximage->bitmap_bit_order = MSBFirst;
 
 	if((pixmap = XCreatePixmap(display, win, width, height, depth)) == 0) {
 		Warn("Failed to create Pixmap: %s", doc->url);

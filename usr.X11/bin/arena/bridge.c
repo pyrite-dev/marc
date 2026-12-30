@@ -927,6 +927,8 @@ void libEntry(void) {
 
 	HTConversion_add(context->conversions, "text/x-http", "*/*", HTTPStatus_new, 1.0, 0.0, 0.0);
 	HTConversion_add(context->conversions, "www/mime", "*/*", HTMIMEConvert, 1.0, 0.0, 0.0);
+	HTConversion_add(context->conversions, "text/x-nntp-list", "*/*", HTNewsList, 1.0, 0.0, 0.0);
+	HTConversion_add(context->conversions, "text/x-nntp-over", "*/*", HTNewsGroup, 1.0, 0.0, 0.0);
 	HTConversion_add(context->conversions, TEXT_DOCUMENT, "www/present", HTXParse, 0.4, 0.0, 0.0);
 	HTConversion_add(context->conversions, GIF_DOCUMENT, "www/present", HTXParse, 0.6, 0.0, 0.0);
 #ifdef JPEG

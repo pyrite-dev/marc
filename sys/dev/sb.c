@@ -104,6 +104,8 @@ static int sb_audio_set_params(struct audio* audio, struct audio_params* params)
 
 static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int len, const struct audio_params* params) {
 	struct sb_softc* softc = audio->device->softc;
+	unsigned int	 rate  = params->rate;
+	unsigned int	 out_len;
 
 	if((params->format != AUDIO_FORMAT_U8 && params->format != AUDIO_FORMAT_S16LE) ||
 	   params->channels < 1 || params->channels > 2) return EINVAL;
@@ -112,43 +114,60 @@ static int sb_audio_start(struct audio* audio, unsigned char* data, unsigned int
 	if(params->rate < 4000 || params->rate > 44100) return EINVAL;
 	if(len == 0 || len > SB_DMA_BUFSIZE) return EINVAL;
 
-	memcpy(softc->dma_buf, data, len);
+	out_len = len;
+
+	/* older than SB16 */
+	if(softc->version_major < 4 && params->channels == 2) {
+		unsigned int step = rate > 22050 ? 2 : 1;
+		unsigned int i;
+
+		out_len = len / 2 / step;
+		for(i = 0; i < out_len; i++) {
+			unsigned int sum = 0;
+			unsigned int j;
+
+			for(j = 0; j < step; j++) sum += data[(i * step + j) * 2] + data[(i * step + j) * 2 + 1];
+			softc->dma_buf[i] = (unsigned char)(sum / (step * 2));
+		}
+		rate /= step;
+	} else {
+		memcpy(softc->dma_buf, data, len);
+	}
 
 	if(softc->version_major >= 4) {
 
 		if(sb_dsp_write(softc, SB_CMD_OUT_RATE) != 0) return EIO;
-		if(sb_dsp_write(softc, (unsigned char)(params->rate >> 8)) != 0) return EIO;
-		if(sb_dsp_write(softc, (unsigned char)params->rate) != 0) return EIO;
+		if(sb_dsp_write(softc, (unsigned char)(rate >> 8)) != 0) return EIO;
+		if(sb_dsp_write(softc, (unsigned char)rate) != 0) return EIO;
 	} else {
-		unsigned int divisor = (1000000 + params->rate / 2) / params->rate;
+		unsigned int divisor = (1000000 + rate / 2) / rate;
 
 		if(sb_dsp_write(softc, SB_CMD_TIME_CONST) != 0) return EIO;
 		if(sb_dsp_write(softc, (unsigned char)(256 - divisor)) != 0) return EIO;
 	}
 
 	if(params->format == AUDIO_FORMAT_S16LE) {
-		if(dma_setup(&softc->dma16_chan, (unsigned int)softc->dma_buf, (int)len, DMA_TO_DEVICE) != 0)
+		if(dma_setup(&softc->dma16_chan, (unsigned int)softc->dma_buf, (int)out_len, DMA_TO_DEVICE) != 0)
 			return EIO;
 		softc->playing16 = 1;
 		if(sb_dsp_write(softc, SB_CMD_DMA16_OUT) != 0) return EIO;
 		/* mode: bit5 stereo, bit4 signed */
 		if(sb_dsp_write(softc, params->channels == 2 ? 0x30 : 0x10) != 0) return EIO;
 	} else {
-		if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf, (int)len, DMA_TO_DEVICE) != 0)
+		if(dma_setup(&softc->dma_chan, (unsigned int)softc->dma_buf, (int)out_len, DMA_TO_DEVICE) != 0)
 			return EIO;
 		softc->playing16 = 0;
 		if(softc->version_major >= 4) {
 			if(sb_dsp_write(softc, SB_CMD_DMA8_OUT16) != 0) return EIO;
 			if(sb_dsp_write(softc, params->channels == 2 ? 0x20 : 0x00) != 0) return EIO;
 		} else {
-			if(params->channels != 1) return EINVAL;
 			if(sb_dsp_write(softc, SB_CMD_DMA8_OUT) != 0) return EIO;
 		}
 	}
 	{
 		/* DSP 4.x length is in frames */
 		unsigned int frame   = params->channels * (params->format == AUDIO_FORMAT_S16LE ? 2 : 1);
-		unsigned int dsp_len = softc->version_major >= 4 ? len / frame : len;
+		unsigned int dsp_len = softc->version_major >= 4 ? out_len / frame : out_len;
 
 		if(sb_dsp_write(softc, (dsp_len - 1) & 0xff) != 0) return EIO;
 		if(sb_dsp_write(softc, ((dsp_len - 1) >> 8) & 0xff) != 0) return EIO;

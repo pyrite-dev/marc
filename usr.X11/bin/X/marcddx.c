@@ -61,7 +61,7 @@ static unsigned char* marcRow;
 static unsigned int   marcTable[256];
 static ColormapPtr    marcInstalledMap;
 static Bool	      marcForceFlush = TRUE;
-static Bool	      marcForceDepth8; /* -depth8: conversion flush even on a deep fb */
+static int	      marcForceDepth; /* -depth1/-depth8: 0 = follow fb */
 static Bool (*marcPrevCloseScreen)(int, ScreenPtr);
 static DevicePtr marcPointer, marcKeyboard;
 static int	 marcEscState;
@@ -87,6 +87,16 @@ marcUpdateColormap(void) {
 	if(marcDepth == 1) {
 		marcTable[0] = marcPack(255, 255, 255);
 		marcTable[1] = marcPack(0, 0, 0);
+		if(marcFbFd >= 0 && marcFb.bpp >= 2 && marcFb.bpp <= 8) {
+			struct fb_palette pal;
+			pal.index = 0;
+			pal.r = pal.g = pal.b = 255;
+			ioctl(marcFbFd, FBIOSETPALETTE, &pal);
+			pal.index = 1;
+			pal.r = pal.g = pal.b = 0;
+			ioctl(marcFbFd, FBIOSETPALETTE, &pal);
+		}
+		marcForceFlush = TRUE;
 		return;
 	}
 	if(marcDepth > 8) return;
@@ -159,6 +169,15 @@ marcStoreColors(ColormapPtr pmap, int ndef, xColorItem* pdef) {
 	if(pmap == marcInstalledMap) marcUpdateColormap();
 }
 
+static int
+marcBit(unsigned char* line, int x) {
+#if BITMAP_BIT_ORDER == MSBFirst
+	return (line[x / 8] >> (7 - x % 8)) & 1;
+#else
+	return (line[x / 8] >> (x % 8)) & 1;
+#endif
+}
+
 /* convert one shadow scanline into marcRow; returns fb bytes */
 static int
 marcConvertRow(unsigned char* line) {
@@ -212,11 +231,27 @@ marcConvertRow(unsigned char* line) {
 	}
 	if(marcFb.bpp == 1) {
 		int n = (marcWidth + 7) / 8;
+#if BITMAP_BIT_ORDER == MSBFirst
 		memcpy(marcRow, line, n);
+#else
+		memset(marcRow, 0, n);
+		for(x = 0; x < marcWidth; x++)
+			marcRow[x / 8] |= marcBit(line, x) << (7 - x % 8);
+#endif
+		return n;
+	}
+	if(marcFb.bpp == 2 || marcFb.bpp == 4) {
+		int ppb = 8 / marcFb.bpp;
+		int n	= (marcWidth + ppb - 1) / ppb;
+		memset(marcRow, 0, n);
+		for(x = 0; x < marcWidth; x++) {
+			int bit = marcBit(line, x);
+			marcRow[x / ppb] |= bit << (8 - marcFb.bpp * (x % ppb + 1));
+		}
 		return n;
 	}
 	for(x = 0; x < marcWidth; x++) {
-		int bit = (line[x / 8] >> (7 - x % 8)) & 1;
+		int bit = marcBit(line, x);
 		if(marcFb.bpp == 8) marcRow[x] = bit;
 		else if(marcFb.bpp == 16)
 			((unsigned short*)marcRow)[x] = (unsigned short)marcTable[bit];
@@ -436,16 +471,14 @@ void InitOutput(ScreenInfo* pScreenInfo, int argc, char** argv) {
 				marcWidth  = marcFb.width;
 				marcHeight = marcFb.height;
 				marcDepth  = (marcFb.bpp == 1) ? 1 : 8;
-				if(!marcForceDepth8 && marcFb.bpp == 16 &&
-				   marcMasksFit(16))
-					marcDepth = 16;
-				else if(!marcForceDepth8 &&
-					(marcFb.bpp == 24 || marcFb.bpp == 32) &&
+				if(marcFb.bpp == 16 && marcMasksFit(16)) marcDepth = 16;
+				else if((marcFb.bpp == 24 || marcFb.bpp == 32) &&
 					marcMasksFit(24))
 					marcDepth = 24;
 			}
 		}
 	}
+	if(marcForceDepth) marcDepth = marcForceDepth;
 	pScreenInfo->imageByteOrder	= IMAGE_BYTE_ORDER;
 	pScreenInfo->bitmapScanlineUnit = BITMAP_SCANLINE_UNIT;
 	pScreenInfo->bitmapScanlinePad	= BITMAP_SCANLINE_PAD;
@@ -1255,14 +1288,19 @@ int LegalModifier(BYTE key, DevicePtr pDev) {
 
 int ddxProcessArgument(int argc, char** argv, int i) {
 	(void)argc;
+	if(strcmp(argv[i], "-depth1") == 0) {
+		marcForceDepth = 1;
+		return 1;
+	}
 	if(strcmp(argv[i], "-depth8") == 0) {
-		marcForceDepth8 = TRUE;
+		marcForceDepth = 8;
 		return 1;
 	}
 	return 0;
 }
 
 void ddxUseMsg(void) {
+	ErrorF("-depth1                1bpp mfb shadow + conversion flush, even on a colour fb\n");
 	ErrorF("-depth8                8bpp shadow + conversion flush, even on a deep fb\n");
 }
 

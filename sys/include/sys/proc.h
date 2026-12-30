@@ -163,6 +163,7 @@ __BEGIN_EXTERN_C__
 void proc_init(void);
 
 proc_t* proc_current(void);
+int	proc_alive(pid_t pid);
 proc_t* proc_adopt(void);
 proc_t* proc_spawn(void (*entry)(void*), void* arg);
 void	proc_exit(int status);

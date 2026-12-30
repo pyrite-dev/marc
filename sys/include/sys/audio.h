@@ -47,11 +47,13 @@ struct audio_vchan {
 	int		    used;
 	pid_t		    pid;
 	int		    refs;
+	int		    busy; /* operations holding the vchan */
 	struct audio_params params;
 	unsigned char	    ring[AUDIO_RING_SIZE];
 	unsigned int	    head;
 	unsigned int	    tail;
 	unsigned int	    count;
+	unsigned int	    reserved; /* space claimed by writers copying in */
 	unsigned int	    played;
 	unsigned int	    phase; /* resample position, 16.16 input frames */
 	int		    error;

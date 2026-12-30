@@ -184,14 +184,20 @@ PRIVATE int HTNewsStatus_put_block(HTStream* me, CONST char* b, int l) {
 			ptr++;
 		}
 		if(me->EOLstate == EOL_SLF) {
-			int status = PUTBLOCK(b, l - 5);
+			int n = 0;
+			int status;
+			if(l >= 3 && b[l - 3] == '.') n = l - 3;
+			else if(l >= 2 && b[l - 2] == '.')
+				n = l - 2;
+			status = PUTBLOCK(b, n);
 			return status != HT_OK ? status : HT_LOADED;
 		} else {
 			int status = PUTBLOCK(b, l);
 			return status;
 		}
 	}
-	return HT_LOADED;
+	/* status line alone: body still to come */
+	return me->semi_trans ? HT_OK : HT_LOADED;
 }
 
 PRIVATE int HTNewsStatus_put_character(HTStream* me, char ch) {
@@ -558,7 +564,7 @@ PUBLIC int HTLoadNews(SOCKET soc, HTRequest* request, SockOps ops) {
 						news->name = newart;
 					}
 					news->state = NEWS_NEED_ARTICLE;
-				} else if(strchr(url, '*'))
+				} else if(strchr(url, '*') || !*news->name || !strcmp(news->name, "/"))
 					news->state = NEWS_NEED_LIST;
 				else
 					news->state = NEWS_NEED_GROUP;

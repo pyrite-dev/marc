@@ -151,7 +151,7 @@ void LoadIcon(void) {
 	/* howcome 22/2/95: do we need to set these?? */
 
 	ximage->byte_order	 = MSBFirst;
-	ximage->bitmap_bit_order = BitmapBitOrder(display);
+	ximage->bitmap_bit_order = MSBFirst;
 
 	if((pixmap = XCreatePixmap(display, win, width, height, depth)) == 0) {
 		fprintf(stderr, "LoadIcon: Failed to create pixmap\n");

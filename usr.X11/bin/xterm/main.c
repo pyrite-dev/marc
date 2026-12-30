@@ -177,6 +177,7 @@ static XtResource application_resources[] = {
 #undef offset
 
 static char* fallback_resources[] = {
+    "XTerm*ttyModes: erase ^H",
     "XTerm*SimpleMenu*menuLabel.vertSpace: 100",
     "XTerm*SimpleMenu*HorizontalMargins: 16",
     "XTerm*SimpleMenu*Sme.height: 16",

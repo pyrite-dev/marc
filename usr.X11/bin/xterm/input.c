@@ -134,7 +134,7 @@ void Input(TKeyboard* keyboard, TScreen* screen, XKeyEvent* event, Bool eightbit
 		key = TRUE;
 	} else if(IsFunctionKey(keysym) || IsMiscFunctionKey(keysym) ||
 		  keysym == XK_Prior || keysym == XK_Next ||
-		  keysym == DXK_Remove) {
+		  keysym == XK_Delete || keysym == DXK_Remove) {
 		reply.a_type   = CSI;
 		reply.a_nparam = 1;
 		if(sunFunctionKeys) {

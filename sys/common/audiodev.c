@@ -171,7 +171,7 @@ static unsigned int audio_prepare(struct audio* audio, unsigned int* gen, int fo
 		if(!vchan->used) continue;
 		bytes = (vchan->phase >> 16) * vchan_frame_size(vchan);
 		vchan->phase &= 0xffff;
-		if(bytes > vchan->count) bytes = vchan->count - vchan->count % vchan_frame_size(vchan);
+		if(bytes > vchan->count) bytes = force ? vchan->count : vchan->count - vchan->count % vchan_frame_size(vchan);
 		vchan->head = (vchan->head + bytes) % AUDIO_RING_SIZE;
 		vchan->count -= bytes;
 		vchan->played += bytes;
@@ -298,6 +298,38 @@ static void vchan_reset(struct audio_vchan* vchan) {
 	vchan->played = 0;
 }
 
+static void vchan_release(struct audio* audio, struct audio_vchan* vchan) {
+	intr_flags_t irq;
+	int	     last;
+
+	last = 0;
+	irq  = spinlock_lock_irqsave(&audio->lock);
+	vchan->busy--;
+	if(vchan->used && vchan->refs == 0 && vchan->busy == 0) {
+		last	    = vchan_count(audio) == 1;
+		vchan->used = 0;
+		vchan_reset(vchan);
+		waiter_wakeup(&audio->wait);
+		selwakeup(&audio->sel_write);
+	}
+	spinlock_unlock_irqrestore(&audio->lock, irq);
+
+	if(last && audio->ops->close != NULL) audio->ops->close(audio);
+}
+
+static void vchan_reap_dead(struct audio* audio) {
+	int i;
+
+	for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
+		struct audio_vchan* vchan = &audio->vchans[i];
+
+		if(vchan->used && vchan->busy == 0 && !proc_alive(vchan->pid)) {
+			vchan->used = 0;
+			vchan_reset(vchan);
+		}
+	}
+}
+
 static struct audio_vchan* vchan_attach(struct audio* audio, int* created) {
 	struct audio_vchan* vchan;
 	intr_flags_t	    irq;
@@ -308,6 +340,7 @@ static struct audio_vchan* vchan_attach(struct audio* audio, int* created) {
 	irq   = spinlock_lock_irqsave(&audio->lock);
 	vchan = vchan_find(audio, pid);
 	if(vchan != NULL) {
+		vchan->busy++;
 		*created = 0;
 		spinlock_unlock_irqrestore(&audio->lock, irq);
 		return vchan;
@@ -316,12 +349,20 @@ static struct audio_vchan* vchan_attach(struct audio* audio, int* created) {
 		if(!audio->vchans[i].used) break;
 	}
 	if(i == AUDIO_MAX_VCHAN) {
+		vchan_reap_dead(audio);
+		for(i = 0; i < AUDIO_MAX_VCHAN; i++) {
+			if(!audio->vchans[i].used) break;
+		}
+	}
+	if(i == AUDIO_MAX_VCHAN) {
 		spinlock_unlock_irqrestore(&audio->lock, irq);
 		return NULL;
 	}
 	vchan = &audio->vchans[i];
 	memset(vchan, 0, sizeof(*vchan));
 	vchan->used	       = 1;
+	vchan->refs	       = 1;
+	vchan->busy	       = 1;
 	vchan->pid	       = pid;
 	vchan->params.rate     = 8000;
 	vchan->params.format   = AUDIO_FORMAT_U8;
@@ -348,29 +389,34 @@ static int audiodev_open(dev_t dev, int flags, int mode) {
 	vchan = vchan_attach(audio, &created);
 	if(vchan == NULL) return EBUSY;
 
-	irq = spinlock_lock_irqsave(&audio->lock);
-	vchan->refs++;
-	spinlock_unlock_irqrestore(&audio->lock, irq);
+	if(!created) {
+		irq = spinlock_lock_irqsave(&audio->lock);
+		vchan->refs++;
+		spinlock_unlock_irqrestore(&audio->lock, irq);
+	}
 
 	if(created && audio->ops->open != NULL) {
 		error = audio->ops->open(audio);
 		if(error != 0) {
 			irq = spinlock_lock_irqsave(&audio->lock);
 			vchan->refs--;
-			if(vchan->refs == 0) vchan->used = 0;
 			spinlock_unlock_irqrestore(&audio->lock, irq);
+			vchan_release(audio, vchan);
 			return error;
 		}
 	}
 
+	vchan_release(audio, vchan);
 	return 0;
 }
 
 static int audiodev_close(dev_t dev, int flags, int mode) {
 	struct audio*	    audio;
 	struct audio_vchan* vchan;
+	proc_t*		    proc;
 	intr_flags_t	    irq;
 	int		    last;
+	int		    reaped;
 
 	(void)mode;
 	audio = audiodev_lookup(dev);
@@ -380,9 +426,24 @@ static int audiodev_close(dev_t dev, int flags, int mode) {
 
 	irq   = spinlock_lock_irqsave(&audio->lock);
 	vchan = vchan_find(audio, proc_current()->pid);
-	last  = vchan != NULL && vchan->refs <= 1;
+	if(vchan == NULL) {
+		for(proc = proc_current()->parent; proc != NULL && vchan == NULL; proc = proc->parent)
+			vchan = vchan_find(audio, proc->pid);
+	}
+	reaped = 0;
+	if(vchan == NULL) {
+		int before = vchan_count(audio);
+
+		vchan_reap_dead(audio);
+		reaped = before > 0 && vchan_count(audio) == 0;
+	}
+	last = vchan != NULL && vchan->refs <= 1;
+	if(vchan != NULL) vchan->busy++;
 	spinlock_unlock_irqrestore(&audio->lock, irq);
-	if(vchan == NULL) return 0;
+	if(vchan == NULL) {
+		if(reaped && audio->ops->close != NULL) audio->ops->close(audio);
+		return 0;
+	}
 
 	if(last && vchan_drain(audio, vchan) == EINTR) {
 		irq = spinlock_lock_irqsave(&audio->lock);
@@ -391,17 +452,9 @@ static int audiodev_close(dev_t dev, int flags, int mode) {
 	}
 
 	irq = spinlock_lock_irqsave(&audio->lock);
-	vchan->refs--;
-	last = vchan_count(audio) == 1 && vchan->refs == 0;
-	if(vchan->refs == 0) {
-		vchan->used = 0;
-		vchan_reset(vchan);
-	}
-	waiter_wakeup(&audio->wait);
-	selwakeup(&audio->sel_write);
+	if(vchan->refs > 0) vchan->refs--;
 	spinlock_unlock_irqrestore(&audio->lock, irq);
-
-	if(last && audio->ops->close != NULL) audio->ops->close(audio);
+	vchan_release(audio, vchan);
 
 	return 0;
 }
@@ -426,13 +479,7 @@ static int audiodev_write(dev_t dev, struct uio* uio, int flags) {
 
 	vchan = vchan_attach(audio, &created);
 	if(vchan == NULL) return EBUSY;
-	if(created) {
-		intr_flags_t irq = spinlock_lock_irqsave(&audio->lock);
-
-		vchan->refs = 1;
-		spinlock_unlock_irqrestore(&audio->lock, irq);
-		if(audio->ops->open != NULL) audio->ops->open(audio);
-	}
+	if(created && audio->ops->open != NULL) audio->ops->open(audio);
 
 	total = uio->uio_resid;
 	error = 0;
@@ -446,12 +493,12 @@ static int audiodev_write(dev_t dev, struct uio* uio, int flags) {
 		unsigned int first;
 
 		irq = spinlock_lock_irqsave(&audio->lock);
-		if(audio->dev == DEVICE_ERROR) {
+		if(audio->dev == DEVICE_ERROR || !vchan->used) {
 			spinlock_unlock_irqrestore(&audio->lock, irq);
 			error = ENXIO;
 			goto out;
 		}
-		while(AUDIO_RING_SIZE - vchan->count == 0) {
+		while(AUDIO_RING_SIZE - vchan->count - vchan->reserved == 0) {
 			if(flags & O_NONBLOCK) {
 				spinlock_unlock_irqrestore(&audio->lock, irq);
 				error = EWOULDBLOCK;
@@ -463,37 +510,46 @@ static int audiodev_write(dev_t dev, struct uio* uio, int flags) {
 				error = EINTR;
 				goto out;
 			}
+			if(!vchan->used) {
+				spinlock_unlock_irqrestore(&audio->lock, irq);
+				error = ENXIO;
+				goto out;
+			}
 		}
 		if(vchan->error != 0) {
 			error = vchan->error;
 			spinlock_unlock_irqrestore(&audio->lock, irq);
 			goto out;
 		}
-		space = AUDIO_RING_SIZE - vchan->count;
-		spinlock_unlock_irqrestore(&audio->lock, irq);
-
-		n = sizeof(buf);
+		space = AUDIO_RING_SIZE - vchan->count - vchan->reserved;
+		n     = sizeof(buf);
 		if(n > space) n = space;
 		if(n > uio->uio_resid) n = (unsigned int)uio->uio_resid;
+		vchan->reserved += n;
+		spinlock_unlock_irqrestore(&audio->lock, irq);
 
 		before = uio->uio_resid;
 		error  = uiomove(buf, n, uio);
 		copied = (unsigned int)(before - uio->uio_resid);
-		if(copied > 0) {
-			irq   = spinlock_lock_irqsave(&audio->lock);
+
+		irq = spinlock_lock_irqsave(&audio->lock);
+		vchan->reserved -= n;
+		if(copied > 0 && vchan->used) {
 			first = AUDIO_RING_SIZE - vchan->tail;
 			if(first > copied) first = copied;
 			memcpy(vchan->ring + vchan->tail, buf, first);
 			if(copied > first) memcpy(vchan->ring, buf + first, copied - first);
 			vchan->tail = (vchan->tail + copied) % AUDIO_RING_SIZE;
 			vchan->count += copied;
-			spinlock_unlock_irqrestore(&audio->lock, irq);
-			audio_kick(audio);
 		}
+		if(copied < n) waiter_wakeup(&audio->wait);
+		spinlock_unlock_irqrestore(&audio->lock, irq);
+		if(copied > 0) audio_kick(audio);
 		if(error != 0) break;
 	}
 
 out:
+	vchan_release(audio, vchan);
 	if(uio->uio_resid < total) return 0;
 	return error;
 }
@@ -547,9 +603,7 @@ static int mixer_ioctl(struct audio* audio, unsigned long cmd, void* data) {
 	}
 }
 
-static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
-	struct audio*	    audio;
-	struct audio_vchan* vchan;
+static int audiodev_ioctl_vchan(struct audio* audio, struct audio_vchan* vchan, unsigned long cmd, void* data, int readonly) {
 	struct audio_params params;
 	audio_buf_info*	    info;
 	count_info*	    count;
@@ -557,31 +611,6 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	unsigned int	    free_bytes;
 	int		    value;
 	int		    error;
-	int		    readonly;
-	int		    created;
-
-	audio = audiodev_lookup(dev);
-	if(audio == NULL) return ENXIO;
-	if(dev == audio->mixer_dev) return mixer_ioctl(audio, cmd, data);
-	readonly = (flags & O_ACCMODE) == O_RDONLY;
-
-	if(readonly) {
-		static struct audio_vchan dummy;
-
-		irq   = spinlock_lock_irqsave(&audio->lock);
-		vchan = vchan_find(audio, proc_current()->pid);
-		spinlock_unlock_irqrestore(&audio->lock, irq);
-		if(vchan == NULL) vchan = &dummy;
-	} else {
-		vchan = vchan_attach(audio, &created);
-		if(vchan == NULL) return EBUSY;
-		if(created) {
-			irq	    = spinlock_lock_irqsave(&audio->lock);
-			vchan->refs = 1;
-			spinlock_unlock_irqrestore(&audio->lock, irq);
-			if(audio->ops->open != NULL) audio->ops->open(audio);
-		}
-	}
 
 	switch(cmd) {
 	case SNDCTL_DSP_GETFMTS:
@@ -600,7 +629,7 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	case SNDCTL_DSP_GETOSPACE:
 		info	   = data;
 		irq	   = spinlock_lock_irqsave(&audio->lock);
-		free_bytes = AUDIO_RING_SIZE - vchan->count;
+		free_bytes = AUDIO_RING_SIZE - vchan->count - vchan->reserved;
 		spinlock_unlock_irqrestore(&audio->lock, irq);
 		info->fragments	 = (int)(free_bytes / AUDIO_CHUNK_SIZE);
 		info->fragstotal = AUDIO_RING_SIZE / AUDIO_CHUNK_SIZE;
@@ -702,6 +731,37 @@ static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 	return 0;
 }
 
+static int audiodev_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
+	struct audio*	    audio;
+	struct audio_vchan* vchan;
+	intr_flags_t	    irq;
+	int		    readonly;
+	int		    created;
+	int		    error;
+
+	audio = audiodev_lookup(dev);
+	if(audio == NULL) return ENXIO;
+	if(dev == audio->mixer_dev) return mixer_ioctl(audio, cmd, data);
+	readonly = (flags & O_ACCMODE) == O_RDONLY;
+
+	if(readonly) {
+		static struct audio_vchan dummy;
+
+		irq   = spinlock_lock_irqsave(&audio->lock);
+		vchan = vchan_find(audio, proc_current()->pid);
+		spinlock_unlock_irqrestore(&audio->lock, irq);
+		if(vchan == NULL) vchan = &dummy;
+		return audiodev_ioctl_vchan(audio, vchan, cmd, data, readonly);
+	}
+
+	vchan = vchan_attach(audio, &created);
+	if(vchan == NULL) return EBUSY;
+	if(created && audio->ops->open != NULL) audio->ops->open(audio);
+	error = audiodev_ioctl_vchan(audio, vchan, cmd, data, readonly);
+	vchan_release(audio, vchan);
+	return error;
+}
+
 static int audiodev_poll(dev_t dev, int events) {
 	struct audio*	    audio;
 	struct audio_vchan* vchan;
@@ -714,7 +774,7 @@ static int audiodev_poll(dev_t dev, int events) {
 	ready = 0;
 	irq   = spinlock_lock_irqsave(&audio->lock);
 	vchan = vchan_find(audio, proc_current()->pid);
-	if((events & SEL_WRITE) && (vchan == NULL || AUDIO_RING_SIZE - vchan->count > 0 || vchan->error != 0)) ready |= SEL_WRITE;
+	if((events & SEL_WRITE) && (vchan == NULL || AUDIO_RING_SIZE - vchan->count - vchan->reserved > 0 || vchan->error != 0)) ready |= SEL_WRITE;
 	spinlock_unlock_irqrestore(&audio->lock, irq);
 
 	return ready;
