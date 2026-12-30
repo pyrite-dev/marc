@@ -12,6 +12,7 @@ static char* RCSid = "$Id: c_sh.c,v 1.3 1992/04/25 08:29:52 sjg Exp $";
 #include <setjmp.h>
 #include <unistd.h> /* getcwd */
 #include <sys/times.h>
+#include <sys/stat.h>
 #include "sh.h"
 
 static char* clocktos(clock_t t);

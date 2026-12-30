@@ -12,6 +12,8 @@ static char* RCSid = "$Id: trap.c,v 1.2 1992/04/24 12:01:38 sjg Exp $";
 #include <setjmp.h>
 #include "sh.h"
 
+int 	command		 (char *comm);
+
 Trap sigtraps[SIGNALS] = {
     {0, "EXIT", "Signal 0"},
     {SIGHUP, "HUP", "Hangup"},
@@ -94,7 +96,7 @@ int runtraps(void) {
 	trap = 0;
 }
 
-int runtrap(Trap* p) {
+void runtrap(Trap* p) {
 	char* trapstr;
 
 	p->set = 0;
@@ -109,7 +111,7 @@ int runtrap(Trap* p) {
 }
 
 /* restore signals for children */
-int cleartraps(void) {
+void cleartraps(void) {
 	int   i;
 	Trap* p;
 
@@ -132,7 +134,7 @@ int cleartraps(void) {
 	}
 }
 
-int ignoresig(int i) {
+void ignoresig(int i) {
 #ifdef USE_SIGACT
 	sigaction(i, &Sigact_ign, &Sigact);
 	sigemptyset(&Sigact.sa_mask);
@@ -146,7 +148,7 @@ int ignoresig(int i) {
 #endif
 }
 
-int restoresigs(void) {
+void restoresigs(void) {
 	int   i;
 	Trap* p;
 

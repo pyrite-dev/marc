@@ -273,7 +273,7 @@ snptreef(char* s, int n, char* fmt, ...) {
 	return 0;
 }
 
-int vfptreef(FILE* f, char* fmt, va_list va) {
+void vfptreef(FILE* f, char* fmt, va_list va) {
 	int c;
 
 	while((c = *fmt++))

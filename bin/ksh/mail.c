@@ -11,6 +11,7 @@ static char* RCSid = "$Id: mail.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <errno.h>
 #include <setjmp.h>
 #include <sys/stat.h>
+#include <time.h>
 #include "sh.h"
 
 #define MBMESSAGE "you have mail in $_"

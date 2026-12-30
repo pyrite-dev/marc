@@ -1135,8 +1135,7 @@ void x_init_emacs(void) {
 	struct x_ftab const* fp;
 
 	ainit(AEDIT);
-
-	x_tab = (struct x_ftab * (*)[X_TABSZ]) alloc(sizeofN(*x_tab, 3), AEDIT);
+	x_tab = (struct x_ftab const* (*)[X_TABSZ]) alloc(sizeofN(*x_tab, 3), AEDIT);
 	for(j = 0; j < 128; j++)
 		x_tab[0][j] = xft_insert;
 	for(i = 1; i < 3; i++)

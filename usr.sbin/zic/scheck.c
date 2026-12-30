@@ -37,6 +37,8 @@
 #include <string.h>
 #include <stdlib.h>
 
+extern void   ifree(char* p);
+
 char* scheck(const char* const string, const char* const format) {
 	char*	    fbuf;
 	const char* fp;

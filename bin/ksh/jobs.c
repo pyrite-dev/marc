@@ -25,6 +25,7 @@ static char* RCSid = "$Id: jobs.c,v 1.4 1992/04/27 07:14:26 sjg Exp $";
 #include <unistd.h>
 #include <signal.h>
 #include <setjmp.h>
+#include <fcntl.h>
 #include <sys/times.h>
 #include <sys/wait.h>
 #include "sh.h"

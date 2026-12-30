@@ -408,11 +408,11 @@ int doexcmd(
 			}
 			if(!tomark) {
 				/* faulty line spec -- fault already described */
-				return;
+				return 0;
 			}
 			if(frommark > tomark) {
 				msg("first address exceeds the second");
-				return;
+				return 0;
 			}
 		}
 		isdfl = (scan == cmdbuf);
@@ -432,7 +432,7 @@ int doexcmd(
 			if(frommark == tomark) {
 				if(tomark != MARK_UNSET)
 					cursor = tomark;
-				return;
+				return 0;
 			}
 			cmdlen = 0;
 		} else if(!isalpha(*scan)) {
@@ -465,13 +465,13 @@ int doexcmd(
 		cmd  = cmdnames[cmdidx].code;
 		if(cmd == CMD_NULL) {
 			msg("Unknown command \"%.*s\"", cmdlen, scan);
-			return;
+			return 0;
 		}
 
 #ifndef NO_SAFER
 		if((argt & UNSAFE) && *o_safer) {
 			msg("command \"%.*s\" is unsafe", cmdlen, scan);
-			return;
+			return 0;
 		}
 #endif
 
@@ -548,7 +548,7 @@ int doexcmd(
 					case '%':
 						if(!*origname) {
 							msg("No filename to substitute for %%");
-							return;
+							return 0;
 						}
 						strcpy(build, origname);
 						while(*build) {
@@ -560,7 +560,7 @@ int doexcmd(
 					case '#':
 						if(!*prevorig) {
 							msg("No filename to substitute for #");
-							return;
+							return 0;
 						}
 						strcpy(build, prevorig);
 						while(*build) {
@@ -592,7 +592,7 @@ int doexcmd(
 #ifndef NO_SAFER
 					if(*o_safer) {
 						msg("unsafe to run external program");
-						return;
+						return 0;
 					}
 #endif
 					if(didsub) {
@@ -607,7 +607,7 @@ int doexcmd(
 #ifndef NO_SAFER
 				else if(iswild && *o_safer) {
 					msg("wildcard expansion is unsafe");
-					return;
+					return 0;
 				}
 #endif
 				else {
@@ -630,23 +630,23 @@ int doexcmd(
 		/* bad arguments? */
 		if(!(argt & EXRCOK) && nlines < 1L) {
 			msg("Can't use the \"%s\" command in a %s file", cmdnames[cmdidx].name, EXRC);
-			return;
+			return 0;
 		}
 		if(!(argt & (ZERO | EXRCOK)) && frommark == MARK_UNSET) {
 			msg("Can't use address 0 with \"%s\" command.", cmdnames[cmdidx].name);
-			return;
+			return 0;
 		}
 		if(!(argt & FROM) && frommark != cursor && nlines >= 1L) {
 			msg("Can't use address with \"%s\" command.", cmdnames[cmdidx].name);
-			return;
+			return 0;
 		}
 		if(!(argt & TO) && tomark != frommark && nlines >= 1L) {
 			msg("Can't use a range with \"%s\" command.", cmdnames[cmdidx].name);
-			return;
+			return 0;
 		}
 		if(!(argt & EXTRA) && *scan) {
 			msg("Extra characters after \"%s\" command.", cmdnames[cmdidx].name);
-			return;
+			return 0;
 		}
 		if((argt & NOSPC) && !(cmd == CMD_READ && (forceit || *scan == '!'))) {
 			build = scan;
@@ -665,7 +665,7 @@ int doexcmd(
 					msg("Too many %s to \"%s\" command.",
 					    (argt & XFILE) ? "filenames" : "arguments",
 					    cmdnames[cmdidx].name);
-					return;
+					return 0;
 				}
 			}
 		}

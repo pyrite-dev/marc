@@ -277,7 +277,7 @@ void qsortp(void** base, size_t n, int (*f)(void*, void*)) {
 		*(b) = t; \
 	}
 
-int qsort1(void** base, void** lim, int (*f)(void*, void*)) {
+void qsort1(void** base, void** lim, int (*f)(void*, void*)) {
 	void **i, **j;
 	void **lptr, **hptr;
 	size_t n;

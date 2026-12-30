@@ -168,6 +168,10 @@ char*		sskip(char**);
 char*		skip(char**);
 struct servtab* tcpmux(int, struct servtab*);
 
+void tcpmux2(int a, struct servtab* b){
+	tcpmux(a, b);
+}
+
 struct biltin {
 	char* bi_service;		     /* internally provided service name */
 	int   bi_socktype;		     /* type of socket supported */
@@ -195,7 +199,7 @@ struct biltin {
     {"chargen", SOCK_STREAM, 1, 0, chargen_stream},
     {"chargen", SOCK_DGRAM, 0, 0, chargen_dg},
 
-    {"tcpmux", SOCK_STREAM, 1, 0, tcpmux},
+    {"tcpmux", SOCK_STREAM, 1, 0, tcpmux2},
 
     {NULL}};
 

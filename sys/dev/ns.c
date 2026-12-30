@@ -170,8 +170,6 @@ static int ns_attach(struct device* parent, struct device* self, struct device_a
 	unsigned int	 baud  = DEVICE_LOCATOR_DEFAULT(args->locators[DEVICE_LOCATOR_BAUD], 9600);
 	unsigned int	 div;
 	struct ns_softc* softc;
-	unsigned long	 limit = ticktime(100);
-	unsigned long	 start;
 	int		 i;
 
 	if(baud == 0) {
@@ -209,9 +207,8 @@ static int ns_attach(struct device* parent, struct device* self, struct device_a
 
 	bus_space_write8(&softc->space, NS_MCR, NS_MC_L | NS_MC_O2 | NS_MC_O1 | NS_MC_RTS);
 
-	start = ticks;
-	while(!(bus_space_read8(&softc->space, NS_LSR) & NS_LS_THRE)) {
-		if(ticks - start >= limit) {
+	for(i = 0; !(bus_space_read8(&softc->space, NS_LSR) & NS_LS_THRE); i++) {
+		if(i >= 100000) {
 			/* serial is faulty */
 			bus_space_write8(&softc->space, NS_MCR, NS_MC_O2 | NS_MC_O1 | NS_MC_RTS | NS_MC_DTR);
 			free(softc);
@@ -227,9 +224,8 @@ static int ns_attach(struct device* parent, struct device* self, struct device_a
 
 	bus_space_write8(&softc->space, NS_DR, 0xae);
 
-	start = ticks;
-	while(!(bus_space_read8(&softc->space, NS_LSR) & NS_LS_DR)) {
-		if(ticks - start >= limit) {
+	for(i = 0; !(bus_space_read8(&softc->space, NS_LSR) & NS_LS_DR); i++) {
+		if(i >= 100000) {
 			/* serial is faulty */
 			bus_space_write8(&softc->space, NS_MCR, NS_MC_O2 | NS_MC_O1 | NS_MC_RTS | NS_MC_DTR);
 			free(softc);

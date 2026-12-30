@@ -36,7 +36,7 @@
 
 #define MAXUSERS 200
 
-int scmp(char* p, char* q);
+int scmp(const void* p, const void* q);
 
 int main(int argc, char** argv) {
 	int	    cnt, ncnt;
@@ -81,6 +81,6 @@ int main(int argc, char** argv) {
 	exit(0);
 }
 
-int scmp(char* p, char* q) {
+int scmp(const void* p, const void* q) {
 	return (strncmp(p, q, UT_NAMESIZE));
 }

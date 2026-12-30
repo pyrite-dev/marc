@@ -13,6 +13,7 @@ static char* RCSid = "$Id: c_test.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <signal.h>
 #include <errno.h>
 #include <setjmp.h>
+#include <unistd.h>
 #include <sys/stat.h>
 #include "sh.h"
 

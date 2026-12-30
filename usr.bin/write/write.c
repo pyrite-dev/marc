@@ -53,7 +53,7 @@ int  utmp_chk(char* user, char* tty);
 void search_utmp(char* user, char* tty, char* mytty, uid_t myuid);
 int  term_chk(char* tty, int* msgsokP, time_t* atimeP, int showerror);
 void do_write(char* tty, char* mytty, uid_t myuid);
-int  wr_fputs(char* s);
+void  wr_fputs(char* s);
 void done(int signo);
 
 int main(int argc, char** argv) {
@@ -255,7 +255,7 @@ void done(int signo) {
  * wr_fputs - like fputs(), but makes control characters visible and
  *     turns \n into \r\n
  */
-int wr_fputs(char* s) {
+void wr_fputs(char* s) {
 	char c;
 
 #define PUTC(c) \

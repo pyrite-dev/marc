@@ -154,8 +154,8 @@ int    fd;
 char** args;
 
 char* pfile(char* pfname);
-int   egsecute(char* file);
-int   chimaera(char* file, char* pat);
+void   egsecute(char* file);
+void   chimaera(char* file, char* pat);
 char* linesave(char str[], int count);
 char* submatch(char file[], char pat[], char str[], char* strend, char* k, int altindex);
 char* kanji(char* str, char* s, char* k);
@@ -364,7 +364,7 @@ char* pfile(/* absorb expression from file */
 	return (pat);
 }
 
-int egsecute(char* file) {
+void egsecute(char* file) {
 
 	if(file == NULL)
 		fd = 0;
@@ -382,7 +382,7 @@ int egsecute(char* file) {
 		close(fd);
 }
 
-int chimaera(/* "reach out and boyer-moore search someone" */
+void chimaera(/* "reach out and boyer-moore search someone" */
 	     char* file,
 	     char* pat /* -- soon-to-be-popular bumper sticker */
 ) {

@@ -13,6 +13,8 @@ static char* RCSid = "$Id: history.c,v 1.2 1992/04/25 08:33:28 sjg Exp $";
 #include <setjmp.h>
 #include "sh.h"
 
+int 	command		 (char *comm);
+
 char*  histrpl(char* s, char* pat, char* rep, int global);
 char** current;
 int    curpos;

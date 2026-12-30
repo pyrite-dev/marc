@@ -144,9 +144,6 @@ void mprint(void);
 /* main.c */
 int main(int argc, char** argv, char** envp);
 int include(char* name);
-#if 0
-int 	command		 (char *comm);
-#endif
 int  shell(Source* s);
 void leave(int rv);
 int  error(void);
@@ -166,7 +163,7 @@ int   getn(char* as);
 char* strerror(int i);
 int   gmatch(char* s, char* p);
 void  qsortp(void** base, size_t n, int (*f)(void*, void*));
-int   qsort1(void** base, void** lim, int (*f)(void*, void*));
+void   qsort1(void** base, void** lim, int (*f)(void*, void*));
 int   xstrcmp(void* p1, void* p2);
 void  cleanpath(char* pwd, char* dir, char* clean);
 /* syn.c */
@@ -187,15 +184,16 @@ struct tbl** tsort(struct table* tp);
 Trap* gettrap(char* name);
 void  trapsig(int i);
 int   runtraps(void);
-int   runtrap(Trap* p);
-int   cleartraps(void);
-int   ignoresig(int i);
-int   restoresigs(void);
+void   runtrap(Trap* p);
+void   cleartraps(void);
+void   ignoresig(int i);
+void   restoresigs(void);
 /* tree.c */
 void	   ptree(struct op* t, FILE* f);
 int	   pioact(FILE* f, struct ioword* iop);
 int	   fptreef(FILE* f, char* fmt, ...);
 int	   snptreef(char* s, int n, char* fmt, ...);
+void vfptreef(FILE* f, char* fmt, va_list va);
 struct op* tcopy(struct op* t, Area* ap);
 char*	   wdcopy(char* wp, Area* ap);
 char*	   wdscan(char* wp, int c);
