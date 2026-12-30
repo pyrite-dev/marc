@@ -2,8 +2,12 @@
 hostname=`cat /etc/myname`
 hostname $hostname
 
-ifconfig ne0 inet $hostname netmask 255.255.255.0
-ifconfig lo0 inet localhost
+for i in /etc/ifconfig.*; do
+	if=`echo $i | cut -d. -f2`
+	echo -n " $if"
+	while read n; do
+		ifconfig $if $n
+	done < $i
+done
 
 route add default gateway >/dev/null
-route add $hostname localhost >/dev/null

@@ -26,7 +26,7 @@ echo -n starting local MTA
 /usr/libexec/dma -q
 echo .
 
-echo -n configuring network
+echo -n configuring network:
 . /etc/netstart
 echo .
 
