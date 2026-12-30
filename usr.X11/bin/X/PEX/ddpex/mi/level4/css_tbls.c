@@ -33,7 +33,7 @@ SOFTWARE.
  * which are not defined in the protocol
  */
 
-extern ddpex4rtn createCSS_Plain(diStructHandle pStruct, ddPointer pPEXOC, miGenericElementStr** ppCSSElement);
+extern ddpex4rtn createCSS_Plain(diStructHandle pStruct, ddElementInfo* pPEXOC, miGenericElementStr** ppCSSElement);
 extern ddpex4rtn destroyCSS_Plain(diStructHandle pStruct, miGenericElementPtr pCSSElement);
 extern ddpex4rtn copyCSS_Plain(miGenericElementPtr pSrcCSSElement, diStructHandle pDestStruct, miGenericElementStr** ppDestCSSElement);
 extern ddpex4rtn replaceCSS_Plain(diStructHandle pStruct, miGenericElementPtr pCSSElement, ddElementInfo* pPEXOC);

@@ -154,8 +154,8 @@ int    fd;
 char** args;
 
 char* pfile(char* pfname);
-void   egsecute(char* file);
-void   chimaera(char* file, char* pat);
+void  egsecute(char* file);
+void  chimaera(char* file, char* pat);
 char* linesave(char str[], int count);
 char* submatch(char file[], char pat[], char str[], char* strend, char* k, int altindex);
 char* kanji(char* str, char* s, char* k);
@@ -383,8 +383,8 @@ void egsecute(char* file) {
 }
 
 void chimaera(/* "reach out and boyer-moore search someone" */
-	     char* file,
-	     char* pat /* -- soon-to-be-popular bumper sticker */
+	      char* file,
+	      char* pat /* -- soon-to-be-popular bumper sticker */
 ) {
 	char *k, *strend, *s;
 	int   j, count;

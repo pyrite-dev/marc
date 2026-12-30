@@ -8,6 +8,7 @@ struct wdc_softc {
 	bus_space_t space;
 
 	spinlock_t lock;
+	int	   reset_done;
 };
 
 #endif

@@ -28,8 +28,8 @@
 
 #include <X11/Xfuncs.h>
 
-typedef unsigned char* pointer;
-typedef int	       Bool;
+typedef void* pointer;
+typedef int   Bool;
 #ifndef X_PROTOCOL
 typedef unsigned long Atom;
 typedef unsigned long XID;

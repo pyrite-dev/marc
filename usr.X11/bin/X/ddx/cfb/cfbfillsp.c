@@ -327,7 +327,7 @@ void cfbUnnaturalStippleFS(DrawablePtr pDrawable, GC* pGC, int nInit,
 	/* next three parameters are post-clip */
 	int	       n;	  /* number of spans to fill */
 	DDXPointPtr    ppt;	  /* pointer to list of start points */
-	unsigned long* pwidth;	  /* pointer to list of n widths */
+	int*	       pwidth;	  /* pointer to list of n widths */
 	int	       iline;	  /* first line of tile to use */
 	unsigned long* addrlBase; /* pointer to start of bitmap */
 	int	       nlwidth;	  /* width in longwords of bitmap */
@@ -416,14 +416,14 @@ void cfbUnnaturalStippleFS(DrawablePtr pDrawable, GC* pGC, int nInit,
 		iline = (ppt->y - ySrc) % stippleHeight;
 		x     = ppt->x;
 		pdst  = addrlBase + (ppt->y * nlwidth);
-		psrcS = (int*)pStipple->devPrivate.ptr + (iline * stwidth);
+		psrcS = (unsigned long*)pStipple->devPrivate.ptr + (iline * stwidth);
 
 		if(*pwidth) {
 			width = *pwidth;
 			while(width > 0) {
-				int	      xtemp, tmpx;
-				unsigned int* ptemp;
-				int*	      pdsttmp;
+				int	       xtemp, tmpx;
+				unsigned int*  ptemp;
+				unsigned long* pdsttmp;
 				/*
 				 *  Do a stripe through the stipple & destination w pixels
 				 *  wide.  w is not more than:

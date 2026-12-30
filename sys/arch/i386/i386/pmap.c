@@ -1,3 +1,4 @@
+#include <machine/cpu.h>
 #include <machine/pmap.h>
 #include <machine/param.h>
 
@@ -42,7 +43,15 @@ static void write_cr3(unsigned int value) {
 }
 
 static void invlpg(unsigned int addr) {
-	__asm__ __volatile__("invlpg (%0)" ::"r"(addr) : "memory");
+	unsigned int cr3;
+
+	/* 486+ */
+	if(i386_cpu_features() & I386_CPU_CPUID) {
+		__asm__ __volatile__("invlpg (%0)" ::"r"(addr) : "memory");
+	} else {
+		__asm__ __volatile__("mov %%cr3, %0" : "=r"(cr3));
+		write_cr3(cr3);
+	}
 }
 
 static void* pmap_alloc_page(void) {

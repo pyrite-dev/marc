@@ -193,6 +193,7 @@ int	      sys_wait4(pid_t pid, int* status, int options, struct rusage* rusage);
 int	      sys_exit_group(int status);
 int	      sys_clone(struct iregs* iregs, unsigned long flags, void* stack, int* parent_tid, int* child_tid, unsigned long tls);
 int	      sys_futex(volatile int* uaddr, int op, int val, const struct timespec* timeout, int* uaddr2, int val3);
+int	      sys_atomic(volatile int* uaddr, int op, int val, int val2);
 int	      sys_set_thread_area(unsigned int base);
 int	      sys_get_thread_area(void);
 void	      futex_wake_user(unsigned int addr, int count);

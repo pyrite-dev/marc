@@ -38,6 +38,7 @@
 #define WD_DH_MASTER (0 << 4) /* Master Drive */
 #define WD_DH_SLAVE  (1 << 4) /* Slave Drive */
 #define WD_DH_ALWAYS ((1 << 7) | (1 << 6) | (1 << 5))
+#define WD_DH_CHS    ((1 << 7) | (1 << 5)) /* no LBA bit */
 
 /* SR */
 #define WD_S_ERR  (1 << 0) /* Error */
@@ -53,5 +54,7 @@
 #define WD_C_READ     0x20 /* READ SECTOR(S) */
 #define WD_C_WRITE    0x30 /* WRITE SECTOR(S) */
 #define WD_C_IDENTIFY 0xec /* IDENTIFY DEVICE */
+#define WD_DCR_SRST   (1 << 2) /* device control: software reset */
+#define WD_DCR_NIEN   (1 << 1) /* device control: no interrupt */
 
 #endif

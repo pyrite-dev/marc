@@ -1,4 +1,5 @@
 #include <sys/device.h>
+#include <sys/cons.h>
 #include <sys/cdev.h>
 #include <sys/bdev.h>
 #include <sys/major.h>
@@ -82,6 +83,22 @@ static char* cd_copy_field(char* dst, const unsigned char* src, int len) {
 	return dst;
 }
 
+static int cd_sense(struct cd_softc* softc) {
+	unsigned char sense[18];
+	unsigned char cdb[6];
+
+	memset(cdb, 0, sizeof(cdb));
+	cdb[0] = SCSI_OP_REQUEST_SENSE;
+	cdb[1] = (softc->lun & 7) << 5;
+	cdb[4] = sizeof(sense);
+
+	if(cd_exec(softc, cdb, sizeof(cdb), sense, sizeof(sense), 1) == SCSI_STATUS_GOOD) {
+		kprintf("cd: sense key %x asc %x ascq %x\r\n", sense[2] & 0x0f, sense[12], sense[13]);
+		return sense[12];
+	}
+	return -1;
+}
+
 static int cd_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
 }
@@ -95,6 +112,7 @@ static int cd_attach(struct device* parent, struct device* self, struct device_a
 	unsigned int	 blocksize;
 	char*		 p;
 	int		 status;
+	int		 i;
 
 	self->softc = softc = malloc(sizeof(*softc));
 	if(softc == NULL) return -1;
@@ -124,12 +142,23 @@ static int cd_attach(struct device* parent, struct device* self, struct device_a
 		return -1;
 	}
 
-	memset(cdb, 0, sizeof(cdb));
+	status = SCSI_STATUS_CHECK_CONDITION;
+	for(i = 0; i < 10 && status != SCSI_STATUS_GOOD; i++) {
+		memset(cdb, 0, sizeof(cdb));
 
-	cdb[0] = SCSI_OP_READ_CAPACITY;
-	cdb[1] = (softc->lun & 7) << 5;
+		cdb[0] = SCSI_OP_READ_CAPACITY;
+		cdb[1] = (softc->lun & 7) << 5;
 
-	status = cd_exec(softc, cdb, sizeof(cdb), capacity, sizeof(capacity), 1);
+		status = cd_exec(softc, cdb, sizeof(cdb), capacity, sizeof(capacity), 1);
+		if(status != SCSI_STATUS_GOOD) {
+			kprintf("cd: READ CAPACITY status %d (try %d)\r\n", status, i);
+			if(cd_sense(softc) == 0x3a) break; /* medium not present */
+			memset(cdb, 0, sizeof(cdb));
+			cdb[0] = SCSI_OP_TEST_UNIT_READY;
+			cdb[1] = (softc->lun & 7) << 5;
+			cd_exec(softc, cdb, sizeof(cdb), NULL, 0, 1);
+		}
+	}
 	if(status != SCSI_STATUS_GOOD) {
 		free(softc);
 		return -1;

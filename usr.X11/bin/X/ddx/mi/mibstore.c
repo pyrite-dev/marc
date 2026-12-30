@@ -202,8 +202,8 @@ static GCFuncs miBSGCFuncs = {
 };
 
 static void	 miBSFillSpans(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
-static void	 miBSSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
-static void	 miBSPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, int format, char* pBits);
+static void	 miBSSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
+static void	 miBSPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, unsigned int format, char* pBits);
 static RegionPtr miBSCopyArea(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty);
 static RegionPtr miBSCopyPlane(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty, unsigned long plane);
 static void	 miBSPolyPoint(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, xPoint* pptInit);
@@ -218,8 +218,8 @@ static int	 miBSPolyText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int co
 static int	 miBSPolyText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars);
 static void	 miBSImageText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, char* chars);
 static void	 miBSImageText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars);
-static void	 miBSImageGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, pointer pglyphBase);
-static void	 miBSPolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, char* pglyphBase);
+static void	 miBSImageGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase);
+static void	 miBSPolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase);
 static void	 miBSPushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDst, int w, int h, int x, int y);
 static void	 miBSLineHelper(void);
 
@@ -434,8 +434,8 @@ miBSGetImage(DrawablePtr pDrawable, int sx, int sy, int w, int h,
 						y += pSrcWin->origin.y;
 						pSrcWin = pSrcWin->parent;
 					}
-					(*pGC->ops->CopyArea)(pSrcWin,
-							      pPixmap, pGC,
+					(*pGC->ops->CopyArea)(&pSrcWin->drawable,
+							      &pPixmap->drawable, pGC,
 							      x, y, w, h,
 							      0, 0);
 					(*pScreen->Subtract)(&Remaining, &Remaining,
@@ -457,8 +457,8 @@ miBSGetImage(DrawablePtr pDrawable, int sx, int sy, int w, int h,
 					case StatusContents:
 						pBox = REGION_RECTS(&Inside);
 						for(n = REGION_NUM_RECTS(&Inside); --n >= 0;) {
-							(*pGC->ops->CopyArea)(pWindowPriv->pBackingPixmap,
-									      pPixmap, pGC,
+							(*pGC->ops->CopyArea)(&pWindowPriv->pBackingPixmap->drawable,
+									      &pPixmap->drawable, pGC,
 									      pBox->x1 - pWindowPriv->x,
 									      pBox->y1 - pWindowPriv->y,
 									      pBox->x2 - pBox->x1,
@@ -851,7 +851,7 @@ miBSFillSpans(DrawablePtr pDrawable, GCPtr pGC, int nInit,
  *-----------------------------------------------------------------------
  */
 static void
-miBSSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
+miBSSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc,
 	     DDXPointPtr ppt, int* pwidth, int nspans, int fSorted) {
 	DDXPointPtr pptCopy, pptReset;
 	int*	    pwidthCopy;
@@ -905,7 +905,7 @@ miBSSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
  */
 static void
 miBSPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w,
-	     int h, int leftPad, int format, char* pBits) {
+	     int h, int leftPad, unsigned int format, char* pBits) {
 	SETUP_BACKING(pDrawable, pGC);
 
 	PROLOGUE(pGC);
@@ -917,6 +917,14 @@ miBSPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w,
 				     w, h, leftPad, format, pBits);
 
 	EPILOGUE(pGC);
+}
+
+static RegionPtr
+miBSCopy(GCOps* ops, DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC,
+	 int srcx, int srcy, int w, int h, int dstx, int dsty,
+	 unsigned long plane) {
+	if(plane) return (*ops->CopyPlane)(pSrc, pDst, pGC, srcx, srcy, w, h, dstx, dsty, plane);
+	return (*ops->CopyArea)(pSrc, pDst, pGC, srcx, srcy, w, h, dstx, dsty);
 }
 
 /*-
@@ -948,7 +956,7 @@ miBSPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w,
  */
 static Bool
 miBSDoCopy(WindowPtr pWin, GCPtr pGC, int srcx, int srcy, int w, int h,
-	   int dstx, int dsty, unsigned long plane, RegionPtr (*copyProc)(DrawablePtr, DrawablePtr, GCPtr, int, int, int, int, int, int, unsigned long),
+	   int dstx, int dsty, unsigned long plane, GCOps* copyOps,
 	   RegionPtr* ppRgn) {
 	RegionPtr pRgnExp; /* Exposed region */
 	RegionPtr pRgnObs; /* Obscured region */
@@ -966,8 +974,7 @@ miBSDoCopy(WindowPtr pWin, GCPtr pGC, int srcx, int srcy, int w, int h,
 	BoxPtr pBox;
 	int    dx, dy, nrects;
 	Bool   graphicsExposures;
-	RegionPtr (*pixCopyProc)(DrawablePtr, DrawablePtr, GCPtr,
-				 int, int, int, int, int, int, unsigned long);
+	GCOps* pixCopyOps;
 	int    numRectsExp, numRectsObs;
 	BoxPtr pBoxExp, pBoxObs;
 
@@ -1155,11 +1162,7 @@ miBSDoCopy(WindowPtr pWin, GCPtr pGC, int srcx, int srcy, int w, int h,
 	 * pBackingGC a fake GC with the real one below it, thus the devPriv for
 	 * pBackingGC won't be what the output library expects.
 	 */
-	if(plane != 0) {
-		pixCopyProc = pBackingGC->ops->CopyPlane;
-	} else {
-		pixCopyProc = pBackingGC->ops->CopyArea;
-	}
+	pixCopyOps = pBackingGC->ops;
 
 	for(i = 0; i < nrects; i++) {
 		pBox = boxes[sequence[i]].pBox;
@@ -1171,27 +1174,27 @@ miBSDoCopy(WindowPtr pWin, GCPtr pGC, int srcx, int srcy, int w, int h,
 		 * we scroll the window itself.
 		 */
 		if(boxes[sequence[i]].source == pix) {
-			(void)(*copyProc)(pBackingDrawable, (DrawablePtr)pWin, pGC,
-					  pBox->x1 - pBackingStore->x,
-					  pBox->y1 - pBackingStore->y,
-					  pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
-					  pBox->x1 + dx, pBox->y1 + dy, plane);
-			(void)(*pixCopyProc)(pBackingDrawable, pBackingDrawable, pBackingGC,
-					     pBox->x1 - pBackingStore->x,
-					     pBox->y1 - pBackingStore->y,
-					     pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
-					     pBox->x1 + dx - pBackingStore->x,
-					     pBox->y1 + dy - pBackingStore->y, plane);
+			(void)miBSCopy(copyOps, pBackingDrawable, &pWin->drawable, pGC,
+				       pBox->x1 - pBackingStore->x,
+				       pBox->y1 - pBackingStore->y,
+				       pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
+				       pBox->x1 + dx, pBox->y1 + dy, plane);
+			(void)miBSCopy(pixCopyOps, pBackingDrawable, pBackingDrawable, pBackingGC,
+				       pBox->x1 - pBackingStore->x,
+				       pBox->y1 - pBackingStore->y,
+				       pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
+				       pBox->x1 + dx - pBackingStore->x,
+				       pBox->y1 + dy - pBackingStore->y, plane);
 		} else {
-			(void)(*pixCopyProc)((DrawablePtr)pWin, pBackingDrawable, pBackingGC,
-					     pBox->x1, pBox->y1,
-					     pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
-					     pBox->x1 + dx - pBackingStore->x,
-					     pBox->y1 + dy - pBackingStore->y, plane);
-			(void)(*copyProc)((DrawablePtr)pWin, (DrawablePtr)pWin, pGC,
-					  pBox->x1, pBox->y1,
-					  pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
-					  pBox->x1 + dx, pBox->y1 + dy, plane);
+			(void)miBSCopy(pixCopyOps, &pWin->drawable, pBackingDrawable, pBackingGC,
+				       pBox->x1, pBox->y1,
+				       pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
+				       pBox->x1 + dx - pBackingStore->x,
+				       pBox->y1 + dy - pBackingStore->y, plane);
+			(void)miBSCopy(copyOps, &pWin->drawable, &pWin->drawable, pGC,
+				       pBox->x1, pBox->y1,
+				       pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
+				       pBox->x1 + dx, pBox->y1 + dy, plane);
 		}
 	}
 	DEALLOCATE_LOCAL(sequence);
@@ -1263,7 +1266,7 @@ miBSCopyArea(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx,
 
 	if((pSrc != pDst) ||
 	   (!miBSDoCopy((WindowPtr)pSrc, pGC, srcx, srcy, w, h, dstx, dsty,
-			(unsigned long)0, pGC->ops->CopyArea, &winExposed))) {
+			(unsigned long)0, pGC->ops, &winExposed))) {
 		/*
 		 * always copy to the backing store first, miBSDoCopy
 		 * returns FALSE if the *source* region is disjoint
@@ -1355,7 +1358,7 @@ miBSCopyPlane(DrawablePtr pSrc, DrawablePtr pDst, GC* pGC, int srcx,
 
 	if((pSrc != pDst) ||
 	   (!miBSDoCopy((WindowPtr)pSrc, pGC, srcx, srcy, w, h, dstx, dsty,
-			plane, pGC->ops->CopyPlane, &winExposed))) {
+			plane, pGC->ops, &winExposed))) {
 		/*
 		 * always copy to the backing store first, miBSDoCopy
 		 * returns FALSE if the *source* region is disjoint
@@ -1813,7 +1816,7 @@ miBSImageText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count,
  */
 static void
 miBSImageGlyphBlt(DrawablePtr pDrawable, GC* pGC, int x, int y,
-		  unsigned int nglyph, CharInfoPtr* ppci, pointer pglyphBase) {
+		  unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
 	SETUP_BACKING(pDrawable, pGC);
 	PROLOGUE(pGC);
 
@@ -1839,7 +1842,7 @@ miBSImageGlyphBlt(DrawablePtr pDrawable, GC* pGC, int x, int y,
  */
 static void
 miBSPolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y,
-		 unsigned int nglyph, CharInfoPtr* ppci, char* pglyphBase) {
+		 unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
 	SETUP_BACKING(pDrawable, pGC);
 	PROLOGUE(pGC);
 
@@ -2030,7 +2033,7 @@ miBSClearBackingStore(WindowPtr pWin, int x, int y, int w, int h,
 						rects[i].width	= pBox->x2 - pBox->x1;
 						rects[i].height = pBox->y2 - pBox->y1;
 					}
-					(*pGC->ops->PolyFillRect)(pBackingStore->pBackingPixmap,
+					(*pGC->ops->PolyFillRect)(&pBackingStore->pBackingPixmap->drawable,
 								  pGC, numRects, rects);
 					DEALLOCATE_LOCAL(rects);
 				}
@@ -2341,7 +2344,7 @@ miResizeBackingStore(WindowPtr pWin, int dx, int dy, Bool saveBits) {
 				 * by only copying the old extents, rather than the entire
 				 * pixmap
 				 */
-				(*pGC->ops->CopyArea)(pBackingPixmap, pNewPixmap, pGC,
+				(*pGC->ops->CopyArea)(&pBackingPixmap->drawable, &pNewPixmap->drawable, pGC,
 						      0, 0,
 						      pBackingPixmap->drawable.width,
 						      pBackingPixmap->drawable.height,
@@ -3287,13 +3290,12 @@ miBSExposeCopy(WindowPtr pSrc, DrawablePtr pDst, GCPtr pGC,
 	       unsigned long plane) {
 	RegionPtr     tempRgn;
 	miBSWindowPtr pBackingStore;
-	RegionPtr (*copyProc)(DrawablePtr, DrawablePtr, GCPtr,
-			      int, int, int, int, int, int, unsigned long);
-	GCPtr  pScratchGC;
-	BoxPtr pBox;
-	int    i;
-	int    dx, dy;
-	BITS32 gcMask;
+	GCOps*	      copyOps;
+	GCPtr	      pScratchGC;
+	BoxPtr	      pBox;
+	int	      i;
+	int	      dx, dy;
+	BITS32	      gcMask;
 
 	if(!(*pGC->pScreen->RegionNotEmpty)(prgnExposed))
 		return;
@@ -3308,11 +3310,7 @@ miBSExposeCopy(WindowPtr pSrc, DrawablePtr pDst, GCPtr pGC,
 				   &pBackingStore->SavedRegion);
 	(*pGC->pScreen->Subtract)(prgnExposed, prgnExposed, tempRgn);
 
-	if(plane != 0) {
-		copyProc = pGC->ops->CopyPlane;
-	} else {
-		copyProc = pGC->ops->CopyArea;
-	}
+	copyOps = pGC->ops;
 
 	dx = dstx - srcx;
 	dy = dsty - srcy;
@@ -3340,11 +3338,11 @@ miBSExposeCopy(WindowPtr pSrc, DrawablePtr pDst, GCPtr pGC,
 		for(i = REGION_NUM_RECTS(tempRgn), pBox = REGION_RECTS(tempRgn);
 		    --i >= 0;
 		    pBox++) {
-			(*copyProc)((DrawablePtr)pBackingStore->pBackingPixmap, pDst, pGC,
-				    pBox->x1 - pBackingStore->x,
-				    pBox->y1 - pBackingStore->y,
-				    pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
-				    pBox->x1 + dx, pBox->y1 + dy, plane);
+			miBSCopy(copyOps, &pBackingStore->pBackingPixmap->drawable, pDst, pGC,
+				 pBox->x1 - pBackingStore->x,
+				 pBox->y1 - pBackingStore->y,
+				 pBox->x2 - pBox->x1, pBox->y2 - pBox->y1,
+				 pBox->x1 + dx, pBox->y1 + dy, plane);
 		}
 		break;
 	}

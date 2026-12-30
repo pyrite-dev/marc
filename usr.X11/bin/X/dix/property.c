@@ -428,7 +428,7 @@ int ProcGetProperty(ClientPtr client) {
 						client->pSwapReplyFunc = (void (*)(ClientPtr, int, pointer))WriteToClient;
 						break;
 					}
-					WriteSwappedDataToClient(client, len, pProp->data + ind);
+					WriteSwappedDataToClient(client, len, (char*)pProp->data + ind);
 				}
 
 				if(stuff->delete && (reply.bytesAfter == 0)) { /* delete the Property */

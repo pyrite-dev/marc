@@ -127,6 +127,7 @@
 #define SYS_statfs	    120
 #define SYS_fstatfs	    121
 #define SYS_getfsstat	    122
+#define SYS_atomic	    123
 
 #define HALLOC_UNIT 4096
 

@@ -114,8 +114,8 @@ static GCFuncs miSpriteGCFuncs = {
  */
 
 static void	 miSpriteFillSpans(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted);
-static void	 miSpriteSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
-static void	 miSpritePutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, int format, char* pBits);
+static void	 miSpriteSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted);
+static void	 miSpritePutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, unsigned int format, char* pBits);
 static RegionPtr miSpriteCopyArea(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty);
 static RegionPtr miSpriteCopyPlane(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty, unsigned long plane);
 static void	 miSpritePolyPoint(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, xPoint* pptInit);
@@ -130,8 +130,8 @@ static int	 miSpritePolyText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, in
 static int	 miSpritePolyText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars);
 static void	 miSpriteImageText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, char* chars);
 static void	 miSpriteImageText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars);
-static void	 miSpriteImageGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned long nglyph, CharInfoPtr* ppci, pointer pglyphBase);
-static void	 miSpritePolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned long nglyph, CharInfoPtr* ppci, char* pglyphBase);
+static void	 miSpriteImageGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase);
+static void	 miSpritePolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase);
 static void	 miSpritePushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDrawable, int w, int h, int x, int y);
 static void	 miSpriteLineHelper(void);
 static void	 miSpriteChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects);
@@ -859,7 +859,7 @@ miSpriteFillSpans(DrawablePtr pDrawable, GCPtr pGC, int nInit,
 }
 
 static void
-miSpriteSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
+miSpriteSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc,
 		 DDXPointPtr ppt, int* pwidth, int nspans, int fSorted) {
 	GC_SETUP(pDrawable, pGC);
 
@@ -887,7 +887,7 @@ miSpriteSetSpans(DrawablePtr pDrawable, GCPtr pGC, int* psrc,
 
 static void
 miSpritePutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y,
-		 int w, int h, int leftPad, int format, char* pBits) {
+		 int w, int h, int leftPad, unsigned int format, char* pBits) {
 	GC_SETUP(pDrawable, pGC);
 
 	if(GC_CHECK((WindowPtr)pDrawable)) {
@@ -1499,7 +1499,7 @@ miSpriteImageText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count,
 
 static void
 miSpriteImageGlyphBlt(DrawablePtr pDrawable, GC* pGC, int x, int y,
-		      unsigned long nglyph, CharInfoPtr* ppci, pointer pglyphBase) {
+		      unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
 	GC_SETUP(pDrawable, pGC);
 
 	GC_OP_PROLOGUE(pGC);
@@ -1515,7 +1515,7 @@ miSpriteImageGlyphBlt(DrawablePtr pDrawable, GC* pGC, int x, int y,
 
 static void
 miSpritePolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y,
-		     unsigned long nglyph, CharInfoPtr* ppci, char* pglyphBase) {
+		     unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
 	GC_SETUP(pDrawable, pGC);
 
 	GC_OP_PROLOGUE(pGC);

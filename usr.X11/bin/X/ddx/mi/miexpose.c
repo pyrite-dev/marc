@@ -177,7 +177,7 @@ miHandleExposures(DrawablePtr pSrcDrawable,
 		 * Copy any areas from the source backing store. Modifies
 		 * rgnExposed.
 		 */
-		(*pSrcWin->drawable.pScreen->ExposeCopy)(pSrcDrawable,
+		(*pSrcWin->drawable.pScreen->ExposeCopy)(pSrcWin,
 							 pDstDrawable,
 							 pGC,
 							 &rgnExposed,
@@ -243,7 +243,7 @@ miHandleExposures(DrawablePtr pSrcDrawable,
 			/* PaintWindowBackground doesn't clip, so we have to */
 			(*pscr->Intersect)(&rgnExposed, &rgnExposed, &pWin->clipList);
 		}
-		(*pWin->drawable.pScreen->PaintWindowBackground)(pDstDrawable,
+		(*pWin->drawable.pScreen->PaintWindowBackground)(pWin,
 								 &rgnExposed,
 								 PW_BACKGROUND);
 
@@ -659,7 +659,7 @@ void miPaintWindow(WindowPtr pWin, RegionPtr prgn, int what) {
 		prect->height = pbox->y2 - pbox->y1;
 	}
 	prect -= numRects;
-	(*pGC->ops->PolyFillRect)(pWin, pGC, numRects, prect);
+	(*pGC->ops->PolyFillRect)(&pWin->drawable, pGC, numRects, prect);
 	DEALLOCATE_LOCAL(prect);
 
 	if(pWin->backStorage)

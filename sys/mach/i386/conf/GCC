@@ -21,3 +21,5 @@ makeoptions STRIP="strip"
 
 makeoptions CPP="gcc -E"
 makeoptions CPPFLAGS=""
+
+makeoptions PCCSTAGE=""

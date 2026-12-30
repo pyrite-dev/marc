@@ -116,8 +116,8 @@ int		     MultibufferScreenIndex = -1;
 int		     MultibufferWindowIndex = -1;
 
 static int  BlockHandlerRegistered;
-static void MultibufferBlockHandler(pointer data, struct timeval** wt, long* LastSelectMask);
-static void MultibufferWakeupHandler(pointer data, int i, long* LastSelectMask);
+static void MultibufferBlockHandler(pointer data, struct timeval** wt, pointer LastSelectMask);
+static void MultibufferWakeupHandler(pointer data, int i, pointer LastSelectMask);
 
 static void PerformDisplayRequest(MultibuffersPtr* ppMultibuffers, MultibufferPtr* pMultibuffer, int nbuf);
 static void DisposeDisplayRequest(DisplayRequestPtr pRequest);
@@ -177,8 +177,8 @@ static void    OtherClientDelete(MultibufferPtr pMultibuffer, XID id);
 static int  ProcMultibufferDispatch(ClientPtr client);
 static int  SProcMultibufferDispatch(ClientPtr client);
 static void MultibufferResetProc(ExtensionEntry* extEntry);
-static void SClobberNotifyEvent(xMbufClobberNotifyEvent* from, xMbufClobberNotifyEvent* to);
-static void SUpdateNotifyEvent(xMbufUpdateNotifyEvent* from, xMbufUpdateNotifyEvent* to);
+static void SClobberNotifyEvent(xEvent* from, xEvent* to);
+static void SUpdateNotifyEvent(xEvent* from, xEvent* to);
 static Bool MultibufferPositionWindow(WindowPtr pWin, int x, int y);
 
 void MultibufferExtensionInit(void) {
@@ -849,17 +849,20 @@ SProcMultibufferDispatch(ClientPtr client) {
 }
 
 static void
-SUpdateNotifyEvent(xMbufUpdateNotifyEvent* from, xMbufUpdateNotifyEvent* to) {
-	to->type = from->type;
+SUpdateNotifyEvent(xEvent* fromEvent, xEvent* toEvent) {
+	xMbufUpdateNotifyEvent* from = (xMbufUpdateNotifyEvent*)fromEvent;
+	xMbufUpdateNotifyEvent* to   = (xMbufUpdateNotifyEvent*)toEvent;
+	to->type		     = from->type;
 	cpswaps(from->sequenceNumber, to->sequenceNumber);
 	cpswapl(from->buffer, to->buffer);
 	cpswapl(from->timeStamp, to->timeStamp);
 }
 
 static void
-SClobberNotifyEvent(xMbufClobberNotifyEvent* from,
-		    xMbufClobberNotifyEvent* to) {
-	to->type = from->type;
+SClobberNotifyEvent(xEvent* fromEvent, xEvent* toEvent) {
+	xMbufClobberNotifyEvent* from = (xMbufClobberNotifyEvent*)fromEvent;
+	xMbufClobberNotifyEvent* to   = (xMbufClobberNotifyEvent*)toEvent;
+	to->type		      = from->type;
 	cpswaps(from->sequenceNumber, to->sequenceNumber);
 	cpswapl(from->buffer, to->buffer);
 	to->state = from->state;
@@ -943,7 +946,7 @@ PerformDisplayRequest(MultibuffersPtr* ppMultibuffers,
 			clearRect.y	 = 0;
 			clearRect.width	 = pPrevPixmap->drawable.width;
 			clearRect.height = pPrevPixmap->drawable.height;
-			(*pGC->ops->PolyFillRect)(pPrevPixmap, pGC, 1, &clearRect);
+			(*pGC->ops->PolyFillRect)(&pPrevPixmap->drawable, pGC, 1, &clearRect);
 			break;
 		case MultibufferUpdateActionUntouched:
 			if(pPrevMultibuffer->eventMask & ExposureMask) {
@@ -975,13 +978,13 @@ PerformDisplayRequest(MultibuffersPtr* ppMultibuffers,
 			break;
 		case MultibufferUpdateActionCopied:
 			ValidateGC((DrawablePtr)pPrevPixmap, pGC);
-			(*pGC->ops->CopyArea)(pNewPixmap, pPrevPixmap, pGC,
+			(*pGC->ops->CopyArea)(&pNewPixmap->drawable, &pPrevPixmap->drawable, pGC,
 					      0, 0, pWin->drawable.width, pWin->drawable.height,
 					      0, 0);
 			break;
 		}
 		ValidateGC((DrawablePtr)pWin, pGC);
-		(*pGC->ops->CopyArea)(pNewPixmap, pWin, pGC,
+		(*pGC->ops->CopyArea)(&pNewPixmap->drawable, &pWin->drawable, pGC,
 				      0, 0, pWin->drawable.width, pWin->drawable.height,
 				      0, 0);
 		ppMultibuffers[i]->lastUpdate = currentTime;
@@ -1097,7 +1100,7 @@ QueueDisplayRequest(ClientPtr client, TimeStamp activateTime) {
 /*ARGSUSED*/
 static void
 MultibufferBlockHandler(pointer data, struct timeval** wt,
-			long* LastSelectMask) {
+			pointer LastSelectMask) {
 	DisplayRequestPtr     pReq, pNext;
 	unsigned long	      newdelay, olddelay;
 	static struct timeval delay_val;
@@ -1131,7 +1134,7 @@ MultibufferBlockHandler(pointer data, struct timeval** wt,
 
 /*ARGSUSED*/
 static void
-MultibufferWakeupHandler(pointer data, int i, long* LastSelectMask) {
+MultibufferWakeupHandler(pointer data, int i, pointer LastSelectMask) {
 	DisplayRequestPtr pReq, pNext;
 
 	if(!pPendingRequests) {
@@ -1376,9 +1379,9 @@ MultibufferPositionWindow(WindowPtr pWin, int x, int y) {
 		 * it computed the minimal area required.
 		 */
 		if(clear)
-			(*pGC->ops->PolyFillRect)(pPixmap, pGC, 1, &clearRect);
+			(*pGC->ops->PolyFillRect)(&pPixmap->drawable, pGC, 1, &clearRect);
 		if(pWin->bitGravity != ForgetGravity) {
-			(*pGC->ops->CopyArea)(pMultibuffer->pPixmap, pPixmap, pGC,
+			(*pGC->ops->CopyArea)(&pMultibuffer->pPixmap->drawable, &pPixmap->drawable, pGC,
 					      sourcex, sourcey, savewidth, saveheight,
 					      destx, desty);
 		}

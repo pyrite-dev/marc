@@ -647,12 +647,12 @@ RenderElements(ddRendererPtr pRend, diStructHandle pStr,
 				/* if a Proprietary OC call the correct routine */
 				if(MI_HIGHBIT_ON(eltype)) {
 					pRend->executeOCs[MI_OC_PROP](pRend,
-								      (ddPointer) & (MISTR_EL_DATA(pel)));
+								      &(MISTR_EL_DATA(pel)));
 				} else {
 					/* not Proprietary see if valid PEX OC */
 					if(MI_IS_PEX_OC(eltype))
 						pRend->executeOCs[eltype](pRend,
-									  (ddPointer) & (MISTR_EL_DATA(pel)));
+									  &(MISTR_EL_DATA(pel)));
 					else
 						err = !Success;
 				}
@@ -765,12 +765,12 @@ AccumulateState(ddRendererPtr pRend, ddAccStPtr pAccSt) {
 				/* if a Proprietary OC call the correct routine */
 				if(MI_HIGHBIT_ON(MISTR_EL_TYPE(elemPtr))) {
 					pRend->executeOCs[MI_OC_PROP](pRend,
-								      (ddPointer) & (MISTR_EL_DATA(elemPtr)));
+								      &(MISTR_EL_DATA(elemPtr)));
 				} else {
 					/* not Proprietary see if valid PEX OC */
 					if(MI_IS_PEX_OC(MISTR_EL_TYPE(elemPtr)))
 						pRend->executeOCs[(int)MISTR_EL_TYPE(elemPtr)](pRend,
-											       (ddPointer) & (MISTR_EL_DATA(elemPtr)));
+											       &(MISTR_EL_DATA(elemPtr)));
 					else
 						err = !Success;
 				}

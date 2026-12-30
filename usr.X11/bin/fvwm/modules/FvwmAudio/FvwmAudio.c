@@ -437,7 +437,7 @@ int audio_play(short sound) {
 #endif
 
 	if(sound_table[sound]) {
-		memset(buf, NULL, BUFSIZE);
+		memset(buf, 0, BUFSIZE);
 
 		/*
 		 * Don't use audio_play_dir if it's NULL or if the sound file

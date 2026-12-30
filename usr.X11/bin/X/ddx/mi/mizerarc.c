@@ -653,7 +653,7 @@ void miZeroPolyArc(DrawablePtr pDraw, GCPtr pGC, int narcs, xArc* parcs) {
 			}
 			n = pts - points;
 			if(!dospans)
-				(*pGC->ops->PolyPoint)(pDraw, pGC, CoordModeOrigin, n, points);
+				(*pGC->ops->PolyPoint)(pDraw, pGC, CoordModeOrigin, n, (xPoint*)points);
 			else {
 				if(n > maxw) {
 					while(maxw < n)
@@ -678,7 +678,7 @@ void miZeroPolyArc(DrawablePtr pDraw, GCPtr pGC, int narcs, xArc* parcs) {
 			oddPts++;
 			n = pts - oddPts;
 			if(!dospans)
-				(*pGC->ops->PolyPoint)(pDraw, pGC, CoordModeOrigin, n, oddPts);
+				(*pGC->ops->PolyPoint)(pDraw, pGC, CoordModeOrigin, n, (xPoint*)oddPts);
 			else {
 				if(n > maxw) {
 					while(maxw < n)

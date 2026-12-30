@@ -58,10 +58,10 @@ void cfbPutImage(DrawablePtr pDraw, GCPtr pGC, int depth, int x, int y, int w,
 		FakePixmap.devPrivate.ptr					 = (pointer)pImage;
 		((cfbPrivGC*)(pGC->devPrivates[cfbGCPrivateIndex].ptr))->fExpose = FALSE;
 		if(format == ZPixmap)
-			(void)(*pGC->ops->CopyArea)(&FakePixmap, pDraw, pGC, leftPad, 0,
+			(void)(*pGC->ops->CopyArea)(&FakePixmap.drawable, pDraw, pGC, leftPad, 0,
 						    w, h, x, y);
 		else
-			(void)(*pGC->ops->CopyPlane)(&FakePixmap, pDraw, pGC, leftPad, 0,
+			(void)(*pGC->ops->CopyPlane)(&FakePixmap.drawable, pDraw, pGC, leftPad, 0,
 						     w, h, x, y, 1);
 		((cfbPrivGC*)(pGC->devPrivates[cfbGCPrivateIndex].ptr))->fExpose = TRUE;
 	} else {

@@ -810,7 +810,7 @@ int DeferExecution(XEvent* eventp, Window* w, FvwmWindow** tmp_win,
 		UngrabEm();
 		return TRUE;
 	}
-	if(XFindContext(dpy, *w, FvwmContext, (caddr_t*)tmp_win) == XCNOENT) {
+	if(XFindContext(dpy, *w, FvwmContext, (XPointer*)tmp_win) == XCNOENT) {
 		*tmp_win = NULL;
 		XBell(dpy, Scr.screen);
 		UngrabEm();

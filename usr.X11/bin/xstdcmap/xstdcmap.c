@@ -88,17 +88,17 @@ static char* usage_message[] =
 
 static XrmOptionDescRec optionTable[] =
     {
-	{"-all", ".all", XrmoptionNoArg, (caddr_t) "on"},
-	{"-best", ".best", XrmoptionNoArg, (caddr_t) "on"},
-	{"-blue", ".blue", XrmoptionNoArg, (caddr_t) "on"},
-	{"-default", ".default", XrmoptionNoArg, (caddr_t) "on"},
-	{"-delete", ".delete", XrmoptionSepArg, (caddr_t)NULL},
-	{"-display", ".display", XrmoptionSepArg, (caddr_t)NULL},
-	{"-gray", ".gray", XrmoptionNoArg, (caddr_t) "on"},
-	{"-green", ".green", XrmoptionNoArg, (caddr_t) "on"},
-	{"-help", ".help", XrmoptionNoArg, (caddr_t) "on"},
-	{"-red", ".red", XrmoptionNoArg, (caddr_t) "on"},
-	{"-verbose", ".verbose", XrmoptionNoArg, (caddr_t) "on"},
+	{"-all", ".all", XrmoptionNoArg, "on"},
+	{"-best", ".best", XrmoptionNoArg, "on"},
+	{"-blue", ".blue", XrmoptionNoArg, "on"},
+	{"-default", ".default", XrmoptionNoArg, "on"},
+	{"-delete", ".delete", XrmoptionSepArg, NULL},
+	{"-display", ".display", XrmoptionSepArg, NULL},
+	{"-gray", ".gray", XrmoptionNoArg, "on"},
+	{"-green", ".green", XrmoptionNoArg, "on"},
+	{"-help", ".help", XrmoptionNoArg, "on"},
+	{"-red", ".red", XrmoptionNoArg, "on"},
+	{"-verbose", ".verbose", XrmoptionNoArg, "on"},
 };
 #define NOPTIONS (sizeof optionTable / sizeof optionTable[0])
 

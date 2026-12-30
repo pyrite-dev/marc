@@ -257,7 +257,7 @@ inquireCSS_Exec_Struct(miGenericElementPtr pCSSElement, ddBuffer* pBuf,
 	ddpex4rtn	     err = Success;
 	pexExecuteStructure* pexstr;
 
-	err = (*InquireOCTable[(int)(pCSSElement->element.elementType)])(pCSSElement, pBuf, ppPEXOC);
+	err = (*InquireOCTable[(int)(pCSSElement->element.elementType)])(pCSSElement, pBuf, (pexElementInfo**)ppPEXOC);
 
 	pexstr	   = (pexExecuteStructure*)*ppPEXOC;
 	pexstr->id = (*((diStructHandle*)&(pexstr->id)))->id;

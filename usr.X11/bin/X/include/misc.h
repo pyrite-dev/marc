@@ -47,7 +47,7 @@ extern unsigned long serverGeneration;
 #define MAXFORMATS	      8
 #define MAXVISUALS_PER_SCREEN 50
 
-typedef unsigned char*	pointer;
+typedef void*		pointer;
 typedef int		Bool;
 typedef struct _Client* ClientPtr;
 typedef struct _TimeStamp {

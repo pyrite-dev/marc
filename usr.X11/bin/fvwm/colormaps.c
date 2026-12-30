@@ -55,7 +55,7 @@ void HandleColormapNotify(void) {
 
 	while(XCheckTypedEvent(dpy, ColormapNotify, &Event)) {
 		if(XFindContext(dpy, cevent->window,
-				FvwmContext, (caddr_t*)&Tmp_win) == XCNOENT)
+				FvwmContext, (XPointer*)&Tmp_win) == XCNOENT)
 			Tmp_win = NULL;
 		if((Tmp_win) && (cevent->new)) {
 			XGetWindowAttributes(dpy, Tmp_win->w, &(Tmp_win->attr));

@@ -17,13 +17,13 @@
 #include "audio.h"
 
 static XrmOptionDescRec options[] = {
-    {"-controls", ".controls", XrmoptionSepArg, (caddr_t)NULL},
-    {"-gravity", ".gravity", XrmoptionSepArg, (caddr_t)NULL},
-    {"-fn", ".font", XrmoptionSepArg, (caddr_t)NULL},
-    {"-repeat", ".repeat", XrmoptionNoArg, (caddr_t) "on"},
-    {"-retro", ".retro", XrmoptionSepArg, (caddr_t)NULL},
-    {"-lateral", ".lateral", XrmoptionSepArg, (caddr_t)NULL},
-    {"-noaudio", ".noaudio", XrmoptionNoArg, (caddr_t) "true"},
+    {"-controls", ".controls", XrmoptionSepArg, NULL},
+    {"-gravity", ".gravity", XrmoptionSepArg, NULL},
+    {"-fn", ".font", XrmoptionSepArg, NULL},
+    {"-repeat", ".repeat", XrmoptionNoArg, "on"},
+    {"-retro", ".retro", XrmoptionSepArg, NULL},
+    {"-lateral", ".lateral", XrmoptionSepArg, NULL},
+    {"-noaudio", ".noaudio", XrmoptionNoArg, "true"},
 };
 #define numOptions (sizeof options / sizeof(XrmOptionDescRec))
 

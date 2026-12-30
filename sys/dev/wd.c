@@ -20,6 +20,9 @@ struct wd_softc {
 	struct wdc_softc* wdc;
 
 	int drive;
+	int lba;
+	unsigned int heads;
+	unsigned int spt;
 };
 
 #define WD_MAX_SECTORS 32
@@ -28,9 +31,11 @@ struct wd_softc {
 static int wait_drq(bus_space_t* space) {
 	unsigned long limit = ticktime(WD_TIMEOUT_MS);
 	unsigned long start = ticks;
+	unsigned long iter  = 0;
 	unsigned char status;
 
 	while(1) {
+		if(++iter > 10000000UL) return -1;
 		status = bus_space_read8(space, WD_SR);
 
 		if(status & WD_S_BSY) {
@@ -46,9 +51,11 @@ static int wait_drq(bus_space_t* space) {
 static int wait_bsy(bus_space_t* space) {
 	unsigned long limit = ticktime(WD_TIMEOUT_MS);
 	unsigned long start = ticks;
+	unsigned long iter  = 0;
 	unsigned char status;
 
 	while(1) {
+		if(++iter > 10000000UL) return -1;
 		status = bus_space_read8(space, WD_SR);
 
 		if(status & (WD_S_ERR | WD_S_DF)) return -1;
@@ -76,11 +83,23 @@ static int wd_transfer_many(struct disk* disk, unsigned int sector, void* data_,
 
 		if(wait_bsy(&softc->wdc->space) != 0) goto fail;
 
-		bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_ALWAYS | ((lba >> 24) & 0x0f));
+		if(softc->lba) {
+			bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_ALWAYS | ((lba >> 24) & 0x0f));
+			bus_space_write8(&softc->wdc->space, WD_LBALR, (lba >> 0) & 0xff);
+			bus_space_write8(&softc->wdc->space, WD_LBAMR, (lba >> 8) & 0xff);
+			bus_space_write8(&softc->wdc->space, WD_LBAHR, (lba >> 16) & 0xff);
+		} else {
+			unsigned int cyl  = lba / (softc->heads * softc->spt);
+			unsigned int head = (lba / softc->spt) % softc->heads;
+			unsigned int sec  = lba % softc->spt;
+
+			if(n > softc->spt - sec) n = softc->spt - sec;
+			bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_CHS | head);
+			bus_space_write8(&softc->wdc->space, WD_LBALR, sec + 1);
+			bus_space_write8(&softc->wdc->space, WD_LBAMR, cyl & 0xff);
+			bus_space_write8(&softc->wdc->space, WD_LBAHR, (cyl >> 8) & 0xff);
+		}
 		bus_space_write8(&softc->wdc->space, WD_SCR, n);
-		bus_space_write8(&softc->wdc->space, WD_LBALR, (lba >> 0) & 0xff);
-		bus_space_write8(&softc->wdc->space, WD_LBAMR, (lba >> 8) & 0xff);
-		bus_space_write8(&softc->wdc->space, WD_LBAHR, (lba >> 16) & 0xff);
 
 		bus_space_write8(&softc->wdc->space, WD_CR, read ? WD_C_READ : WD_C_WRITE);
 
@@ -118,6 +137,10 @@ static const struct disk_ops wd_disk_ops = {
     wd_transfer,
     wd_transfer_many};
 
+static unsigned int ident_word(unsigned char* buffer, int word) {
+	return ((unsigned int)buffer[word * 2] << 8) | buffer[word * 2 + 1];
+}
+
 static int wd_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
 }
@@ -139,6 +162,7 @@ static int wd_attach(struct device* parent, struct device* self, struct device_a
 
 	spinlock_lock(&softc->wdc->lock);
 	bus_space_write8(&softc->wdc->space, WD_DHR, softc->drive | WD_DH_ALWAYS);
+	for(i = 0; i < 4; i++) bus_space_read8(&softc->wdc->space, WD_SR); /* 400ns select delay */
 
 	bus_space_write8(&softc->wdc->space, WD_SCR, 0);
 	bus_space_write8(&softc->wdc->space, WD_LBALR, 0);
@@ -167,11 +191,28 @@ static int wd_attach(struct device* parent, struct device* self, struct device_a
 		buffer[i + 1] = (n >> 0) & 0xff;
 	}
 
-	nsectors = (((unsigned int)buffer[122] << 8 | buffer[123]) << 16) | ((unsigned int)buffer[120] << 8 | buffer[121]);
+	softc->lba = (ident_word(buffer, 49) & (1 << 9)) != 0;
+	nsectors   = softc->lba ? (ident_word(buffer, 61) << 16) | ident_word(buffer, 60) : 0;
 	if(nsectors == 0 || nsectors > 0x0fffffff) {
-		spinlock_unlock(&softc->wdc->lock);
-		free(softc);
-		return -1;
+		unsigned int cyls;
+
+		if(ident_word(buffer, 53) & 1) {
+			cyls	    = ident_word(buffer, 54);
+			softc->heads = ident_word(buffer, 55);
+			softc->spt   = ident_word(buffer, 56);
+		} else {
+			cyls	    = ident_word(buffer, 1);
+			softc->heads = ident_word(buffer, 3);
+			softc->spt   = ident_word(buffer, 6);
+		}
+		softc->lba = 0;
+		nsectors   = cyls * softc->heads * softc->spt;
+		if(cyls == 0 || softc->heads == 0 || softc->heads > 16 || softc->spt == 0 || softc->spt > 255 || nsectors == 0) {
+			kprintf("wd: IDENTIFY w49=%x w60=%x w61=%x chs=%u/%u/%u, no capacity\r\n", ident_word(buffer, 49), ident_word(buffer, 60), ident_word(buffer, 61), cyls, softc->heads, softc->spt);
+			spinlock_unlock(&softc->wdc->lock);
+			free(softc);
+			return -1;
+		}
 	}
 	spinlock_unlock(&softc->wdc->lock);
 

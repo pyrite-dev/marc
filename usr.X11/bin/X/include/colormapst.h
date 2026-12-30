@@ -101,8 +101,8 @@ extern int  AllocColorPlanes(int client, ColormapPtr pmap, int colors, int r, in
 extern int  FreeClientPixels(colorResource* pcr, XID fakeid);
 extern int  CreateColormap(Colormap mid, ScreenPtr pScreen, VisualPtr pVisual, ColormapPtr* ppcmap, int alloc, int client);
 extern int  FreeColormap(ColormapPtr pmap, Colormap mid);
-extern int  TellLostMap(WindowPtr pwin, Colormap* pmid);
-extern int  TellGainedMap(WindowPtr pwin, Colormap* pmid);
+extern int  TellLostMap(WindowPtr pwin, pointer data);
+extern int  TellGainedMap(WindowPtr pwin, pointer data);
 extern int  CopyColormapAndFree(Colormap mid, ColormapPtr pSrc, int client);
 extern int  AllocColor(ColormapPtr pmap, unsigned short* pred, unsigned short* pgreen, unsigned short* pblue, Pixel* pPix, int client);
 extern int  FindColor(ColormapPtr pmap, EntryPtr pentFirst, int size, xrgb* prgb, Pixel* pPixel, int channel, int client, int (*comp)(EntryPtr, xrgb*));

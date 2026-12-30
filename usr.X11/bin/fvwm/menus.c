@@ -395,7 +395,7 @@ int FindEntry(void) {
 		}
 	}
 	/* end a sub-menu */
-	if(XFindContext(dpy, Child, MenuContext, (void**)&actual_mr) == XCNOENT) {
+	if(XFindContext(dpy, Child, MenuContext, (XPointer*)&actual_mr) == XCNOENT) {
 		return retval;
 	}
 

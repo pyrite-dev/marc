@@ -132,7 +132,7 @@ void miPolyGlyphBlt(DrawablePtr pDrawable, GC* pGC, int x, int y,
 
 			if((pGCtmp->serialNumber) != (pPixmap->drawable.serialNumber))
 				ValidateGC((DrawablePtr)pPixmap, pGCtmp);
-			(*pGCtmp->ops->PutImage)(pPixmap, pGCtmp, pPixmap->drawable.depth,
+			(*pGCtmp->ops->PutImage)(&pPixmap->drawable, pGCtmp, pPixmap->drawable.depth,
 						 0, 0, gWidth, gHeight,
 						 0, XYBitmap, pb);
 

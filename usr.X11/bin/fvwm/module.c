@@ -302,7 +302,7 @@ void HandleModuleInput(Window w, int channel) {
 				newaction = stripcpy3(text, False);
 			}
 		}
-		if(XFindContext(dpy, w, FvwmContext, (caddr_t*)&tmp_win) == XCNOENT) {
+		if(XFindContext(dpy, w, FvwmContext, (XPointer*)&tmp_win) == XCNOENT) {
 			tmp_win = NULL;
 			w	= None;
 		}

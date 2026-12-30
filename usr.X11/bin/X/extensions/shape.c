@@ -51,7 +51,7 @@ static void SendShapeNotify(WindowPtr pWin, int which);
 static int  ProcShapeDispatch(ClientPtr client);
 static int  SProcShapeDispatch(ClientPtr client);
 static void ShapeResetProc(ExtensionEntry* extEntry);
-static void SShapeNotifyEvent(xShapeNotifyEvent* from, xShapeNotifyEvent* to);
+static void SShapeNotifyEvent(xEvent* from, xEvent* to);
 
 static unsigned char ShapeReqCode   = 0;
 static int	     ShapeEventBase = 0;
@@ -816,9 +816,11 @@ ProcShapeDispatch(ClientPtr client) {
 }
 
 static void
-SShapeNotifyEvent(xShapeNotifyEvent* from, xShapeNotifyEvent* to) {
-	to->type = from->type;
-	to->kind = from->kind;
+SShapeNotifyEvent(xEvent* fromEvent, xEvent* toEvent) {
+	xShapeNotifyEvent* from = (xShapeNotifyEvent*)fromEvent;
+	xShapeNotifyEvent* to	= (xShapeNotifyEvent*)toEvent;
+	to->type		= from->type;
+	to->kind		= from->kind;
 	cpswapl(from->window, to->window);
 	cpswaps(from->sequenceNumber, to->sequenceNumber);
 	cpswaps(from->x, to->x);

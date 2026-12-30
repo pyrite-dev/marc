@@ -1032,11 +1032,11 @@ InquireElements(diStructHandle pStruct, ddElementRange* pRange,
 	for(i = offset1; i <= offset2; i++) {
 		/* Propreitary calls (and OCNil) through 0th Table Entry */
 		if(MI_HIGHBIT_ON(MISTR_EL_TYPE(pel)))
-			err = (*InquireCSSElementTable[MI_OC_PROP])(pel, pBuffer, &(pBuffer->pBuf));
+			err = (*InquireCSSElementTable[MI_OC_PROP])(pel, pBuffer, (ddElementInfo**)&(pBuffer->pBuf));
 		else {
 			/* not Proprietary see if valid PEX OC */
 			if(MI_IS_PEX_OC(MISTR_EL_TYPE(pel)))
-				err = (*InquireCSSElementTable[MISTR_EL_TYPE(pel)])(pel, pBuffer, &(pBuffer->pBuf));
+				err = (*InquireCSSElementTable[MISTR_EL_TYPE(pel)])(pel, pBuffer, (ddElementInfo**)&(pBuffer->pBuf));
 			else
 				err = !Success;
 		}
@@ -1628,7 +1628,7 @@ ChangeStructureReferences(diStructHandle pStruct, diStructHandle pNewStruct) {
 
 		if(foundExecuteElement == PEXFound) {
 			MISTR_FIND_EL(pparentStruct, offsetFromStart, pel);
-			err = (*ReplaceCSSElementTable[PEXOCExecuteStructure])(parentHandle, pel, &execStrOC);
+			err = (*ReplaceCSSElementTable[PEXOCExecuteStructure])(parentHandle, pel, (ddElementInfo*)&execStrOC.head);
 			if(err != Success) return (err);
 		} else
 			return (!Success);

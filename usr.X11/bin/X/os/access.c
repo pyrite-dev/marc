@@ -530,13 +530,13 @@ int RemoveHost(ClientPtr client, int family, unsigned length, pointer pAddr) {
 
 /* Get all hosts in the access control list */
 int GetHosts(pointer* data, int* pnHosts, int* pLen, BOOL* pEnabled) {
-	int	len;
-	int	n = 0;
-	pointer ptr;
-	HOST*	host;
-	int	nHosts	= 0;
-	int*	lengths = (int*)NULL;
-	int*	newlens;
+	int	       len;
+	int	       n = 0;
+	unsigned char* ptr;
+	HOST*	       host;
+	int	       nHosts  = 0;
+	int*	       lengths = (int*)NULL;
+	int*	       newlens;
 
 	*pEnabled = AccessEnabled ? EnableAccess : DisableAccess;
 	for(host = validhosts; host; host = host->next) {
@@ -550,7 +550,7 @@ int GetHosts(pointer* data, int* pnHosts, int* pLen, BOOL* pEnabled) {
 		n += (((host->len + 3) >> 2) << 2) + sizeof(xHostEntry);
 	}
 	if(n) {
-		*data = ptr = (pointer)xalloc(n);
+		*data = ptr = (unsigned char*)xalloc(n);
 		if(!ptr) {
 			xfree(lengths);
 			return (BadAlloc);

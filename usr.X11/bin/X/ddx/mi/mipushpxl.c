@@ -47,17 +47,17 @@ bitsizeof(int) padding and sacnline unit == bitsizeof(int).)
  */
 void miPushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDrawable, int dx,
 		  int dy, int xOrg, int yOrg) {
-	int	       h, dxDiv32, ibEnd;
-	unsigned long* pwLineStart;
-	unsigned long *pw, *pwEnd;
-	unsigned long  msk;
-	int	       ib, w;
-	int	       ipt; /* index into above arrays */
-	Bool	       fInBox;
-	DDXPointRec    pt[NPT], ptThisLine;
-	int	       width[NPT];
+	int	      h, dxDiv32, ibEnd;
+	unsigned int* pwLineStart;
+	unsigned int *pw, *pwEnd;
+	unsigned int  msk;
+	int	      ib, w;
+	int	      ipt; /* index into above arrays */
+	Bool	      fInBox;
+	DDXPointRec   pt[NPT], ptThisLine;
+	int	      width[NPT];
 
-	pwLineStart = (unsigned long*)xalloc(PixmapBytePad(dx, 1));
+	pwLineStart = (unsigned int*)xalloc(PixmapBytePad(dx, 1));
 	if(!pwLineStart)
 		return;
 	ipt	= 0;
@@ -67,7 +67,7 @@ void miPushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDrawable, int dx,
 	    h < dy;
 	    h++, ptThisLine.y++) {
 
-		(*pBitMap->drawable.pScreen->GetSpans)(pBitMap, dx, &ptThisLine, &dx,
+		(*pBitMap->drawable.pScreen->GetSpans)(&pBitMap->drawable, dx, &ptThisLine, &dx,
 						       1, pwLineStart);
 
 		pw = pwLineStart;

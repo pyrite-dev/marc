@@ -233,7 +233,7 @@ miGetPlane(DrawablePtr pDraw, int planeNum, int sx, int sy, int w, int h,
 	   unsigned long* result) {
 	int	       i, j, k, width, bitsPerPixel, widthInBytes;
 	DDXPointRec    pt;
-	unsigned long  pixel;
+	unsigned int   pixel;
 	unsigned long  bit;
 	unsigned char* pCharsOut;
 
@@ -276,7 +276,7 @@ miGetPlane(DrawablePtr pDraw, int planeNum, int sx, int sy, int w, int h,
 		pt.x = sx;
 		if(bitsPerPixel == 1) {
 			(*pDraw->pScreen->GetSpans)(pDraw, width, &pt, &width, 1,
-						    (unsigned long*)pCharsOut);
+						    (unsigned int*)pCharsOut);
 			pCharsOut += widthInBytes;
 		} else {
 			k = 0;
@@ -372,7 +372,7 @@ void miOpqStipDrawable(DrawablePtr pDraw, GCPtr pGC, RegionPtr prgnSrc,
 		*pwidth++ = w + srcx;
 	}
 
-	(*pGCT->ops->SetSpans)(pPixmap, pGCT, pbits, pptFirst, pwidthFirst, h, TRUE);
+	(*pGCT->ops->SetSpans)(&pPixmap->drawable, pGCT, (unsigned int*)pbits, pptFirst, pwidthFirst, h, TRUE);
 	DEALLOCATE_LOCAL(pwidthFirst);
 	DEALLOCATE_LOCAL(pptFirst);
 
@@ -409,7 +409,7 @@ void miOpqStipDrawable(DrawablePtr pDraw, GCPtr pGC, RegionPtr prgnSrc,
 	gcv[0] = GXinvert;
 	DoChangeGC(pGCT, GCFunction, gcv, 0);
 	ValidateGC((DrawablePtr)pPixmap, pGCT);
-	(*pGCT->ops->CopyArea)(pPixmap, pPixmap, pGCT, 0, 0, w + srcx, h, 0, 0);
+	(*pGCT->ops->CopyArea)(&pPixmap->drawable, &pPixmap->drawable, pGCT, 0, 0, w + srcx, h, 0, 0);
 
 	/* Swap foreground and background colors on the GC for the drawable.
 	 * Now when we fill the drawable, we will fill in the "Background"
@@ -539,13 +539,13 @@ miCopyPlane(DrawablePtr pSrcDrawable, DrawablePtr pDstDrawable, GCPtr pGC,
  */
 void miGetImage(DrawablePtr pDraw, int sx, int sy, int w, int h,
 		unsigned int format, unsigned long planeMask, pointer pdstLine) {
-	unsigned char depth;
-	int	      i, linelength, width, srcx, srcy;
-	DDXPointRec   pt;
-	XID	      gcv[2];
-	PixmapPtr     pPixmap = (PixmapPtr)NULL;
-	GCPtr	      pGC;
-	pointer	      pDst = pdstLine;
+	unsigned char  depth;
+	int	       i, linelength, width, srcx, srcy;
+	DDXPointRec    pt;
+	XID	       gcv[2];
+	PixmapPtr      pPixmap = (PixmapPtr)NULL;
+	GCPtr	       pGC;
+	unsigned char* pDst = (unsigned char*)pdstLine;
 
 	depth = pDraw->depth;
 	if(format == ZPixmap) {
@@ -572,15 +572,15 @@ void miGetImage(DrawablePtr pDraw, int sx, int sy, int w, int h,
 			pt.y  = srcy + i;
 			width = w;
 			(*pDraw->pScreen->GetSpans)(pDraw, w, &pt, &width, 1,
-						    (unsigned long*)pDst);
+						    (unsigned int*)pDst);
 			if(pPixmap) {
 				pt.x  = 0;
 				pt.y  = 0;
 				width = w;
-				(*pGC->ops->SetSpans)(pPixmap, pGC, (unsigned long*)pDst,
+				(*pGC->ops->SetSpans)(&pPixmap->drawable, pGC, (unsigned int*)pDst,
 						      &pt, &width, 1, TRUE);
-				(*pDraw->pScreen->GetSpans)(pPixmap, w, &pt, &width, 1,
-							    (unsigned long*)pDst);
+				(*pDraw->pScreen->GetSpans)(&pPixmap->drawable, w, &pt, &width, 1,
+							    (unsigned int*)pDst);
 			}
 			pDst += linelength;
 		}
@@ -688,7 +688,7 @@ void miPutImage(DrawablePtr pDraw, GCPtr pGC, int depth, int x, int y, int w,
 			*pwidth++ = w;
 		}
 
-		(*pGC->ops->SetSpans)(pDraw, pGC, pImage, pptFirst, pwidthFirst, h, TRUE);
+		(*pGC->ops->SetSpans)(pDraw, pGC, (unsigned int*)pImage, pptFirst, pwidthFirst, h, TRUE);
 		DEALLOCATE_LOCAL(pwidthFirst);
 		DEALLOCATE_LOCAL(pptFirst);
 		break;

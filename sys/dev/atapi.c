@@ -27,9 +27,11 @@ struct atapi_softc {
 static int wait_bsy(bus_space_t* space) {
 	unsigned long limit = ticktime(100);
 	unsigned long start = ticks;
+	unsigned long iter  = 0;
 	unsigned char status;
 
 	while(1) {
+		if(++iter > 10000000UL) return -1;
 		status = bus_space_read8(space, WD_SR);
 
 		if(!(status & WD_S_BSY)) return 0;
@@ -40,9 +42,11 @@ static int wait_bsy(bus_space_t* space) {
 static int wait_drq(bus_space_t* space) {
 	unsigned long limit = ticktime(100);
 	unsigned long start = ticks;
+	unsigned long iter  = 0;
 	unsigned char status;
 
 	while(1) {
+		if(++iter > 10000000UL) return -1;
 		status = bus_space_read8(space, WD_SR);
 
 		if(status & WD_S_BSY) {

@@ -5,6 +5,7 @@
 #include "screenint.h"
 #include "scrnintstr.h"
 #include "input.h"
+#include "inputstr.h"
 #include "mipointer.h"
 #include "servermd.h"
 #include "os.h"
@@ -1165,7 +1166,7 @@ marcPtrCtrl(DeviceIntPtr pDevice, PtrCtrl* ctrl) {
 }
 
 static int
-marcMouseProc(DevicePtr pDevice, int what) {
+marcMouseProc(DeviceIntPtr pDevice, int what) {
 	unsigned char map[4];
 	switch(what) {
 	case DEVICE_INIT:
@@ -1173,24 +1174,24 @@ marcMouseProc(DevicePtr pDevice, int what) {
 		map[1] = 1;
 		map[2] = 2;
 		map[3] = 3;
-		return InitPointerDeviceStruct(pDevice, map, 3,
+		return InitPointerDeviceStruct(&pDevice->public, map, 3,
 					       0, marcPtrCtrl, 0)
 			   ? Success
 			   : BadValue;
 	case DEVICE_ON:
 		marcOpenMouse();
-		pDevice->on = TRUE;
+		pDevice->public.on = TRUE;
 		break;
 	case DEVICE_OFF:
 	case DEVICE_CLOSE:
-		pDevice->on = FALSE;
+		pDevice->public.on = FALSE;
 		break;
 	}
 	return Success;
 }
 
 static int
-marcKbdProc(DevicePtr pDevice, int what) {
+marcKbdProc(DeviceIntPtr pDevice, int what) {
 	static KeySym	  map[(MARC_KC_MAX - 8 + 1) * 2];
 	static KeySymsRec keySyms;
 	static CARD8	  modMap[256];
@@ -1242,17 +1243,17 @@ marcKbdProc(DevicePtr pDevice, int what) {
 		marcScanE1   = 0;
 		marcModHeld  = 0;
 		marcEscState = 0;
-		return InitKeyboardDeviceStruct(pDevice, &keySyms, modMap,
+		return InitKeyboardDeviceStruct(&pDevice->public, &keySyms, modMap,
 						marcBell, marcKbdCtrl)
 			   ? Success
 			   : BadValue;
 	case DEVICE_ON:
 		marcOpenKeyboard();
-		pDevice->on = TRUE;
+		pDevice->public.on = TRUE;
 		break;
 	case DEVICE_OFF:
 	case DEVICE_CLOSE:
-		pDevice->on = FALSE;
+		pDevice->public.on = FALSE;
 		break;
 	}
 	return Success;

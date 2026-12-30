@@ -42,9 +42,10 @@ THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #undef LOCAL_FLAG
 #define LOCAL_FLAG extern
 
-void SwapPEXMaxHitsReachedEvent(pexMaxHitsReachedEvent* from,
-				pexMaxHitsReachedEvent* to) {
-	to->type = from->type;
+void SwapPEXMaxHitsReachedEvent(struct _xEvent* fromEvent, struct _xEvent* toEvent) {
+	pexMaxHitsReachedEvent* from = (pexMaxHitsReachedEvent*)fromEvent;
+	pexMaxHitsReachedEvent* to   = (pexMaxHitsReachedEvent*)toEvent;
+	to->type		     = from->type;
 	cpswaps(from->sequenceNumber, to->sequenceNumber);
 	cpswapl(from->rdr, to->rdr);
 }

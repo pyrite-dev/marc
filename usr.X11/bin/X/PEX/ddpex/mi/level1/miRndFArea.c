@@ -208,7 +208,7 @@ miRenderFillArea(ddRendererPtr pRend, miDDContext* pddc,
 										   pGC,
 										   CoordModeOrigin,
 										   pddlist->numPoints,
-										   pddlist->pts.p2DSpt);
+										   (DDXPointPtr)pddlist->pts.p2DSpt);
 				}
 			}
 		}
@@ -255,7 +255,7 @@ miRenderFillArea(ddRendererPtr pRend, miDDContext* pddc,
 										   pGC,
 										   CoordModeOrigin,
 										   pddlist->numPoints,
-										   pddlist->pts.p2DSpt);
+										   (DDXPointPtr)pddlist->pts.p2DSpt);
 				}
 		}
 		break;
@@ -386,7 +386,7 @@ miRenderFillArea(ddRendererPtr pRend, miDDContext* pddc,
 										     shape,
 										     CoordModeOrigin,
 										     pddlist->numPoints,
-										     pddlist->pts.p2DSpt);
+										     (DDXPointPtr)pddlist->pts.p2DSpt);
 				}
 			}
 		}
@@ -435,7 +435,7 @@ miRenderFillArea(ddRendererPtr pRend, miDDContext* pddc,
 										     shape,
 										     CoordModeOrigin,
 										     pddlist->numPoints,
-										     pddlist->pts.p2DSpt);
+										     (DDXPointPtr)pddlist->pts.p2DSpt);
 				}
 		}
 		break;
@@ -491,7 +491,7 @@ miRenderFillArea(ddRendererPtr pRend, miDDContext* pddc,
 												 pddc->Static.misc.pEdgeGC,
 												 CoordModeOrigin,
 												 pddlist->numPoints,
-												 pddlist->pts.p2DSpt);
+												 (DDXPointPtr)pddlist->pts.p2DSpt);
 			}
 	}
 

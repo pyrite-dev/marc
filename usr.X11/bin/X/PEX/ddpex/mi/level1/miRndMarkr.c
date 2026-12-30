@@ -92,7 +92,7 @@ miRenderMarker(ddRendererPtr pRend, miDDContext* pddc,
 											       pddc->Static.misc.pPolyMarkerGC,
 											       CoordModeOrigin,
 											       pddlist1->numPoints,
-											       pddlist1->pts.p2DSpt);
+											       (xPoint*)pddlist1->pts.p2DSpt);
 		break;
 
 	case PEXMarkerCross:
@@ -218,7 +218,7 @@ miRenderMarker(ddRendererPtr pRend, miDDContext* pddc,
 													       pddc->Static.misc.pPolyMarkerGC,
 													       CoordModeOrigin,
 													       pddlist2->numPoints,
-													       pddlist2->pts.p2DSpt);
+													       (DDXPointPtr)pddlist2->pts.p2DSpt);
 			}
 		}
 		MI_FREELISTHEADER(&save_list);

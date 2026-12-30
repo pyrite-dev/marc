@@ -179,13 +179,13 @@ miDCRealize(ScreenPtr pScreen, CursorPtr pCursor) {
 	}
 
 	ValidateGC((DrawablePtr)pPriv->sourceBits, pGC);
-	(*pGC->ops->PutImage)(pPriv->sourceBits, pGC, 1,
+	(*pGC->ops->PutImage)(&pPriv->sourceBits->drawable, pGC, 1,
 			      0, 0, pCursor->bits->width, pCursor->bits->height,
 			      0, XYPixmap, pCursor->bits->source);
 	gcvals[0] = GXand;
 	ChangeGC(pGC, GCFunction, gcvals);
 	ValidateGC((DrawablePtr)pPriv->sourceBits, pGC);
-	(*pGC->ops->PutImage)(pPriv->sourceBits, pGC, 1,
+	(*pGC->ops->PutImage)(&pPriv->sourceBits->drawable, pGC, 1,
 			      0, 0, pCursor->bits->width, pCursor->bits->height,
 			      0, XYPixmap, pCursor->bits->mask);
 
@@ -193,13 +193,13 @@ miDCRealize(ScreenPtr pScreen, CursorPtr pCursor) {
 	gcvals[0] = GXcopy;
 	ChangeGC(pGC, GCFunction, gcvals);
 	ValidateGC((DrawablePtr)pPriv->maskBits, pGC);
-	(*pGC->ops->PutImage)(pPriv->maskBits, pGC, 1,
+	(*pGC->ops->PutImage)(&pPriv->maskBits->drawable, pGC, 1,
 			      0, 0, pCursor->bits->width, pCursor->bits->height,
 			      0, XYPixmap, pCursor->bits->mask);
 	gcvals[0] = GXandInverted;
 	ChangeGC(pGC, GCFunction, gcvals);
 	ValidateGC((DrawablePtr)pPriv->maskBits, pGC);
-	(*pGC->ops->PutImage)(pPriv->maskBits, pGC, 1,
+	(*pGC->ops->PutImage)(&pPriv->maskBits->drawable, pGC, 1,
 			      0, 0, pCursor->bits->width, pCursor->bits->height,
 			      0, XYPixmap, pCursor->bits->source);
 	FreeScratchGC(pGC);
@@ -485,7 +485,7 @@ miDCMoveCursor(ScreenPtr pScreen, CursorPtr pCursor, int x, int y, int w,
 	pGC = pScreenPriv->pMoveGC;
 	if(pGC->serialNumber != pTemp->drawable.serialNumber)
 		ValidateGC((DrawablePtr)pTemp, pGC);
-	(*pGC->ops->CopyArea)(pScreenPriv->pSave, pTemp, pGC, 0, 0, w, h, 0, 0);
+	(*pGC->ops->CopyArea)(&pScreenPriv->pSave->drawable, &pTemp->drawable, pGC, 0, 0, w, h, 0, 0);
 
 	/*
 	 * draw the cursor in the temporary pixmap

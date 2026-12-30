@@ -1,6 +1,7 @@
 #include <sys/proc.h>
 #include <sys/thread.h>
 
+#include <machine/cpu.h>
 #include <machine/regs.h>
 
 #include <stdlib.h>
@@ -12,12 +13,25 @@ extern void _thread_kernel_exit(void);
 
 #define FPU_STATE_SIZE 512
 
-static void fpu_fxsave(void* state) {
-	__asm__ __volatile__("fxsave (%0)" ::"r"(state) : "memory");
+static void fpu_save(void* state) {
+	unsigned int features = i386_cpu_features();
+
+	if(features & I386_CPU_FXSR) {
+		__asm__ __volatile__("fxsave (%0)" ::"r"(state) : "memory");
+	} else if(features & I386_CPU_FPU) {
+		__asm__ __volatile__("fsave (%0)" ::"r"(state) : "memory");
+		__asm__ __volatile__("frstor (%0)" ::"r"(state) : "memory");
+	}
 }
 
-static void fpu_fxrstor(const void* state) {
-	__asm__ __volatile__("fxrstor (%0)" ::"r"(state) : "memory");
+static void fpu_restore(const void* state) {
+	unsigned int features = i386_cpu_features();
+
+	if(features & I386_CPU_FXSR) {
+		__asm__ __volatile__("fxrstor (%0)" ::"r"(state) : "memory");
+	} else if(features & I386_CPU_FPU) {
+		__asm__ __volatile__("frstor (%0)" ::"r"(state) : "memory");
+	}
 }
 
 static void fpu_set_default(void* state) {
@@ -25,8 +39,13 @@ static void fpu_set_default(void* state) {
 
 	memset(p, 0, FPU_STATE_SIZE);
 	*(unsigned short*)(p + 0) = 0x037f; /* x87 control word */
-	*(unsigned int*)(p + 24)  = 0x1f80; /* MXCSR */
-	*(unsigned int*)(p + 28)  = 0xffff; /* MXCSR mask */
+	if(i386_cpu_features() & I386_CPU_FXSR) {
+		*(unsigned int*)(p + 24) = 0x1f80; /* MXCSR */
+		*(unsigned int*)(p + 28) = 0xffff; /* MXCSR mask */
+	} else {
+		/* fsave layout */
+		*(unsigned short*)(p + 8) = 0xffff;
+	}
 }
 
 int _thread_fpu_alloc(thread_t* thread) {
@@ -50,7 +69,7 @@ int _thread_fpu_inherit(thread_t* dst, thread_t* src) {
 	if(_thread_fpu_alloc(dst) != 0) return -1;
 
 	if(src == thread_current()) {
-		fpu_fxsave(dst->fpu_state);
+		fpu_save(dst->fpu_state);
 	} else if(src != NULL && src->fpu_state != NULL) {
 		memcpy(dst->fpu_state, src->fpu_state, FPU_STATE_SIZE);
 	} else {
@@ -73,11 +92,11 @@ void _thread_fpu_free(thread_t* thread) {
 }
 
 void _thread_fpu_save(thread_t* thread) {
-	if(thread != NULL && thread->fpu_state != NULL) fpu_fxsave(thread->fpu_state);
+	if(thread != NULL && thread->fpu_state != NULL) fpu_save(thread->fpu_state);
 }
 
 void _thread_fpu_restore(thread_t* thread) {
-	if(thread != NULL && thread->fpu_state != NULL) fpu_fxrstor(thread->fpu_state);
+	if(thread != NULL && thread->fpu_state != NULL) fpu_restore(thread->fpu_state);
 }
 
 int _thread_init(thread_t* thread) {

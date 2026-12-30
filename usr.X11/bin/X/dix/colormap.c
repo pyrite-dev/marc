@@ -301,8 +301,9 @@ static int TellNoMap(WindowPtr pwin, Colormap* pmid) {
 }
 
 /* Tell window that pmid got uninstalled */
-int TellLostMap(WindowPtr pwin, Colormap* pmid) {
-	xEvent xE;
+int TellLostMap(WindowPtr pwin, pointer data) {
+	Colormap* pmid = (Colormap*)data;
+	xEvent	  xE;
 	if(wColormap(pwin) == *pmid) {
 		/* This should be call to DeliverEvent */
 		xE.u.u.type	       = ColormapNotify;
@@ -317,8 +318,9 @@ int TellLostMap(WindowPtr pwin, Colormap* pmid) {
 }
 
 /* Tell window that pmid got installed */
-int TellGainedMap(WindowPtr pwin, Colormap* pmid) {
-	xEvent xE;
+int TellGainedMap(WindowPtr pwin, pointer data) {
+	Colormap* pmid = (Colormap*)data;
+	xEvent	  xE;
 	if(wColormap(pwin) == *pmid) {
 		/* This should be call to DeliverEvent */
 		xE.u.u.type	       = ColormapNotify;

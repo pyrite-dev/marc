@@ -1476,7 +1476,7 @@ void cmd_color(MARK frommark, MARK tomark, CMD cmd, int bang, char* extra) {
 	int nowbg; /* BOOLEAN: is the next color background? */
 
 	REG char* scan;
-	REG int i;
+	REG int	  i;
 
 #ifndef CRUNCH
 	/* if no args are given, then report the current colors */

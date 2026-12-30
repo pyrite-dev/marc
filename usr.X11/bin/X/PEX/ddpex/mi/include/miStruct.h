@@ -46,7 +46,7 @@ typedef struct _miCSSElement {
 					* dep. data structure */
 } miGenericElementStr, *miGenericElementPtr;
 
-typedef ddpex4rtn (*cssCreateTableType)(diStructHandle, ddPointer, miGenericElementStr**);
+typedef ddpex4rtn (*cssCreateTableType)(diStructHandle, ddElementInfo*, miGenericElementStr**);
 typedef ddpex4rtn (*cssDestroyTableType)(diStructHandle, miGenericElementPtr);
 typedef ddpex4rtn (*cssCopyTableType)(miGenericElementPtr, diStructHandle, miGenericElementStr**);
 typedef ddpex4rtn (*cssReplaceTableType)(diStructHandle, miGenericElementPtr, ddElementInfo*);

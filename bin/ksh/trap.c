@@ -12,7 +12,7 @@ static char* RCSid = "$Id: trap.c,v 1.2 1992/04/24 12:01:38 sjg Exp $";
 #include <setjmp.h>
 #include "sh.h"
 
-int 	command		 (char *comm);
+int command(char* comm);
 
 Trap sigtraps[SIGNALS] = {
     {0, "EXIT", "Signal 0"},

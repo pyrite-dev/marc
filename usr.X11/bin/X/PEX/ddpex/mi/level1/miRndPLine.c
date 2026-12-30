@@ -76,7 +76,7 @@ miRenderPolyLine(ddRendererPtr pRend, miDDContext* pddc,
 											     pddc->Static.misc.pPolylineGC,
 											     CoordModeOrigin,
 											     pddlist->numPoints,
-											     pddlist->pts.p2DSpt);
+											     (DDXPointPtr)pddlist->pts.p2DSpt);
 			}
 		}
 	} else {
@@ -133,7 +133,7 @@ miRenderPolyLine(ddRendererPtr pRend, miDDContext* pddc,
 								   pGC,
 								   CoordModeOrigin,
 								   2,
-								   line);
+								   (DDXPointPtr)line);
 			}
 		}
 	}

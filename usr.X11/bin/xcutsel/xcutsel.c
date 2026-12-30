@@ -61,7 +61,7 @@ static XtResource resources[] = {
     {"selection", "Selection", XtRString, sizeof(String),
      Offset(selection_name), XtRString, "PRIMARY"},
     {"cutBuffer", "CutBuffer", XtRInt, sizeof(int),
-     Offset(buffer), XtRImmediate, (caddr_t)0},
+     Offset(buffer), XtRImmediate, (XtPointer)0},
 };
 
 #undef Offset
@@ -109,7 +109,7 @@ int*	       format;
 		Atom*	      std_targets;
 		unsigned long std_length;
 		XmuConvertStandardSelection(w, req->time, selection, target, type,
-					    (caddr_t*)&std_targets, &std_length, format);
+					    (XtPointer*)&std_targets, &std_length, format);
 		*value	   = XtMalloc(sizeof(Atom) * (std_length + 4));
 		targetP	   = *(Atom**)value;
 		*length	   = std_length + 4;
@@ -136,7 +136,7 @@ int*	       format;
 	if(*target == XA_LIST_LENGTH(d)) {
 		long* temp = (long*)XtMalloc(sizeof(long));
 		*temp	   = 1L;
-		*value	   = (caddr_t)temp;
+		*value	   = (XtPointer)temp;
 		*type	   = XA_INTEGER;
 		*length	   = 1;
 		*format	   = 32;
@@ -145,7 +145,7 @@ int*	       format;
 	if(*target == XA_LENGTH(d)) {
 		long* temp = (long*)XtMalloc(sizeof(long));
 		*temp	   = options.length;
-		*value	   = (caddr_t)temp;
+		*value	   = (XtPointer)temp;
 		*type	   = XA_INTEGER;
 		*length	   = 1;
 		*format	   = 32;
@@ -156,7 +156,7 @@ int*	       format;
 		long* temp = (long*)XtMalloc(2 * sizeof(long));
 		temp[0]	   = ctx->text.s.left + 1;
 		temp[1]	   = ctx->text.s.right;
-		*value	   = (caddr_t)temp;
+		*value	   = (XtPointer)temp;
 		*type	   = XA_SPAN(d);
 		*length	   = 2;
 		*format	   = 32;
@@ -164,7 +164,7 @@ int*	       format;
 	}
 #endif /* notdef */
 	if(XmuConvertStandardSelection(w, req->time, selection, target, type,
-				       (caddr_t*)value, length, format))
+				       value, length, format))
 		return True;
 
 	/* else */
@@ -228,7 +228,7 @@ void main(int argc, char* argv[]) {
 
 	if(argc != 1) Syntax(argv[0]);
 
-	XtGetApplicationResources(shell, (caddr_t)&options,
+	XtGetApplicationResources(shell, (XtPointer)&options,
 				  resources, XtNumber(resources),
 				  NULL, ZERO);
 

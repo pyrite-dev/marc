@@ -1,7 +1,7 @@
 #!/bin/sh
 MATCH='-name "*.c" -or -name "*.s" -or -name "*.S" -or -name "*.y" -or -name "*.l"'
 
-if grep -q "^PCCSTAGE" compile/usr/obj/Makefile.config 2>/dev/null; then
+if grep -q "^PCCSTAGE *= *1" compile/usr/obj/Makefile.config 2>/dev/null; then
 	PCCSTAGE=1
 	export PCCSTAGE
 fi

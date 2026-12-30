@@ -78,7 +78,7 @@ miRenderText(ddRendererPtr pRend, miDDContext* pddc,
 										 pddc->Static.misc.pTextGC,
 										 CoordModeOrigin,
 										 sp->numPoints,
-										 sp->pts.p2DSpt);
+										 (DDXPointPtr)sp->pts.p2DSpt);
 		}
 	}
 }

@@ -72,14 +72,24 @@ void kmain(void) {
 	file_init();
 	proc_init();
 
-	if(initrd_start == NULL || vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_MD, 0), NULL, "/") != 0) {
-		if(vfs_mount("/", "cdfs", DEVICE_MAKE(BDEV_MAJOR_CDROM, 0), NULL, "/") != 0) {
-			if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 0), NULL, "/") != 0) {
-				if(vfs_mount("/", "ext2", DEVICE_MAKE(BDEV_MAJOR_DISK, 1), NULL, "/") != 0) {
-					panic("rootfs mount failed");
-				}
-			}
+	{
+		static const struct {
+			const char* type;
+			int	    major;
+			int	    minor;
+		} roots[] = {
+		    {"ext2", BDEV_MAJOR_MD, 0},
+		    {"cdfs", BDEV_MAJOR_CDROM, 0},
+		    {"ext2", BDEV_MAJOR_DISK, 0},
+		    {"ext2", BDEV_MAJOR_DISK, 1}};
+		int err = -1;
+
+		for(i = 0; i < 4 && err != 0; i++) {
+			if(i == 0 && initrd_start == NULL) continue;
+			err = vfs_mount("/", roots[i].type, DEVICE_MAKE(roots[i].major, roots[i].minor), NULL, "/");
+			kprintf("root: %s dev %d:%d err %d\r\n", roots[i].type, roots[i].major, roots[i].minor, err);
 		}
+		if(err != 0) panic("rootfs mount failed");
 	}
 
 	proc_spawn(proc_main, NULL); /* pid 1: init */

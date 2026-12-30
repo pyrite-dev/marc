@@ -216,7 +216,7 @@ OCFunction SWAP_OC_PREFIX(OutputCmd) [] = {
 	(OCFunction)SWAP_OC_PREFIX(CellArray2D),
 	(OCFunction)SWAP_OC_PREFIX(ExtCellArray),
 	(OCFunction)SWAP_OC_PREFIX(Gdp),
-	SWAP_OC_PREFIX(Gdp2D)
+	(OCFunction)SWAP_OC_PREFIX(Gdp2D),
 };
 
 #undef SWAP_OC_PREFIX

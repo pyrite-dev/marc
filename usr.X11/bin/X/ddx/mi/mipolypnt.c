@@ -73,7 +73,7 @@ void miPolyPoint(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt,
 	pwidth = pwidthInit;
 	for(i = 0; i < npt; i++)
 		*pwidth++ = 1;
-	(*pGC->ops->FillSpans)(pDrawable, pGC, npt, pptInit, pwidthInit, FALSE);
+	(*pGC->ops->FillSpans)(pDrawable, pGC, npt, (DDXPointPtr)pptInit, pwidthInit, FALSE);
 
 	if(fsOld != FillSolid) {
 		DoChangeGC(pGC, GCFillStyle, &fsOld, 0);

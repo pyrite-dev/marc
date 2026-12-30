@@ -251,6 +251,8 @@ static int syscall_call(struct syscall_args* args, struct iregs* iregs) {
 		return sys_fstatfs((int)args->arg1, (struct statfs*)args->arg2);
 	case SYS_getfsstat:
 		return sys_getfsstat((struct statfs*)args->arg1, (long)args->arg2, (int)args->arg3);
+	case SYS_atomic:
+		return sys_atomic((volatile int*)args->arg1, (int)args->arg2, (int)args->arg3, (int)args->arg4);
 	case SYS_getrusage:
 		return sys_getrusage((int)args->arg1, (struct rusage*)args->arg2);
 	case SYS_readv:

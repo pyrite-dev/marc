@@ -52,7 +52,7 @@ void cfbImageGlyphBlt8(DrawablePtr pDrawable, GCPtr pGC, int x, int y,
 	int	   pm;
 	cfbPrivGC* priv;
 
-	QueryGlyphExtents(pGC->font, ppci, (unsigned long)nglyph, &info);
+	QueryGlyphExtents(pGC->font, (xCharInfo**)ppci, (unsigned long)nglyph, &info);
 
 	if(info.overallWidth >= 0) {
 		backrect.x     = x;

@@ -290,7 +290,7 @@ miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc,
 														     pddc->Static.misc.pFillAreaGC,
 														     CoordModeOrigin,
 														     4,
-														     output_array);
+														     (DDXPointPtr)output_array);
 
 						in_pt.ptr += point_size;
 
@@ -497,7 +497,7 @@ miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc,
 											     Convex,
 											     CoordModeOrigin,
 											     4,
-											     output_array);
+											     (DDXPointPtr)output_array);
 
 						in_pt.ptr += point_size;
 						out_fct.pNoFacet += facet_size;
@@ -575,7 +575,7 @@ miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc,
 											     Convex,
 											     CoordModeOrigin,
 											     4,
-											     output_array);
+											     (DDXPointPtr)output_array);
 
 						in_pt.ptr += point_size;
 					}
@@ -663,7 +663,7 @@ miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc,
 															 pddc->Static.misc.pEdgeGC,
 															 CoordModeOrigin,
 															 2,
-															 output_array);
+															 (DDXPointPtr)output_array);
 						}
 					}
 					if(j > 1) {
@@ -686,7 +686,7 @@ miRenderTriStrip(ddRendererPtr pRend, miDDContext* pddc,
 															 pddc->Static.misc.pEdgeGC,
 															 CoordModeOrigin,
 															 2,
-															 output_array);
+															 (DDXPointPtr)output_array);
 						}
 					}
 					in_pt.ptr += point_size;

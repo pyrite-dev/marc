@@ -44,7 +44,7 @@ extern parseOCTableType	  ReplaceOCTable[];
 #define PEX_EL_TYPE(POC) ((ddElementInfo*)(POC))->elementType
 
 ddpex4rtn
-createCSS_Plain(diStructHandle pStruct, ddPointer pPEXOC,
+createCSS_Plain(diStructHandle pStruct, ddElementInfo* pPEXOC,
 		miGenericElementStr** ppCSSElement) {
 	ddpex4rtn err = Success;
 	SET_STR_HEADER(pStruct, pheader);
@@ -167,8 +167,8 @@ inquireCSS_Plain(miGenericElementPtr pCSSElement, ddBuffer* pBuf,
 	 * still need to check proprietary to avoid Null Function Ptrs
 	 */
 	if(MI_HIGHBIT_ON(pCSSElement->element.elementType))
-		err = (*InquireOCTable[MI_OC_PROP])(pCSSElement, pBuf, ppPEXOC);
+		err = (*InquireOCTable[MI_OC_PROP])(pCSSElement, pBuf, (pexElementInfo**)ppPEXOC);
 	else
-		err = (*InquireOCTable[(int)(pCSSElement->element.elementType)])(pCSSElement, pBuf, ppPEXOC);
+		err = (*InquireOCTable[(int)(pCSSElement->element.elementType)])(pCSSElement, pBuf, (pexElementInfo**)ppPEXOC);
 	return (err);
 }

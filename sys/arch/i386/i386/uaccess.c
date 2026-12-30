@@ -120,29 +120,39 @@ int copyout(void* uaddr, const void* kaddr, size_t len) {
 int copyinstr(void* kaddr, const void* uaddr, size_t maxlen, size_t* copied) {
 	char*	    dst = (char*)kaddr;
 	const char* src = (const char*)uaddr;
-	size_t	    i;
+	size_t	    i = 0;
 
 	if(copied != NULL) *copied = 0;
 	if(maxlen == 0) return ENAMETOOLONG;
 
-	if(uaccess_enter() != 0) return EFAULT;
+	while(i < maxlen) {
+		size_t chunk = VM_PAGE_SIZE - ((unsigned int)(src + i) & VM_PAGE_MASK);
+		size_t j;
+		int    pinned;
 
-	for(i = 0; i < maxlen; i++) {
-		if(!uaccess_byte_ok(src + i)) {
-			uaccess_leave();
+		if(chunk > maxlen - i) chunk = maxlen - i;
+
+		pinned = vm_pin_range(proc_current(), src + i, chunk, 0) == 0;
+		if(!pinned && !uaccess_byte_ok(src + i)) return EFAULT;
+		if(uaccess_enter() != 0) {
+			if(pinned) vm_unpin_range(proc_current(), src + i, chunk);
 			return EFAULT;
 		}
 
-		dst[i] = src[i];
-
-		if(dst[i] == '\0') {
-			uaccess_leave();
-			if(copied != NULL) *copied = i + 1;
-			return 0;
+		for(j = 0; j < chunk; j++) {
+			dst[i + j] = src[i + j];
+			if(dst[i + j] == '\0') {
+				uaccess_leave();
+				if(pinned) vm_unpin_range(proc_current(), src + i, chunk);
+				if(copied != NULL) *copied = i + j + 1;
+				return 0;
+			}
 		}
-	}
 
-	uaccess_leave();
+		uaccess_leave();
+		if(pinned) vm_unpin_range(proc_current(), src + i, chunk);
+		i += chunk;
+	}
 
 	if(copied != NULL) *copied = maxlen;
 

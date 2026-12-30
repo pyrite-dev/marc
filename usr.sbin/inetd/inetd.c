@@ -168,7 +168,7 @@ char*		sskip(char**);
 char*		skip(char**);
 struct servtab* tcpmux(int, struct servtab*);
 
-void tcpmux2(int a, struct servtab* b){
+void tcpmux2(int a, struct servtab* b) {
 	tcpmux(a, b);
 }
 

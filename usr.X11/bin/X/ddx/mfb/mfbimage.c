@@ -88,9 +88,9 @@ void mfbPutImage(DrawablePtr dst, GCPtr pGC, int depth, int x, int y, int w, int
 	FakePixmap.devPrivate.ptr					 = (pointer)pImage;
 	((mfbPrivGC*)(pGC->devPrivates[mfbGCPrivateIndex].ptr))->fExpose = FALSE;
 	if(format != XYBitmap)
-		(*pGC->ops->CopyArea)(&FakePixmap, dst, pGC, leftPad, 0, w, h, x, y);
+		(*pGC->ops->CopyArea)(&FakePixmap.drawable, dst, pGC, leftPad, 0, w, h, x, y);
 	else
-		(*pGC->ops->CopyPlane)(&FakePixmap, dst, pGC, leftPad, 0, w, h, x, y, 1);
+		(*pGC->ops->CopyPlane)(&FakePixmap.drawable, dst, pGC, leftPad, 0, w, h, x, y, 1);
 	((mfbPrivGC*)(pGC->devPrivates[mfbGCPrivateIndex].ptr))->fExpose = TRUE;
 }
 

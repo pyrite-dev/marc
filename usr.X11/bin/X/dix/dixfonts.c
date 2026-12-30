@@ -409,7 +409,7 @@ void QueryFont(FontPtr pFont, xQueryFontReply* pReply, int nProtoCCIStructs) {
 	char	   chars[512];
 	int	   nrows,
 	    ncols;
-	int ninfos;
+	int  ninfos;
 	long count;
 
 	/* pr->length set in dispatch */

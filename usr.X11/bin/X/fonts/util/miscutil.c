@@ -28,14 +28,14 @@ unsigned long* Xalloc(unsigned long m) {
 	return (unsigned long*)malloc(m);
 }
 
-unsigned long* Xrealloc(unsigned char* n, unsigned long m) {
+unsigned long* Xrealloc(void* n, unsigned long m) {
 	if(!n)
 		return (unsigned long*)malloc(m);
 	else
 		return (unsigned long*)realloc((char*)n, m);
 }
 
-void Xfree(unsigned char* n) {
+void Xfree(void* n) {
 	if(n)
 		free((char*)n);
 }

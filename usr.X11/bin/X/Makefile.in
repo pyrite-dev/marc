@@ -11,7 +11,7 @@ $(ROOT)/usr/X11/bin/X: $(FONTPCFS) $(FONTDIRFILES) $(ROOT)/usr/X11/lib/rgb.txt
 $(FONTGLUE)/bdftopcf: $(FONTSRC)/clients/bdftopcf.c
 	mkdir -p $(FONTGLUE)/X11 $(FONTGLUE)/server/include
 	cp $(TOP)/usr.X11/bin/X/include/servermd.h $(FONTGLUE)/server/include/
-	printf '#include <stdlib.h>\n#include <string.h>\nunsigned long *Xalloc(unsigned long);\nunsigned long *Xrealloc(unsigned char *, unsigned long);\nvoid Xfree(unsigned char *);\n' > $(FONTGLUE)/decls.h
+	printf '#include <stdlib.h>\n#include <string.h>\nunsigned long *Xalloc(unsigned long);\nunsigned long *Xrealloc(void *, unsigned long);\nvoid Xfree(void *);\n' > $(FONTGLUE)/decls.h
 	cc -std=c89 -w -include $(FONTGLUE)/decls.h -I$(FONTGLUE) -I$(TOP)/usr.X11/bin/X/include -I$(FONTSRC)/include -I$(TOP)/usr.X11/include -o $@ $(FONTSRC)/clients/bdftopcf.c $(FONTSRC)/bitmap/bdfread.c $(FONTSRC)/bitmap/bdfutils.c $(FONTSRC)/bitmap/pcfwrite.c $(FONTSRC)/bitmap/bitmaputils.c $(FONTSRC)/bitmap/bitmap.c $(FONTSRC)/bitmap/fontink.c $(FONTSRC)/fontfile/defaults.c $(FONTSRC)/util/*.c
 
 

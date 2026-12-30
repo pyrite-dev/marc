@@ -170,7 +170,7 @@ traverser(ddRendererPtr pRend, diStructHandle pStruct, ddULONG startel,
 	ddULONG		    currOffset;
 	miPickMeasureStr*   ppm;
 	miGenericElementPtr p_element;
-	ddPointer	    ddElement;	/* imp. dep. parsed element */
+	miGenericStr*	    ddElement;	/* imp. dep. parsed element */
 	diStructHandle	    p_next_str; /* execute structure structure */
 	ddSHORT		    depth;	/* how far down in structures */
 	ddULONG		    pickId, ROCoffset;
@@ -229,7 +229,7 @@ traverser(ddRendererPtr pRend, diStructHandle pStruct, ddULONG startel,
 	}
 
 	while(currOffset <= stopel) {
-		ddElement = (ddPointer)(&(p_element->element));
+		ddElement = &(p_element->element);
 
 		switch(MISTR_EL_TYPE(p_element)) {
 		case PEXOCExecuteStructure:

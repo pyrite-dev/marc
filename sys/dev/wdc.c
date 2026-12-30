@@ -44,8 +44,28 @@ static int wdc_occupied(struct device* self, unsigned int drive) {
 	return 0;
 }
 
+static void wdc_reset(struct device* self) {
+	struct wdc_softc* softc = self->softc;
+	unsigned int	  i;
+
+	if(softc->reset_done) return;
+	softc->reset_done = 1;
+
+	/* alt status/device control is ISA port base + 0x206 only */
+	if(softc->space.port == DEVICE_LOCATOR_UNSET) return;
+
+	bus_space_write8(&softc->space, 0x206, WD_DCR_SRST | WD_DCR_NIEN);
+	for(i = 0; i < 10000; i++) bus_space_read8(&softc->space, 0x206);
+	bus_space_write8(&softc->space, 0x206, WD_DCR_NIEN);
+	for(i = 0; i < 1000000; i++) {
+		if(!(bus_space_read8(&softc->space, WD_SR) & WD_S_BSY)) break;
+	}
+}
+
 static void wdc_scan(struct device* self) {
 	int drive;
+
+	wdc_reset(self);
 
 	for(drive = 0; drive < 2; drive++) {
 		paddr_t locators[DEVICE_LOCATOR_COUNT];

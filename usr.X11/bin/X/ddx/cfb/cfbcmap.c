@@ -51,10 +51,10 @@ void cfbInstallColormap(ColormapPtr pmap) {
 		/* Uninstall pInstalledMap. No hardware changes required, just
 		 * notify all interested parties. */
 		if(oldpmap != (ColormapPtr)None)
-			WalkTree(pmap->pScreen, TellLostMap, (char*)&oldpmap->mid);
+			WalkTree(pmap->pScreen, TellLostMap, (pointer)&oldpmap->mid);
 		/* Install pmap */
 		InstalledMaps[index] = pmap;
-		WalkTree(pmap->pScreen, TellGainedMap, (char*)&pmap->mid);
+		WalkTree(pmap->pScreen, TellGainedMap, (pointer)&pmap->mid);
 	}
 }
 

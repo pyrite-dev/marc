@@ -457,6 +457,11 @@ static struct vmspace* vm_space(struct proc* proc) {
 	return proc->vmspace;
 }
 
+static struct proc* vm_owner(struct proc* proc) {
+	if(proc != NULL && proc->vmspace == NULL && proc->vfork && proc->parent != NULL) return proc->parent;
+	return proc;
+}
+
 static struct vm_region* vm_region_alloc(struct proc* proc, size_t size, int kind) {
 	struct vmspace*	    vs;
 	struct vm_region*   region;
@@ -464,6 +469,7 @@ static struct vm_region* vm_region_alloc(struct proc* proc, size_t size, int kin
 	size_t		    granted;
 	int		    i;
 
+	proc = vm_owner(proc);
 	if(!vm_paged_proc(proc) || size == 0) return NULL;
 	vs = vm_space(proc);
 	if(vs == NULL) return NULL;
@@ -609,6 +615,7 @@ static void vm_region_free(struct vm_region* region, int keep_va) {
 static int vm_region_unmap(struct proc* proc, void* ptr, int kind) {
 	struct vm_region** link;
 
+	proc = vm_owner(proc);
 	if(proc == NULL || proc->vmspace == NULL) return 0;
 	for(link = &proc->vmspace->regions; *link != NULL; link = &(*link)->next) {
 		if((*link)->kind == kind && (*link)->va == (unsigned int)ptr) {
@@ -917,6 +924,7 @@ int vm_fault(struct proc* proc, unsigned int va, int write) {
 	void*		  page;
 	int		  oldstate;
 
+	proc = vm_owner(proc);
 	if(!vm_paged_proc(proc) || proc->vmspace == NULL) return -1;
 	va &= ~VM_PAGE_MASK;
 
@@ -1112,6 +1120,7 @@ int vm_fault_range(struct proc* proc, const void* addr, size_t len, int write) {
 static struct vm_entry* vm_entry_lookup(struct proc* proc, unsigned int va) {
 	struct vm_region* region;
 
+	proc = vm_owner(proc);
 	if(proc == NULL || proc->vmspace == NULL) return NULL;
 	va &= ~VM_PAGE_MASK;
 	for(region = proc->vmspace->regions; region != NULL; region = region->next) {

@@ -36,6 +36,7 @@ SOFTWARE.
 
 struct _pexSwap;
 struct _pexElementInfo;
+struct _xEvent;
 typedef void (*ConvFunction)(PEXFLOAT*);
 typedef void (*SwapShortFunction)(CARD16*);
 typedef void (*SwapLongFunction)(CARD32*);
@@ -52,6 +53,6 @@ extern void SwapCARD32(CARD32* i);
 extern void SwapFLOAT(PEXFLOAT* f);
 
 /* not sure if this is the right place for this */
-extern void SwapPEXMaxHitsReachedEvent(pexMaxHitsReachedEvent* from, pexMaxHitsReachedEvent* to);
+extern void SwapPEXMaxHitsReachedEvent(struct _xEvent* from, struct _xEvent* to);
 
 #endif

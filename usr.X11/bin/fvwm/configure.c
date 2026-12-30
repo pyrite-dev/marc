@@ -1214,7 +1214,7 @@ void MakeMenu(MenuRoot* mr) {
 				  CopyFromParent, (unsigned int)InputOutput,
 				  (Visual*)CopyFromParent,
 				  valuemask, &attributes);
-	XSaveContext(dpy, mr->w, MenuContext, (caddr_t)mr);
+	XSaveContext(dpy, mr->w, MenuContext, (void*)mr);
 
 	return;
 }

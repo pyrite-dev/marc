@@ -347,7 +347,7 @@ ConvertSelection(Widget w, Atom* selection, Atom* target, Atom* type, XtPointer*
 		Atom*	      std_targets;
 		unsigned long std_length;
 		XmuConvertStandardSelection(w, req->time, selection, target, type,
-					    (caddr_t*)&std_targets, &std_length, format);
+					    (XtPointer*)&std_targets, &std_length, format);
 		*value	   = (XtPointer)XtMalloc(sizeof(Atom) * (std_length + 5));
 		targetP	   = *(Atom**)value;
 		*targetP++ = XA_STRING;
@@ -416,7 +416,7 @@ ConvertSelection(Widget w, Atom* selection, Atom* target, Atom* type, XtPointer*
 	}
 
 	if(XmuConvertStandardSelection(w, req->time, selection, target, type,
-				       (caddr_t*)value, length, format))
+				       value, length, format))
 		return True;
 
 	return False;
