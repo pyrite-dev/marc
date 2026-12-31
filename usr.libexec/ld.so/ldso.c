@@ -208,7 +208,7 @@ unsigned int ldso_get32(const void* ptr) {
 static void ldso_write(const char* s);
 
 static void ldso_diag(const char* stage, int err) {
-	if(ldso_diag_stage != 0 && err == 2) return;
+	if(ldso_diag_stage != 0 && ldso_diag_errno != 2) return;
 	ldso_diag_stage = stage;
 	ldso_diag_errno = err;
 }
@@ -1108,14 +1108,18 @@ static struct link_map* ldso_load(const char* path) {
 
 	if(ldso_read_full(fd, &eh, sizeof(eh)) != 0) goto out;
 
-	if(eh.ident[0] != 0x7f || eh.ident[1] != 'E' || eh.ident[2] != 'L' || eh.ident[3] != 'F') goto out;
-	if(eh.ident[4] != 1 || eh.ident[5] != ELF_ENDIAN) goto out;
-	if(eh.type != ELF_ET_DYN || eh.machine != LDSO_MACHINE) goto out;
-	if(eh.phnum == 0 || eh.phnum > LDSO_MAX_PHDR || eh.phoff == 0) goto out;
-	if(eh.phentsize != sizeof(struct elf32_phdr)) goto out;
+	if(eh.ident[0] != 0x7f || eh.ident[1] != 'E' || eh.ident[2] != 'L' || eh.ident[3] != 'F' ||
+	   eh.ident[4] != 1 || eh.ident[5] != ELF_ENDIAN || eh.type != ELF_ET_DYN ||
+	   eh.machine != LDSO_MACHINE || eh.phnum == 0 || eh.phnum > LDSO_MAX_PHDR ||
+	   eh.phoff == 0 || eh.phentsize != sizeof(struct elf32_phdr)) {
+		ldso_diag("elf", 8);
+		goto out;
+	}
 
 	if(eh.shoff != 0 && eh.shnum != 0 && eh.shnum <= 256 &&
 	   eh.shentsize == sizeof(struct elf32_shdr)) {
+		const char* saved_stage = ldso_diag_stage;
+		int	    saved_errno = ldso_diag_errno;
 		for(i = 0; i < eh.shnum; i++) {
 			if(ldso_seek(fd, eh.shoff + i * sizeof(shdr)) < 0) break;
 			if(ldso_read_full(fd, &shdr, sizeof(shdr)) != 0) break;
@@ -1126,12 +1130,21 @@ static struct link_map* ldso_load(const char* path) {
 			nsyms_hint = shdr.size / shdr.entsize;
 			break;
 		}
+		ldso_diag_stage = saved_stage;
+		ldso_diag_errno = saved_errno;
 	}
 
 	phbytes = eh.phnum * sizeof(struct elf32_phdr);
 	phdrs	= phdrbuf;
 
-	if(ldso_seek(fd, eh.phoff) < 0) goto out;
+	{
+		int r = ldso_seek(fd, eh.phoff);
+
+		if(r < 0) {
+			ldso_diag("seek", -r);
+			goto out;
+		}
+	}
 	if(ldso_read_full(fd, phdrs, phbytes) != 0) goto out;
 
 	if(ldso_phdr_span(phdrs, eh.phnum, &span) != 0) {
@@ -1147,11 +1160,24 @@ static struct link_map* ldso_load(const char* path) {
 
 		for(i = 0; i < eh.phnum; i++) {
 			if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
-			if(phdrs[i].vaddr + phdrs[i].filesz < phdrs[i].vaddr) goto out;
-			if(ldso_seek(fd, phdrs[i].offset) < 0) goto out;
+			if(phdrs[i].vaddr + phdrs[i].filesz < phdrs[i].vaddr) {
+				ldso_diag("elf", 8);
+				goto out;
+			}
+			{
+				int r = ldso_seek(fd, phdrs[i].offset);
+
+				if(r < 0) {
+					ldso_diag("seek", -r);
+					goto out;
+				}
+			}
 			if(ldso_read_full(fd, (char*)image + phdrs[i].vaddr, phdrs[i].filesz) != 0) goto out;
 		}
 	}
+
+	ldso_diag_stage = 0;
+	ldso_diag_errno = 0;
 
 	for(i = 0; i < eh.phnum; i++) {
 		if(phdrs[i].type == ELF_PT_DYNAMIC) {
@@ -1200,6 +1226,7 @@ static struct link_map* ldso_load(const char* path) {
 
 	if(ldso_load_needed(map) != 0) goto out;
 	if(ldso_reloc_map(map) != 0) {
+		ldso_diag("reloc", 8);
 		ldso_write("ld.so: relocations failed for ");
 		ldso_write(path);
 		ldso_write("\n");

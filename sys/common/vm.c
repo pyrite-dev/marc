@@ -289,6 +289,7 @@ void* vm_phys_alloc_page_pressure(void) {
 #include <sys/waiter.h>
 #include <sys/thread.h>
 #include <sys/sched.h>
+#include <sys/interrupt.h>
 
 #if VM_PAGED_POSSIBLE
 
@@ -791,7 +792,8 @@ int vm_pressure_relief(void) {
 void* vm_malloc_pressure(size_t size) {
 	void* ptr = malloc(size);
 
-	while(ptr == NULL && vm_pressure_relief()) ptr = malloc(size);
+	while(ptr == NULL && intr_nesting == 0 && thread_current() != NULL &&
+	      thread_current()->preempt == 0 && vm_pressure_relief()) ptr = malloc(size);
 	return ptr;
 }
 
