@@ -56,13 +56,16 @@ void i386_cpu_init(void) {
 	unsigned int features = i386_cpu_features();
 	unsigned int cr0, cr4;
 
+	__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
 	if(features & I386_CPU_FPU) {
-		__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
 		cr0 &= ~((1U << 2) | (1U << 3));		/* EM, TS */
 		cr0 |= (1U << 1);				/* MP */
 		if(features & I386_CPU_CPUID) cr0 |= (1U << 5); /* NE */
-		__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
+	} else {
+		cr0 |= (1U << 2);				/* EM */
+		cr0 &= ~(1U << 3);				/* TS */
 	}
+	__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
 
 	/* CR4 is 486+ */
 	if(features & (I386_CPU_FXSR | I386_CPU_SSE)) {

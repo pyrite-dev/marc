@@ -145,6 +145,17 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		panic("page fault");
 	}
 
+	if(vector == 7 && (iregs->cs & 3) == 3) {
+		proc_t* proc = proc_current();
+
+		if(proc != NULL) {
+			__asm__ __volatile__("sti" ::: "memory");
+			proc_post_signal(proc, SIGFPE);
+			signal_deliver(iregs);
+			return;
+		}
+	}
+
 	if(vector == 6 && (iregs->cs & 3) == 3) {
 		proc_t* proc = proc_current();
 
