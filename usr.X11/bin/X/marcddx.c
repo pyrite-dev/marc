@@ -62,6 +62,7 @@ static unsigned char* marcRow;
 static unsigned int   marcTable[256];
 static ColormapPtr    marcInstalledMap;
 static Bool	      marcForceFlush = TRUE;
+static long	      marcLastFlush;
 static int	      marcForceDepth; /* -depth1/-depth8: 0 = follow fb */
 static Bool (*marcPrevCloseScreen)(int, ScreenPtr);
 static DevicePtr marcPointer, marcKeyboard;
@@ -268,10 +269,15 @@ marcConvertRow(unsigned char* line) {
 
 static unsigned int
 marcLineSum(unsigned char* line) {
-	unsigned int sum = 2166136261u;
-	int	     i;
+	unsigned int  sum  = 2166136261u;
+	unsigned int* word = (unsigned int*)line;
+	int	      i;
 
-	for(i = 0; i < marcPitch; i++) {
+	for(i = 0; i < marcPitch / 4; i++) {
+		sum ^= word[i];
+		sum *= 16777619u;
+	}
+	for(i = marcPitch & ~3; i < marcPitch; i++) {
 		sum ^= line[i];
 		sum *= 16777619u;
 	}
@@ -281,14 +287,30 @@ marcLineSum(unsigned char* line) {
 static void
 marcFlush(void) {
 	int y;
+	int identity = marcDepth == 8 && marcFb.bpp == 8 && marcPitch == marcFb.pitch;
 
 	if(marcDirect) return;
 	if(marcFbFd < 0 || !marcBits) return;
+	marcLastFlush = GetTimeInMillis();
 	for(y = 0; y < marcHeight; y++) {
 		unsigned char* line = marcBits + y * marcPitch;
 		unsigned int   sum  = marcLineSum(line);
 		int	       n;
 		if(!marcForceFlush && sum == marcPrevSum[y]) continue;
+		if(identity) {
+			int y0	       = y;
+			marcPrevSum[y] = sum;
+			while(y + 1 < marcHeight) {
+				unsigned int s = marcLineSum(marcBits + (y + 1) * marcPitch);
+				if(!marcForceFlush && s == marcPrevSum[y + 1]) break;
+				y++;
+				marcPrevSum[y] = s;
+			}
+			n = (y - y0 + 1) * marcPitch;
+			if(lseek(marcFbFd, (off_t)y0 * marcFb.pitch, SEEK_SET) < 0) return;
+			if(write(marcFbFd, marcBits + y0 * marcPitch, n) != n) return;
+			continue;
+		}
 		n = marcConvertRow(line);
 		if(lseek(marcFbFd, (off_t)y * marcFb.pitch, SEEK_SET) < 0) return;
 		if(write(marcFbFd, marcRow, n) != n) return;
@@ -302,6 +324,15 @@ marcBlockHandler(pointer blockData, struct timeval** pTimeout, pointer pReadmask
 	(void)blockData;
 	(void)pReadmask;
 	marcEscTimeout((pointer)pTimeout);
+	if(!marcForceFlush && GetTimeInMillis() - marcLastFlush < 33) {
+		static struct timeval tv;
+		tv.tv_sec  = 0;
+		tv.tv_usec = 33000;
+		if(!*pTimeout || (*pTimeout)->tv_sec > 0 ||
+		   (*pTimeout)->tv_usec > 33000)
+			*pTimeout = &tv;
+		return;
+	}
 	marcFlush();
 }
 
@@ -641,12 +672,16 @@ static struct {
 	unsigned char keycode;
 	unsigned char shift;
 } marcCharKey[128];
-static unsigned char marcMouseBuf[3];
-static int	     marcMouseCount;
-static int	     marcMouseButtons;
-static int	     marcMouseADB;
-static unsigned char marcADBBuf[2];
-static int	     marcADBCount;
+static unsigned char  marcMouseBuf[3];
+static int	      marcMouseCount;
+static int	      marcMouseButtons;
+static int	      marcMouseADB;
+static int	      marcMouseSerial;
+static int	      marcMouseSerialForce; /* -mouse serial */
+static struct termios marcMouseOldTermios;
+static int	      marcMouseTermiosSaved;
+static unsigned char  marcADBBuf[2];
+static int	      marcADBCount;
 
 static void
 marcEnqueue(int type, int detail) {
@@ -1029,6 +1064,27 @@ marcADBPacket(unsigned char* p) {
 	marcMouseButtons = buttons;
 }
 
+/* Microsoft serial mouse */
+static void
+marcSerialPacket(unsigned char* p) {
+	int	   dx, dy, buttons, changed, i;
+	static int map[2] = {1, 3}; /* L,R -> X 1,3 */
+	dx		  = ((p[0] & 0x03) << 6) | (p[1] & 0x3f);
+	if(dx & 0x80) dx -= 0x100;
+	dy = ((p[0] & 0x0c) << 4) | (p[2] & 0x3f);
+	if(dy & 0x80) dy -= 0x100;
+	if(dx || dy)
+		miPointerDeltaCursor(dx, dy, GetTimeInMillis());
+	buttons = ((p[0] & 0x20) ? 1 : 0) | ((p[0] & 0x10) ? 2 : 0);
+	changed = buttons ^ marcMouseButtons;
+	for(i = 0; i < 2; i++) {
+		if(changed & (1 << i))
+			marcEnqueue((buttons & (1 << i)) ? ButtonPress : ButtonRelease,
+				    map[i]);
+	}
+	marcMouseButtons = buttons;
+}
+
 static void
 marcReadMouse(void) {
 	unsigned char buf[64];
@@ -1044,6 +1100,15 @@ marcReadMouse(void) {
 				if(marcADBCount == 2) {
 					marcADBPacket(marcADBBuf);
 					marcADBCount = 0;
+				}
+				continue;
+			}
+			if(marcMouseSerial) {
+				if(marcMouseCount == 0 && !(buf[i] & 0x40)) continue;
+				marcMouseBuf[marcMouseCount++] = buf[i] & 0x7f;
+				if(marcMouseCount == 3) {
+					marcSerialPacket(marcMouseBuf);
+					marcMouseCount = 0;
 				}
 				continue;
 			}
@@ -1083,6 +1148,9 @@ marcReleaseInput(void) {
 	}
 	if(marcMouseFd >= 0) {
 		RemoveEnabledDevice(marcMouseFd);
+		if(marcMouseTermiosSaved)
+			tcsetattr(marcMouseFd, TCSANOW, &marcMouseOldTermios);
+		marcMouseTermiosSaved = 0;
 		close(marcMouseFd);
 		marcMouseFd = -1;
 	}
@@ -1131,19 +1199,53 @@ marcOpenKeyboard(void) {
 
 static void
 marcOpenMouse(void) {
+	struct termios raw;
 	if(marcMouseFd >= 0) return;
+	marcMouseADB	= 0;
+	marcMouseSerial = 0;
+	if(marcMouseSerialForce) goto serial;
 	marcMouseFd = open("/dev/adbmouse", O_RDONLY | O_NONBLOCK);
 	if(marcMouseFd >= 0) {
 		marcMouseADB = 1;
+		ErrorF("marcddx: mouse /dev/adbmouse (ADB)\n");
 		AddEnabledDevice(marcMouseFd);
 		return;
 	}
 	marcMouseFd = open("/dev/psaux", O_RDONLY | O_NONBLOCK);
-	if(marcMouseFd < 0) {
-		ErrorF("marcddx: cannot open /dev/adbmouse or /dev/psaux\n");
+	if(marcMouseFd >= 0) {
+		ErrorF("marcddx: mouse /dev/psaux (PS/2)\n");
+		AddEnabledDevice(marcMouseFd);
 		return;
 	}
-	marcMouseADB = 0;
+serial:
+	marcMouseFd = open("/dev/tty1", O_RDWR | O_NONBLOCK | O_NOCTTY);
+	if(marcMouseFd < 0) {
+		ErrorF("marcddx: cannot open /dev/adbmouse, /dev/psaux or /dev/tty1\n");
+		return;
+	}
+	if(tcgetattr(marcMouseFd, &marcMouseOldTermios) != 0) {
+		close(marcMouseFd);
+		marcMouseFd = -1;
+		ErrorF("marcddx: /dev/tty1 is not a tty\n");
+		return;
+	}
+	raw = marcMouseOldTermios;
+	cfmakeraw(&raw);
+	raw.c_cflag &= ~(CSIZE | CSTOPB | PARENB);
+	raw.c_cflag |= CS7 | CREAD | CLOCAL;
+	raw.c_cc[VMIN]	= 1;
+	raw.c_cc[VTIME] = 0;
+	cfsetspeed(&raw, B1200);
+	if(tcsetattr(marcMouseFd, TCSANOW, &raw) != 0) {
+		close(marcMouseFd);
+		marcMouseFd = -1;
+		ErrorF("marcddx: cannot set /dev/tty1 to 1200 7N1\n");
+		return;
+	}
+	marcMouseTermiosSaved = 1;
+	tcflush(marcMouseFd, TCIFLUSH);
+	marcMouseSerial = 1;
+	ErrorF("marcddx: mouse /dev/tty1 (Microsoft serial)\n");
 	AddEnabledDevice(marcMouseFd);
 }
 
@@ -1288,7 +1390,16 @@ int LegalModifier(BYTE key, DevicePtr pDev) {
 }
 
 int ddxProcessArgument(int argc, char** argv, int i) {
-	(void)argc;
+	if(strcmp(argv[i], "-mouse") == 0) {
+		if(i + 1 >= argc) return 0;
+		if(strcmp(argv[i + 1], "serial") != 0) return 0;
+		marcMouseSerialForce = 1;
+		return 2;
+	}
+	if(strcmp(argv[i], "-serialmouse") == 0) {
+		marcMouseSerialForce = 1;
+		return 1;
+	}
 	if(strcmp(argv[i], "-depth1") == 0) {
 		marcForceDepth = 1;
 		return 1;
@@ -1303,6 +1414,7 @@ int ddxProcessArgument(int argc, char** argv, int i) {
 void ddxUseMsg(void) {
 	ErrorF("-depth1                1bpp mfb shadow + conversion flush, even on a colour fb\n");
 	ErrorF("-depth8                8bpp shadow + conversion flush, even on a deep fb\n");
+	ErrorF("-mouse serial          Microsoft serial mouse on COM1, skip PS/2 probe\n");
 }
 
 static void

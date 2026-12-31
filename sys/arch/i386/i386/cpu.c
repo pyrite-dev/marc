@@ -16,12 +16,12 @@ static int cpu_has_cpuid(void) {
 }
 
 static int cpu_has_fpu(void) {
-	unsigned int cr0;
+	unsigned int   cr0;
 	unsigned short cw;
 
 	__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
 	cr0 &= ~((1U << 2) | (1U << 3)); /* EM, TS */
-	cr0 |= (1U << 1);  /* MP */
+	cr0 |= (1U << 1);		 /* MP */
 	__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
 
 	cw = 0x5a5a;
@@ -58,8 +58,8 @@ void i386_cpu_init(void) {
 
 	if(features & I386_CPU_FPU) {
 		__asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
-		cr0 &= ~((1U << 2) | (1U << 3)); /* EM, TS */
-		cr0 |= (1U << 1);		  /* MP */
+		cr0 &= ~((1U << 2) | (1U << 3));		/* EM, TS */
+		cr0 |= (1U << 1);				/* MP */
 		if(features & I386_CPU_CPUID) cr0 |= (1U << 5); /* NE */
 		__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
 	}
@@ -67,8 +67,8 @@ void i386_cpu_init(void) {
 	/* CR4 is 486+ */
 	if(features & (I386_CPU_FXSR | I386_CPU_SSE)) {
 		__asm__ __volatile__("mov %%cr4, %0" : "=r"(cr4));
-		if(features & I386_CPU_FXSR) cr4 |= (1U << 9);	/* OSFXSR */
-		if(features & I386_CPU_SSE) cr4 |= (1U << 10);	/* OSXMMEXCPT */
+		if(features & I386_CPU_FXSR) cr4 |= (1U << 9); /* OSFXSR */
+		if(features & I386_CPU_SSE) cr4 |= (1U << 10); /* OSXMMEXCPT */
 		__asm__ __volatile__("mov %0, %%cr4" ::"r"(cr4) : "memory");
 	}
 }

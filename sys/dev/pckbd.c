@@ -39,6 +39,9 @@
 
 #define PCKBD_MOUSE_SET_DEFAULTS 0xf6
 #define PCKBD_MOUSE_ENABLE	 0xf4
+#define PCKBD_MOUSE_GET_ID	 0xf2
+#define PCKBD_MOUSE_RESET	 0xff
+#define PCKBD_MOUSE_BAT_OK	 0xaa
 
 #define PCKBD_CONFIG_IRQ1	 0x01
 #define PCKBD_CONFIG_IRQ12	 0x02
@@ -90,6 +93,7 @@ struct pckbd_softc {
 	unsigned int   aux_tail;
 	unsigned int   aux_count;
 	unsigned int   aux_open;
+	unsigned int   aux_present;
 	spinlock_t     aux_lock;
 	waiter_t       aux_rwait;
 	struct selinfo aux_sel;
@@ -329,6 +333,21 @@ static int pckbd_keyboard_command_data(struct pckbd_softc* softc, unsigned char 
 	return data == PCKBD_KBD_ACK ? 0 : -1;
 }
 
+static int pckbd_read_aux(struct pckbd_softc* softc, unsigned char* data, int timeout) {
+	unsigned char status;
+	int	      i;
+
+	for(i = 0; i < timeout; i++) {
+		status = inb(softc->command_port);
+		if(!(status & PCKBD_STATUS_OBF)) continue;
+
+		*data = inb(softc->data_port);
+		if(status & PCKBD_STATUS_AUX) return 0;
+	}
+
+	return -1;
+}
+
 static int pckbd_aux_command(struct pckbd_softc* softc, unsigned char command) {
 	unsigned char response;
 	int	      i;
@@ -336,13 +355,40 @@ static int pckbd_aux_command(struct pckbd_softc* softc, unsigned char command) {
 	for(i = 0; i < 3; i++) {
 		if(pckbd_write_command(softc, PCKBD_CMD_WRITE_AUX) != 0) return -1;
 		if(pckbd_write_data(softc, command) != 0) return -1;
-		if(pckbd_read_data(softc, &response) != 0) return -1;
+		if(pckbd_read_aux(softc, &response, PCKBD_TIMEOUT) != 0) return -1;
 
 		if(response == PCKBD_KBD_ACK) return 0;
 		if(response != PCKBD_KBD_RESEND) return -1;
 	}
 
 	return -1;
+}
+
+static int pckbd_aux_command_data(struct pckbd_softc* softc, unsigned char command, unsigned char* data, int timeout) {
+	if(pckbd_aux_command(softc, command) != 0) return -1;
+
+	return pckbd_read_aux(softc, data, timeout);
+}
+
+static int pckbd_aux_probe(struct pckbd_softc* softc) {
+	unsigned char id;
+	unsigned char bat;
+
+	pckbd_flush(softc);
+
+	if(pckbd_aux_command_data(softc, PCKBD_MOUSE_GET_ID, &id, PCKBD_TIMEOUT) != 0) return -1;
+	if(id != 0x00 && id != 0x03 && id != 0x04) return -1;
+
+	if(pckbd_aux_command(softc, PCKBD_MOUSE_RESET) != 0) return -1;
+	if(pckbd_read_aux(softc, &bat, PCKBD_TIMEOUT * 20) != 0) return -1;
+	if(bat != PCKBD_MOUSE_BAT_OK) return -1;
+	if(pckbd_read_aux(softc, &id, PCKBD_TIMEOUT) != 0) return -1;
+	if(id != 0x00 && id != 0x03 && id != 0x04) return -1;
+
+	if(pckbd_aux_command(softc, PCKBD_MOUSE_SET_DEFAULTS) != 0) return -1;
+	if(pckbd_aux_command(softc, PCKBD_MOUSE_ENABLE) != 0) return -1;
+
+	return 0;
 }
 
 static void pckbd_init(struct pckbd_softc* softc) {
@@ -371,8 +417,10 @@ static void pckbd_init(struct pckbd_softc* softc) {
 	pckbd_flush(softc);
 
 	pckbd_write_command(softc, PCKBD_CMD_ENABLE_AUX);
-	pckbd_aux_command(softc, PCKBD_MOUSE_SET_DEFAULTS);
-	pckbd_aux_command(softc, PCKBD_MOUSE_ENABLE);
+	if(pckbd_aux_probe(softc) != 0)
+		pckbd_write_command(softc, PCKBD_CMD_DISABLE_AUX);
+	else
+		softc->aux_present = 1;
 	pckbd_flush(softc);
 }
 
@@ -1314,8 +1362,10 @@ static int pckbd_attach(struct device* parent, struct device* self, struct devic
 
 	pckbd_init(softc);
 
-	cdev_register(CDEV_MAJOR_PSAUX, &pckbd_aux_cdevsw);
-	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0), self, "psaux");
+	if(softc->aux_present) {
+		cdev_register(CDEV_MAJOR_PSAUX, &pckbd_aux_cdevsw);
+		cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0), self, "psaux");
+	}
 	cdev_register(CDEV_MAJOR_PCKBD, &pckbd_kbd_cdevsw);
 	cdev_register_device(DEVICE_MAKE(CDEV_MAJOR_PCKBD, 0), self, "pckbd");
 
@@ -1341,7 +1391,8 @@ static void pckbd_detach(struct device* self) {
 	intr_disable(softc->aux_vector);
 	intr_unregister(softc->aux_vector);
 
-	cdev_unregister_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0));
+	if(softc->aux_present)
+		cdev_unregister_device(DEVICE_MAKE(CDEV_MAJOR_PSAUX, 0));
 	cdev_unregister_device(DEVICE_MAKE(CDEV_MAJOR_PCKBD, 0));
 
 	pckbd_write_command(softc, PCKBD_CMD_DISABLE_AUX);

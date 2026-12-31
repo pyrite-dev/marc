@@ -51,9 +51,9 @@
 #define WD_S_BSY  (1 << 7) /* Busy */
 
 /* CR */
-#define WD_C_READ     0x20 /* READ SECTOR(S) */
-#define WD_C_WRITE    0x30 /* WRITE SECTOR(S) */
-#define WD_C_IDENTIFY 0xec /* IDENTIFY DEVICE */
+#define WD_C_READ     0x20     /* READ SECTOR(S) */
+#define WD_C_WRITE    0x30     /* WRITE SECTOR(S) */
+#define WD_C_IDENTIFY 0xec     /* IDENTIFY DEVICE */
 #define WD_DCR_SRST   (1 << 2) /* device control: software reset */
 #define WD_DCR_NIEN   (1 << 1) /* device control: no interrupt */
 

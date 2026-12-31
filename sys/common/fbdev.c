@@ -5,6 +5,7 @@
 #include <sys/spinlock.h>
 #include <sys/ioctl.h>
 #include <sys/fcntl.h>
+#include <sys/uaccess.h>
 
 #include "../dev/fb.h"
 
@@ -22,6 +23,7 @@ struct fb_entry {
 	spinlock_t lock;
 };
 
+static unsigned char   fb_wbuf[8192]; /* writer is exclusive */
 static struct fb_entry fb_entries[FB_MAX];
 static int	       fb_count;
 
@@ -118,7 +120,7 @@ static int fb_read(dev_t dev, struct uio* uio, int flags) {
 
 static int fb_write(dev_t dev, struct uio* uio, int flags) {
 	struct fb_entry* entry = fb_lookup(dev);
-	unsigned char	 buf[512];
+	unsigned char*	 buf   = fb_wbuf;
 	unsigned int	 size;
 	int		 error = 0;
 
@@ -130,7 +132,7 @@ static int fb_write(dev_t dev, struct uio* uio, int flags) {
 		unsigned int off = (unsigned int)uio->uio_offset;
 		unsigned int n	 = size - off;
 
-		if(n > sizeof(buf)) n = sizeof(buf);
+		if(n > sizeof(fb_wbuf)) n = sizeof(fb_wbuf);
 		if(n > uio->uio_resid) n = (unsigned int)uio->uio_resid;
 
 		error = uiomove(buf, n, uio);
@@ -166,6 +168,63 @@ static int fb_ioctl(dev_t dev, unsigned long cmd, void* data, int flags) {
 		info->green_mask_pos  = transport->green_mask_pos;
 		info->blue_mask_size  = transport->blue_mask_size;
 		info->blue_mask_pos   = transport->blue_mask_pos;
+		return 0;
+	} else if(cmd == FBIOBLIT) {
+		struct fb_blit* blit = data;
+		unsigned int	size = fb_size(transport);
+		unsigned char*	src  = (unsigned char*)blit->pixels;
+		int		y;
+
+		if(!entry->writer) return EPERM;
+		if(blit->width <= 0 || blit->height <= 0 ||
+		   blit->dstpitch != transport->pitch ||
+		   blit->srcpitch < blit->width ||
+		   blit->srcpitch > 1048576 ||
+		   blit->off < 0 ||
+		   (unsigned int)blit->off >= size ||
+		   blit->width > transport->pitch ||
+		   blit->off % transport->pitch + blit->width >
+		       transport->pitch ||
+		   blit->off / transport->pitch + blit->height >
+		       transport->height)
+			return EINVAL;
+		if(blit->width == blit->dstpitch &&
+		   blit->width == blit->srcpitch) {
+			unsigned int total = (unsigned int)blit->width *
+					     (unsigned int)blit->height;
+			unsigned int done = 0;
+			while(done < total) {
+				unsigned int n = total - done;
+				if(n > sizeof(fb_wbuf)) n = sizeof(fb_wbuf);
+				if(copyin(fb_wbuf, src + done, n) != 0)
+					return EFAULT;
+				if(transport->write(entry->fb,
+						    (unsigned int)blit->off + done,
+						    fb_wbuf, n) != 0)
+					return EIO;
+				done += n;
+			}
+			return 0;
+		}
+		for(y = 0; y < blit->height; y++) {
+			int done = 0;
+			while(done < blit->width) {
+				int n = blit->width - done;
+				if(n > (int)sizeof(fb_wbuf))
+					n = sizeof(fb_wbuf);
+				if(copyin(fb_wbuf,
+					  src + y * blit->srcpitch + done,
+					  n) != 0)
+					return EFAULT;
+				if(transport->write(entry->fb,
+						    (unsigned int)blit->off +
+							(unsigned int)y * (unsigned int)blit->dstpitch +
+							(unsigned int)done,
+						    fb_wbuf, n) != 0)
+					return EIO;
+				done += n;
+			}
+		}
 		return 0;
 	} else if(cmd == FBIOSETPALETTE) {
 		struct fb_palette* palette = data;

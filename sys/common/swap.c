@@ -28,6 +28,7 @@ struct swap_backend {
 	unsigned int	     total_extents;
 	unsigned int	     used_extents;
 	unsigned char*	     bitmap;
+	unsigned short*	     refs;
 	unsigned int	     hint;
 };
 
@@ -116,7 +117,10 @@ int swap_extent_alloc(size_t size, struct swap_backend** bep, long* offp) {
 			if(++run >= need) {
 				unsigned int j;
 
-				for(j = start; j < start + need; j++) be->bitmap[j / 8] |= (unsigned char)(1 << (j % 8));
+				for(j = start; j < start + need; j++) {
+					be->bitmap[j / 8] |= (unsigned char)(1 << (j % 8));
+					be->refs[j] = 1;
+				}
 				be->used_extents += need;
 				be->hint = start + need;
 				if(be->hint >= be->total_extents) be->hint = 0;
@@ -143,10 +147,32 @@ void swap_extent_free(struct swap_backend* be, long off, size_t size) {
 	swap_lock_init();
 	flags = spinlock_lock_irqsave(&swap_backend_lock);
 	for(i = start; i < start + need && i < be->total_extents; i++) {
+		if(be->refs[i] > 1) {
+			be->refs[i]--;
+			continue;
+		}
+		be->refs[i] = 0;
 		if(be->bitmap[i / 8] & (1 << (i % 8))) {
 			be->bitmap[i / 8] &= (unsigned char)~(1 << (i % 8));
 			if(be->used_extents > 0) be->used_extents--;
 		}
+	}
+	spinlock_unlock_irqrestore(&swap_backend_lock, flags);
+}
+
+void swap_extent_ref(struct swap_backend* be, long off, size_t size) {
+	unsigned int start;
+	unsigned int need;
+	unsigned int i;
+	intr_flags_t flags;
+
+	if(be == NULL || off < 0 || size == 0) return;
+	start = (unsigned int)(off / SWAP_EXTENT_SIZE);
+	need  = swap_extents_for(size);
+	swap_lock_init();
+	flags = spinlock_lock_irqsave(&swap_backend_lock);
+	for(i = start; i < start + need && i < be->total_extents; i++) {
+		if(be->refs[i] < 0xffff) be->refs[i]++;
 	}
 	spinlock_unlock_irqrestore(&swap_backend_lock, flags);
 }
@@ -251,11 +277,15 @@ int swap_add_slice(dev_t dev, const char* path) {
 	}
 	be->total_extents = (unsigned int)(size / SWAP_EXTENT_SIZE);
 	be->bitmap	  = malloc((be->total_extents + 7) / 8);
-	if(be->bitmap == NULL) {
+	be->refs	  = malloc(sizeof(*be->refs) * be->total_extents);
+	if(be->bitmap == NULL || be->refs == NULL) {
+		free(be->bitmap);
+		free(be->refs);
 		free(be);
 		return -ENOMEM;
 	}
 	memset(be->bitmap, 0, (be->total_extents + 7) / 8);
+	memset(be->refs, 0, sizeof(*be->refs) * be->total_extents);
 
 	iflags	      = spinlock_lock_irqsave(&swap_backend_lock);
 	be->next      = swap_backends;
@@ -336,12 +366,16 @@ int sys_swapon(const char* path) {
 	}
 	be->total_extents = (unsigned int)(size / SWAP_EXTENT_SIZE);
 	be->bitmap	  = malloc((be->total_extents + 7) / 8);
-	if(be->bitmap == NULL) {
+	be->refs	  = malloc(sizeof(*be->refs) * be->total_extents);
+	if(be->bitmap == NULL || be->refs == NULL) {
 		if(be->is_file) vnode_put(be->vnode);
+		free(be->bitmap);
+		free(be->refs);
 		free(be);
 		return -ENOMEM;
 	}
 	memset(be->bitmap, 0, (be->total_extents + 7) / 8);
+	memset(be->refs, 0, sizeof(*be->refs) * be->total_extents);
 
 	iflags	      = spinlock_lock_irqsave(&swap_backend_lock);
 	be->next      = swap_backends;
@@ -386,6 +420,7 @@ int sys_swapoff(const char* path) {
 	else if(be->sw->close != NULL)
 		be->sw->close(be->dev, O_RDWR, 0);
 	free(be->bitmap);
+	free(be->refs);
 	free(be);
 	return 0;
 }

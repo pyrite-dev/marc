@@ -21,9 +21,9 @@ int sys_atomic(volatile int* uaddr, int op, int val, int val2) {
 
 	pinned = vm_pin_range(proc_current(), (const void*)uaddr, sizeof(int), 1) == 0;
 
-	flags	= spinlock_lock_irqsave(&atomic_lock);
-	cur	= *uaddr;
-	result	= cur;
+	flags  = spinlock_lock_irqsave(&atomic_lock);
+	cur    = *uaddr;
+	result = cur;
 	if(op == ATOMIC_CAS) {
 		if(cur == val) {
 			*uaddr = val2;

@@ -71,6 +71,7 @@ struct vbe_softc {
 	unsigned int win_size; /* bytes */
 	unsigned int win_gran; /* bytes */
 	int	     cur_bank;
+	int	     et4000;
 	unsigned int lfb_base; /* 0 = banked window */
 	unsigned int fb_size;
 };
@@ -137,6 +138,11 @@ static int vbe_mode_usable(const struct vbe_mode_info* info, int width, int heig
 
 static int vbe_set_bank(struct vbe_softc* softc, int bank) {
 	if(bank == softc->cur_bank) return 0;
+	if(softc->et4000) {
+		outb(0x3cd, (unsigned char)((bank << 4) | bank));
+		softc->cur_bank = bank;
+		return 0;
+	}
 	if(vbe_bios(0x4f05, 0, 0, (unsigned int)bank, 0) != 0) return -1;
 
 	softc->cur_bank = bank;
@@ -211,6 +217,107 @@ static int vbe_match(struct device* parent, struct device_attach_args* args) {
 	return 1;
 }
 
+static int et4000_rom(void) {
+	unsigned char* rom = (unsigned char*)0xc0000;
+	unsigned int   size, i;
+
+	if(rom[0] != 0x55 || rom[1] != 0xaa || rom[2] == 0) return 0;
+
+	size = (unsigned int)rom[2] * 512;
+	if(size > 0x8000) size = 0x8000; /* VGA BIOS window, rest is other ROMs */
+
+	for(i = 0; i + 5 <= size; i++) {
+		if(memcmp(rom + i, "Tseng", 5) == 0) return 1;
+	}
+	return 0;
+}
+
+static int et4000_attach(struct device* self) {
+	static const int      modes[][3] = {{0x38, 1024, 768}, {0x30, 800, 600}, {0x2e, 640, 480}};
+	struct vm86_bios_regs regs;
+	struct vbe_softc*     softc;
+	unsigned char	      oldidx, old33, old3cd, vram;
+	int		      i, ok, touched;
+
+	if(!et4000_rom()) return -1;
+
+	oldidx = inb(0x3d4);
+	outb(0x3bf, 3); /* unlock Tseng extensions */
+	outb(0x3d8, 0xa0);
+
+	outb(0x3d4, 0x33);
+	old33 = inb(0x3d5);
+	outb(0x3d5, (unsigned char)(old33 ^ 0x0f));
+	ok = inb(0x3d5) == (unsigned char)(old33 ^ 0x0f);
+	outb(0x3d5, old33);
+	if(!ok) goto fail;
+
+	old3cd = inb(0x3cd);
+	outb(0x3cd, 0x55);
+	ok = inb(0x3cd) == 0x55;
+	outb(0x3cd, old3cd);
+	if(!ok) goto fail;
+
+	outb(0x3d4, 0x37);
+	vram = inb(0x3d5) & 3; /* 2 = 512K, 3 = 1M */
+	outb(0x3d4, oldidx);
+
+	touched = 0;
+	for(i = 0; i < 3; i++) {
+		if(i == 0 && vram < 3) continue;
+		if(i == 1 && vram < 2) continue;
+
+		memset(&regs, 0, sizeof(regs));
+		regs.eax = (unsigned int)modes[i][0];
+		if(vm86_bios_int(0x10, &regs) != 0) continue;
+		touched = 1;
+
+		memset(&regs, 0, sizeof(regs));
+		regs.eax = 0x0f00;
+		if(vm86_bios_int(0x10, &regs) != 0) continue;
+		if((regs.eax & 0x7f) != (unsigned int)modes[i][0]) continue;
+		break;
+	}
+	if(i >= 3) goto text;
+
+	self->softc = softc = malloc(sizeof(*softc));
+	if(softc == NULL) goto text;
+
+	memset(softc, 0, sizeof(*softc));
+	softc->et4000		     = 1;
+	softc->fb_size		     = (unsigned int)(modes[i][1] * modes[i][2]);
+	softc->transport.width	     = modes[i][1];
+	softc->transport.height	     = modes[i][2];
+	softc->transport.pitch	     = modes[i][1];
+	softc->transport.bpp	     = 8;
+	softc->transport.write	     = vbe_write;
+	softc->transport.read	     = vbe_read;
+	softc->transport.copy	     = NULL;
+	softc->transport.set_palette = vbe_set_palette;
+	softc->win_base		     = 0xa0000;
+	softc->win_size		     = 65536;
+	softc->win_gran		     = 65536;
+	softc->cur_bank		     = -1;
+
+	fb_register(self, &softc->transport);
+
+	snprintf(self->desc, sizeof(self->desc), "%dx%dx8 ET4000 banked", modes[i][1], modes[i][2]);
+
+	return 0;
+
+text:
+	if(touched) {
+		memset(&regs, 0, sizeof(regs));
+		regs.eax = 3;
+		(void)vm86_bios_int(0x10, &regs);
+	}
+fail:
+	outb(0x3d4, oldidx);
+	outb(0x3d8, 0x29); /* relock Tseng extensions */
+	outb(0x3bf, 1);
+	return -1;
+}
+
 static int vbe_attach(struct device* parent, struct device* self, struct device_attach_args* args) {
 	static const int     want[][3] = {{1024, 768, 16}, {800, 600, 16}, {640, 480, 16}, {1024, 768, 8}, {800, 600, 8}, {640, 480, 8}};
 	struct vbe_info	     vbe;
@@ -221,12 +328,12 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 	int		     mode = -1;
 	int		     i, w;
 
-	if(vbe_get_info(&vbe) != 0) return -1;
+	if(vbe_get_info(&vbe) != 0) return et4000_attach(self);
 
 	list  = ((vbe.video_mode_ptr & 0xffff0000UL) >> 12) + (vbe.video_mode_ptr & 0xffff);
 	modes = (unsigned short*)list;
 
-	for(w = 0; w < 4 && mode < 0; w++) {
+	for(w = 0; w < 6 && mode < 0; w++) {
 		for(i = 0; i < 4096; i++) {
 			if(modes[i] == 0xffff) break;
 			if(vbe_get_mode_info(modes[i], &info) != 0) continue;
@@ -237,7 +344,7 @@ static int vbe_attach(struct device* parent, struct device* self, struct device_
 		}
 	}
 
-	if(mode < 0) return -1;
+	if(mode < 0) return et4000_attach(self);
 
 	{
 		unsigned int fb_size = (unsigned int)info.bytes_per_scanline * (unsigned int)info.y_resolution;

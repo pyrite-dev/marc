@@ -19,8 +19,8 @@ struct wd_softc {
 
 	struct wdc_softc* wdc;
 
-	int drive;
-	int lba;
+	int	     drive;
+	int	     lba;
 	unsigned int heads;
 	unsigned int spt;
 };
@@ -197,11 +197,11 @@ static int wd_attach(struct device* parent, struct device* self, struct device_a
 		unsigned int cyls;
 
 		if(ident_word(buffer, 53) & 1) {
-			cyls	    = ident_word(buffer, 54);
+			cyls	     = ident_word(buffer, 54);
 			softc->heads = ident_word(buffer, 55);
 			softc->spt   = ident_word(buffer, 56);
 		} else {
-			cyls	    = ident_word(buffer, 1);
+			cyls	     = ident_word(buffer, 1);
 			softc->heads = ident_word(buffer, 3);
 			softc->spt   = ident_word(buffer, 6);
 		}

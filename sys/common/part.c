@@ -75,6 +75,40 @@ static int part_try_apm(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 	return count;
 }
 
+static int part_is_extended(unsigned int type) {
+	return type == 0x05 || type == 0x0f || type == 0x85;
+}
+
+static int part_try_ebr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* cookie, unsigned int base, unsigned int size) {
+	struct mbr_sector sector;
+	unsigned int	  ebr	= base;
+	int		  count = 0;
+	int		  guard;
+
+	for(guard = 0; guard < 64; guard++) {
+		struct mbr_partition* part;
+		struct mbr_partition* next;
+		unsigned int	      start;
+
+		if(ebr < base || ebr - base >= size) break;
+		if(part_read(sw, dev, ebr, &sector) != 0) break;
+		if(ltohs(sector.sig) != MBR_SIGNATURE) break;
+
+		part = &sector.table[0];
+		if(part->type != 0 && !part_is_extended(part->type) && ltohl(part->sectors) != 0) {
+			start = ebr + ltohl(part->start_lba);
+			if(start >= ebr && fn(cookie, start, ltohl(part->sectors), part->type) == 0) count++;
+		}
+
+		next = &sector.table[1];
+		if(!part_is_extended(next->type) || ltohl(next->sectors) == 0) break;
+		if(base + ltohl(next->start_lba) <= ebr) break;
+		ebr = base + ltohl(next->start_lba);
+	}
+
+	return count;
+}
+
 static int part_try_mbr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* cookie) {
 	struct mbr_sector sector;
 	int		  count = 0;
@@ -88,6 +122,11 @@ static int part_try_mbr(struct bdevsw* sw, dev_t dev, part_register_t fn, void* 
 		struct mbr_partition* part = &sector.table[i];
 
 		if(part->type == 0) continue;
+
+		if(part_is_extended(part->type)) {
+			count += part_try_ebr(sw, dev, fn, cookie, ltohl(part->start_lba), ltohl(part->sectors));
+			continue;
+		}
 
 		if(fn(cookie, ltohl(part->start_lba), ltohl(part->sectors), part->type) == 0) count++;
 	}

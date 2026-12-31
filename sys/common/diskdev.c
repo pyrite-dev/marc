@@ -8,6 +8,7 @@
 #include <sys/errno.h>
 #include <sys/major.h>
 #include <sys/swap.h>
+#include <sys/cons.h>
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -194,9 +195,11 @@ static int diskdev_part_register(void* cookie, unsigned int start, unsigned int 
 	if(dev == DEVICE_ERROR) return -1;
 	if(type == 0x82 && !disk->readonly) {
 		char path[40];
+		int  error;
 
 		snprintf(path, sizeof(path), "/dev/%s", bdev_device_name(dev));
-		swap_add_slice(dev, path);
+		error = swap_add_slice(dev, path);
+		if(error != 0) kprintf("swap: %s auto-swapon failed %d\r\n", path, error);
 	}
 	return 0;
 }
@@ -232,7 +235,8 @@ dev_t diskdev_partition_init(struct disk* disk, const char* name, unsigned int s
 	char	     devname[33];
 	char	     alpha;
 
-	if(nsectors == 0 || start > disk->nsectors || nsectors > disk->nsectors - start) return DEVICE_ERROR;
+	if(nsectors == 0 || start >= disk->nsectors) return DEVICE_ERROR;
+	if(nsectors > disk->nsectors - start) nsectors = disk->nsectors - start;
 
 	view = malloc(sizeof(*view));
 	if(view == NULL) return DEVICE_ERROR;

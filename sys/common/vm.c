@@ -1219,7 +1219,6 @@ int vm_fork(struct proc* parent, struct proc* child) {
 		for(i = 0; i < region->npages; i++) {
 			struct vm_entry* src = &region->entries[i];
 			struct vm_entry* dst = &copy->entries[i];
-			void*		 page;
 
 			while(src->state == 3) vm_entry_wait(src);
 
@@ -1231,8 +1230,22 @@ int vm_fork(struct proc* parent, struct proc* child) {
 				dst->state = src->state == 5 ? 0 : src->state;
 				continue;
 			}
+			if(src->state == 2) {
+				dst->swap_be  = src->swap_be;
+				dst->swap_off = src->swap_off;
+				dst->cow      = 1;
+				dst->state    = 2;
+				swap_extent_ref(dst->swap_be, dst->swap_off, VM_PAGE_SIZE);
+				continue;
+			}
 			if(src->state == 1) {
 				unsigned int pa = src->pa;
+
+				if(src->swap_be != NULL && !src->dirty) {
+					dst->swap_be  = src->swap_be;
+					dst->swap_off = src->swap_off;
+					swap_extent_ref(dst->swap_be, dst->swap_off, VM_PAGE_SIZE);
+				}
 
 				vm_phys_pin(pa);
 				if(vm_phys_ref(pa) < 0) {
@@ -1254,25 +1267,7 @@ int vm_fork(struct proc* parent, struct proc* child) {
 				vm_phys_unpin(pa);
 				continue;
 			}
-			page = vm_page_alloc_evict();
-			if(page == NULL) goto fail;
-			if(src->state == 2) {
-				if(swap_extent_read(src->swap_be, src->swap_off, page, VM_PAGE_SIZE) != 0) {
-					vm_phys_free_page(page);
-					goto fail;
-				}
-			} else {
-				vm_phys_free_page(page);
-				goto fail;
-			}
-			if(pmap_enter(child->pmap, dst->va, (unsigned int)page, VM_PROT_READ | VM_PROT_WRITE) != 0) {
-				vm_phys_free_page(page);
-				goto fail;
-			}
-			dst->pa		= (unsigned int)page;
-			dst->state	= 1;
-			dst->referenced = 1;
-			vm_clock_add(dst);
+			goto fail;
 		}
 	}
 	return 0;

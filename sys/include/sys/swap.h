@@ -24,6 +24,7 @@ unsigned long swap_free_extents(void);
 
 int  swap_extent_alloc(size_t size, struct swap_backend** bep, long* offp);
 void swap_extent_free(struct swap_backend* be, long off, size_t size);
+void swap_extent_ref(struct swap_backend* be, long off, size_t size);
 int  swap_extent_write(struct swap_backend* be, long off, void* data, size_t size);
 int  swap_extent_read(struct swap_backend* be, long off, void* data, size_t size);
 

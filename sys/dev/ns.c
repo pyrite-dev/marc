@@ -62,17 +62,17 @@ static int ns_param(struct tty* tty, const struct termios* termios) {
 		return 0;
 	}
 
-	if((termios->c_cflag & CSIZE) != CS8) return EINVAL;
-
-	if(termios->c_cflag & (CSTOPB | PARENB)) return EINVAL;
-
 	if(termios->c_ispeed != 0 && termios->c_ispeed != termios->c_ospeed) return EINVAL;
 
 	div = baud_to_div(softc->clock, baud);
 
 	if(div == 0 || div > 65535) return EINVAL;
 
-	lcr = NS_LC_PB_N | NS_LC_DB_8;
+	/* CS5..CS8 values match NS_LC_DB_5..8 */
+	lcr = termios->c_cflag & CSIZE;
+	if(termios->c_cflag & CSTOPB) lcr |= NS_LC_SB;
+	if(termios->c_cflag & PARENB)
+		lcr |= (termios->c_cflag & PARODD) ? NS_LC_PB_O : NS_LC_PB_E;
 
 	flags = spinlock_lock_irqsave(&softc->lock);
 

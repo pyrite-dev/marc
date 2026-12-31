@@ -120,7 +120,7 @@ int copyout(void* uaddr, const void* kaddr, size_t len) {
 int copyinstr(void* kaddr, const void* uaddr, size_t maxlen, size_t* copied) {
 	char*	    dst = (char*)kaddr;
 	const char* src = (const char*)uaddr;
-	size_t	    i = 0;
+	size_t	    i	= 0;
 
 	if(copied != NULL) *copied = 0;
 	if(maxlen == 0) return ENAMETOOLONG;

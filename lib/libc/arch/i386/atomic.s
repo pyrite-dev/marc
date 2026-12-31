@@ -35,6 +35,26 @@ __libc_atomic_xchg:
 .global __libc_atomic_cas
 .type __libc_atomic_cas,@function
 __libc_atomic_cas:
+	movl %cs, %eax
+	testl $3, %eax
+	jnz 3f
+	# kernel...
+	pushfl
+	cli
+	movl 8(%esp), %ecx
+	movl (%ecx), %eax
+	cmpl 12(%esp), %eax
+	jne 4f
+	movl 16(%esp), %eax
+	movl %eax, (%ecx)
+	movl $1, %eax
+	popfl
+	ret
+4:
+	xorl %eax, %eax
+	popfl
+	ret
+3:
 	cmpb $1, atomic_native
 	je 1f
 	cmpb $2, atomic_native
@@ -68,6 +88,19 @@ __libc_atomic_cas:
 .global __libc_atomic_add
 .type __libc_atomic_add,@function
 __libc_atomic_add:
+	movl %cs, %eax
+	testl $3, %eax
+	jnz 3f
+	pushfl
+	cli
+	movl 8(%esp), %ecx
+	movl (%ecx), %eax
+	movl %eax, %edx
+	addl 12(%esp), %edx
+	movl %edx, (%ecx)
+	popfl
+	ret
+3:
 	cmpb $1, atomic_native
 	je 1f
 	cmpb $2, atomic_native

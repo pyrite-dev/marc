@@ -1,2 +1,1 @@
 tty0	"/usr/libexec/getty std.9600"	vt100	on	secure
-tty1	"/usr/libexec/getty std.9600"	vt100	on	secure
