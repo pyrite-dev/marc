@@ -156,12 +156,12 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		}
 	}
 
-	if(vector == 6 && (iregs->cs & 3) == 3) {
+	if((vector == 6 || vector == 13) && (iregs->cs & 3) == 3) {
 		proc_t* proc = proc_current();
 
 		if(proc != NULL) {
 			__asm__ __volatile__("sti" ::: "memory");
-			proc_post_signal(proc, SIGILL);
+			proc_post_signal(proc, vector == 6 ? SIGILL : SIGSEGV);
 			signal_deliver(iregs);
 			return;
 		}
@@ -173,7 +173,14 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 		name = "unexpected vector";
 	}
 
-	kprintf("\r\n%s (vector %u) at eip 0x%x, cs 0x%x, eflags 0x%x\r\n", name, vector, iregs->eip, iregs->cs, iregs->eflags);
+	kprintf("\r\n%s (vector %u) at eip 0x%x, cs 0x%x, eflags 0x%x, err 0x%x\r\n", name, vector, iregs->eip, iregs->cs, iregs->eflags, iregs->oesp);
+	{
+		proc_t* proc = proc_current();
+		thread_t* thread = thread_current();
+		unsigned int* sp = (unsigned int*)iregs->esp;
+		kprintf("proc 0x%x pid %d cmd %s thread 0x%x ktop 0x%x\r\n", (unsigned int)proc, proc != NULL ? (int)proc->pid : -1, proc != NULL ? proc->cmdname : "-", (unsigned int)thread, iregs->ktop);
+		if(sp != NULL && ((unsigned int)sp & 3) == 0) kprintf("stack %x %x %x %x %x %x %x %x\r\n", sp[0], sp[1], sp[2], sp[3], sp[4], sp[5], sp[6], sp[7]);
+	}
 	kprintf("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\r\n", iregs->eax, iregs->ebx, iregs->ecx, iregs->edx);
 	kprintf("esi 0x%x edi 0x%x ebp 0x%x esp 0x%x usp 0x%x\r\n", iregs->esi, iregs->edi, iregs->ebp, iregs->esp, iregs->usp);
 

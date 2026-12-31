@@ -996,16 +996,17 @@ static struct link_map* ldso_load_dep(struct link_map* requester, const char* na
 
 		map = ldso_load(path);
 		if(map != 0) return map;
+		if(ldso_diag_errno != 0 && ldso_diag_errno != 2) return 0;
 	}
 
 	map = ldso_try_dir("/lib/", name, len);
-	if(map != 0) return map;
+	if(map != 0 || (ldso_diag_errno != 0 && ldso_diag_errno != 2)) return map;
 
 	map = ldso_try_dir("/usr/lib/", name, len);
-	if(map != 0) return map;
+	if(map != 0 || (ldso_diag_errno != 0 && ldso_diag_errno != 2)) return map;
 
 	map = ldso_try_dir("/usr/X11/lib/", name, len);
-	if(map != 0) return map;
+	if(map != 0 || (ldso_diag_errno != 0 && ldso_diag_errno != 2)) return map;
 
 	return ldso_try_dir("/usr/pkg/lib/", name, len);
 }
@@ -1152,8 +1153,11 @@ static struct link_map* ldso_load(const char* path) {
 		goto out;
 	}
 
+	ldso_diag_stage = 0;
+	ldso_diag_errno = 0;
 	image = ldso_mmap(fd, span, phdrs, eh.phnum);
 	if(image != 0) mapped = 1;
+	if(image == 0 && ldso_diag_errno == 12) goto out;
 	if(image == 0) {
 		image = ldso_halloc(span);
 		if(image == 0) goto out;
@@ -1175,9 +1179,6 @@ static struct link_map* ldso_load(const char* path) {
 			if(ldso_read_full(fd, (char*)image + phdrs[i].vaddr, phdrs[i].filesz) != 0) goto out;
 		}
 	}
-
-	ldso_diag_stage = 0;
-	ldso_diag_errno = 0;
 
 	for(i = 0; i < eh.phnum; i++) {
 		if(phdrs[i].type == ELF_PT_DYNAMIC) {
