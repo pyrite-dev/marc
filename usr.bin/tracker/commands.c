@@ -186,9 +186,8 @@ LOCAL void set_arpeggio(struct automaton* a, struct channel* ch) {
 	 * previous note, so we have to check that there
 	 * actually is a current(previous) note
 	 */
-	if(ch->note == NO_NOTE) {
-		status("No note present for arpeggio");
-		error = FAULT;
+	if(a->para == 0 || ch->note == NO_NOTE) {
+		/* no-op */
 	} else {
 		int note;
 
@@ -196,17 +195,13 @@ LOCAL void set_arpeggio(struct automaton* a, struct channel* ch) {
 		note	   = ch->note + HI(a->para);
 		if(note < NUMBER_NOTES)
 			ch->arp[1] = pitch_table[note][ch->finetune];
-		else {
-			status("Arpeggio note out of range");
-			error = FAULT;
-		}
+		else
+			ch->arp[1] = ch->arp[0];
 		note = ch->note + LOW(a->para);
 		if(note < NUMBER_NOTES)
 			ch->arp[2] = pitch_table[note][ch->finetune];
-		else {
-			status("Arpeggio note out of range");
-			error = FAULT;
-		}
+		else
+			ch->arp[2] = ch->arp[0];
 		ch->arpindex = 0;
 		ch->adjust   = do_arpeggio;
 	}
