@@ -77,6 +77,8 @@ static struct link_map* ldso_tls_maps[LDSO_MAX_MAPS];
 static unsigned int	ldso_tls_nmaps;
 static char		ldso_error[LDSO_MAX_NAME];
 static int		ldso_error_set;
+static const char*	ldso_diag_stage;
+static int		ldso_diag_errno;
 
 static void*		ldso_dlopen(const char* file, int mode);
 static void*		ldso_dlsym(void* handle, const char* name);
@@ -203,6 +205,39 @@ unsigned int ldso_get32(const void* ptr) {
 #endif
 }
 
+static void ldso_write(const char* s);
+
+static void ldso_diag(const char* stage, int err) {
+	if(ldso_diag_stage != 0 && err == 2) return;
+	ldso_diag_stage = stage;
+	ldso_diag_errno = err;
+}
+
+static void ldso_write_num(int value) {
+	char buf[16];
+	int  i = 0;
+
+	if(value == 0) {
+		ldso_write("0");
+		return;
+	}
+	if(value < 0) {
+		ldso_write("-");
+		value = -value;
+	}
+	while(value > 0 && i < (int)sizeof(buf) - 1) {
+		buf[i++] = (char)('0' + value % 10);
+		value /= 10;
+	}
+	while(i > 0) {
+		char c[2];
+
+		c[0] = buf[--i];
+		c[1] = '\0';
+		ldso_write(c);
+	}
+}
+
 static int ldso_open(const char* path) {
 	return (int)_syscall(SYS_open, (reg_t)path, 0, 0, 0, 0);
 }
@@ -221,7 +256,10 @@ static int ldso_read_full(int fd, void* buffer, unsigned int len) {
 	while(done < len) {
 		int r = (int)_syscall(SYS_read, fd, (reg_t)((char*)buffer + done), len - done, 0, 0);
 
-		if(r <= 0) return -1;
+		if(r <= 0) {
+			ldso_diag("read", r < 0 ? -r : 5);
+			return -1;
+		}
 
 		done += (unsigned int)r;
 	}
@@ -232,6 +270,7 @@ static int ldso_read_full(int fd, void* buffer, unsigned int len) {
 static void* ldso_halloc(unsigned int size) {
 	int r = (int)_syscall(SYS_halloc, (reg_t)size, 0, 0, 0, 0);
 
+	if(r <= 0) ldso_diag("halloc", r < 0 ? -r : 12);
 	return r > 0 ? (void*)r : 0;
 }
 
@@ -265,6 +304,7 @@ static void* ldso_mmap(int fd, unsigned int span, struct elf32_phdr* phdrs, unsi
 	if(n == 0) return 0;
 
 	r = (int)_syscall(SYS_mmap, fd, (reg_t)span, (reg_t)segs, (reg_t)n, 0);
+	if(r <= 0) ldso_diag("mmap", r < 0 ? -r : 12);
 	return r > 0 ? (void*)r : 0;
 }
 
@@ -986,11 +1026,19 @@ static int ldso_load_needed(struct link_map* map) {
 		off = map->dyn[i].un.val;
 		if(!ldso_name_ok(map, off)) return -1;
 
-		name = map->strtab + off;
-		dep  = ldso_load_dep(map, name);
+		name		= map->strtab + off;
+		ldso_diag_stage = 0;
+		ldso_diag_errno = 0;
+		dep		= ldso_load_dep(map, name);
 		if(dep == 0) {
 			ldso_write("ld.so: cannot load ");
 			ldso_write(name);
+			if(ldso_diag_stage != 0) {
+				ldso_write(": ");
+				ldso_write(ldso_diag_stage);
+				ldso_write(" errno ");
+				ldso_write_num(ldso_diag_errno);
+			}
 			ldso_write("\n");
 			return -1;
 		}
@@ -1053,7 +1101,10 @@ static struct link_map* ldso_load(const char* path) {
 	int		   error  = -1;
 
 	fd = ldso_open(path);
-	if(fd < 0) return 0;
+	if(fd < 0) {
+		ldso_diag("open", -fd);
+		return 0;
+	}
 
 	if(ldso_read_full(fd, &eh, sizeof(eh)) != 0) goto out;
 
@@ -1083,7 +1134,10 @@ static struct link_map* ldso_load(const char* path) {
 	if(ldso_seek(fd, eh.phoff) < 0) goto out;
 	if(ldso_read_full(fd, phdrs, phbytes) != 0) goto out;
 
-	if(ldso_phdr_span(phdrs, eh.phnum, &span) != 0) goto out;
+	if(ldso_phdr_span(phdrs, eh.phnum, &span) != 0) {
+		ldso_diag("span", 8);
+		goto out;
+	}
 
 	image = ldso_mmap(fd, span, phdrs, eh.phnum);
 	if(image != 0) mapped = 1;
@@ -1105,12 +1159,18 @@ static struct link_map* ldso_load(const char* path) {
 			break;
 		}
 	}
-	if(dyn == 0) goto out;
+	if(dyn == 0) {
+		ldso_diag("dynamic", 8);
+		goto out;
+	}
 
 	for(i = 0; i < LDSO_MAX_MAPS; i++) {
 		if(ldso_maps[i].base == 0) break;
 	}
-	if(i == LDSO_MAX_MAPS) goto out;
+	if(i == LDSO_MAX_MAPS) {
+		ldso_diag("maps", 12);
+		goto out;
+	}
 
 	map = &ldso_maps[i];
 	ldso_memset(map, 0, sizeof(*map));
@@ -1121,7 +1181,10 @@ static struct link_map* ldso_load(const char* path) {
 	map->mapped  = mapped;
 	ldso_strlcpy(map->name, path, sizeof(map->name));
 
-	if(ldso_parse_dynamic(map, dyn, nsyms_hint) != 0) goto out;
+	if(ldso_parse_dynamic(map, dyn, nsyms_hint) != 0) {
+		ldso_diag("parse", 8);
+		goto out;
+	}
 	ldso_tls_parse(map, phdrs, eh.phnum, image);
 	ldso_tls_assign(map);
 

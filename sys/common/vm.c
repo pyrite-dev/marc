@@ -448,7 +448,7 @@ int vm_paged_proc(struct proc* proc) {
 
 static struct vmspace* vm_space(struct proc* proc) {
 	if(proc->vmspace == NULL) {
-		proc->vmspace = malloc(sizeof(*proc->vmspace));
+		proc->vmspace = vm_malloc_pressure(sizeof(*proc->vmspace));
 		if(proc->vmspace == NULL) return NULL;
 		memset(proc->vmspace, 0, sizeof(*proc->vmspace));
 		proc->vmspace->paged = 1;
@@ -476,11 +476,11 @@ static struct vm_region* vm_region_alloc(struct proc* proc, size_t size, int kin
 
 	granted = (size + VM_PAGE_MASK) & ~(size_t)VM_PAGE_MASK;
 
-	region = malloc(sizeof(*region));
+	region = vm_malloc_pressure(sizeof(*region));
 	if(region == NULL) return NULL;
 	memset(region, 0, sizeof(*region));
 	region->npages	= (int)(granted / VM_PAGE_SIZE);
-	region->entries = malloc(sizeof(*region->entries) * region->npages);
+	region->entries = vm_malloc_pressure(sizeof(*region->entries) * region->npages);
 	if(region->entries == NULL) {
 		free(region);
 		return NULL;
@@ -1187,7 +1187,7 @@ int vm_fork(struct proc* parent, struct proc* child) {
 		struct vm_region* copy;
 		int		  i;
 
-		copy = malloc(sizeof(*copy));
+		copy = vm_malloc_pressure(sizeof(*copy));
 		if(copy == NULL) goto fail;
 		memset(copy, 0, sizeof(*copy));
 		copy->owner	= child;
@@ -1197,7 +1197,7 @@ int vm_fork(struct proc* parent, struct proc* child) {
 		copy->size	= region->size;
 		copy->npages	= region->npages;
 		copy->phys_base = region->phys_base;
-		copy->entries	= malloc(sizeof(*copy->entries) * copy->npages);
+		copy->entries	= vm_malloc_pressure(sizeof(*copy->entries) * copy->npages);
 		if(copy->entries == NULL) {
 			free(copy);
 			goto fail;
@@ -1280,7 +1280,7 @@ static struct vm_region* vm_region_new(struct proc* proc, unsigned int va, size_
 	struct vm_region* region;
 	int		  i;
 
-	region = malloc(sizeof(*region));
+	region = vm_malloc_pressure(sizeof(*region));
 	if(region == NULL) return NULL;
 	memset(region, 0, sizeof(*region));
 	region->owner	= proc;
@@ -1289,7 +1289,7 @@ static struct vm_region* vm_region_new(struct proc* proc, unsigned int va, size_
 	region->kind	= kind;
 	region->prot	= VM_PROT_READ | VM_PROT_WRITE;
 	region->npages	= (int)(size / VM_PAGE_SIZE);
-	region->entries = malloc(sizeof(*region->entries) * region->npages);
+	region->entries = vm_malloc_pressure(sizeof(*region->entries) * region->npages);
 	if(region->entries == NULL) {
 		free(region);
 		return NULL;
