@@ -19,7 +19,7 @@ int sys_swapoff(const char* path);
 
 int	      swap_enabled(void);
 int	      swap_low_memory(void);
-int	      swap_add_slice(dev_t dev, const char* name);
+int	      swap_add_slice(dev_t dev, const char* name, int automatic);
 unsigned long swap_free_extents(void);
 
 int  swap_extent_alloc(size_t size, struct swap_backend** bep, long* offp);

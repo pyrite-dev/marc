@@ -198,7 +198,7 @@ static int diskdev_part_register(void* cookie, unsigned int start, unsigned int 
 		int  error;
 
 		snprintf(path, sizeof(path), "/dev/%s", bdev_device_name(dev));
-		error = swap_add_slice(dev, path);
+		error = swap_add_slice(dev, path, 1);
 		if(error != 0) kprintf("swap: %s auto-swapon failed %d\r\n", path, error);
 	}
 	return 0;

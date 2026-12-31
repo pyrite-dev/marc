@@ -240,7 +240,33 @@ int swap_extent_read(struct swap_backend* be, long off, void* data, size_t size)
 	return swap_backend_io(be, off, data, size, 1);
 }
 
-int swap_add_slice(dev_t dev, const char* path) {
+/* avoid linux swap, so we do not destroy random swap partition */
+static int swap_linux_signature(struct swap_backend* be, off_t size) {
+	static unsigned char	  bounce[SWAP_EXTENT_SIZE];
+	static const unsigned int pages[] = {4096, 8192, 16384, 32768, 65536};
+	unsigned int		  i;
+
+	for(i = 0; i < sizeof(pages) / sizeof(pages[0]); i++) {
+		struct buf b;
+		long	   off;
+
+		if((off_t)pages[i] > size) break;
+		off = (long)pages[i] - SWAP_EXTENT_SIZE;
+		memset(&b, 0, sizeof(b));
+		b.dev	 = be->dev;
+		b.blkno	 = (unsigned int)(off / 512);
+		b.data	 = bounce;
+		b.bcount = SWAP_EXTENT_SIZE;
+		b.flags	 = BUF_READ;
+		be->sw->strategy(&b);
+		if((b.flags & BUF_ERROR) || b.resid != 0) return -1;
+		if(memcmp(bounce + SWAP_EXTENT_SIZE - 10, "SWAPSPACE2", 10) == 0) return 1;
+		if(memcmp(bounce + SWAP_EXTENT_SIZE - 10, "SWAP-SPACE", 10) == 0) return 1;
+	}
+	return 0;
+}
+
+int swap_add_slice(dev_t dev, const char* path, int automatic) {
 	struct swap_backend* be;
 	struct swap_backend* scan;
 	off_t		     size = 0;
@@ -274,6 +300,15 @@ int swap_add_slice(dev_t dev, const char* path) {
 	if(error != 0 || size < SWAP_EXTENT_SIZE) {
 		free(be);
 		return error != 0 ? -error : -EINVAL;
+	}
+	if(automatic) {
+		int sig = swap_linux_signature(be, size);
+
+		if(sig != 0) {
+			kprintf("swap: %s %s, auto-swapon skipped\r\n", path, sig == 1 ? "Linux swap signature" : "signature unreadable");
+			free(be);
+			return 0;
+		}
 	}
 	be->total_extents = (unsigned int)(size / SWAP_EXTENT_SIZE);
 	be->bitmap	  = malloc((be->total_extents + 7) / 8);
@@ -329,7 +364,7 @@ int sys_swapon(const char* path) {
 		dev_t dev = vnode->rdev;
 
 		vnode_put(vnode);
-		return swap_add_slice(dev, pathbuf);
+		return swap_add_slice(dev, pathbuf, 0);
 	}
 
 	be = malloc(sizeof(*be));
