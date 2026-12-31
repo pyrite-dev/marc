@@ -13,6 +13,9 @@
 #include "colormapst.h"
 #include "resource.h"
 #include "windowstr.h"
+#include "gcstruct.h"
+#include "fontstruct.h"
+#include "dixfontstr.h"
 #include <X11/keysym.h>
 #include <X11/Xproto.h>
 #include <sys/fb.h>
@@ -57,7 +60,10 @@ static int	      marcHeight = MARC_HEIGHT;
 static int	      marcPitch;
 static unsigned char* marcBits;
 static int	      marcDirect;  /* marcBits is the mapped framebuffer */
-static unsigned int*  marcPrevSum; /* per-scanline checksum, not a full copy */
+static short*	      marcDirtyX1; /* per-row dirty span, x1 >= x2 is clean */
+static short*	      marcDirtyX2;
+static int	      marcDirtyBytes; /* span area estimate, for flush pacing */
+static int	      marcBlitOk = 1; /* FBIOBLIT, cleared on old kernel */
 static unsigned char* marcRow;
 static unsigned int   marcTable[256];
 static ColormapPtr    marcInstalledMap;
@@ -65,6 +71,17 @@ static Bool	      marcForceFlush = TRUE;
 static long	      marcLastFlush;
 static int	      marcForceDepth; /* -depth1/-depth8: 0 = follow fb */
 static Bool (*marcPrevCloseScreen)(int, ScreenPtr);
+static Bool (*marcPrevCreateGC)(GCPtr);
+static void (*marcPrevPaintBackground)(WindowPtr, RegionPtr, int);
+static void (*marcPrevPaintBorder)(WindowPtr, RegionPtr, int);
+static void (*marcPrevCopyWindow)(WindowPtr, DDXPointRec, RegionPtr);
+static void (*marcPrevClearToBackground)(WindowPtr, short, short, unsigned short, unsigned short, Bool);
+static RegionPtr (*marcPrevRestoreAreas)(WindowPtr, RegionPtr);
+static void (*marcPrevExposeCopy)(WindowPtr, DrawablePtr, GCPtr, RegionPtr, int, int, int, int, unsigned long);
+static Bool (*marcPrevDisplayCursor)(ScreenPtr, CursorPtr);
+static Bool (*marcPrevSetCursorPosition)(ScreenPtr, int, int, Bool);
+static int	 marcCursorX, marcCursorY; /* last SetCursorPosition */
+static Bool	 marcCloseScreen(int, ScreenPtr);
 static DevicePtr marcPointer, marcKeyboard;
 static int	 marcEscState;
 static long	 marcEscTime;
@@ -267,21 +284,71 @@ marcConvertRow(unsigned char* line) {
 	return marcWidth * (marcFb.bpp / 8);
 }
 
-static unsigned int
-marcLineSum(unsigned char* line) {
-	unsigned int  sum  = 2166136261u;
-	unsigned int* word = (unsigned int*)line;
-	int	      i;
+static void
+marcMarkRect(int x, int y, int w, int h) {
+	int y2, x2, i;
 
-	for(i = 0; i < marcPitch / 4; i++) {
-		sum ^= word[i];
-		sum *= 16777619u;
+	if(marcDirect || !marcDirtyX1) return;
+	if(w <= 0 || h <= 0) return;
+	x2 = x + w;
+	y2 = y + h;
+	if(x < 0) x = 0;
+	if(y < 0) y = 0;
+	if(x2 > marcWidth) x2 = marcWidth;
+	if(y2 > marcHeight) y2 = marcHeight;
+	for(i = y; i < y2; i++) {
+		int old = marcDirtyX2[i] - marcDirtyX1[i];
+		if(old < 0) old = 0;
+		if(x < marcDirtyX1[i]) marcDirtyX1[i] = x;
+		if(x2 > marcDirtyX2[i]) marcDirtyX2[i] = x2;
+		marcDirtyBytes += (marcDirtyX2[i] - marcDirtyX1[i]) - old;
 	}
-	for(i = marcPitch & ~3; i < marcPitch; i++) {
-		sum ^= line[i];
-		sum *= 16777619u;
+}
+
+static void
+marcMarkAll(void) {
+	int i;
+
+	if(!marcDirtyX1) return;
+	for(i = 0; i < marcHeight; i++) {
+		marcDirtyX1[i] = 0;
+		marcDirtyX2[i] = marcWidth;
 	}
-	return sum;
+	marcDirtyBytes = marcWidth * marcHeight;
+}
+
+static void
+marcMarkDrawable(DrawablePtr pDrawable, int x, int y, int w, int h) {
+	BoxPtr ext;
+
+	if(pDrawable->type != DRAWABLE_WINDOW) return;
+	ext = &((WindowPtr)pDrawable)->borderClip.extents;
+	x += pDrawable->x;
+	y += pDrawable->y;
+	if(x < ext->x1) {
+		w -= ext->x1 - x;
+		x = ext->x1;
+	}
+	if(y < ext->y1) {
+		h -= ext->y1 - y;
+		y = ext->y1;
+	}
+	if(x + w > ext->x2) w = ext->x2 - x;
+	if(y + h > ext->y2) h = ext->y2 - y;
+	marcMarkRect(x, y, w, h);
+}
+
+static void
+marcMarkRegion(RegionPtr pRegion) {
+	if(!pRegion) return;
+	marcMarkRect(pRegion->extents.x1, pRegion->extents.y1,
+		     pRegion->extents.x2 - pRegion->extents.x1,
+		     pRegion->extents.y2 - pRegion->extents.y1);
+}
+
+static void
+marcMarkWindow(WindowPtr pWin) {
+	marcMarkRegion(&pWin->borderClip);
 }
 
 static void
@@ -290,50 +357,563 @@ marcFlush(void) {
 	int identity = marcDepth == 8 && marcFb.bpp == 8 && marcPitch == marcFb.pitch;
 
 	if(marcDirect) return;
-	if(marcFbFd < 0 || !marcBits) return;
+	if(marcFbFd < 0 || !marcBits || !marcDirtyX1) return;
 	marcLastFlush = GetTimeInMillis();
+	if(marcForceFlush) {
+		marcMarkAll();
+		marcForceFlush = FALSE;
+	}
 	for(y = 0; y < marcHeight; y++) {
-		unsigned char* line = marcBits + y * marcPitch;
-		unsigned int   sum  = marcLineSum(line);
-		int	       n;
-		if(!marcForceFlush && sum == marcPrevSum[y]) continue;
+		int x1 = marcDirtyX1[y];
+		int x2 = marcDirtyX2[y];
+		int n;
+
+		if(x1 >= x2) continue;
 		if(identity) {
-			int y0	       = y;
-			marcPrevSum[y] = sum;
-			while(y + 1 < marcHeight) {
-				unsigned int s = marcLineSum(marcBits + (y + 1) * marcPitch);
-				if(!marcForceFlush && s == marcPrevSum[y + 1]) break;
+			int y0 = y;
+			while(y + 1 < marcHeight &&
+			      marcDirtyX1[y + 1] == x1 && marcDirtyX2[y + 1] == x2)
 				y++;
-				marcPrevSum[y] = s;
+			if(marcBlitOk) {
+				struct fb_blit blit;
+				blit.off      = y0 * marcFb.pitch + x1;
+				blit.width    = x2 - x1;
+				blit.height   = y - y0 + 1;
+				blit.dstpitch = marcFb.pitch;
+				blit.srcpitch = marcPitch;
+				blit.pixels   = marcBits + y0 * marcPitch + x1;
+				if(ioctl(marcFbFd, FBIOBLIT, &blit) == 0) {
+					int i;
+					for(i = y0; i <= y; i++) {
+						marcDirtyX1[i] = marcWidth;
+						marcDirtyX2[i] = 0;
+					}
+					continue;
+				}
+				marcBlitOk = 0; /* this is for old kernel, we do not really need this */
 			}
-			n = (y - y0 + 1) * marcPitch;
-			if(lseek(marcFbFd, (off_t)y0 * marcFb.pitch, SEEK_SET) < 0) return;
-			if(write(marcFbFd, marcBits + y0 * marcPitch, n) != n) return;
+			for(; y0 <= y; y0++) {
+				n = x2 - x1;
+				if(lseek(marcFbFd, (off_t)y0 * marcFb.pitch + x1, SEEK_SET) < 0) return;
+				if(write(marcFbFd, marcBits + y0 * marcPitch + x1, n) != n) return;
+				marcDirtyX1[y0] = marcWidth;
+				marcDirtyX2[y0] = 0;
+			}
 			continue;
 		}
-		n = marcConvertRow(line);
+		n = marcConvertRow(marcBits + y * marcPitch);
 		if(lseek(marcFbFd, (off_t)y * marcFb.pitch, SEEK_SET) < 0) return;
 		if(write(marcFbFd, marcRow, n) != n) return;
-		marcPrevSum[y] = sum;
+		marcDirtyX1[y] = marcWidth;
+		marcDirtyX2[y] = 0;
 	}
-	marcForceFlush = FALSE;
+	marcDirtyBytes = 0;
 }
 
 static void
 marcBlockHandler(pointer blockData, struct timeval** pTimeout, pointer pReadmask) {
+	int interval;
 	(void)blockData;
 	(void)pReadmask;
 	marcEscTimeout((pointer)pTimeout);
-	if(!marcForceFlush && GetTimeInMillis() - marcLastFlush < 33) {
+	if(marcDirect || !marcDirtyX1 || marcDirtyBytes == 0) {
+		if(marcForceFlush) marcFlush();
+		return;
+	}
+	interval = marcDirtyBytes > 196608 ? 50 : marcDirtyBytes > 49152 ? 33
+									 : 16;
+	if(!marcForceFlush && GetTimeInMillis() - marcLastFlush < interval) {
 		static struct timeval tv;
 		tv.tv_sec  = 0;
-		tv.tv_usec = 33000;
+		tv.tv_usec = interval * 1000;
 		if(!*pTimeout || (*pTimeout)->tv_sec > 0 ||
-		   (*pTimeout)->tv_usec > 33000)
+		   (*pTimeout)->tv_usec > interval * 1000)
 			*pTimeout = &tv;
 		return;
 	}
 	marcFlush();
+}
+
+typedef struct {
+	GCFuncs* wrapFuncs;
+	GCOps*	 wrapOps;
+} marcGCRec;
+
+static int	     marcGCIndex = -1;
+static unsigned long marcGCGeneration;
+static GCFuncs	     marcGCFuncs;
+static GCOps	     marcGCOps;
+
+#define MARC_GC_PRIV(pGC) ((marcGCRec*)(pGC)->devPrivates[marcGCIndex].ptr)
+
+static void
+marcGCUnwrap(GCPtr pGC) {
+	marcGCRec* priv = MARC_GC_PRIV(pGC);
+	pGC->funcs	= priv->wrapFuncs;
+	pGC->ops	= priv->wrapOps;
+}
+
+static GCOps*
+marcGCFuncPrologue(GCPtr pGC) {
+	GCOps* outer = pGC->ops;
+	marcGCUnwrap(pGC);
+	return outer;
+}
+
+static void
+marcGCFuncEpilogue(GCPtr pGC, GCOps* outer) {
+	marcGCRec* priv = MARC_GC_PRIV(pGC);
+	if(pGC->ops != priv->wrapOps) priv->wrapOps = pGC->ops;
+	priv->wrapFuncs = pGC->funcs;
+	pGC->funcs	= &marcGCFuncs;
+	pGC->ops	= outer;
+}
+
+static void
+marcGCWrap(GCPtr pGC) {
+	marcGCRec* priv = MARC_GC_PRIV(pGC);
+	priv->wrapFuncs = pGC->funcs;
+	pGC->funcs	= &marcGCFuncs;
+	if(priv->wrapOps) {
+		priv->wrapOps = pGC->ops;
+		pGC->ops      = &marcGCOps;
+	}
+}
+
+static void
+marcValidateGC(GCPtr pGC, Mask changes, DrawablePtr pDrawable) {
+	GCOps* outer = marcGCFuncPrologue(pGC);
+	(*pGC->funcs->ValidateGC)(pGC, changes, pDrawable);
+	marcGCFuncEpilogue(pGC, outer);
+}
+
+static void
+marcChangeGC(GCPtr pGC, BITS32 mask) {
+	GCOps* outer = marcGCFuncPrologue(pGC);
+	(*pGC->funcs->ChangeGC)(pGC, mask);
+	marcGCFuncEpilogue(pGC, outer);
+}
+
+static void
+marcCopyGC(GCPtr pGCSrc, unsigned long mask, GCPtr pGCDst) {
+	GCOps* outer = marcGCFuncPrologue(pGCDst);
+	(*pGCDst->funcs->CopyGC)(pGCSrc, mask, pGCDst);
+	marcGCFuncEpilogue(pGCDst, outer);
+}
+
+static void
+marcDestroyGC(GCPtr pGC) {
+	GCOps* outer = marcGCFuncPrologue(pGC);
+	(*pGC->funcs->DestroyGC)(pGC);
+	marcGCFuncEpilogue(pGC, outer);
+}
+
+static void
+marcChangeClip(GCPtr pGC, int type, pointer pvalue, int nrects) {
+	GCOps* outer = marcGCFuncPrologue(pGC);
+	(*pGC->funcs->ChangeClip)(pGC, type, pvalue, nrects);
+	marcGCFuncEpilogue(pGC, outer);
+}
+
+static void
+marcDestroyClip(GCPtr pGC) {
+	GCOps* outer = marcGCFuncPrologue(pGC);
+	(*pGC->funcs->DestroyClip)(pGC);
+	marcGCFuncEpilogue(pGC, outer);
+}
+
+static void
+marcCopyClip(GCPtr pGCDst, GCPtr pGCSrc) {
+	GCOps* outer = marcGCFuncPrologue(pGCDst);
+	(*pGCDst->funcs->CopyClip)(pGCDst, pGCSrc);
+	marcGCFuncEpilogue(pGCDst, outer);
+}
+
+#define MARC_OP_CALL(pGC, op, args) \
+	do { \
+		marcGCUnwrap(pGC); \
+		(*pGC->ops->op) args; \
+		marcGCWrap(pGC); \
+	} while(0)
+
+static void
+marcFillSpans(DrawablePtr pDrawable, GCPtr pGC, int nInit, DDXPointPtr pptInit, int* pwidthInit, int fSorted) {
+	int i;
+	if(pDrawable->type == DRAWABLE_WINDOW)
+		for(i = 0; i < nInit; i++)
+			marcMarkRect(pptInit[i].x, pptInit[i].y, pwidthInit[i], 1);
+	MARC_OP_CALL(pGC, FillSpans, (pDrawable, pGC, nInit, pptInit, pwidthInit, fSorted));
+}
+
+static void
+marcSetSpans(DrawablePtr pDrawable, GCPtr pGC, unsigned int* psrc, DDXPointPtr ppt, int* pwidth, int nspans, int fSorted) {
+	int i;
+	if(pDrawable->type == DRAWABLE_WINDOW)
+		for(i = 0; i < nspans; i++)
+			marcMarkRect(ppt[i].x, ppt[i].y, pwidth[i], 1);
+	MARC_OP_CALL(pGC, SetSpans, (pDrawable, pGC, psrc, ppt, pwidth, nspans, fSorted));
+}
+
+static void
+marcPutImage(DrawablePtr pDrawable, GCPtr pGC, int depth, int x, int y, int w, int h, int leftPad, unsigned int format, char* pBits) {
+	marcMarkDrawable(pDrawable, x, y, w, h);
+	MARC_OP_CALL(pGC, PutImage, (pDrawable, pGC, depth, x, y, w, h, leftPad, format, pBits));
+}
+
+static RegionPtr
+marcCopyArea(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty) {
+	RegionPtr ret;
+	marcMarkDrawable(pDst, dstx, dsty, w, h);
+	marcGCUnwrap(pGC);
+	ret = (*pGC->ops->CopyArea)(pSrc, pDst, pGC, srcx, srcy, w, h, dstx, dsty);
+	marcGCWrap(pGC);
+	return ret;
+}
+
+static RegionPtr
+marcCopyPlane(DrawablePtr pSrc, DrawablePtr pDst, GCPtr pGC, int srcx, int srcy, int w, int h, int dstx, int dsty, unsigned long plane) {
+	RegionPtr ret;
+	marcMarkDrawable(pDst, dstx, dsty, w, h);
+	marcGCUnwrap(pGC);
+	ret = (*pGC->ops->CopyPlane)(pSrc, pDst, pGC, srcx, srcy, w, h, dstx, dsty, plane);
+	marcGCWrap(pGC);
+	return ret;
+}
+
+static void
+marcMarkPoints(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, DDXPointPtr ppt, int pad) {
+	int i, x, y, x1, y1, x2, y2;
+	if(npt <= 0) return;
+	x = x1 = x2 = ppt[0].x;
+	y = y1 = y2 = ppt[0].y;
+	for(i = 1; i < npt; i++) {
+		if(mode == CoordModePrevious) {
+			x += ppt[i].x;
+			y += ppt[i].y;
+		} else {
+			x = ppt[i].x;
+			y = ppt[i].y;
+		}
+		if(x < x1) x1 = x;
+		if(y < y1) y1 = y;
+		if(x > x2) x2 = x;
+		if(y > y2) y2 = y;
+	}
+	marcMarkDrawable(pDrawable, x1 - pad, y1 - pad,
+			 x2 - x1 + 2 * pad + 1, y2 - y1 + 2 * pad + 1);
+}
+
+static void
+marcPolyPoint(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, xPoint* pptInit) {
+	int i, x, y;
+	x = y = 0;
+	for(i = 0; i < npt; i++) {
+		if(mode == CoordModePrevious) {
+			x += pptInit[i].x;
+			y += pptInit[i].y;
+		} else {
+			x = pptInit[i].x;
+			y = pptInit[i].y;
+		}
+		marcMarkDrawable(pDrawable, x, y, 1, 1);
+	}
+	MARC_OP_CALL(pGC, PolyPoint, (pDrawable, pGC, mode, npt, pptInit));
+}
+
+static void
+marcPolylines(DrawablePtr pDrawable, GCPtr pGC, int mode, int npt, DDXPointPtr pptInit) {
+	marcMarkPoints(pDrawable, pGC, mode, npt, pptInit,
+		       pGC->lineWidth / 2 + 1);
+	MARC_OP_CALL(pGC, Polylines, (pDrawable, pGC, mode, npt, pptInit));
+}
+
+static void
+marcPolySegment(DrawablePtr pDrawable, GCPtr pGC, int nseg, xSegment* pSegs) {
+	int i, pad = pGC->lineWidth / 2 + 1;
+	for(i = 0; i < nseg; i++) {
+		int x1 = pSegs[i].x1 < pSegs[i].x2 ? pSegs[i].x1 : pSegs[i].x2;
+		int y1 = pSegs[i].y1 < pSegs[i].y2 ? pSegs[i].y1 : pSegs[i].y2;
+		int x2 = pSegs[i].x1 > pSegs[i].x2 ? pSegs[i].x1 : pSegs[i].x2;
+		int y2 = pSegs[i].y1 > pSegs[i].y2 ? pSegs[i].y1 : pSegs[i].y2;
+		marcMarkDrawable(pDrawable, x1 - pad, y1 - pad,
+				 x2 - x1 + 2 * pad + 1, y2 - y1 + 2 * pad + 1);
+	}
+	MARC_OP_CALL(pGC, PolySegment, (pDrawable, pGC, nseg, pSegs));
+}
+
+static void
+marcPolyRectangle(DrawablePtr pDrawable, GCPtr pGC, int nrects, xRectangle* pRects) {
+	int i, pad = pGC->lineWidth / 2 + 1;
+	for(i = 0; i < nrects; i++)
+		marcMarkDrawable(pDrawable, pRects[i].x - pad, pRects[i].y - pad,
+				 pRects[i].width + 2 * pad + 1,
+				 pRects[i].height + 2 * pad + 1);
+	MARC_OP_CALL(pGC, PolyRectangle, (pDrawable, pGC, nrects, pRects));
+}
+
+static void
+marcPolyArc(DrawablePtr pDrawable, GCPtr pGC, int narcs, xArc* parcs) {
+	int i, pad = pGC->lineWidth / 2 + 1;
+	for(i = 0; i < narcs; i++)
+		marcMarkDrawable(pDrawable, parcs[i].x - pad, parcs[i].y - pad,
+				 parcs[i].width + 2 * pad + 1,
+				 parcs[i].height + 2 * pad + 1);
+	MARC_OP_CALL(pGC, PolyArc, (pDrawable, pGC, narcs, parcs));
+}
+
+static void
+marcFillPolygon(DrawablePtr pDrawable, GCPtr pGC, int shape, int mode, int count, DDXPointPtr pPts) {
+	marcMarkPoints(pDrawable, pGC, mode, count, pPts, 1);
+	MARC_OP_CALL(pGC, FillPolygon, (pDrawable, pGC, shape, mode, count, pPts));
+}
+
+static void
+marcPolyFillRect(DrawablePtr pDrawable, GCPtr pGC, int nrectFill, xRectangle* prectInit) {
+	int i;
+	for(i = 0; i < nrectFill; i++)
+		marcMarkDrawable(pDrawable, prectInit[i].x, prectInit[i].y,
+				 prectInit[i].width, prectInit[i].height);
+	MARC_OP_CALL(pGC, PolyFillRect, (pDrawable, pGC, nrectFill, prectInit));
+}
+
+static void
+marcPolyFillArc(DrawablePtr pDrawable, GCPtr pGC, int narcs, xArc* parcs) {
+	int i;
+	for(i = 0; i < narcs; i++)
+		marcMarkDrawable(pDrawable, parcs[i].x, parcs[i].y,
+				 parcs[i].width + 1, parcs[i].height + 1);
+	MARC_OP_CALL(pGC, PolyFillArc, (pDrawable, pGC, narcs, parcs));
+}
+
+static void
+marcMarkText(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count) {
+	int ascent = 16, descent = 4, width = count * 16;
+	if(pGC->font) {
+		ascent	= FONTASCENT(pGC->font);
+		descent = FONTDESCENT(pGC->font);
+		width	= FONTMAXBOUNDS(pGC->font, characterWidth) * count;
+		if(width < 0) width = -width;
+	}
+	marcMarkDrawable(pDrawable, x - 8, y - ascent,
+			 width + 16, ascent + descent);
+}
+
+static int
+marcPolyText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, char* chars) {
+	int ret;
+	marcMarkText(pDrawable, pGC, x, y, count);
+	marcGCUnwrap(pGC);
+	ret = (*pGC->ops->PolyText8)(pDrawable, pGC, x, y, count, chars);
+	marcGCWrap(pGC);
+	return ret;
+}
+
+static int
+marcPolyText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars) {
+	int ret;
+	marcMarkText(pDrawable, pGC, x, y, count);
+	marcGCUnwrap(pGC);
+	ret = (*pGC->ops->PolyText16)(pDrawable, pGC, x, y, count, chars);
+	marcGCWrap(pGC);
+	return ret;
+}
+
+static void
+marcImageText8(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, char* chars) {
+	marcMarkText(pDrawable, pGC, x, y, count);
+	MARC_OP_CALL(pGC, ImageText8, (pDrawable, pGC, x, y, count, chars));
+}
+
+static void
+marcImageText16(DrawablePtr pDrawable, GCPtr pGC, int x, int y, int count, unsigned short* chars) {
+	marcMarkText(pDrawable, pGC, x, y, count);
+	MARC_OP_CALL(pGC, ImageText16, (pDrawable, pGC, x, y, count, chars));
+}
+
+static void
+marcMarkGlyphs(DrawablePtr pDrawable, int x, int y, unsigned int nglyph, CharInfoPtr* ppci) {
+	unsigned int i;
+	int	     width = 0, ascent = 0, descent = 0;
+	for(i = 0; i < nglyph; i++) {
+		if(!ppci[i]) continue;
+		width += ppci[i]->metrics.characterWidth;
+		if(ppci[i]->metrics.ascent > ascent)
+			ascent = ppci[i]->metrics.ascent;
+		if(ppci[i]->metrics.descent > descent)
+			descent = ppci[i]->metrics.descent;
+	}
+	if(width < 0) width = -width;
+	marcMarkDrawable(pDrawable, x - 8, y - ascent,
+			 width + 16, ascent + descent);
+}
+
+static void
+marcImageGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
+	marcMarkGlyphs(pDrawable, x, y, nglyph, ppci);
+	MARC_OP_CALL(pGC, ImageGlyphBlt, (pDrawable, pGC, x, y, nglyph, ppci, pglyphBase));
+}
+
+static void
+marcPolyGlyphBlt(DrawablePtr pDrawable, GCPtr pGC, int x, int y, unsigned int nglyph, CharInfoPtr* ppci, unsigned char* pglyphBase) {
+	marcMarkGlyphs(pDrawable, x, y, nglyph, ppci);
+	MARC_OP_CALL(pGC, PolyGlyphBlt, (pDrawable, pGC, x, y, nglyph, ppci, pglyphBase));
+}
+
+static void
+marcPushPixels(GCPtr pGC, PixmapPtr pBitMap, DrawablePtr pDrawable, int w, int h, int x, int y) {
+	marcMarkDrawable(pDrawable, x, y, w, h);
+	MARC_OP_CALL(pGC, PushPixels, (pGC, pBitMap, pDrawable, w, h, x, y));
+}
+
+static void
+marcLineHelper(void) {
+}
+
+static Bool
+marcCreateGC(GCPtr pGC) {
+	marcGCRec* priv;
+	Bool	   ret	       = (*marcPrevCreateGC)(pGC);
+	pGC->pScreen->CreateGC = marcCreateGC;
+	if(!ret) return FALSE;
+	priv		= MARC_GC_PRIV(pGC);
+	priv->wrapFuncs = pGC->funcs;
+	priv->wrapOps	= pGC->ops;
+	pGC->funcs	= &marcGCFuncs;
+	pGC->ops	= &marcGCOps;
+	return TRUE;
+}
+
+static void
+marcPaintBackground(WindowPtr pWin, RegionPtr pRegion, int what) {
+	marcMarkRegion(pRegion);
+	(*marcPrevPaintBackground)(pWin, pRegion, what);
+	pWin->drawable.pScreen->PaintWindowBackground = marcPaintBackground;
+}
+
+static void
+marcPaintBorder(WindowPtr pWin, RegionPtr pRegion, int what) {
+	marcMarkRegion(pRegion);
+	(*marcPrevPaintBorder)(pWin, pRegion, what);
+	pWin->drawable.pScreen->PaintWindowBorder = marcPaintBorder;
+}
+
+static void
+marcCopyWindow(WindowPtr pWin, DDXPointRec ptOldOrg, RegionPtr pRegion) {
+	marcMarkWindow(pWin);
+	marcMarkRegion(pRegion);
+	(*marcPrevCopyWindow)(pWin, ptOldOrg, pRegion);
+	pWin->drawable.pScreen->CopyWindow = marcCopyWindow;
+}
+
+static void
+marcClearToBackground(WindowPtr pWin, short x, short y, unsigned short w, unsigned short h, Bool generateExposures) {
+	if(w == 0 || h == 0) marcMarkWindow(pWin);
+	else
+		marcMarkDrawable((DrawablePtr)pWin, x, y, w, h);
+	(*marcPrevClearToBackground)(pWin, x, y, w, h, generateExposures);
+	pWin->drawable.pScreen->ClearToBackground = marcClearToBackground;
+}
+
+static RegionPtr
+marcRestoreAreas(WindowPtr pWin, RegionPtr prgnExposed) {
+	RegionPtr ret;
+	marcMarkRegion(prgnExposed);
+	ret				     = (*marcPrevRestoreAreas)(pWin, prgnExposed);
+	pWin->drawable.pScreen->RestoreAreas = marcRestoreAreas;
+	return ret;
+}
+
+static void
+marcExposeCopy(WindowPtr pWin, DrawablePtr pDst, GCPtr pGC, RegionPtr pRegion, int srcx, int srcy, int dstx, int dsty, unsigned long plane) {
+	marcMarkRegion(pRegion);
+	(*marcPrevExposeCopy)(pWin, pDst, pGC, pRegion, srcx, srcy, dstx, dsty, plane);
+	pWin->drawable.pScreen->ExposeCopy = marcExposeCopy;
+}
+
+static void
+marcMarkCursor(void) {
+	marcMarkRect(marcCursorX - 64, marcCursorY - 64, 128, 128);
+}
+
+static Bool
+marcDisplayCursor(ScreenPtr pScreen, CursorPtr pCursor) {
+	Bool ret;
+	marcMarkCursor();
+	ret		       = (*marcPrevDisplayCursor)(pScreen, pCursor);
+	pScreen->DisplayCursor = marcDisplayCursor;
+	marcMarkCursor();
+	return ret;
+}
+
+static Bool
+marcSetCursorPosition(ScreenPtr pScreen, int x, int y, Bool generateEvent) {
+	Bool ret;
+	marcMarkCursor();
+	ret			   = (*marcPrevSetCursorPosition)(pScreen, x, y, generateEvent);
+	pScreen->SetCursorPosition = marcSetCursorPosition;
+	marcCursorX		   = x;
+	marcCursorY		   = y;
+	marcMarkCursor();
+	return ret;
+}
+
+static Bool
+marcWrapScreen(ScreenPtr pScreen) {
+	if(marcDirect || marcFbFd < 0) return TRUE;
+	if(marcGCGeneration != serverGeneration) {
+		marcGCIndex = AllocateGCPrivateIndex();
+		if(marcGCIndex < 0) return FALSE;
+		marcGCGeneration	= serverGeneration;
+		marcGCFuncs.ValidateGC	= marcValidateGC;
+		marcGCFuncs.ChangeGC	= marcChangeGC;
+		marcGCFuncs.CopyGC	= marcCopyGC;
+		marcGCFuncs.DestroyGC	= marcDestroyGC;
+		marcGCFuncs.ChangeClip	= marcChangeClip;
+		marcGCFuncs.DestroyClip = marcDestroyClip;
+		marcGCFuncs.CopyClip	= marcCopyClip;
+		marcGCOps.FillSpans	= marcFillSpans;
+		marcGCOps.SetSpans	= marcSetSpans;
+		marcGCOps.PutImage	= marcPutImage;
+		marcGCOps.CopyArea	= marcCopyArea;
+		marcGCOps.CopyPlane	= marcCopyPlane;
+		marcGCOps.PolyPoint	= marcPolyPoint;
+		marcGCOps.Polylines	= marcPolylines;
+		marcGCOps.PolySegment	= marcPolySegment;
+		marcGCOps.PolyRectangle = marcPolyRectangle;
+		marcGCOps.PolyArc	= marcPolyArc;
+		marcGCOps.FillPolygon	= marcFillPolygon;
+		marcGCOps.PolyFillRect	= marcPolyFillRect;
+		marcGCOps.PolyFillArc	= marcPolyFillArc;
+		marcGCOps.PolyText8	= marcPolyText8;
+		marcGCOps.PolyText16	= marcPolyText16;
+		marcGCOps.ImageText8	= marcImageText8;
+		marcGCOps.ImageText16	= marcImageText16;
+		marcGCOps.ImageGlyphBlt = marcImageGlyphBlt;
+		marcGCOps.PolyGlyphBlt	= marcPolyGlyphBlt;
+		marcGCOps.PushPixels	= marcPushPixels;
+		marcGCOps.LineHelper	= marcLineHelper;
+	}
+	if(!AllocateGCPrivate(pScreen, marcGCIndex, sizeof(marcGCRec)))
+		return FALSE;
+	marcPrevCreateGC	       = pScreen->CreateGC;
+	marcPrevPaintBackground	       = pScreen->PaintWindowBackground;
+	marcPrevPaintBorder	       = pScreen->PaintWindowBorder;
+	marcPrevCopyWindow	       = pScreen->CopyWindow;
+	marcPrevClearToBackground      = pScreen->ClearToBackground;
+	marcPrevRestoreAreas	       = pScreen->RestoreAreas;
+	marcPrevExposeCopy	       = pScreen->ExposeCopy;
+	marcPrevDisplayCursor	       = pScreen->DisplayCursor;
+	marcPrevSetCursorPosition      = pScreen->SetCursorPosition;
+	pScreen->CreateGC	       = marcCreateGC;
+	pScreen->PaintWindowBackground = marcPaintBackground;
+	pScreen->PaintWindowBorder     = marcPaintBorder;
+	pScreen->CopyWindow	       = marcCopyWindow;
+	pScreen->ClearToBackground     = marcClearToBackground;
+	pScreen->RestoreAreas	       = marcRestoreAreas;
+	pScreen->ExposeCopy	       = marcExposeCopy;
+	pScreen->DisplayCursor	       = marcDisplayCursor;
+	pScreen->SetCursorPosition     = marcSetCursorPosition;
+	return TRUE;
 }
 
 static void
@@ -350,6 +930,18 @@ marcWakeupHandler(pointer blockData, int result, pointer pReadmask) {
 static Bool
 marcCloseScreen(int i, ScreenPtr pScreen) {
 	marcFlush();
+	if(marcPrevCreateGC) {
+		pScreen->CreateGC	       = marcPrevCreateGC;
+		pScreen->PaintWindowBackground = marcPrevPaintBackground;
+		pScreen->PaintWindowBorder     = marcPrevPaintBorder;
+		pScreen->CopyWindow	       = marcPrevCopyWindow;
+		pScreen->ClearToBackground     = marcPrevClearToBackground;
+		pScreen->RestoreAreas	       = marcPrevRestoreAreas;
+		pScreen->ExposeCopy	       = marcPrevExposeCopy;
+		pScreen->DisplayCursor	       = marcPrevDisplayCursor;
+		pScreen->SetCursorPosition     = marcPrevSetCursorPosition;
+		marcPrevCreateGC	       = NULL;
+	}
 	marcInstalledMap = NULL;
 	marcForceFlush	 = TRUE;
 	if(marcBits) memset(marcBits, 0, marcPitch * marcHeight);
@@ -407,13 +999,21 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 			if(marcBits) marcDirect = 1;
 		}
 		if(!marcBits) {
+			int i;
 			marcBits    = (unsigned char*)xalloc(marcPitch * marcHeight);
-			marcPrevSum = (unsigned int*)xalloc(sizeof(unsigned int) * marcHeight);
+			marcDirtyX1 = (short*)xalloc(sizeof(short) * marcHeight);
+			marcDirtyX2 = (short*)xalloc(sizeof(short) * marcHeight);
 			marcRow	    = (unsigned char*)xalloc(marcFbFd >= 0 ? marcFb.pitch
 									   : marcWidth * 4);
-			if(!marcBits || !marcPrevSum || !marcRow) return FALSE;
+			if(!marcBits || !marcDirtyX1 || !marcDirtyX2 || !marcRow)
+				return FALSE;
 			memset(marcBits, 0, marcPitch * marcHeight);
-			memset(marcPrevSum, 0, sizeof(unsigned int) * marcHeight);
+			for(i = 0; i < marcHeight; i++) {
+				marcDirtyX1[i] = marcWidth;
+				marcDirtyX2[i] = 0;
+			}
+			marcDirtyBytes = 0;
+			marcForceFlush = TRUE;
 		}
 		memset(marcBits, 0, marcPitch * marcHeight);
 	}
@@ -436,6 +1036,7 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 		pScreen->ListInstalledColormaps = marcListInstalledColormaps;
 		pScreen->StoreColors		= marcStoreColors;
 		miDCInitialize(pScreen, &pointerFuncs);
+		if(!marcWrapScreen(pScreen)) return FALSE;
 		marcPrevCloseScreen  = pScreen->CloseScreen;
 		pScreen->CloseScreen = marcCloseScreen;
 		return createDefColormap(pScreen);
@@ -448,6 +1049,7 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 		pScreen->ListInstalledColormaps = marcListInstalledColormaps;
 		pScreen->StoreColors		= marcStoreColors;
 		miDCInitialize(pScreen, &pointerFuncs);
+		if(!marcWrapScreen(pScreen)) return FALSE;
 		marcPrevCloseScreen  = pScreen->CloseScreen;
 		pScreen->CloseScreen = marcCloseScreen;
 		marcUpdateColormap();
@@ -458,6 +1060,7 @@ marcScreenInit(int index, ScreenPtr pScreen, int argc, char** argv) {
 	if(!mfbScreenInit(pScreen, marcBits, marcWidth, marcHeight,
 			  75, 75, marcWidth)) return FALSE;
 	miDCInitialize(pScreen, &pointerFuncs);
+	if(!marcWrapScreen(pScreen)) return FALSE;
 	marcPrevCloseScreen  = pScreen->CloseScreen;
 	pScreen->CloseScreen = marcCloseScreen;
 	marcUpdateColormap();
