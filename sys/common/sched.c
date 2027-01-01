@@ -251,26 +251,21 @@ static void swap_enqueue(thread_t* thread) {
 }
 
 static void swap_remove(thread_t* thread) {
-	thread_t* cur;
+	if(!thread->in_swapq) return;
 
-	for(cur = swap_head; cur != NULL; cur = cur->sched_next) {
-		if(cur != thread) continue;
-
-		if(thread->sched_prev == NULL) {
-			swap_head = thread->sched_next;
-		} else {
-			thread->sched_prev->sched_next = thread->sched_next;
-		}
-		if(thread->sched_next == NULL) {
-			swap_tail = thread->sched_prev;
-		} else {
-			thread->sched_next->sched_prev = thread->sched_prev;
-		}
-		thread->sched_prev = NULL;
-		thread->sched_next = NULL;
-		thread->in_swapq   = 0;
-		return;
+	if(thread->sched_prev == NULL) {
+		swap_head = thread->sched_next;
+	} else {
+		thread->sched_prev->sched_next = thread->sched_next;
 	}
+	if(thread->sched_next == NULL) {
+		swap_tail = thread->sched_prev;
+	} else {
+		thread->sched_next->sched_prev = thread->sched_prev;
+	}
+	thread->sched_prev = NULL;
+	thread->sched_next = NULL;
+	thread->in_swapq   = 0;
 }
 
 void sched_swap_wakeup(void) {

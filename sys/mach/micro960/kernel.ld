@@ -46,7 +46,7 @@ SECTIONS {
 	.bss (NOLOAD) : {
 		. = ALIGN(64);
 		_kernel_stack = .;
-		. += 4096;
+		. += 8192;
 	}
 
 	/DISCARD/ : {
