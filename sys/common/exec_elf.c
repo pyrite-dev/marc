@@ -22,10 +22,18 @@ static int exec_elf_reloc_at(struct exec_ctx* ctx, unsigned int type, paddr_t P,
 	int	       error;
 
 	p = (unsigned char*)&word;
-	for(i = 0; i < 4; i++) p[i] = *(unsigned char*)exec_ptr(ctx, (void*)(P + i));
+	for(i = 0; i < 4; i++) {
+		unsigned char* q = (unsigned char*)exec_ptr(ctx, (void*)(P + i));
+		if(q == NULL) return -ENOMEM;
+		p[i] = *q;
+	}
 	error = _exec_elf_reloc(type, &word, bias, P, S, addend, rela);
 	if(error != 0) return error;
-	for(i = 0; i < 4; i++) *(unsigned char*)exec_ptr(ctx, (void*)(P + i)) = p[i];
+	for(i = 0; i < 4; i++) {
+		unsigned char* q = (unsigned char*)exec_ptr(ctx, (void*)(P + i));
+		if(q == NULL) return -ENOMEM;
+		*q = p[i];
+	}
 	return 0;
 }
 
@@ -445,6 +453,40 @@ static int elf_read_path(const char* path, unsigned char** data, size_t* size, s
 	return 0;
 }
 
+static int exec_load_seg(struct exec_ctx* ctx, const struct elf32_phdr* phdr, char* base, const unsigned char* file) {
+	unsigned int done = 0;
+
+	while(done < phdr->filesz) {
+		unsigned int va	   = (unsigned int)base + phdr->vaddr + done;
+		unsigned int chunk = phdr->filesz - done;
+		int	     clean = 0;
+		int	     j;
+
+		for(j = 0; j < ctx->nfile_segs; j++) {
+			if(ctx->file_segs[j].va == (unsigned int)base + phdr->vaddr &&
+			   ctx->file_segs[j].filesz == phdr->filesz) clean = 1;
+		}
+
+		if(clean && (va & VM_PAGE_MASK) == 0 && chunk >= VM_PAGE_SIZE) {
+			done += VM_PAGE_SIZE;
+			continue;
+		}
+		if(clean) {
+			unsigned int room = VM_PAGE_SIZE - (va & VM_PAGE_MASK);
+			if(chunk > room) chunk = room;
+		}
+		if(file != NULL) {
+			int error = exec_write(ctx, (char*)va, file + phdr->offset + done, chunk);
+			if(error != 0) return error;
+		} else {
+			int error = exec_read(ctx, (off_t)phdr->offset + done, (char*)va, chunk);
+			if(error != 0) return error;
+		}
+		done += chunk;
+	}
+	return 0;
+}
+
 static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, const struct elf32_phdr* phdrs, unsigned int interp) {
 	unsigned char*	   ifile      = NULL;
 	size_t		   ifile_size = 0;
@@ -549,19 +591,6 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 
 	interp_base = (char*)ctx->base + main_size;
 
-	for(i = 0; i < hdr->phnum; i++) {
-		if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
-
-		error = exec_read(ctx, (off_t)phdrs[i].offset, (char*)ctx->base + phdrs[i].vaddr, phdrs[i].filesz);
-		if(error != 0) goto out;
-	}
-
-	for(i = 0; i < ihdr.phnum; i++) {
-		if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
-
-		exec_write(ctx, (char*)interp_base + iphdrs[i].vaddr, ifile + iphdrs[i].offset, iphdrs[i].filesz);
-	}
-
 	if(ctx->paged) {
 		for(i = 0; i < hdr->phnum && ctx->nfile_segs < 8; i++) {
 			if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
@@ -584,6 +613,21 @@ static int exec_elf_dynamic(struct exec_ctx* ctx, const struct elf32_ehdr* hdr, 
 			ctx->nfile_segs++;
 		}
 	}
+
+	for(i = 0; i < hdr->phnum; i++) {
+		if(phdrs[i].type != ELF_PT_LOAD || phdrs[i].filesz == 0) continue;
+
+		error = exec_load_seg(ctx, &phdrs[i], (char*)ctx->base, NULL);
+		if(error != 0) goto out;
+	}
+
+	for(i = 0; i < ihdr.phnum; i++) {
+		if(iphdrs[i].type != ELF_PT_LOAD || iphdrs[i].filesz == 0) continue;
+
+		error = exec_load_seg(ctx, &iphdrs[i], (char*)interp_base, ifile);
+		if(error != 0) goto out;
+	}
+
 	if(interp_vnode != NULL) {
 		vnode_put(interp_vnode);
 		interp_vnode = NULL;

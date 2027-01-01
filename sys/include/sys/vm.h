@@ -114,7 +114,7 @@ void  vm_phys_free_page(void* page);
 
 int   vm_paged_proc(struct proc* proc);
 int   vm_paged_possible(void);
-int   vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs);
+int   vm_exec_setup(struct proc* proc, unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs);
 int   vm_image_owned(struct proc* proc);
 void* vm_halloc(struct proc* proc, size_t size);
 int   vm_hfree(struct proc* proc, void* ptr);
@@ -125,6 +125,7 @@ void  vm_space_free(struct proc* proc);
 int   vm_fault(struct proc* proc, unsigned int va, int write);
 int   vm_fault_range(struct proc* proc, const void* addr, size_t len, int write);
 int   vm_pin_range(struct proc* proc, const void* addr, size_t len, int write);
+int   vm_addr_mapped(struct proc* proc, const void* addr, size_t len);
 void  vm_unpin_range(struct proc* proc, const void* addr, size_t len);
 int   vm_fork(struct proc* parent, struct proc* child);
 int   vm_pressure_relief(void);

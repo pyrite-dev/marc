@@ -59,6 +59,29 @@ static unsigned int i386_get_cr3(void) {
 	return value;
 }
 
+extern char _int_stack[];
+
+static void trap_stack_dump(struct iregs* iregs) {
+	thread_t*    thread = thread_current();
+	unsigned int sp	    = iregs->esp;
+	unsigned int lo	    = 0;
+	unsigned int hi	    = 0;
+
+	if((sp & 3) != 0) return;
+	if(thread != NULL && thread->kstack_base != NULL) {
+		lo = (unsigned int)thread->kstack_base;
+		hi = lo + (unsigned int)thread->kstack_size;
+	}
+	if(sp < lo || sp + 32 > hi) {
+		lo = (unsigned int)_int_stack;
+		hi = lo + 16384;
+	}
+	if(sp < lo || sp + 32 > hi) return;
+	kprintf("stack %x %x %x %x %x %x %x %x\r\n", ((unsigned int*)sp)[0], ((unsigned int*)sp)[1],
+		((unsigned int*)sp)[2], ((unsigned int*)sp)[3], ((unsigned int*)sp)[4], ((unsigned int*)sp)[5],
+		((unsigned int*)sp)[6], ((unsigned int*)sp)[7]);
+}
+
 static unsigned int i386_get_cr2(void) {
 	unsigned int value;
 
@@ -120,7 +143,7 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 			}
 		}
 
-		kprintf("\r\npage fault at 0x%x, eip 0x%x, cs 0x%x, eflags 0x%x\r\n", address, iregs->eip, iregs->cs, iregs->eflags);
+		kprintf("\r\npage fault at 0x%x, eip 0x%x, cs 0x%x, eflags 0x%x, err 0x%x\r\n", address, iregs->eip, iregs->cs, iregs->eflags, iregs->oesp);
 		kprintf("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\r\n", iregs->eax, iregs->ebx, iregs->ecx, iregs->edx);
 		kprintf("esi 0x%x edi 0x%x ebp 0x%x esp 0x%x usp 0x%x\r\n", iregs->esi, iregs->edi, iregs->ebp, iregs->esp, iregs->usp);
 		kprintf("ss 0x%x ds 0x%x es 0x%x fs 0x%x gs 0x%x\r\n", iregs->ss, iregs->ds, iregs->es, iregs->fs, iregs->gs);
@@ -131,6 +154,8 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 
 			kprintf("cr3 0x%x active_pmap 0x%x pd 0x%x kernel_pmap 0x%x\r\n", i386_get_cr3(), (unsigned int)pmap, pmap != NULL ? (unsigned int)pmap->pd : 0, (unsigned int)pmap_kernel());
 			kprintf("proc 0x%x pid %d proc_pmap 0x%x thread 0x%x uaccess_active %d\r\n", (unsigned int)proc, proc != NULL ? (int)proc->pid : -1, proc != NULL ? (unsigned int)proc->pmap : 0, (unsigned int)thread, thread != NULL ? thread->uaccess_active : -1);
+			kprintf("cmd %s err 0x%x\r\n", proc != NULL ? proc->cmdname : "-", iregs->oesp);
+			trap_stack_dump(iregs);
 			{
 				unsigned int pdi  = address >> 22;
 				unsigned int pti  = (address >> 12) & 1023;
@@ -175,11 +200,10 @@ void i386_trap(unsigned int vector, struct iregs* iregs) {
 
 	kprintf("\r\n%s (vector %u) at eip 0x%x, cs 0x%x, eflags 0x%x, err 0x%x\r\n", name, vector, iregs->eip, iregs->cs, iregs->eflags, iregs->oesp);
 	{
-		proc_t* proc = proc_current();
+		proc_t*	  proc	 = proc_current();
 		thread_t* thread = thread_current();
-		unsigned int* sp = (unsigned int*)iregs->esp;
 		kprintf("proc 0x%x pid %d cmd %s thread 0x%x ktop 0x%x\r\n", (unsigned int)proc, proc != NULL ? (int)proc->pid : -1, proc != NULL ? proc->cmdname : "-", (unsigned int)thread, iregs->ktop);
-		if(sp != NULL && ((unsigned int)sp & 3) == 0) kprintf("stack %x %x %x %x %x %x %x %x\r\n", sp[0], sp[1], sp[2], sp[3], sp[4], sp[5], sp[6], sp[7]);
+		trap_stack_dump(iregs);
 	}
 	kprintf("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\r\n", iregs->eax, iregs->ebx, iregs->ecx, iregs->edx);
 	kprintf("esi 0x%x edi 0x%x ebp 0x%x esp 0x%x usp 0x%x\r\n", iregs->esi, iregs->edi, iregs->ebp, iregs->esp, iregs->usp);

@@ -5,6 +5,8 @@
 #include <machine/pmap.h>
 #include <machine/param.h>
 #include <sys/vm.h>
+#include <sys/sched.h>
+#include <sys/interrupt.h>
 
 #include <setjmp.h>
 #include <string.h>
@@ -79,10 +81,48 @@ static void uaccess_leave(void) {
 	if(thread != NULL) thread->uaccess_active = 0;
 }
 
+static int uaccess_pin(const void* addr, size_t len, int write) {
+	thread_t* thread = thread_current();
+	int	  i;
+
+	if(vm_pin_range(proc_current(), addr, len, write) == 0) return 1;
+	if(!vm_addr_mapped(proc_current(), addr, len)) return 0;
+	if(thread == NULL || thread->preempt != 0 || intr_nesting != 0) return 0;
+	for(i = 0; i < 8; i++) {
+		(void)vm_pressure_relief();
+		_sched_yield();
+		if(vm_pin_range(proc_current(), addr, len, write) == 0) return 1;
+	}
+	return 0;
+}
+
+static int copy_chunked(void* dst, const void* src, size_t len, int write, int out) {
+	while(len > 0) {
+		size_t chunk = VM_PAGE_SIZE - (((unsigned int)(out ? dst : src)) & VM_PAGE_MASK);
+		int    pinned;
+
+		if(chunk > len) chunk = len;
+		pinned = uaccess_pin(out ? dst : src, chunk, write);
+		if(!pinned) return EFAULT;
+		if(uaccess_enter() != 0) {
+			vm_unpin_range(proc_current(), out ? dst : src, chunk);
+			return EFAULT;
+		}
+		memcpy(dst, src, chunk);
+		uaccess_leave();
+		vm_unpin_range(proc_current(), out ? dst : src, chunk);
+		dst = (char*)dst + chunk;
+		src = (const char*)src + chunk;
+		len -= chunk;
+	}
+	return 0;
+}
+
 int copyin(void* kaddr, const void* uaddr, size_t len) {
 	int pinned;
 
 	if(len == 0) return 0;
+	if(vm_paged_proc(proc_current())) return copy_chunked(kaddr, uaddr, len, 0, 0);
 	pinned = vm_pin_range(proc_current(), uaddr, len, 0) == 0;
 	if(!pinned && !uaccess_range_ok(uaddr, len, 0)) return EFAULT;
 	if(uaccess_enter() != 0) {
@@ -102,6 +142,7 @@ int copyout(void* uaddr, const void* kaddr, size_t len) {
 	int pinned;
 
 	if(len == 0) return 0;
+	if(vm_paged_proc(proc_current())) return copy_chunked(uaddr, kaddr, len, 1, 1);
 	pinned = vm_pin_range(proc_current(), uaddr, len, 1) == 0;
 	if(!pinned && !uaccess_range_ok(uaddr, len, 1)) return EFAULT;
 	if(uaccess_enter() != 0) {
@@ -132,8 +173,9 @@ int copyinstr(void* kaddr, const void* uaddr, size_t maxlen, size_t* copied) {
 
 		if(chunk > maxlen - i) chunk = maxlen - i;
 
-		pinned = vm_pin_range(proc_current(), src + i, chunk, 0) == 0;
-		if(!pinned && !uaccess_byte_ok(src + i)) return EFAULT;
+		pinned = vm_paged_proc(proc_current()) ? uaccess_pin(src + i, chunk, 0)
+						       : vm_pin_range(proc_current(), src + i, chunk, 0) == 0;
+		if(!pinned && (vm_paged_proc(proc_current()) || !uaccess_byte_ok(src + i))) return EFAULT;
 		if(uaccess_enter() != 0) {
 			if(pinned) vm_unpin_range(proc_current(), src + i, chunk);
 			return EFAULT;

@@ -18,6 +18,7 @@
 #include <sys/vfs.h>
 #include <sys/cdev.h>
 #include <sys/major.h>
+#include <sys/interrupt.h>
 
 #include <stddef.h>
 #include <stdio.h>
@@ -329,8 +330,23 @@ static void vfork_restore_stack(proc_t* proc) {
 
 	if(parent == NULL) return;
 #ifdef VFORK_SAVE_WORDS
-	pinned = vm_pin_range(parent, (void*)proc->vfork_thread_ctx.usp,
-			      VFORK_SAVE_WORDS * sizeof(unsigned int), 1) == 0;
+	{
+		int i;
+
+		pinned = 0;
+		for(i = 0; i < 9 && !pinned; i++) {
+			pinned = vm_pin_range(parent, (void*)proc->vfork_thread_ctx.usp,
+					      VFORK_SAVE_WORDS * sizeof(unsigned int), 1) == 0;
+			if(!pinned) {
+				thread_t* thread = thread_current();
+				if(!vm_addr_mapped(parent, (void*)proc->vfork_thread_ctx.usp,
+						   VFORK_SAVE_WORDS * sizeof(unsigned int))) break;
+				if(thread == NULL || thread->preempt != 0 || intr_nesting != 0) break;
+				(void)vm_pressure_relief();
+				_sched_yield();
+			}
+		}
+	}
 #endif
 	sched_preempt_disable();
 	pmap_activate(parent->pmap);
@@ -1907,7 +1923,30 @@ int sys_vfork(struct iregs* iregs) {
 	proc_insert(child);
 
 	_vfork_context(&child->vfork_thread_ctx, iregs, child->pid);
+#ifdef VFORK_SAVE_WORDS
+	{
+		int i;
+		int pinned = 0;
+
+		for(i = 0; i < 9 && !pinned; i++) {
+			pinned = vm_pin_range(parent, (void*)iregs->usp,
+					      VFORK_SAVE_WORDS * sizeof(unsigned int), 0) == 0;
+			if(!pinned) {
+				thread_t* thread = thread_current();
+				if(!vm_addr_mapped(parent, (void*)iregs->usp,
+						   VFORK_SAVE_WORDS * sizeof(unsigned int))) break;
+				if(thread == NULL || thread->preempt != 0 || intr_nesting != 0) break;
+				(void)vm_pressure_relief();
+				_sched_yield();
+			}
+		}
+		_vfork_save(&child->vfork_ctx, iregs);
+		if(pinned) vm_unpin_range(parent, (void*)iregs->usp,
+					  VFORK_SAVE_WORDS * sizeof(unsigned int));
+	}
+#else
 	_vfork_save(&child->vfork_ctx, iregs);
+#endif
 
 	flags = spinlock_lock_irqsave(&proc_lock);
 

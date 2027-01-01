@@ -757,7 +757,7 @@ int vm_pressure_relief(void) {
 	int	     progress = 0;
 	int	     i;
 
-	if(thread == NULL) return 0;
+	if(thread == NULL || thread->preempt != 0 || intr_nesting != 0) return 0;
 	vm_clock_init();
 
 	flags = spinlock_lock_irqsave(&vm_relief_lock);
@@ -1132,6 +1132,31 @@ static struct vm_entry* vm_entry_lookup(struct proc* proc, unsigned int va) {
 	return NULL;
 }
 
+int vm_addr_mapped(struct proc* proc, const void* addr, size_t len) {
+	unsigned int start;
+	unsigned int end;
+	unsigned int va;
+
+	proc = vm_owner(proc);
+	if(!vm_paged_proc(proc) || proc->vmspace == NULL || len == 0) return 0;
+	start = (unsigned int)addr & ~VM_PAGE_MASK;
+	end   = ((unsigned int)addr + (unsigned int)len + VM_PAGE_MASK) & ~VM_PAGE_MASK;
+	if(end < start) return 0;
+	for(va = start; va < end; va += VM_PAGE_SIZE) {
+		struct vm_entry* entry = vm_entry_lookup(proc, va);
+
+		if(entry == NULL) return 0;
+		if(entry->region->kind == VM_REGION_STACK) {
+			unsigned int limit = VM_STACK_MAX;
+			rlim_t	     cur   = proc->rlimit[RLIMIT_STACK].rlim_cur;
+			if(cur != RLIM_INFINITY && cur >= 0 && (unsigned long)cur < limit) limit = (unsigned int)cur;
+			if(limit < 32 * 1024) limit = 32 * 1024;
+			if(va < VM_STACK_TOP - limit) return 0;
+		}
+	}
+	return 1;
+}
+
 int vm_pin_range(struct proc* proc, const void* addr, size_t len, int write) {
 	unsigned int start;
 	unsigned int end;
@@ -1150,6 +1175,10 @@ int vm_pin_range(struct proc* proc, const void* addr, size_t len, int write) {
 			entry = vm_entry_lookup(proc, va);
 			if(entry != NULL && entry->state == 1) {
 				vm_phys_pin(entry->pa);
+				sched_preempt_enable();
+				break;
+			}
+			if(entry != NULL && entry->state == 5) {
 				sched_preempt_enable();
 				break;
 			}
@@ -1317,7 +1346,7 @@ int vm_image_owned(struct proc* proc) {
 	return 0;
 }
 
-int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs) {
+int vm_exec_setup(struct proc* proc, unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs) {
 	struct vm_region* region;
 	size_t		  size;
 	int		  i;
@@ -1337,8 +1366,6 @@ int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, con
 	for(i = 0; i < region->npages; i++) {
 		struct vm_entry* entry = &region->entries[i];
 		void*		 page;
-		size_t		 off = (size_t)i * VM_PAGE_SIZE;
-		size_t		 len = span - off;
 		int		 j;
 
 		for(j = 0; j < nsegs; j++) {
@@ -1367,6 +1394,7 @@ int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, con
 			entry->state = 4;
 			continue;
 		}
+		if(pages[i] == 0) continue;
 		{
 			const unsigned char* src = (const unsigned char*)pages[i];
 			size_t		     k;
@@ -1380,10 +1408,8 @@ int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, con
 			}
 			if(zero) continue;
 		}
-		page = vm_page_alloc_evict();
-		if(page == NULL) goto fail;
-		if(len > VM_PAGE_SIZE) len = VM_PAGE_SIZE;
-		memcpy(page, (const void*)pages[i], len);
+		page	 = (void*)pages[i];
+		pages[i] = 0;
 		if(pmap_enter(proc->pmap, entry->va, (unsigned int)page,
 			      entry->clean_file ? VM_PROT_READ : region->prot) != 0) {
 			vm_phys_free_page(page);
@@ -1412,7 +1438,7 @@ fail:
 int vm_paged_possible(void) {
 	return 0;
 }
-int vm_exec_setup(struct proc* proc, const unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs) {
+int vm_exec_setup(struct proc* proc, unsigned int* pages, size_t span, const struct vm_file_seg* segs, int nsegs) {
 	(void)proc;
 	(void)pages;
 	(void)span;
@@ -1485,6 +1511,12 @@ void vm_unpin_range(struct proc* proc, const void* addr, size_t len) {
 	(void)proc;
 	(void)addr;
 	(void)len;
+}
+int vm_addr_mapped(struct proc* proc, const void* addr, size_t len) {
+	(void)proc;
+	(void)addr;
+	(void)len;
+	return 0;
 }
 int vm_pressure_relief(void) {
 	return 0;

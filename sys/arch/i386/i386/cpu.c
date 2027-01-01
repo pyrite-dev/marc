@@ -62,8 +62,8 @@ void i386_cpu_init(void) {
 		cr0 |= (1U << 1);				/* MP */
 		if(features & I386_CPU_CPUID) cr0 |= (1U << 5); /* NE */
 	} else {
-		cr0 |= (1U << 2);				/* EM */
-		cr0 &= ~(1U << 3);				/* TS */
+		cr0 |= (1U << 2);  /* EM */
+		cr0 &= ~(1U << 3); /* TS */
 	}
 	__asm__ __volatile__("mov %0, %%cr0" ::"r"(cr0) : "memory");
 

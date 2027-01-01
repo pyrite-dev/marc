@@ -39,7 +39,8 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 		}
 
 		iov.iov_base = exec_ptr(ctx, buffer);
-		iov.iov_len  = chunk;
+		if(iov.iov_base == NULL) return -ENOMEM;
+		iov.iov_len = chunk;
 
 		error = uio_init(&uio, &iov, 1, offset, UIO_READ, UIO_SYSSPACE);
 		if(error != 0) return -error;
@@ -56,25 +57,36 @@ int exec_read(struct exec_ctx* ctx, off_t offset, void* buffer, size_t size) {
 	return 0;
 }
 
-void exec_write(struct exec_ctx* ctx, void* va, const void* src, size_t size) {
+int exec_write(struct exec_ctx* ctx, void* va, const void* src, size_t size) {
 	while(size > 0) {
 		size_t chunk = size;
+		void*  dst;
 
 		if(ctx->paged) {
 			size_t room = VM_PAGE_SIZE - ((unsigned int)va & VM_PAGE_MASK);
 			if(chunk > room) chunk = room;
 		}
-		memcpy(exec_ptr(ctx, va), src, chunk);
+		dst = exec_ptr(ctx, va);
+		if(dst == NULL) return -ENOMEM;
+		memcpy(dst, src, chunk);
 		va  = (char*)va + chunk;
 		src = (const char*)src + chunk;
 		size -= chunk;
 	}
+	return 0;
 }
 
 void* exec_ptr(struct exec_ctx* ctx, void* va) {
 	if(ctx->paged && (unsigned int)va >= VM_IMAGE_BASE && (unsigned int)va < VM_IMAGE_BASE + ctx->span + VM_PAGE_SIZE) {
 		unsigned int off = (unsigned int)va - VM_IMAGE_BASE;
-		return (char*)ctx->raw_pages[off >> VM_PAGE_SHIFT] + (off & VM_PAGE_MASK);
+		unsigned int idx = off >> VM_PAGE_SHIFT;
+
+		if(ctx->raw_pages[idx] == 0) {
+			void* page = vm_phys_alloc_page_pressure();
+			if(page == NULL) return NULL;
+			ctx->raw_pages[idx] = (unsigned int)page;
+		}
+		return (char*)ctx->raw_pages[idx] + (off & VM_PAGE_MASK);
 	}
 	return va;
 }
@@ -103,8 +115,6 @@ static void exec_raw_free(struct exec_ctx* ctx) {
 
 int exec_region(struct exec_ctx* ctx, size_t span) {
 	if(vm_paged_possible()) {
-		int i;
-
 		ctx->paged	= 1;
 		ctx->slot	= 0;
 		ctx->span	= span;
@@ -113,14 +123,6 @@ int exec_region(struct exec_ctx* ctx, size_t span) {
 		ctx->raw_pages	= vm_malloc_pressure(sizeof(unsigned int) * ctx->raw_npages);
 		if(ctx->raw_pages == NULL) return -ENOMEM;
 		memset(ctx->raw_pages, 0, sizeof(unsigned int) * ctx->raw_npages);
-		for(i = 0; i < ctx->raw_npages; i++) {
-			void* page = vm_phys_alloc_page_pressure();
-			if(page == NULL) {
-				exec_raw_free(ctx);
-				return -ENOMEM;
-			}
-			ctx->raw_pages[i] = (unsigned int)page;
-		}
 		ctx->base = (void*)VM_IMAGE_BASE;
 		return 0;
 	}
