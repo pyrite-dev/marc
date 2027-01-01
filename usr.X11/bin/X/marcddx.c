@@ -390,7 +390,8 @@ marcFlush(void) {
 					}
 					continue;
 				}
-				marcBlitOk = 0; /* this is for old kernel, we do not really need this */
+				if(errno == EFAULT) return;
+				marcBlitOk = 0; /* old kernel */
 			}
 			for(; y0 <= y; y0++) {
 				n = x2 - x1;

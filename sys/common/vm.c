@@ -685,9 +685,10 @@ static int vm_evict_one(void) {
 				}
 			}
 			scan = next;
-			if(dirty != NULL && ++scanned >= 64) break;
+			scanned++;
+			if(dirty != NULL && dirty->region->owner != current && scanned >= 64) break;
 		} while(scan != start);
-		if(victim == NULL && dirty != NULL && (pass == 1 || scanned >= 64)) {
+		if(victim == NULL && dirty != NULL && (pass == 1 || (scanned >= 64 && dirty->region->owner != current))) {
 			victim	      = dirty;
 			vm_clock_hand = dirty->clock_next == dirty ? NULL : dirty->clock_next;
 		}
@@ -771,7 +772,7 @@ int vm_pressure_relief(void) {
 	vm_relief_owner = thread;
 	spinlock_unlock_irqrestore(&vm_relief_lock, flags);
 
-	for(i = 0; i < 16; i++) {
+	for(i = 0; i < 4; i++) {
 		if(vm_file_cache_drop() == 0) progress = 1;
 		else if(vm_evict_one() == 0)
 			progress = 1;

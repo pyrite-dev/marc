@@ -88,7 +88,7 @@ static int uaccess_pin(const void* addr, size_t len, int write) {
 	if(vm_pin_range(proc_current(), addr, len, write) == 0) return 1;
 	if(!vm_addr_mapped(proc_current(), addr, len)) return 0;
 	if(thread == NULL || thread->preempt != 0 || intr_nesting != 0) return 0;
-	for(i = 0; i < 8; i++) {
+	for(i = 0; i < 2; i++) {
 		(void)vm_pressure_relief();
 		_sched_yield();
 		if(vm_pin_range(proc_current(), addr, len, write) == 0) return 1;
