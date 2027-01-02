@@ -40,7 +40,7 @@ SECTIONS
 	.stack (NOLOAD) : {
 		. = ALIGN(4);
 		_kernel_stack_bottom = .;
-		. += 4096;
+		. += 8192;
 		_kernel_stack_top = .;
 	} > RAM
 

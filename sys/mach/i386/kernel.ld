@@ -26,7 +26,7 @@ SECTIONS {
 
 	.bss (NOLOAD) : {
 		. = ALIGN(4);
-		. += 4096;
+		. += 8192;
 		_kernel_stack = .;
 	}
 
